@@ -88,6 +88,7 @@ EOF
 log "Hama OS dosyaları kopyalanıyor"
 cp -a "$ROOT_DIR/os/rootfs/." "$CHROOT/"
 chmod 755 "$CHROOT/usr/local/bin/hama-session"
+in_chroot systemctl enable hama-live-password.service
 mkdir -p "$CHROOT/opt/hama"
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"

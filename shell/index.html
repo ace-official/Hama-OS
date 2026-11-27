@@ -904,7 +904,7 @@ if(H){pull();setInterval(pull,5000)}
 /* ---------- Kilit ---------- */
 const lock=$('#lock');let first=true;
 function locked(){return lock.classList.contains('show')}
-function toAuth(){if(lock.classList.contains('auth'))return;lock.classList.add('auth');$('#perr').textContent='';setTimeout(()=>$('#pw').focus(),120)}
+function toAuth(ch){if(lock.classList.contains('auth'))return;lock.classList.add('auth');$('#perr').textContent='';const p=$('#pw');if(ch)p.value=ch;p.focus();setTimeout(()=>p.focus(),120)}
 function toCurtain(){lock.classList.remove('auth');$('#pw').value='';$('#pw').blur()}
 function lockNow(){hideAll();toCurtain();lock.classList.add('show')}
 async function unlock(){
@@ -914,7 +914,7 @@ async function unlock(){
   const ok=H?await H.unlock(v).catch(()=>false):st.pass?(await sha(v))===st.pass:true;
   if(!ok){$('#perr').textContent='Şifre yanlış';$('#pw').select();kick($('#pwBox'),'shake');return}
   lock.classList.remove('show');setTimeout(toCurtain,300);
-  if(first){first=false;setTimeout(()=>notify('discord','Ahmet','Yeni telefon çıkmış la, gördünmü?'),1200)}
+  if(first){first=false;if(!H)setTimeout(()=>notify('discord','Ahmet','Yeni telefon çıkmış la, gördünmü?'),1200)}
 }
 $('#curtain').addEventListener('click',e=>{if(!$('#lpm').hidden){$('#lpm').hidden=true;return}toAuth()});
 /* ---------- Güç ---------- */
@@ -942,7 +942,7 @@ $('#login').addEventListener('submit',e=>{e.preventDefault();unlock()});
 window.addEventListener('keydown',e=>{
   if(!locked())return;
   e.stopPropagation();
-  if(!lock.classList.contains('auth')){if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key)){e.preventDefault();toAuth()}}
+  if(!lock.classList.contains('auth')){if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key)){e.preventDefault();toAuth(e.key.length===1&&e.key!==' '?e.key:'')}}
   else if(e.key==='Escape')toCurtain();
 },true);
 })();
