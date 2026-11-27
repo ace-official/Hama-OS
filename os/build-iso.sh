@@ -1,0 +1,146 @@
+#!/bin/bash
+# Hama OS canlı ISO derleyici (Ubuntu 24.04 tabanlı, BIOS + UEFI açılış).
+# Kullanım:  sudo ./os/build-iso.sh          ->  build/hama-os-0.1-amd64.iso
+# Gerekenler: debootstrap squashfs-tools xorriso mtools grub-pc-bin grub-efi-amd64-bin
+set -euo pipefail
+
+VERSION=0.1
+ELECTRON_VERSION=33.2.1
+SUITE=noble
+MIRROR=${MIRROR:-http://archive.ubuntu.com/ubuntu}
+ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
+WORK=${WORK:-/var/tmp/hama-build}
+CHROOT=$WORK/chroot
+IMAGE=$WORK/image
+OUT=${OUT:-$ROOT_DIR/build}
+ISO=$OUT/hama-os-$VERSION-amd64.iso
+
+log() { printf '\n==> %s\n' "$*"; }
+[ "$(id -u)" = 0 ] || { echo "Root olarak çalıştır: sudo $0"; exit 1; }
+
+cleanup() {
+  for m in dev/pts dev proc sys run; do umount -lf "$CHROOT/$m" 2>/dev/null || true; done
+}
+trap cleanup EXIT
+
+in_chroot() { chroot "$CHROOT" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 http_proxy="${http_proxy:-}" https_proxy="${https_proxy:-}" "$@"; }
+
+# 1) Temel sistem
+if [ ! -x "$CHROOT/bin/bash" ]; then
+  log "Temel sistem indiriliyor ($SUITE)"
+  mkdir -p "$WORK"
+  debootstrap --arch=amd64 --variant=minbase --components=main,universe,restricted "$SUITE" "$CHROOT" "$MIRROR"
+fi
+
+mount --bind /dev "$CHROOT/dev"; mount --bind /dev/pts "$CHROOT/dev/pts"
+mount -t proc proc "$CHROOT/proc"; mount -t sysfs sysfs "$CHROOT/sys"; mount -t tmpfs tmpfs "$CHROOT/run"
+cp /etc/resolv.conf "$CHROOT/etc/resolv.conf" 2>/dev/null || true
+
+cat > "$CHROOT/etc/apt/sources.list" <<EOF
+deb $MIRROR $SUITE main restricted universe multiverse
+deb $MIRROR $SUITE-updates main restricted universe multiverse
+deb $MIRROR $SUITE-security main restricted universe multiverse
+EOF
+echo hama-os > "$CHROOT/etc/hostname"
+printf '127.0.0.1 localhost\n127.0.1.1 hama-os\n' > "$CHROOT/etc/hosts"
+# Kurulum sırasında servislerin başlamasını engelle
+printf '#!/bin/sh\nexit 101\n' > "$CHROOT/usr/sbin/policy-rc.d"; chmod +x "$CHROOT/usr/sbin/policy-rc.d"
+
+# 2) Paketler
+log "Paketler kuruluyor"
+PKGS=$(grep -v '^\s*#' "$ROOT_DIR/os/packages.txt" | xargs)
+in_chroot apt-get update -q
+in_chroot apt-get install -y -q --no-install-recommends $PKGS
+in_chroot apt-get clean
+
+# 3) Dil, saat dilimi, klavye
+log "Türkçe ayarlar"
+sed -i 's/^# *tr_TR.UTF-8/tr_TR.UTF-8/' "$CHROOT/etc/locale.gen" 2>/dev/null || echo 'tr_TR.UTF-8 UTF-8' >> "$CHROOT/etc/locale.gen"
+in_chroot locale-gen tr_TR.UTF-8
+echo 'LANG=tr_TR.UTF-8' > "$CHROOT/etc/default/locale"
+ln -sf /usr/share/zoneinfo/Europe/Istanbul "$CHROOT/etc/localtime"; echo Europe/Istanbul > "$CHROOT/etc/timezone"
+cat > "$CHROOT/etc/default/keyboard" <<'EOF'
+XKBMODEL="pc105"
+XKBLAYOUT="tr"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF
+
+# 4) Kullanıcı: hama / şifre: hama
+log "Kullanıcı oluşturuluyor"
+if ! in_chroot id hama >/dev/null 2>&1; then
+  in_chroot useradd -m -s /bin/bash -c Hama -G sudo,video,audio,input,render,netdev,bluetooth hama 2>/dev/null \
+    || in_chroot useradd -m -s /bin/bash -c Hama -G sudo,video,audio,input hama
+  echo 'hama:hama' | in_chroot chpasswd
+fi
+# Canlı açılışta casper kendi kullanıcısını oluşturmasın; bizim "hama" kullanıcımız kullanılır.
+cat > "$CHROOT/etc/casper.conf" <<'EOF'
+export USERNAME="hama"
+export USERFULLNAME="Hama"
+export HOST="hama-os"
+export BUILD_SYSTEM="Ubuntu"
+export FLAVOUR="Hama OS"
+EOF
+
+# 5) Hama OS dosyaları
+log "Hama OS dosyaları kopyalanıyor"
+cp -a "$ROOT_DIR/os/rootfs/." "$CHROOT/"
+chmod 755 "$CHROOT/usr/local/bin/hama-session"
+mkdir -p "$CHROOT/opt/hama"
+rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
+cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
+mkdir -p "$CHROOT/opt/hama/runtime"
+cp "$ROOT_DIR/runtime/"{main.js,preload.js,system.js,package.json} "$CHROOT/opt/hama/runtime/"
+
+if [ ! -x "$CHROOT/opt/hama/electron/electron" ]; then
+  log "Electron $ELECTRON_VERSION indiriliyor"
+  ZIP=$WORK/electron-$ELECTRON_VERSION.zip
+  [ -s "$ZIP" ] || curl -fL --retry 3 -o "$ZIP" \
+    "https://github.com/electron/electron/releases/download/v$ELECTRON_VERSION/electron-v$ELECTRON_VERSION-linux-x64.zip"
+  mkdir -p "$CHROOT/opt/hama/electron"
+  unzip -q -o "$ZIP" -d "$CHROOT/opt/hama/electron"
+fi
+chown root:root "$CHROOT/opt/hama/electron/chrome-sandbox"
+chmod 4755 "$CHROOT/opt/hama/electron/chrome-sandbox"
+echo "Hama OS $VERSION" > "$CHROOT/etc/hama-release"
+
+# 6) Açılış imajı
+log "initramfs güncelleniyor"
+rm -f "$CHROOT/usr/sbin/policy-rc.d"
+in_chroot update-initramfs -u -k all
+rm -f "$CHROOT/etc/resolv.conf"
+cleanup
+
+log "squashfs oluşturuluyor"
+rm -rf "$IMAGE"; mkdir -p "$IMAGE/casper" "$IMAGE/boot/grub" "$IMAGE/.disk"
+cp "$(ls -1 "$CHROOT"/boot/vmlinuz-* | sort -V | tail -1)" "$IMAGE/casper/vmlinuz"
+cp "$(ls -1 "$CHROOT"/boot/initrd.img-* | sort -V | tail -1)" "$IMAGE/casper/initrd"
+mksquashfs "$CHROOT" "$IMAGE/casper/filesystem.squashfs" -noappend -comp zstd -e boot -wildcards -e 'var/cache/apt/archives/*.deb'
+du -sx --block-size=1 "$CHROOT" | cut -f1 > "$IMAGE/casper/filesystem.size"
+echo "Hama OS $VERSION amd64" > "$IMAGE/.disk/info"
+
+cat > "$IMAGE/boot/grub/grub.cfg" <<'EOF'
+set timeout=5
+set default=0
+insmod all_video
+menuentry "Hama OS" {
+  linux /casper/vmlinuz boot=casper quiet splash locale=tr_TR.UTF-8 keyboard-configuration/layoutcode=tr ---
+  initrd /casper/initrd
+}
+menuentry "Hama OS (güvenli grafik modu)" {
+  linux /casper/vmlinuz boot=casper nomodeset locale=tr_TR.UTF-8 ---
+  initrd /casper/initrd
+}
+menuentry "Hama OS (konsol, hata ayıklama)" {
+  linux /casper/vmlinuz boot=casper systemd.unit=multi-user.target ---
+  initrd /casper/initrd
+}
+EOF
+
+log "ISO oluşturuluyor"
+mkdir -p "$OUT"
+grub-mkrescue -o "$ISO" "$IMAGE" -- -volid HAMA_OS
+ls -lh "$ISO"
+log "Hazır: $ISO"

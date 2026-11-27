@@ -1,0 +1,15 @@
+{
+  "name": "hama-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hama OS masaüstü kabuğu",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "HAMA_DEV=1 electron ."
+  },
+  "devDependencies": {
+    "electron": "33.2.1"
+  },
+  "license": "MIT"
+}

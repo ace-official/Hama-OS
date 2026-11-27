@@ -1,0 +1,13 @@
+#!/bin/sh
+# Hama OS oturumu: Wayland kiosk sunucusu (cage) içinde Electron kabuğu açar.
+export XDG_SESSION_TYPE=wayland
+export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-tr}"
+export ELECTRON_OZONE_PLATFORM_HINT=wayland
+export WLR_NO_HARDWARE_CURSORS=1
+
+HAMA_DIR="${HAMA_DIR:-/opt/hama}"
+LOG="$HOME/.cache/hama-session.log"
+mkdir -p "$(dirname "$LOG")"
+
+exec cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
+  --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1

@@ -1,0 +1,82 @@
+'use strict';
+// Hama OS kabuğu: shell/index.html'i tam ekran açar ve gerçek sisteme köprü kurar.
+const { app, BrowserWindow, ipcMain, session } = require('electron');
+const path = require('path');
+const sys = require('./system');
+
+const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
+const DEV = !!process.env.HAMA_DEV;
+
+app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
+
+let win;
+function createWindow() {
+  win = new BrowserWindow({
+    fullscreen: !DEV,
+    kiosk: !DEV,
+    width: 1280,
+    height: 800,
+    frame: DEV,
+    backgroundColor: '#1a1230',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webviewTag: true,
+    },
+  });
+  win.once('ready-to-show', () => win.show());
+  win.loadFile(SHELL);
+
+  // Test için: HAMA_SNAPSHOT=/yol/ekran.png  -> açılıştan 4 sn sonra ekran görüntüsü alıp kapanır.
+  if (process.env.HAMA_SNAPSHOT) {
+    win.webContents.once('did-finish-load', () => setTimeout(async () => {
+      const info = await win.webContents.executeJavaScript(
+        'window.hama ? window.hama.status().then(s => JSON.stringify({bridge: true, status: s})) : JSON.stringify({bridge: false})');
+      console.log('HAMA_TEST', info);
+      require('fs').writeFileSync(process.env.HAMA_SNAPSHOT, (await win.webContents.capturePage()).toPNG());
+      app.quit();
+    }, 4000));
+  }
+}
+
+// Güvenlik: web uygulamaları (webview) hiçbir zaman Node ya da köprüye erişemez.
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('will-attach-webview', (e, prefs, params) => {
+    delete prefs.preload;
+    prefs.nodeIntegration = false;
+    prefs.contextIsolation = true;
+    prefs.sandbox = true;
+    if (!/^https:\/\//.test(params.src || '')) e.preventDefault();
+  });
+  if (wc.getType() === 'webview') {
+    // Yeni pencere açmak isteyen linkler aynı uygulama penceresinde açılır.
+    wc.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//.test(url)) wc.loadURL(url);
+      return { action: 'deny' };
+    });
+  } else if (wc.getType() === 'window') {
+    wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+    wc.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+  }
+});
+
+const handle = (name, fn) => ipcMain.handle(name, async (e, ...args) => {
+  if (!win || e.sender !== win.webContents) throw new Error('izin yok');
+  return fn(...args);
+});
+handle('hama:status', () => sys.status());
+handle('hama:set', (k, v) => sys.set(k, v));
+handle('hama:power', (a) => sys.power(a));
+handle('hama:unlock', (pw) => sys.checkPassword(pw));
+handle('hama:connect', (ssid, pw) => sys.connect(ssid, pw));
+
+app.whenReady().then(() => {
+  // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
+  const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
+  session.fromPartition('persist:web').setPermissionRequestHandler((_wc, perm, cb) => cb(allowed.has(perm)));
+  createWindow();
+});
+app.on('window-all-closed', () => app.quit());

@@ -1,0 +1,45 @@
+# Hama OS görüntüsüne kurulan paketler (Ubuntu 24.04 "noble")
+# Çekirdek ve canlı açılış
+linux-generic
+casper
+initramfs-tools
+systemd-sysv
+# Temel araçlar
+sudo
+nano
+less
+ca-certificates
+curl
+unzip
+locales
+tzdata
+console-setup
+keyboard-configuration
+# Ağ, Bluetooth, güç
+network-manager
+wpasupplicant
+bluez
+rfkill
+brightnessctl
+polkitd
+dbus-user-session
+# Grafik ve ses
+cage
+xwayland
+libgl1-mesa-dri
+pipewire
+pipewire-pulse
+wireplumber
+# Electron'un ihtiyaç duyduğu kütüphaneler
+libnss3
+libgtk-3-0t64
+libgbm1
+libasound2t64
+libatk-bridge2.0-0t64
+libcups2t64
+libxss1
+libxkbcommon0
+libdrm2
+# Yazı tipleri
+fonts-ubuntu
+fonts-noto-color-emoji
