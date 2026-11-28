@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('hama', {
   disks: () => ipcRenderer.invoke('hama:disks'),
   install: (req) => ipcRenderer.invoke('hama:install', {
     target: String(req && req.target), name: String(req && req.name), password: String(req && req.password),
+    lang: String(req && req.lang), keyboard: String(req && req.keyboard), color: String(req && req.color),
   }),
   installStatus: () => ipcRenderer.invoke('hama:installStatus'),
   updateCheck: () => ipcRenderer.invoke('hama:updateCheck'),
@@ -18,4 +19,8 @@ contextBridge.exposeInMainWorld('hama', {
   updateStatus: () => ipcRenderer.invoke('hama:updateStatus'),
   healthy: () => ipcRenderer.invoke('hama:healthy'),
   restartShell: () => ipcRenderer.invoke('hama:restartShell'),
+  setKeyboard: (id) => ipcRenderer.invoke('hama:setKeyboard', String(id)),
+  setLocale: (lang) => ipcRenderer.invoke('hama:setLocale', String(lang)),
+  launch: (id) => ipcRenderer.invoke('hama:launch', String(id)),
+  onHwKey: (cb) => ipcRenderer.on('hama:hwkey', (_e, k) => cb(String(k))),
 });

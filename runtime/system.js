@@ -19,13 +19,23 @@ async function volume() {
   return /MUTED/.test(o) ? 0 : Math.round(parseFloat(m[1]) * 100);
 }
 
+// brightnessctl -l -m: aygıt,sınıf,şimdiki,yüzde%,en çok (her satır bir aygıt)
+async function ledDevices(cls) {
+  const o = await run('brightnessctl', ['-l', '-m', '-c', cls]);
+  if (!o) return [];
+  return o.trim().split('\n').filter(Boolean).map((l) => { const p = l.split(','); return { name: p[0], pct: parseInt(p[3], 10) }; });
+}
+// Ekran: gerçek donanım sürücüsünü (intel_backlight, amdgpu_bl…) acpi_video'ya tercih et
+async function screenDevice() {
+  const ds = await ledDevices('backlight');
+  return ds.find((d) => !/^acpi_video/.test(d.name)) || ds[0] || null;
+}
+async function kbdDevice() {
+  return (await ledDevices('leds')).find((d) => /kbd_backlight/.test(d.name)) || null;
+}
 async function brightness() {
-  // Biçim: aygıt,sınıf,şimdiki,yüzde%,en çok
-  const o = await run('brightnessctl', ['-m', '-c', 'backlight']);
-  if (!o) return null;
-  const p = o.trim().split('\n')[0].split(',');
-  const v = parseInt(p[3], 10);
-  return Number.isFinite(v) ? v : null;
+  const d = await screenDevice();
+  return d && Number.isFinite(d.pct) ? d.pct : null;
 }
 
 function battery() {
@@ -89,9 +99,18 @@ function displayName() {
 }
 
 // İnternet gerçekten var mı (NetworkManager bağlantı denetimi): full = internet var
+// İnternet var mı: NetworkManager'ın denetimi kapalı ya da "unknown" ise gerçek bir istekle dene (60 sn önbellek)
+let netCache = { at: 0, ok: false };
 async function online() {
   const o = await run('nmcli', ['-t', '-f', 'CONNECTIVITY', 'general']);
-  return o !== null && o.trim() === 'full';
+  const c = o === null ? '' : o.trim();
+  if (c === 'full') return true;
+  if (c === 'none') return false;
+  if (Date.now() - netCache.at < 60000) return netCache.ok;
+  let ok = false;
+  try { ok = (await fetch('https://api.github.com/zen', { method: 'HEAD', signal: AbortSignal.timeout(4000) })).status < 500; } catch { ok = false; }
+  netCache = { at: Date.now(), ok };
+  return ok;
 }
 async function hasWifiCard() {
   const o = await run('nmcli', ['-t', '-f', 'TYPE', 'device']);
@@ -99,10 +118,11 @@ async function hasWifiCard() {
 }
 
 async function status() {
-  const [vol, bri, w, rf, net, card] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard()]);
+  const [vol, bri, w, rf, net, card, kbd] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), kbdDevice()]);
   const o = { ...battery(), user: displayName(), version: version(), live: isLive(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
-    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null } };
+    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
+    kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -121,7 +141,13 @@ async function set(key, value) {
     }
     case 'bri': {
       const v = Math.max(5, Math.min(100, Number(value) | 0));
-      return (await run('brightnessctl', ['-q', '-c', 'backlight', 'set', `${v}%`])) !== null;
+      const d = await screenDevice();
+      return !!d && (await run('brightnessctl', ['-q', '-d', d.name, 'set', `${v}%`])) !== null;
+    }
+    case 'kbd': {
+      const v = Math.max(0, Math.min(100, Number(value) | 0));
+      const d = await kbdDevice();
+      return !!d && (await run('brightnessctl', ['-q', '-d', d.name, 'set', `${v}%`])) !== null;
     }
     case 'wifi':
       return (await run('nmcli', ['radio', 'wifi', value ? 'on' : 'off'])) !== null;
@@ -244,7 +270,11 @@ async function install(req) {
   const t = (await disks()).flatMap((d) => d.targets.map((x) => ({ ...x, disk: d.path }))).find((x) => x.id === req.target && x.ok);
   if (!t) return false;
   const [mode, a, b, c] = t.id.split(':');
-  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', NAME: name, PASS: pw };
+  const lang = ['tr', 'en'].includes(req.lang) ? req.lang : 'en';
+  const kb = LAYOUTS[req.keyboard] ? req.keyboard : 'us';
+  const color = /^#[0-9A-Fa-f]{6}$/.test(String(req.color || '')) ? req.color : '';
+  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', NAME: name, PASS: pw,
+    LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8', XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: color };
   if (mode === 'part') f.DISK = t.disk;
   const body = Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n';
   const file = '/tmp/hama-install-request';
@@ -295,4 +325,51 @@ function healthy() {
   try { fs.writeFileSync(path.join(HAMA_DIR, 'state', `ok-${version()}`), new Date().toISOString()); return true; } catch { return false; }
 }
 
-module.exports = { status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive };
+// ---------------- Dil ve klavye ----------------
+const HOME = os.homedir();
+const CONF = path.join(HOME, '.config', 'hama');
+const readKV = (f) => { const o = {}; try { for (const l of fs.readFileSync(f, 'utf8').split('\n')) { const m = l.match(/^\s*(?:export\s+)?([A-Z_]+)=["']?([^"'\n]*)["']?/); if (m) o[m[1]] = m[2]; } } catch { /* yok */ } return o; };
+const LAYOUTS = { tr: ['tr', ''], 'tr-f': ['tr', 'f'], us: ['us', ''], gb: ['gb', ''], de: ['de', ''], fr: ['fr', ''], es: ['es', ''], ru: ['ru', ''], az: ['az', ''] };
+function sysLang() {
+  const l = process.env.LANG || readKV('/etc/default/locale').LANG || 'en_US.UTF-8';
+  return /^tr/.test(l) ? 'tr' : 'en';
+}
+function keyboard() {
+  const u = readKV(path.join(CONF, 'keyboard'));
+  const sys = readKV('/etc/default/keyboard');
+  const layout = u.XKB_DEFAULT_LAYOUT || sys.XKBLAYOUT || 'us', variant = u.XKB_DEFAULT_VARIANT || sys.XKBVARIANT || '';
+  return Object.keys(LAYOUTS).find((k) => LAYOUTS[k][0] === layout && LAYOUTS[k][1] === variant) || 'us';
+}
+function profile() { try { return JSON.parse(fs.readFileSync(path.join(CONF, 'profile.json'), 'utf8')); } catch { return null; } }
+
+// Klavye: kullanıcının ayarı (oturum açılırken cage'e verilir) + sistem geneli (konsol, kurulu sistem)
+async function setKeyboard(id) {
+  const l = LAYOUTS[id];
+  if (!l) return false;
+  fs.mkdirSync(CONF, { recursive: true });
+  fs.writeFileSync(path.join(CONF, 'keyboard'), `XKB_DEFAULT_LAYOUT=${l[0]}\nXKB_DEFAULT_VARIANT=${l[1]}\n`);
+  if (!isLive()) await run('localectl', ['set-x11-keymap', l[0], '', l[1]], 10000);
+  return true;
+}
+// Sistem dili: sonraki oturumda geçerli olur (LibreOffice gibi programlar da bu dili kullanır)
+async function setLocale(lang) {
+  if (!['tr', 'en'].includes(lang)) return false;
+  const loc = lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8';
+  fs.mkdirSync(CONF, { recursive: true });
+  fs.writeFileSync(path.join(CONF, 'locale'), `LANG=${loc}\n`);
+  if (!isLive()) await run('localectl', ['set-locale', `LANG=${loc}`], 10000);
+  return true;
+}
+
+// ---------------- Masaüstü programları (LibreOffice) ----------------
+const NATIVE = { writer: ['libreoffice', ['--writer']], calc: ['libreoffice', ['--calc']], impress: ['libreoffice', ['--impress']] };
+function launch(id) {
+  const n = NATIVE[id];
+  if (!n || !fs.existsSync('/usr/bin/' + n[0])) return false;
+  const p = spawn(n[0], n[1], { detached: true, stdio: 'ignore', env: { ...process.env, ...readKV(path.join(CONF, 'locale')) } });
+  p.unref();
+  return true;
+}
+
+module.exports = { status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+  setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

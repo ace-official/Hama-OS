@@ -42,6 +42,11 @@ done < "$REQF"
 rm -f "$REQF"
 MODE=${R[MODE]:-}; DISK=${R[DISK]:-}; PART=${R[PART]:-}; START=${R[START]:-}; END=${R[END]:-}
 NAME=${R[NAME]:-Hama}; PASS=${R[PASS]:-}
+LOC=${R[LANG]:-en_US.UTF-8}; KBL=${R[XKBLAYOUT]:-us}; KBV=${R[XKBVARIANT]:-}; COLOR=${R[COLOR]:-}
+[[ $LOC =~ ^(tr_TR|en_US)\.UTF-8$ ]] || LOC=en_US.UTF-8
+[[ $KBL =~ ^[a-z]{2}$ ]] || KBL=us
+[[ $KBV =~ ^[a-z]*$ ]] || KBV=""
+[[ $COLOR =~ ^#[0-9A-Fa-f]{6}$ ]] || COLOR=""
 MODE_INFO=$MODE
 echo "mod=$MODE disk=$DISK bölüm=$PART başlangıç=$START bitiş=$END"
 [ -n "$PASS" ] || fail "Şifre boş"
@@ -133,6 +138,14 @@ ch usermod -c "$NAME" hama
 ch systemctl disable hama-live-password.service >/dev/null 2>&1 || true
 ch dpkg --purge casper >/dev/null 2>&1 || true
 rm -f "$T/etc/casper.conf"
+# Dil ve klavye (kurulumun ilk adımlarında seçilen)
+echo "LANG=$LOC" > "$T/etc/default/locale"
+sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KBL\"/; s/^XKBVARIANT=.*/XKBVARIANT=\"$KBV\"/" "$T/etc/default/keyboard"
+HC="$T/home/hama/.config/hama"; mkdir -p "$HC"
+printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\n' "$KBL" "$KBV" > "$HC/keyboard"
+echo "LANG=$LOC" > "$HC/locale"
+[ -n "$COLOR" ] && printf '{"color":"%s"}\n' "$COLOR" > "$HC/profile.json"
+ch chown -R hama:hama /home/hama/.config
 cat > "$T/etc/lsb-release" <<EOF
 DISTRIB_ID=HamaOS
 DISTRIB_RELEASE=$VER

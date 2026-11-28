@@ -80,9 +80,40 @@ handle('hama:updateApply', () => sys.updateApply());
 handle('hama:updateStatus', () => sys.updateStatus());
 handle('hama:healthy', () => sys.healthy());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
+handle('hama:setKeyboard', (id) => sys.setKeyboard(id));
+handle('hama:setLocale', (l) => sys.setLocale(l));
+handle('hama:launch', (id) => sys.launch(id));
 handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return true; });
 
+// Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
+// input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
+const fs = require('fs');
+const HWKEYS = { 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
+const watching = new Set();
+function watchInput() {
+  let names = [];
+  try { names = fs.readdirSync('/dev/input').filter((n) => /^event\d+$/.test(n)); } catch { return; }
+  for (const n of names) {
+    if (watching.has(n)) continue;
+    watching.add(n);
+    const st = fs.createReadStream('/dev/input/' + n, { highWaterMark: 24 * 16 });
+    let buf = Buffer.alloc(0);
+    st.on('data', (d) => {
+      buf = Buffer.concat([buf, d]);
+      while (buf.length >= 24) {
+        const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
+        buf = buf.subarray(24);
+        if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
+      }
+    });
+    st.on('error', () => watching.delete(n)); // izin yok ya da aygıt çıkarıldı
+    st.on('close', () => watching.delete(n));
+  }
+}
+
 app.whenReady().then(() => {
+  watchInput();
+  setInterval(watchInput, 10000);
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
   session.fromPartition('persist:web').setPermissionRequestHandler((_wc, perm, cb) => cb(allowed.has(perm)));

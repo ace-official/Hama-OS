@@ -517,6 +517,27 @@ body.bar-top .pop.right{transform-origin:right top}
 .ok-big svg{width:48px;height:48px}
 @media (max-width:700px){.ins-wrap{grid-template-columns:1fr}.ins-side{flex-direction:row;flex-wrap:wrap}.ins-side .brand,.ins-side .demo{display:none}.step span{display:none}}
 
+/* İlk açılış ekranı */
+.fr{width:min(920px,100%);background:var(--panel);color:var(--ink);border-radius:10px;padding:26px;display:flex;flex-direction:column;gap:18px;text-align:left}
+.fr-h{display:flex;align-items:center;gap:18px}
+.fr-mug{width:96px;height:96px;flex:none}
+.fr-mug svg,.fr-mini svg{width:100%;height:100%;display:block}
+.fr-h h1{margin:0;font-size:clamp(22px,3.4vw,30px);font-weight:500}
+.fr-h p{margin:6px 0 0;color:var(--ink-2)}
+.fr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.fr-t{background:var(--panel-3);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.fr-t .sart{height:110px}
+.fr-t .sart .mlock{font-size:40px}
+.fr-t .mupd{font-size:11px;padding:8px 10px;gap:8px}
+.fr-t .mupd .sbtn{padding:4px 8px;font-size:11px}
+.fr-t .mq{padding:8px;gap:5px}
+.fr-t .mq .tgi{width:30px;height:30px}
+.fr-t .mq .tgi svg{width:16px;height:16px}
+.fr-t b{font-weight:500;font-size:14px}
+.fr-t p{margin:0;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.fr-go{display:flex;align-items:center;gap:10px;font-size:16px;padding:10px 20px 10px 12px}
+.fr-mini{width:34px;height:34px;background:#fff;border-radius:50%;padding:3px}
+
 /* Kilit ekranı */
 .lwall{position:absolute;inset:0;transform:scale(1.06);filter:brightness(.7)}
 #lock{position:fixed;inset:0;z-index:8000;color:#EEE9F5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
@@ -719,14 +740,31 @@ const I={
   list:S('<path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>',F),
   hand:S('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8l-9 9z"/>',F),
   image:S('<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',F),
+  kbdlight:S('<path d="M20 8H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-9 3h2v2h-2v-2zm0 3h2v2h-2v-2zM8 11h2v2H8v-2zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5v-2h2v2zm9 4H8v-1h8v1zm0-2h-2v-2h2v2zm0-3h-2v-2h2v2zm3 3h-2v-2h2v2zm0-3h-2v-2h2v2zM11 2h2v4h-2zM4.2 3.6l1.4-1.4 2.1 2.1-1.4 1.4zM16.3 4.3l2.1-2.1 1.4 1.4-2.1 2.1z"/>',F),
+  writer:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15zm0 3h5v1.5H8V18zm5-9V3.5L18.5 9H13z"/>',F),
+  calcdoc:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 11h3.5v2.5H8V11zm4.5 0H16v2.5h-3.5V11zM8 14.5h3.5V17H8v-2.5zm4.5 0H16V17h-3.5v-2.5zM13 9V3.5L18.5 9H13z"/>',F),
+  impress:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM7.5 11h9v6h-9v-6zm3 7h3v1h-3v-1zM13 9V3.5L18.5 9H13z"/>',F),
+  folder2:S('<path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>',F),
+  keyb:S('<path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/>',F),
+  globe:S('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14A8.2 8.2 0 0 1 4 12c0-.69.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/>',F),
   plus:S('<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',F),
   minus:S('<path d="M5 12h14"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
   close:S('<path d="M6 6l12 12M18 6 6 18"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
 };
+// Pil: doluluğa göre dolan gövde, şarj olurken şimşek
+I.batt=(p,ch)=>{const w=Math.max(1.5,Math.min(13.5,(p==null?0:p)/100*13.5)),low=p!=null&&p<=15&&!ch;
+  return S(`<rect x="2" y="7" width="18" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="${w.toFixed(1)}" height="6" rx="1" fill="${low?'#D2475F':'currentColor'}"/><rect x="20.6" y="10" width="2" height="4" rx="1" fill="currentColor"/>`+(ch?'<path d="M12.6 5.2 8 12.4h3l-1.2 6.4 4.8-7.4h-3.1z" fill="currentColor" stroke="var(--panel)" stroke-width="1.1" stroke-linejoin="round"/>':''))};
+// Süt bardağı: üstünde kaymak (hama) tabakası
+const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 8 0 13M58 14c-4 6 4 9 0 15M72 18c-4 5 4 8 0 13" fill="none" stroke="#BFB6CF" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <path d="M88 52h6a14 14 0 0 1 0 28h-6" fill="none" stroke="#5A4672" stroke-width="8"/>
+  <path d="M24 42h66v44a18 18 0 0 1-18 18H42a18 18 0 0 1-18-18z" fill="#EDE8F3" stroke="#5A4672" stroke-width="4"/>
+  <ellipse cx="57" cy="44" rx="31" ry="7" fill="#FFFDF6" stroke="#5A4672" stroke-width="4"/>
+  <path d="M30 44c5-3.5 9 2.5 14-1s9 3 14 0 9 3.5 14 0 8 2 12 .5c-1 4-12 6.5-27 6.5S31 48 30 44z" fill="#F2DFA8"/>
+  <path d="M38 44.5c3 1.5 6-1 9 .3M56 45.5c3 1.2 6-.8 9 .2M70 44.2c2.5 1 5-.6 7.5.4" fill="none" stroke="#D9BE78" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672'};
+const COL={browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const webApp=(id,host)=>()=>H?`<webview src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`;
 
@@ -741,7 +779,7 @@ const APPS={
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
     init(el){if(H){const f=el.querySelector('#baddr'),u=el.querySelector('#burl'),w=el.querySelector('#bwv');f.addEventListener('submit',e=>{e.preventDefault();w.src=toUrl(u.value)});w.addEventListener('did-navigate',e=>u.value=e.url);w.addEventListener('did-navigate-in-page',e=>u.value=e.url);return}
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
-  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
+  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
       el.querySelector('#sm').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
       el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
@@ -767,6 +805,10 @@ function renderSettings(el){
     bt:()=>`<div class="mh">Bluetooth</div><div class="set"><span>Bluetooth<small>${st.bt?'Açık · cihaz aranıyor':'Kapalı'}</small></span>${sw('bt')}</div>`,
     disp:()=>`<div class="mh">Ekran</div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>`,
     snd:()=>`<div class="mh">Ses</div><div class="set ${st.cap.audio?'':'na'}"><span>Ses düzeyi${st.cap.audio?'':'<small>Ses aygıtı bulunamadı</small>'}</span><input type="range" id="sVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div><div class="set"><span>Rahatsız etme<small>Bildirimler sessize alınır</small></span>${sw('dnd')}</div>`,
+    lang:()=>{const cur=st.kb||st.keyboard||'us';return `<div class="mh">Dil ve klavye</div>
+      <div class="csec"><b>Sistem dili</b><small>Menüler ve uygulamalar bu dilde görünür.</small><div class="row" style="margin-top:10px"><span class="seg">${[['tr','Türkçe'],['en','English']].map(([k,n])=>`<button class="${LANG()===k?'on':''} notr" data-slang="${k}">${n}</button>`).join('')}</span></div></div>
+      <div class="csec"><b>Klavye düzeni</b><small>Klavyendeki tuşlara uyan düzen.</small><div class="row" style="margin-top:10px"><select class="tin" id="sKb" style="width:220px">${Object.entries(KBS).map(([k,n])=>`<option value="${k}" ${cur===k?'selected':''} class="notr">${n}</option>`).join('')}</select></div></div>
+      <div class="set"><span>Değişiklikler<small>${st.live?'Canlı USB\'de bu ayar sadece bu oturum için geçerli.':'Uygulayınca masaüstü birkaç saniye içinde yeniden açılır.'}</small></span><button class="sbtn" id="sLangGo">Uygula</button></div>`},
     cust:()=>{const on=(c)=>c?'on':'';
       const bgs=Object.entries(BGS).map(([k,[n,v]])=>`<button class="sw2 ${on(st.wall==='c:'+k)}" data-bg="${k}" style="background:${v}" title="${n}" aria-label="${n}"></button>`).join('');
       const own=st.wallData&&(st.wall==='custom'||st.wall==='unsplash')?`<button class="sw2 on" style="background:url('${st.wallData}') center/cover" title="Seçili fotoğraf"></button>`:'';
@@ -793,6 +835,13 @@ function syncSettings(){if(wins.settings)renderSettings(wins.settings)}
 const PINS=['acetalk','linkedin','x','instagram','discord'];
 const avail=id=>id!=='install'||!H||!!st.live;
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
+Object.assign(APPS,{writer:{n:'LibreOffice Writer',native:1},lcalc:{n:'LibreOffice Calc',native:'calc'},impress:{n:'LibreOffice Impress',native:1}});
+I.lcalc=I.calcdoc;
+async function launchNative(id){const a=APPS[id],key=a.native===1?id:a.native;
+  if(!H)return errBox('LibreOffice bu önizlemede yok','LibreOffice, Hama OS kurulu bilgisayarda açılır.',{info:1});
+  if(!st.cap.office)return errBox('LibreOffice bulunamadı','Bu Hama OS sürümünde LibreOffice kurulu değil.');
+  const ok=await H.launch(key).catch(()=>false);
+  if(ok)hint(`${a.n} açılıyor... Masaüstüne dönmek için programı kapat.`);else errBox('LibreOffice açılamadı','Program başlatılamadı. Bilgisayarı yeniden başlatıp tekrar dene.')}
 APPS.install={n:'Diske Kur',w:1,h:1,body:()=>'',open(){openInstaller()}};
 const GBs=b=>GB(b).replace(' GB','');
 /* Önizlemede (tarayıcıda) kurulum gerçek değildir: örnek disk ve sahte ilerleme */
@@ -804,7 +853,7 @@ const DEMO={disks:async()=>[{path:'/dev/sda',model:'APPLE SSD SM0128G',size:121e
   pct:0,install:async()=>{DEMO.pct=0;return true},
   status:async()=>{DEMO.pct=Math.min(100,DEMO.pct+3);return DEMO.pct>=100?{state:'done',percent:100,step:'Kurulum tamamlandı',mode:'free',part:'/dev/sda3'}:{state:'running',percent:DEMO.pct,step:DEMO.pct<10?'Bölüm hazırlanıyor':DEMO.pct<80?`Dosyalar kopyalanıyor (%${Math.round((DEMO.pct-8)/0.72)})`:'Sistem ayarlanıyor'}}};
 const SYS={disks:()=>H?H.disks():DEMO.disks(),install:r=>H?H.install(r):DEMO.install(r),status:()=>H?H.installStatus():DEMO.status()};
-const STEPS=[['hello','Başlamadan önce'],['disk','Disk seçimi'],['user','Hesap'],['sum','Son kontrol'],['run','Kurulum'],['done','Bitti']];
+const STEPS=[['lang','Dil'],['kb','Klavye'],['hello','Başlamadan önce'],['disk','Disk seçimi'],['user','Hesap'],['sum','Son kontrol'],['run','Kurulum'],['done','Bitti']];
 const SLIDES=[['logo','Kuruluyor','Hama OS diske kopyalanıyor. Bu birkaç dakika sürer; bu sırada birkaç şeye bakalım.'],
   ['bar','Uygulamalar rafta','AceTalk, Instagram ve X kendi pencerelerinde açılır. Sol alttaki ızgaraya basınca bütün uygulamalar çıkar.'],
   ['quick','Hızlı ayarlar','Wi-Fi, Bluetooth, ses ve parlaklık rafın sağındaki ••• butonunda. Saate basınca takvim açılır.'],
@@ -820,7 +869,21 @@ function slideArt(k){
   if(k==='lock')return `<div class="mlock">${$('#bClock').textContent}</div>`;
   return ''}
 const inst={step:'hello',target:null,disks:[],name:'',pw:'',color:'#B79BDB',timer:null,slide:0,slideT:null,result:null};
-function openInstaller(){hideAll();inst.step='hello';instDraw()}
+const KBS={tr:'Türkçe Q','tr-f':'Türkçe F',us:'English (US)',gb:'English (UK)',de:'Deutsch',fr:'Français',es:'Español',ru:'Русский',az:'Azərbaycanca'};
+async function applyLangKb(lang,kb,resumeStep){
+  const changedKb=(kb||'us')!==(st.keyboard||'us');st.lang=lang;st.kb=kb;save();
+  try{if(resumeStep)localStorage.setItem('hama:resume',resumeStep)}catch{}
+  if(H){await H.setLocale(lang).catch(()=>{});await H.setKeyboard(kb).catch(()=>{});
+    if(changedKb||lang!==st.sysLang){$('#welcome').innerHTML='<div class="wl-in"><span class="logo" style="width:72px;height:72px"></span><div class="spin"></div></div>';setTimeout(()=>H.restartShell(),300);return}}
+  else if(changedKb){st.keyboard=kb}
+  try{localStorage.removeItem('hama:resume')}catch{}
+  if(resumeStep){curLang=LANG();applyLang();openInstaller(resumeStep)}else location.reload()}
+function openInstaller(step){hideAll();inst.step=step||'lang';instDraw()}
+function showFirstRun(){const w=$('#welcome');w.classList.add('show');
+  const tiles=[['bar',1],['quick',2],['colors',3],['upd',4]].map(([k,i])=>`<div class="fr-t"><div class="sart">${slideArt(k)}</div><b>${SLIDES[i][1]}</b><p>${SLIDES[i][2]}</p></div>`).join('');
+  w.innerHTML=`<div class="wl-in"><div class="fr"><div class="fr-h"><span class="fr-mug">${MUG}</span><div><h1 class="notr">Yumm, This is Hama, Let's Go!</h1><p>Hama OS kuruldu. Başlamadan önce birkaç şey:</p></div></div>
+    <div class="fr-g">${tiles}</div><div class="ins-foot"><span></span><button class="sbtn fr-go" id="frGo"><span class="fr-mini">${MUG}</span><span class="notr">Let's Go</span></button></div></div></div>`;
+  w.querySelector('#frGo').onclick=()=>{try{localStorage.setItem('hama:firstrun','1')}catch{}w.classList.remove('show')};w.querySelector('#frGo').focus()}
 function showWelcome(){const w=$('#welcome');w.classList.add('show');
   w.innerHTML=`<div class="wl-in"><div class="wl-box"><h1><span class="logo"></span>Hama OS</h1>
     <p>Şu an USB bellekten çalışıyor. Denerken yaptığın değişiklikler bilgisayarı kapatınca silinir.</p>
@@ -835,13 +898,27 @@ function instDraw(){const w=$('#welcome');w.classList.add('show');clearInterval(
   w.innerHTML=`<div class="ins"><div class="ins-wrap"><div class="ins-side"><div class="brand"><span class="logo"></span>Hama OS</div>${steps}${H?'':'<div class="demo">Önizleme: burada gerçek kurulum yapılmaz.</div>'}</div><div class="ins-card" id="ic"></div></div></div>`;
   const c=w.querySelector('#ic'),foot=(l,r)=>`<div class="ins-foot">${l||'<span></span>'}${r||''}</div>`;
   const go=st_=>{inst.step=st_;instDraw()};
+  if(inst.step==='lang'){c.innerHTML=`<h2>Dil · Language</h2><p>Hama OS hangi dilde olsun? · Which language should Hama OS use?</p>
+      ${[['tr','Türkçe'],['en','English']].map(([k,n])=>`<button class="tcard ${LANG()===k?'on':''}" data-l="${k}"><span class="ti2">${I.globe}</span><span><b class="notr">${n}</b></span></button>`).join('')}
+      ${foot(H&&st.live?'<button class="sbtn ghost" id="iBack">Geri</button>':'<button class="sbtn ghost" id="iClose">Vazgeç</button>','<button class="sbtn" id="iNext">Devam</button>')}`;
+    c.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{st.lang=b.dataset.l;save();curLang=LANG();applyLang();instDraw()});
+    c.querySelector('#iNext').onclick=()=>go('kb');
+    const bk=c.querySelector('#iBack');if(bk)bk.onclick=()=>showWelcome();
+    const cl=c.querySelector('#iClose');if(cl)cl.onclick=()=>w.classList.remove('show');}
+  if(inst.step==='kb'){const cur=st.kb||st.keyboard||(LANG()==='tr'?'tr':'us');
+    c.innerHTML=`<h2>Klavye düzeni</h2><p>Klavyendeki tuşlara uyan düzeni seç.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">${Object.entries(KBS).map(([k,n])=>`<button class="tcard ${cur===k?'on':''}" data-k="${k}" style="padding:10px 12px"><span class="ti2" style="width:24px;height:24px">${I.keyb}</span><span><b class="notr">${n}</b></span></button>`).join('')}</div>
+      <p style="font-size:13px">Seçtiğin düzen "Devam"a basınca geçerli olur. Masaüstü birkaç saniye içinde yeniden açılır ve kurulum kaldığı yerden devam eder.</p>
+      ${foot('<button class="sbtn ghost" id="iBack">Geri</button>','<button class="sbtn" id="iNext">Devam</button>')}`;
+    let pick=cur;c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pick=b.dataset.k;c.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))});
+    c.querySelector('#iBack').onclick=()=>go('lang');
+    c.querySelector('#iNext').onclick=()=>applyLangKb(LANG(),pick,'hello');}
   if(inst.step==='hello'){c.innerHTML=`<h2>Başlamadan önce</h2><p>Kurulum Hama OS'u diske kopyalar. 5-15 dakika sürer, internet gerekmez.</p>
       <div class="tcard flat warn"><span class="ti2">${I.warn}</span><span><b>Önemli dosyalarını yedekle</b><small>Seçeceğin bölümdeki her şey silinir. Diğer bölümlere dokunulmaz.</small></span></div>
       <div class="tcard flat"><span class="ti2">${I.bat}</span><span><b>Şarja tak</b><small>Kurulum sırasında bilgisayar kapanmamalı.</small></span></div>
-      ${foot(H&&st.live?'<button class="sbtn ghost" id="iBack">Geri</button>':'<button class="sbtn ghost" id="iClose">Vazgeç</button>','<button class="sbtn" id="iNext">Devam</button>')}`;
+      ${foot('<button class="sbtn ghost" id="iBack">Geri</button>','<button class="sbtn" id="iNext">Devam</button>')}`;
     c.querySelector('#iNext').onclick=()=>go('disk');
-    const bk=c.querySelector('#iBack');if(bk)bk.onclick=()=>showWelcome();
-    const cl=c.querySelector('#iClose');if(cl)cl.onclick=()=>w.classList.remove('show');}
+    c.querySelector('#iBack').onclick=()=>go('kb');}
   if(inst.step==='disk'){c.innerHTML=`<h2>Nereye kurulsun?</h2><p>Şu an kullanılan bölümler ve bu USB bellek listede seçilemez.</p><div id="dl"><div class="empty">Diskler okunuyor...</div></div>
       ${foot('<button class="sbtn ghost" id="iBack">Geri</button>','<button class="sbtn" id="iNext" disabled>Devam</button>')}`;
     c.querySelector('#iBack').onclick=()=>go('hello');
@@ -876,9 +953,9 @@ function instDraw(){const w=$('#welcome');w.classList.add('show');clearInterval(
       ${t.danger?`<label class="iform" style="gap:6px"><span style="font-size:13.5px">Onaylamak için <b>SİL</b> yaz</span><input class="tin" id="iSil" placeholder="SİL" style="width:140px"></label>`:''}
       ${foot('<button class="sbtn ghost" id="iBack">Geri</button>',`<button class="sbtn" id="iGo" ${t.danger?'disabled':''}>Kur</button>`)}`;
     c.querySelector('#iBack').onclick=()=>go('user');
-    const sil=c.querySelector('#iSil');if(sil)sil.oninput=()=>{c.querySelector('#iGo').disabled=sil.value.trim().toLocaleUpperCase('tr')!=='SİL'};
+    const sil=c.querySelector('#iSil');if(sil)sil.oninput=()=>{c.querySelector('#iGo').disabled=!['SİL','DELETE'].includes(sil.value.trim().toLocaleUpperCase('tr'))};
     c.querySelector('#iGo').onclick=async()=>{c.querySelector('#iGo').disabled=true;
-      const ok=await SYS.install({target:t.id,name:inst.name,password:inst.pw}).catch(()=>false);inst.pw='';
+      const ok=await SYS.install({target:t.id,name:inst.name,password:inst.pw,lang:LANG(),keyboard:st.kb||st.keyboard||'us',color:inst.color}).catch(()=>false);inst.pw='';
       if(!ok){errBox('Kurulum başlatılamadı','Seçtiğin disk artık kullanılamıyor olabilir. Disk listesine dönüp tekrar dene.',{retry:()=>go('disk')});c.querySelector('#iGo').disabled=false;return}
       st.name=inst.name;st.color=inst.color;save();go('run')};}
   if(inst.step==='run'){const draw=()=>{const [ic,tt,tx]=SLIDES[inst.slide];
@@ -916,10 +993,11 @@ async function updApply(){
     if(s.state==='error'){clearInterval(t);st.upd={state:'error',msg:s.step};errBox('Güncelleme yapılamadı',s.step||'Bilinmeyen hata')}
     syncSettings()},1000);
 }
-const LAYOUT=['browser','acetalk','settings',{f:'Sosyal',a:['linkedin','x','instagram','discord']},'calc','notes','install'];
+const LAYOUT=['browser','acetalk','settings',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','notes','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
+  lang:'',kb:'',sysLang:'',keyboard:'',kbd:null,
   name:'Hama',color:'#C8D1D9',pass:'',wall:'c:gece',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
 const BGS={gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
@@ -930,9 +1008,85 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['vol','bri','wifi','bt','dnd','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
+const SKEY='hama:v1',KEEP=['lang','kb','vol','bri','wifi','bt','dnd','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}},250)}
+/* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
+const LANG=()=>st.lang||st.sysLang||(H?'en':'tr');
+const LOC=()=>LANG()==='en'?'en-GB':'tr-TR';
+let curLang='tr';
+const EN={
+'Bir şey ara...':'Search...','Bu adla bir uygulama yok.':'No app with that name.','Uygulamalar':'Apps','Hızlı ayarlar':'Quick settings','Ses':'Sound','Bildirimler':'Notifications','Saat ve takvim':'Clock and calendar',
+'Tarayıcı':'Browser','Ayarlar':'Settings','Sosyal':'Social','Ofis':'Office','Hesap Makinesi':'Calculator','Notlar':'Notes','Diske Kur':'Install to disk','Discord':'Discord',
+'Kapat':'Close','Aç':'Open','Küçült':'Minimise','Tümünü temizle':'Clear all','Yeni bildirim yok.':'No new notifications.','Önceki ay':'Previous month','Sonraki ay':'Next month','Takvim':'Calendar',
+'Kilitle':'Lock','Uyku':'Sleep','Yeniden başlat':'Restart','Güç':'Power','Güç seçenekleri':'Power options','Kapatılıyor...':'Shutting down...','Yeniden başlatılıyor...':'Restarting...','Hama OS açılıyor...':'Hama OS is starting...',
+'Açmak için tıkla':'Click to turn on','Uyandırmak için tıkla ya da bir tuşa bas':'Click or press a key to wake up','Açmak için tıkla ya da bir tuşa bas':'Click or press a key to unlock',
+'Şifre':'Password','Kilidi aç':'Unlock','Geri':'Back','Şifreni yaz':'Type your password','Şifre yanlış':'Wrong password','Kilit ekranı':'Lock screen',
+'Wi-Fi':'Wi-Fi','Bluetooth':'Bluetooth','Rahatsız etme':'Do not disturb','Gece ışığı':'Night light','Uçak modu':'Airplane mode','Parlaklık':'Brightness','Sesi kapat':'Mute','Klavye ışığı':'Keyboard light',
+'Pil yok':'No battery','Pil bulunamadı':'No battery found','Şarj oluyor':'Charging','Wi-Fi kartı bulunamadı':'No Wi-Fi card found','Bluetooth bulunamadı':'No Bluetooth found','Ses aygıtı bulunamadı':'No sound device found',
+'Bu ekranda parlaklık ayarlanamıyor':'Brightness can\'t be changed on this screen','Bu ekranda ayarlanamıyor':'Can\'t be changed on this screen',
+'Uçak modu açık':'Airplane mode is on','Wi-Fi kapalı':'Wi-Fi is off','Kablolu bağlantı':'Wired connection','Wi-Fi kartı bulunamadı, internet yok':'No Wi-Fi card, no internet','Bağlı değil, internet yok':'Not connected, no internet','İnternete bağlı':'Connected to the internet',
+'Hesap':'Account','Ağ':'Network','Ekran':'Display','Özelleştirme':'Personalisation','Güncellemeler':'Updates','Hakkında':'About','Dil ve klavye':'Language and keyboard','Ad':'Name','Profil rengi':'Profile colour',
+'Sistem hesabı':'System account','Yerel hesap':'Local account','Kilit şifresi':'Lock password','Kilit ekranında sistem hesabının şifresi sorulur':'The lock screen asks for your system account password','Şifre ayarlı':'Password is set','Şifre yok, herhangi bir şey yazınca açılır':'No password, anything unlocks it','Yeni şifre':'New password','Kaydet':'Save',
+'Kilit şifresi kaydedildi':'Lock password saved','Kilit şifresi kaldırıldı':'Lock password removed','Tüm kablosuz bağlantıları kapatır':'Turns off all wireless connections','Bağlı':'Connected','Güvenli':'Secured','Açık ağ':'Open network','Bağlan':'Connect','Ağ şifresi':'Network password','Bağlanıyor...':'Connecting...',
+'Açık · cihaz aranıyor':'On · searching for devices','Kapalı':'Off','Ses düzeyi':'Volume','Bildirimler sessize alınır':'Notifications are silenced','Ekranı akşamları sıcak tona çeker':'Makes the screen warmer in the evening',
+'Arka plan':'Background','Renkler internetsiz de çalışır.':'Colours work without internet.','Unsplash fotoğrafları':'Unsplash photos','Fotoğraflar Unsplash\'ten, Picsum aracılığıyla gelir.':'Photos come from Unsplash via Picsum.','Fotoğraflar yükleniyor...':'Loading photos...','Başka fotoğraflar':'More photos',
+'Fotoğraflar yüklenemedi. İnternet bağlantını kontrol et.':'Couldn\'t load photos. Check your internet connection.','İnternete bağlanınca Unsplash fotoğraflarından seçebilirsin.':'Connect to the internet to choose from Unsplash photos.','Fotoğraf indiriliyor...':'Downloading photo...','Arka plan değişti':'Background changed',
+'Fotoğraf indirilemedi':'Couldn\'t download photo','İnternet bağlantını kontrol edip tekrar dene.':'Check your internet connection and try again.','+ Resim':'+ Image','Kendi resmin':'Your own image','Seçili fotoğraf':'Selected photo',
+'Vurgu rengi':'Accent colour','Butonlar, seçili öğeler ve ikonlar':'Buttons, selected items and icons','Kilit ekranı saati':'Lock screen clock','Saatin rengi':'Clock colour','Raf':'Shelf','Alttaki ikon çubuğunun yeri ve rengi':'Position and colour of the icon bar','Konum':'Position','Renk':'Colour','Altta':'Bottom','Üstte':'Top','Açık':'Light','Koyu':'Dark','Cam':'Glass','Vurgu rengi ':'Accent',
+'Gece':'Night','Ufuk':'Horizon','Lacivert':'Navy','Deniz':'Sea','Orman':'Forest','Zeytin':'Olive','Bordo':'Burgundy','Grafit':'Graphite','Taş':'Stone','Sis':'Mist','Kum':'Sand','Krem':'Cream','Mor':'Purple','Mavi':'Blue','Yeşil':'Green','Turuncu':'Orange','Pembe':'Pink','Beyaz':'White','Lavanta':'Lavender','Altın':'Gold','Nane':'Mint','Gül':'Rose','Gök':'Sky',
+'Sistem dili':'System language','Menüler ve uygulamalar bu dilde görünür.':'Menus and apps appear in this language.','Klavye düzeni':'Keyboard layout','Klavyendeki tuşlara uyan düzen.':'The layout that matches the keys on your keyboard.','Değişiklikler':'Changes','Uygula':'Apply',
+'Uygulayınca masaüstü birkaç saniye içinde yeniden açılır.':'The desktop restarts a few seconds after you apply.','Canlı USB\'de bu ayar sadece bu oturum için geçerli.':'On the live USB this only applies to this session.',
+'Henüz denetlenmedi':'Not checked yet','Denetleniyor...':'Checking...','Hama OS güncel':'Hama OS is up to date','Denetle':'Check','Güncelle':'Update','İndiriliyor...':'Downloading...','Otomatik denetleme':'Automatic check','Hama OS günde bir kez yeni sürüm var mı diye bakar':'Hama OS checks for a new version once a day',
+'Tarayıcı önizlemesinde güncelleme yok':'No updates in the browser preview','Canlı USB\'de güncellemeler kalıcı olmaz. Önce Diske Kur ile kur.':'Updates don\'t persist on the live USB. Install to disk first.','Güncelleme başlatılamadı':'Couldn\'t start the update','Güncelleme yapılamadı':'Update failed',
+'Güncelleme servisi çalıştırılamadı. Bilgisayarı yeniden başlatıp tekrar dene.':'The update service couldn\'t run. Restart the computer and try again.','Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol et.':'Couldn\'t reach the update server. Check your internet connection.','Güncelleme deposuna erişilemedi (depo gizli olabilir).':'Couldn\'t access the update repository (it may be private).',
+'Sistem':'System','Kabuk':'Shell','Electron · Wayland (cage)':'Electron · Wayland (cage)','Tarayıcı önizlemesi · sistem bağlantısı yok':'Browser preview · no system access','Tamam':'OK','Tekrar dene':'Try again','Rapor gönderildi, teşekkürler':'Report sent, thanks',
+'Uygulamalar yüklenemedi':'Apps couldn\'t load','Sorun devam ederse bize bildir.':'If it keeps happening, let us know.','Hızlı ayarlar yüklenemedi':'Quick settings couldn\'t load','Bu sorunla yeniden karşılaşırsan lütfen bize bildir.':'If you see this again, please let us know.',
+'Wi-Fi bağlantısı kurulamadı':'Couldn\'t connect to Wi-Fi','Hata ekranı modu açık':'Error screen mode on','Hata ekranı modu kapalı':'Error screen mode off','Önizleme: yeniden başlatma yapılmadı':'Preview: nothing was restarted',
+'Bir şeyler yaz... Yazdıkların otomatik kaydedilir.':'Write something... It saves automatically.','Tarayıcıda aç':'Open in browser','Ne arıyorsun?':'What are you looking for?','Yandex\'te ara':'Search Yandex','Ara':'Search','Ara ya da adres yaz':'Search or type an address','Adres':'Address','Yeni sekme':'New tab',
+'LibreOffice bu önizlemede yok':'LibreOffice isn\'t in this preview','LibreOffice, Hama OS kurulu bilgisayarda açılır.':'LibreOffice opens on a computer with Hama OS installed.','LibreOffice bulunamadı':'LibreOffice not found','Bu Hama OS sürümünde LibreOffice kurulu değil.':'LibreOffice isn\'t installed in this version of Hama OS.','LibreOffice açılamadı':'Couldn\'t open LibreOffice','Program başlatılamadı. Bilgisayarı yeniden başlatıp tekrar dene.':'The program couldn\'t start. Restart the computer and try again.',
+'Şu an USB bellekten çalışıyor. Denerken yaptığın değişiklikler bilgisayarı kapatınca silinir.':'Running from the USB stick. Changes you make while trying it are lost when you turn the computer off.','Diske kur':'Install to disk','Hama OS\'u bu bilgisayara kur':'Install Hama OS on this computer','Önce dene':'Try it first','Hiçbir şey kurmadan masaüstüne geç':'Go to the desktop without installing',
+'Dil':'Language','Klavye':'Keyboard','Başlamadan önce':'Before you start','Disk seçimi':'Choose a disk','Son kontrol':'Final check','Kurulum':'Installation','Bitti':'Done','Önizleme: burada gerçek kurulum yapılmaz.':'Preview: nothing is really installed here.','Vazgeç':'Cancel','Devam':'Continue',
+'Klavyendeki tuşlara uyan düzeni seç.':'Choose the layout that matches the keys on your keyboard.','Seçtiğin düzen "Devam"a basınca geçerli olur. Masaüstü birkaç saniye içinde yeniden açılır ve kurulum kaldığı yerden devam eder.':'The layout takes effect when you press "Continue". The desktop restarts in a few seconds and the installation picks up where it left off.',
+'Kurulum Hama OS\'u diske kopyalar. 5-15 dakika sürer, internet gerekmez.':'Installation copies Hama OS to the disk. It takes 5-15 minutes and needs no internet.','Önemli dosyalarını yedekle':'Back up your important files','Seçeceğin bölümdeki her şey silinir. Diğer bölümlere dokunulmaz.':'Everything on the partition you choose is erased. Other partitions are left alone.','Şarja tak':'Plug in the charger','Kurulum sırasında bilgisayar kapanmamalı.':'The computer must not turn off during installation.',
+'Nereye kurulsun?':'Where should it go?','Şu an kullanılan bölümler ve bu USB bellek listede seçilemez.':'Partitions in use and this USB stick can\'t be chosen.','Diskler okunuyor...':'Reading disks...','Disk bulunamadı':'No disk found','Kurulabilecek bir disk bulunamadı. En az 12 GB boş alan ya da bölüm gerekiyor.':'No disk to install on. You need at least 12 GB of free space or a partition.',
+'Boş alan':'Free space','Ayrılmamış alan. Hiçbir şey silinmez.':'Unallocated space. Nothing is erased.','Hiçbir şey (boş alana kurulur)':'Nothing (installs into free space)','Tüm diski kullan':'Use the whole disk','Diskteki bütün bölümler ve sistemler silinir':'All partitions and systems on the disk are erased','Diskte kullanılan bölüm var, seçilemez':'A partition on this disk is in use, can\'t be chosen',
+'Şu an kullanımda, seçilemez':'In use right now, can\'t be chosen','Açılış bölümü, seçilemez':'Boot partition, can\'t be chosen','Bu bölüm çok küçük':'This partition is too small','İçindeki her şey silinir':'Everything on it is erased','Boş bölüm':'Empty partition',
+'Hesabın':'Your account','Kilit ekranında bu ad görünür ve bu şifre sorulur.':'This name appears on the lock screen and this password is asked for.','Adın':'Your name','Şifre (tekrar)':'Password (again)','Örneğin: Malik':'For example: Malik','Adını yaz':'Type your name','Kilit ekranında görünecek bir ad gerekiyor.':'The lock screen needs a name to show.',
+'Şifre çok kısa':'Password too short','Şifre en az 4 karakter olmalı.':'The password needs at least 4 characters.','Şifreler aynı değil':'Passwords don\'t match','İki şifre kutusuna aynı şifreyi yaz.':'Type the same password in both boxes.',
+'"Kur"a basınca kurulum başlar ve geri alınamaz.':'Installation starts when you press "Install" and can\'t be undone.','Hedef':'Target','Silinecek':'Will be erased','Açılış':'Startup','Hama OS bu diske kendi açılış yöneticisini kurar.':'Hama OS installs its own boot manager on this disk.','Mevcut sistemin açılışına dokunulmaz. Kurulumdan sonra diğer sisteminde açılış menüsüne Hama OS eklenir.':'Your current system\'s startup is left alone. After installing, Hama OS is added to the boot menu from your other system.',
+'Onaylamak için':'To confirm, type','SİL':'DELETE','yaz':'','Kur':'Install','Kurulum başlatılamadı':'Couldn\'t start the installation','Seçtiğin disk artık kullanılamıyor olabilir. Disk listesine dönüp tekrar dene.':'The disk you chose may no longer be available. Go back to the disk list and try again.','Kurulum durdu':'Installation stopped',
+'Başlıyor...':'Starting...','Bölüm hazırlanıyor':'Preparing the partition','Disk hazırlanıyor':'Preparing the disk','Yeni bölüm oluşturuluyor':'Creating a new partition','Bölüm biçimlendiriliyor':'Formatting the partition','Dosyalar kopyalanıyor':'Copying files','Sistem ayarlanıyor':'Configuring the system','Açılış hazırlanıyor':'Preparing startup','Bitiriliyor':'Finishing','Kurulum tamamlandı':'Installation complete','Hazırlanıyor':'Preparing',
+'Hama OS kuruldu':'Hama OS is installed','USB belleği çıkarıp bilgisayarı yeniden başlat. Hama OS diskten açılacak.':'Remove the USB stick and restart. Hama OS will start from the disk.','Hama OS\'u açılış menüsüne eklemek için diğer sistemini (örneğin Xubuntu) aç ve terminalde şu iki komutu çalıştır. Sonraki açılışta menüde "Hama OS" görünür.':'To add Hama OS to the boot menu, start your other system (for example Xubuntu) and run these two commands in a terminal. "Hama OS" appears in the menu on the next start.',
+'Kuruluyor':'Installing','Hama OS diske kopyalanıyor. Bu birkaç dakika sürer; bu sırada birkaç şeye bakalım.':'Hama OS is being copied to the disk. It takes a few minutes; let\'s look at a few things meanwhile.','Uygulamalar rafta':'Apps on the shelf','AceTalk, Instagram ve X kendi pencerelerinde açılır. Sol alttaki ızgaraya basınca bütün uygulamalar çıkar.':'AceTalk, Instagram and X open in their own windows. Press the grid at the bottom left to see all apps.',
+'Wi-Fi, Bluetooth, ses ve parlaklık rafın sağındaki ••• butonunda. Saate basınca takvim açılır.':'Wi-Fi, Bluetooth, sound and brightness are behind the ••• button on the right. Click the clock for the calendar.','Görünüm':'Appearance','Arka plan rengi, vurgu rengi, saat rengi ve rafın yeri Ayarlar > Özelleştirme\'de. İnternet varsa Unsplash fotoğrafları da seçilebilir.':'Background, accent colour, clock colour and shelf position are in Settings > Personalisation. With internet you can also pick Unsplash photos.',
+'Yeni sürüm çıkınca Hama OS haber verir. Güncellemeden sonra masaüstü açılmazsa eski sürüme kendisi döner.':'Hama OS tells you when a new version is out. If the desktop doesn\'t start after an update, it goes back to the old version by itself.','Bilgisayar, birazdan belirleyeceğin şifreyle açılır.':'The computer unlocks with the password you\'re about to set.',
+'Hama OS kuruldu. Başlamadan önce birkaç şey:':'Hama OS is installed. A few things before you start:','Gece':'Night',
+'Kurulum isteği bulunamadı':'Installation request not found','Kurulum dosyası bulunamadı':'Installation file not found','Bölüm biçimlendirilemedi':'Couldn\'t format the partition','Dosyalar kopyalanamadı':'Couldn\'t copy the files','Açılış yöneticisi kurulamadı':'Couldn\'t install the boot manager','Kurulum sadece canlı USB\'den yapılabilir':'Installation only works from the live USB','Canlı USB\'nin kendisine kurulamaz':'Can\'t install onto the live USB itself',
+};
+const ENRX=[
+[/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
+[/^(.+) ağına bağlanılamadı\. Şifreyi kontrol edip tekrar dene\.$/,'Couldn\'t connect to $1. Check the password and try again.'],
+[/^Yeni sürüm var: (.+)$/,'New version available: $1'],[/^Güncelleme var: (.+)$/,'Update available: $1'],[/^(.+) kuruldu\. Uygulamak için masaüstünü yeniden başlat\.$/,'$1 installed. Restart the desktop to apply it.'],
+[/^Olmadı: (.+)$/,'Failed: $1'],[/^(.+) bölümüne kuruldu\.$/,'Installed on $1.'],[/^Dosyalar kopyalanıyor \(%(\d+)\)$/,'Copying files ($1%)'],[/^Hama OS (\S+) \(canlı USB\)$/,'Hama OS $1 (live USB)'],
+[/^(\S+) bölümü \((.+)\)$/,(m,a,b)=>`Partition ${a} (${b.replace('biçimsiz','unformatted')})`],[/^(\S+) bölümündeki her şey \((.+)\)$/,'Everything on $1 ($2)'],[/^(\S+) bölümü \(boş\)$/,'Partition $1 (empty)'],
+[/^(\S+) diskindeki her şey \((\d+) bölüm\)$/,'Everything on $1 ($2 partitions)'],[/^“(.+)” için web'de ara$/,'Search the web for “$1”'],[/^(.+) açılıyor\.\.\. Masaüstüne dönmek için programı kapat\.$/,'Opening $1... Close the program to return to the desktop.'],
+[/^Renkler internetsiz de çalışır\. Şu anki fotoğraf: (.+) \/ Unsplash$/,'Colours work without internet. Current photo: $1 / Unsplash'],[/^Disk bulunamadı: ?(.*)$/,'Disk not found: $1'],[/^Beklenmeyen hata \(satır (\d+)\)$/,'Unexpected error (line $1)'],
+[/^(.+)\. Ayrıntılar (\S+) dosyasında\.$/,(m,a,b)=>`${EN[a]||a}. Details are in ${b}.`],[/^Güncelleme var: (.+)\. Ayarlar > Güncellemeler$/,'Update available: $1. Settings > Updates'],[/^Hama OS: Güncelleme var: (.+)\. Ayarlar > Güncellemeler$/,'Hama OS: Update available: $1. Settings > Updates'],
+];
+function trText(v){const k=v.trim();if(!k)return null;
+  if(Object.prototype.hasOwnProperty.call(EN,k))return v.replace(k,EN[k]);
+  for(const [r,t] of ENRX)if(r.test(k))return v.replace(k,k.replace(r,t));return null}
+function trNode(n){if(curLang!=='en')return;
+  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,.notr,textarea'))return;const t=trText(n.nodeValue);if(t!==null&&t!==n.nodeValue)n.nodeValue=t;return}
+  if(n.nodeType!==1||n.closest('.notr'))return;
+  for(const a of ['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v)n.setAttribute(a,t)}}
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===3)trNode(c);else for(const a of ['placeholder','title','aria-label']){const v=c.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v)c.setAttribute(a,t)}}}}
+const trObs=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else m.addedNodes.forEach(trNode)}});
+function applyLang(){document.documentElement.lang=LANG();trObs.disconnect();
+  if(curLang==='en'){trNode(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
+  tick&&tick();renderLauncher&&renderLauncher();if(openPop==='quick')renderQuick();syncSettings()}
+
 const initial=()=>(st.name.trim()[0]||'H').toLocaleUpperCase('tr');
 const avStyle=()=>`background:${st.color};color:${st.color==='#C8D1D9'?'var(--ink)':'#fff'}`;
 const netText=()=>st.air?'Uçak modu açık':!st.cap.wifi?(st.online?'Kablolu bağlantı':'Wi-Fi kartı bulunamadı, internet yok'):!st.wifi?'Wi-Fi kapalı':st.ssid?`${st.ssid} ağına bağlı${st.online?'':' (internet yok)'}`:H?(st.online?'İnternete bağlı':'Bağlı değil, internet yok'):'Ev_5G ağına bağlı';
@@ -943,7 +1097,7 @@ function toggle(k){st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}
   if(k==='air'||k==='wifi'||k==='bt')sysSet(k,st[k]);save();if(openPop==='quick')renderQuick();syncSettings();refreshStatus()}
 function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
-function refreshStatus(){const t=batText();$('#lBat').hidden=!t;$('#lBatT').textContent=t;$('#lWifi').classList.toggle('na',!st.online);$('#bVol').classList.toggle('na',!st.cap.audio)}
+function refreshStatus(){const t=batText();$('#lBat').hidden=!t;$('#lBat').firstElementChild&&($('#lBat').firstElementChild.outerHTML=I.batt(st.bat,st.charging));$('#lBatT').textContent=t;$('#lWifi').classList.toggle('na',!st.online);$('#bVol').classList.toggle('na',!st.cap.audio)}
 function applyUser(){$('#lAv').textContent=initial();$('#lAv').style.cssText=avStyle();$('#lName').textContent=st.name}
 function applyWall(){const r=document.documentElement.style;
   if((st.wall==='custom'||st.wall==='unsplash')&&st.wallData){r.setProperty('--wall',`url("${st.wallData}")`)}else{r.setProperty('--wall','none')}
@@ -951,14 +1105,14 @@ function applyWall(){const r=document.documentElement.style;
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
   document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('bar-top',st.barPos==='ust')}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','live','cap','online'].forEach(k=>{if(s[k]!==undefined)st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;
-  setVol(st.vol,true);applyNight();refreshStatus();applyUser();if(openPop==='quick')renderQuick();syncSettings()}catch{}}
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','live','cap','online','kbd','sysLang','keyboard'].forEach(k=>{if(s[k]!==undefined)st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+  setVol(st.vol,true,false);applyNight();refreshStatus();applyUser();if(openPop==='quick')renderQuick();syncSettings()}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){w.querySelector('#bwv').src=toUrl(q);w.querySelector('#burl').value=toUrl(q)}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 function settingsExtra(el){
   const m=el.querySelector('#sm');
   m.addEventListener('click',async e=>{
     const c=e.target.closest('[data-col]'),wb=e.target.closest('[data-wall]'),n=e.target.closest('[data-ssid]');
-    if(c){st.color=c.dataset.col;save();applyUser();renderSettings(el)}
+    if(c){st.color=c.dataset.col;try{localStorage.setItem(SKEY+':colored','1')}catch{}save();applyUser();renderSettings(el)}
     const bg=e.target.closest('[data-bg]'),ac=e.target.closest('[data-acc]'),ck=e.target.closest('[data-clk]'),bp=e.target.closest('[data-bpos]'),bs=e.target.closest('[data-bsty]'),up=e.target.closest('[data-uid]');
     if(bg){st.wall='c:'+bg.dataset.bg;st.wallBy='';save();applyWall();renderSettings(el)}
     if(ac){st.accent=ac.dataset.acc;save();applyTheme();renderSettings(el)}
@@ -975,7 +1129,9 @@ function settingsExtra(el){
         if(!H){st.ssid=ssid;st.nets=NETS().map(x=>({...x,active:x.ssid===ssid}));renderSettings(el);hint(ssid+' ağına bağlandı');return}
         f.querySelector('button').textContent='Bağlanıyor...';const ok=await H.connect(ssid,pw).catch(()=>false);if(ok)hint(ssid+' ağına bağlandı');else errBox('Wi-Fi bağlantısı kurulamadı',`${ssid} ağına bağlanılamadı. Şifreyi kontrol edip tekrar dene.`);pull()})}
   });
-  m.addEventListener('click',e=>{if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell()});
+  m.addEventListener('click',e=>{const sl=e.target.closest('[data-slang]');if(sl){m.querySelectorAll('[data-slang]').forEach(x=>x.classList.toggle('on',x===sl));m.dataset.pl=sl.dataset.slang}
+    if(e.target.id==='sLangGo')applyLangKb(m.dataset.pl||LANG(),m.querySelector('#sKb').value,null);
+    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell()});
   m.addEventListener('input',e=>{if(e.target.id==='sName'){st.name=e.target.value.trim()||'Hama';try{localStorage.setItem(SKEY+':named','1')}catch{}save();applyUser()}});
   m.addEventListener('change',e=>{if(e.target.id!=='sWallFile'||!e.target.files[0])return;const fr=new FileReader();
     fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1920/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
@@ -1072,14 +1228,14 @@ function renderQuick(){
   const NA={wifi:!st.cap.wifi,bt:!st.cap.bt};
   const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi-Fi kartı bulunamadı':'Bluetooth bulunamadı'}"><span class="tgi">${I[ic]}</span>${n}</button>`:`<button class="tg ${st[k]?'act':''}" data-t="${k}" aria-pressed="${st[k]}"><span class="tgi">${I[ic]}</span>${n}</button>`;
   q.innerHTML=`
-  <div class="qhead"><span class="qbat ${batText()?'':'na'}" title="${batText()?'':'Pil bulunamadı'}">${I.bat}<b>${batText()||'Pil yok'}</b></span>
+  <div class="qhead"><span class="qbat ${batText()?'':'na'}" title="${batText()?(st.charging?'Şarj oluyor':''):'Pil bulunamadı'}">${I.batt(st.bat,st.charging)}<b>${batText()||'Pil yok'}</b>${st.charging?'<small style="font-size:12px;opacity:.75">Şarj oluyor</small>':''}</span>
     <span class="qact"><button class="sq" data-act="lock" aria-label="Kilitle" title="Kilitle">${I.lock}</button>
     <button class="sq" data-act="settings" aria-label="Ayarlar" title="Ayarlar">${I.settings}</button>
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
   <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}</div>
   <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
   <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>
-  <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>`;
+  <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
 }
 $('#quick').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -1094,14 +1250,16 @@ $('#quick').addEventListener('click',e=>{
 });
 $('#quick').addEventListener('input',e=>{
   if(e.target.id==='qVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%');e.target.previousElementSibling.innerHTML=I.vol(st.vol)}
+  if(e.target.id==='qKbd'){st.kbd=+e.target.value;e.target.style.setProperty('--v',st.kbd+'%');sysSet('kbd',st.kbd)}
   if(e.target.id==='qBri'){setBri(+e.target.value);setTimeout(syncSettings);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}
 });
 function applyNight(){$('#desk').style.filter=(H?'':`brightness(${.45+st.bri/100*.55})`)+(st.night?' sepia(.35) saturate(1.1)':'')||'none'}
 
 /* ---------- Ses ---------- */
 let osdT;
-function setVol(v,quiet){
-  st.vol=Math.max(0,Math.min(100,Math.round(v)));
+function osd(icon,pct){$('#osdIco').innerHTML=icon;$('#osdFill').style.width=Math.max(0,Math.min(100,pct))+'%';$('#osd').classList.add('open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1800)}
+function setVol(v,quiet,push=true){
+  st.vol=Math.max(0,Math.min(100,Math.round(v)));if(push)sysSet('vol',st.vol);
   $('#volIco').innerHTML=I.vol(st.vol);$('#osdIco').innerHTML=I.vol(st.vol);$('#osdFill').style.width=st.vol+'%';
   if(!quiet){kick($('#bVol'),'pulse');$('#osd').classList.add('open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1800)}
 }
@@ -1118,7 +1276,7 @@ function renderCenter(){
 $('#clist').addEventListener('click',e=>{const c=e.target.closest('[data-n]');if(!c)return;const n=st.notes[+c.dataset.n];hideAll();openApp(n.app)});
 $('#clear').addEventListener('click',()=>{const cs=[...$('#clist').querySelectorAll('.card')];cs.forEach((c,i)=>setTimeout(()=>c.classList.add('out'),i*70));setTimeout(()=>{st.notes=[];renderCenter()},cs.length*70+360)});
 function notify(app,from,text){
-  const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});
+  const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});
   if(st.dnd){st.unread=true;syncBell();return}
   $('#toast').querySelector('.nt').innerHTML=I[app]+esc(APPS[app].n);$('#toast').querySelector('.nb').textContent=`${from}: ${text}`;$('#toast').dataset.app=app;
   $('#toast').classList.add('open');kick($('#bBell'),'ring');
@@ -1127,7 +1285,7 @@ $('#tClose').addEventListener('click',()=>{$('#toast').classList.remove('open');
 $('#tOpen').addEventListener('click',()=>{$('#toast').classList.remove('open');const a=$('#toast').dataset.app||'discord';openApp(a);if(a==='settings'&&wins.settings){wins.settings.dataset.sec='upd';wins.settings.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(wins.settings)}});
 
 /* ---------- Saat + takvim ---------- */
-function tick(){const n=new Date(),t=n.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});$('#bClock').textContent=t;$('#lClock').textContent=t;$('#lDate').textContent=n.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'})}
+function tick(){const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});$('#bClock').textContent=t;$('#lClock').textContent=t;$('#lDate').textContent=n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})}
 tick();setInterval(tick,5000);
 let calMonth=new Date();
 function renderCal(){
@@ -1140,10 +1298,10 @@ function renderCal(){
     else if(d>days)cells+=`<span class="o">${d-days}</span>`;
     else cells+=`<span class="${d===now.getDate()&&m===now.getMonth()&&y===now.getFullYear()?'t':''}">${d}</span>`;
   }
-  $('#cal').innerHTML=`<div class="cd">${now.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</div>
-  <div class="cw">${now.toLocaleDateString('tr-TR',{weekday:'long'})}</div>
-  <div class="cm"><button data-m="-1" aria-label="Önceki ay">${I.back}</button><span>${calMonth.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}</span><button data-m="1" aria-label="Sonraki ay">${I.next}</button></div>
-  <div class="cg">${['Pt','Sa','Ça','Pe','Cu','Ct','Pz'].map(d=>`<span class="h">${d}</span>`).join('')}${cells}</div>`;
+  $('#cal').innerHTML=`<div class="cd">${now.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})}</div>
+  <div class="cw">${now.toLocaleDateString(LOC(),{weekday:'long'})}</div>
+  <div class="cm"><button data-m="-1" aria-label="Önceki ay">${I.back}</button><span>${calMonth.toLocaleDateString(LOC(),{month:'long',year:'numeric'})}</span><button data-m="1" aria-label="Sonraki ay">${I.next}</button></div>
+  <div class="cg">${[0,1,2,3,4,5,6].map(i=>`<span class="h">${new Date(2024,0,1+i).toLocaleDateString(LOC(),{weekday:'short'}).slice(0,2)}</span>`).join('')}${cells}</div>`;
 }
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +b.dataset.m,1);renderCal()});
 
@@ -1151,6 +1309,7 @@ $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!
 const wins={};let front=null,z=10,spawn=0;
 function openApp(id){
   if(APPS[id].open)return APPS[id].open();
+  if(APPS[id].native)return launchNative(id);
   if(wins[id]){focusWin(id);return}
   const d=$('#desk'),W=d.clientWidth,H=d.clientHeight;
   const A=APPS[id],w=Math.min(A.w||660,W-40),h=Math.min(A.h||430,H-110);
@@ -1192,10 +1351,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classLi
 let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show');clearTimeout(hT);hT=setTimeout(()=>h.classList.remove('show'),2200)}
 
 /* ---------- Başlangıç ---------- */
-setVol(st.vol,true);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();
+setVol(st.vol,true,false);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();
 if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo" style="width:92px;height:92px"></span><div class="spin"></div></div>'}
-if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+if(H&&H.onHwKey)H.onHwKey(k=>{
+  if(k==='volup')setVol(st.vol+5);else if(k==='voldown')setVol(st.vol-5);
+  else if(k==='mute'){if(st.vol>0){st.lastVol=st.vol;setVol(0)}else setVol(st.lastVol||50)}
+  else if(k==='briup'||k==='bridown'){if(!st.cap.bri)return;setBri(Math.max(10,Math.min(100,(st.bri||50)+(k==='briup'?5:-5))));osd(I.sun,st.bri);syncSettings()}
+  else if(/^kbd/.test(k)){if(!st.cap.kbd)return;st.kbd=k==='kbdtoggle'?(st.kbd?0:60):Math.max(0,Math.min(100,(st.kbd||0)+(k==='kbdup'?10:-10)));sysSet('kbd',st.kbd);osd(I.kbdlight,st.kbd)}
+  if(openPop==='quick')renderQuick()});
+if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Kilit ---------- */
+curLang=LANG();applyLang();
 const lock=$('#lock');let first=true;
 function locked(){return lock.classList.contains('show')}
 function toAuth(ch){if(lock.classList.contains('auth'))return;lock.classList.add('auth');$('#perr').textContent='';const p=$('#pw');if(ch)p.value=ch;p.focus();setTimeout(()=>p.focus(),120)}
@@ -1208,6 +1374,7 @@ async function unlock(){
   const ok=H?await H.unlock(v).catch(()=>false):st.pass?(await sha(v))===st.pass:true;
   if(!ok){$('#perr').textContent='Şifre yanlış';$('#pw').select();kick($('#pwBox'),'shake');return}
   lock.classList.remove('show');setTimeout(toCurtain,300);
+  let fr=null;try{fr=localStorage.getItem('hama:firstrun')}catch{}if(!fr&&!st.live)setTimeout(showFirstRun,350);
   if(first){first=false;if(!H)setTimeout(()=>notify('discord','Ahmet','Yeni telefon çıkmış la, gördünmü?'),1200)}
 }
 $('#curtain').addEventListener('click',e=>{if(!$('#lpm').hidden){$('#lpm').hidden=true;return}toAuth()});

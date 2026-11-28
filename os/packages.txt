@@ -57,6 +57,14 @@ grub2-common
 grub-pc-bin
 grub-efi-amd64-bin
 efibootmgr
+# Ofis
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-gtk3
+libreoffice-l10n-tr
+# İnternet bağlantı denetimi (NetworkManager)
+network-manager-config-connectivity-ubuntu
 # Yazı tipleri
 fonts-ubuntu
 fonts-noto-color-emoji

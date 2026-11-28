@@ -1,7 +1,15 @@
 #!/bin/sh
 # Hama OS oturumu: Wayland kiosk sunucusu (cage) içinde Electron kabuğu açar.
 export XDG_SESSION_TYPE=wayland
-export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-tr}"
+# Klavye: kullanıcının seçimi (Ayarlar > Dil ve klavye), yoksa sistemin ayarı
+if [ -r "$HOME/.config/hama/keyboard" ]; then
+  . "$HOME/.config/hama/keyboard"
+elif [ -r /etc/default/keyboard ]; then
+  . /etc/default/keyboard; XKB_DEFAULT_LAYOUT=$XKBLAYOUT; XKB_DEFAULT_VARIANT=$XKBVARIANT
+fi
+export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}" XKB_DEFAULT_VARIANT="${XKB_DEFAULT_VARIANT:-}"
+# Dil: kullanıcının seçimi geçerli (canlı USB'de sistem dili değiştirilemez)
+[ -r "$HOME/.config/hama/locale" ] && . "$HOME/.config/hama/locale" && export LANG
 export ELECTRON_OZONE_PLATFORM_HINT=wayland
 export WLR_NO_HARDWARE_CURSORS=1
 

@@ -6,4 +6,9 @@ polkit.addRule(function (action, subject) {
       subject.isInGroup("sudo") && subject.local && subject.active) {
     return polkit.Result.YES;
   }
+  // Ayarlar > Dil ve klavye: sistem dili ve klavye düzeni
+  if ((action.id == "org.freedesktop.locale1.set-locale" || action.id == "org.freedesktop.locale1.set-keyboard") &&
+      subject.isInGroup("sudo") && subject.local && subject.active) {
+    return polkit.Result.YES;
+  }
 });

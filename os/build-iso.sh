@@ -57,12 +57,15 @@ in_chroot apt-get clean
 # 3) Dil, saat dilimi, klavye
 log "Türkçe ayarlar"
 sed -i 's/^# *tr_TR.UTF-8/tr_TR.UTF-8/' "$CHROOT/etc/locale.gen" 2>/dev/null || echo 'tr_TR.UTF-8 UTF-8' >> "$CHROOT/etc/locale.gen"
-in_chroot locale-gen tr_TR.UTF-8
-echo 'LANG=tr_TR.UTF-8' > "$CHROOT/etc/default/locale"
+grep -q '^en_US.UTF-8' "$CHROOT/etc/locale.gen" || echo 'en_US.UTF-8 UTF-8' >> "$CHROOT/etc/locale.gen"
+sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' "$CHROOT/etc/locale.gen"
+in_chroot locale-gen tr_TR.UTF-8 en_US.UTF-8
+# Canlı USB İngilizce açılır; dil ve klavye kurulumun ilk adımlarında seçilir
+echo 'LANG=en_US.UTF-8' > "$CHROOT/etc/default/locale"
 ln -sf /usr/share/zoneinfo/Europe/Istanbul "$CHROOT/etc/localtime"; echo Europe/Istanbul > "$CHROOT/etc/timezone"
 cat > "$CHROOT/etc/default/keyboard" <<'EOF'
 XKBMODEL="pc105"
-XKBLAYOUT="tr"
+XKBLAYOUT="us"
 XKBVARIANT=""
 XKBOPTIONS=""
 BACKSPACE="guess"
@@ -139,15 +142,15 @@ insmod all_video
 set menu_color_normal=light-gray/black
 set menu_color_highlight=white/magenta
 menuentry "Hama OS" {
-  linux /casper/vmlinuz boot=casper quiet splash locale=tr_TR.UTF-8 keyboard-configuration/layoutcode=tr ---
+  linux /casper/vmlinuz boot=casper quiet splash noprompt locale=en_US.UTF-8 keyboard-configuration/layoutcode=us ---
   initrd /casper/initrd
 }
-menuentry "Hama OS (güvenli grafik modu)" {
-  linux /casper/vmlinuz boot=casper nomodeset locale=tr_TR.UTF-8 ---
+menuentry "Hama OS (safe graphics)" {
+  linux /casper/vmlinuz boot=casper nomodeset noprompt locale=en_US.UTF-8 ---
   initrd /casper/initrd
 }
-menuentry "Hama OS (konsol, hata ayıklama)" {
-  linux /casper/vmlinuz boot=casper systemd.unit=multi-user.target ---
+menuentry "Hama OS (console)" {
+  linux /casper/vmlinuz boot=casper noprompt systemd.unit=multi-user.target ---
   initrd /casper/initrd
 }
 EOF
