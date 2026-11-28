@@ -107,7 +107,8 @@ let lastActivity = 0;
 // Not: /dev/input fs.createReadStream ile okunursa her aygıt Node'un 4 iş parçacığından birini
 // sonsuza kadar kilitler; aygıt çoksa (MacBook) Electron sayfayı bile yükleyemiyordu.
 // Her aygıt ayrı bir "cat" işlemiyle okunur; veri boru üzerinden gelir, iş parçacığı kilitlenmez.
-const hasKeys = (n) => { try { return (parseInt(fs.readFileSync(`/sys/class/input/${n}/device/capabilities/ev`, 'utf8'), 16) & 0x2) !== 0; } catch { return false; } };
+// EV_KEY (0x2): tuşlar; EV_SW (0x20): kapak anahtarı
+const hasKeys = (n) => { try { return (parseInt(fs.readFileSync(`/sys/class/input/${n}/device/capabilities/ev`, 'utf8'), 16) & 0x22) !== 0; } catch { return false; } };
 function watchInput() {
   let names = [];
   try { names = fs.readdirSync('/dev/input').filter((n) => /^event\d+$/.test(n)); } catch { return; }
@@ -123,6 +124,8 @@ function watchInput() {
         const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
         buf = buf.subarray(24);
         if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
+        if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
         // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
         // (LibreOffice gibi tam ekran programlar açıkken kabuk bu olayları kendisi göremez)
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
@@ -135,6 +138,10 @@ app.on('will-quit', () => { for (const p of watching.values()) p.kill(); });
 
 app.whenReady().then(() => {
   watchInput();
+  // Uyku: kapak kapanınca sistem uyursa uyanırken ekran kilitli olsun
+  const { powerMonitor } = require('electron');
+  powerMonitor.on('suspend', () => win && win.webContents.send('hama:hwkey', 'lid'));
+  powerMonitor.on('lock-screen', () => win && win.webContents.send('hama:hwkey', 'lid'));
   setInterval(watchInput, 10000);
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);

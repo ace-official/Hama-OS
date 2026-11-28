@@ -1602,6 +1602,7 @@ if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add
 if(H&&H.onDownload)H.onDownload(d=>{if(d.state==='completed'){APPS.files._open=d.dir;notify('files','İndirilenler',`${d.name} indirildi`)}else if(d.state!=='cancelled')errBox('İndirme tamamlanamadı',d.name)});
 if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 if(H&&H.onHwKey)H.onHwKey(k=>{lastAct=Date.now();
+  if(k==='lid'){if(!st.live&&!locked()&&!$('#welcome').classList.contains('show'))lockNow();return}
   if(k==='volup')setVol(st.vol+5);else if(k==='voldown')setVol(st.vol-5);
   else if(k==='mute'){if(st.vol>0){st.lastVol=st.vol;setVol(0)}else setVol(st.lastVol||50)}
   else if(k==='briup'||k==='bridown'){if(!st.cap.bri)return;setBri(Math.max(10,Math.min(100,(st.bri||50)+(k==='briup'?5:-5))));osd(I.sun,st.bri);syncSettings()}
