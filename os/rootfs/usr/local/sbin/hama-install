@@ -32,7 +32,8 @@ status running "Hazırlanıyor" 1
 OWNER=$(stat -c %U "$REQF")
 id -nG "$OWNER" 2>/dev/null | grep -qw sudo || fail "Kurulum isteği yetkisiz bir kullanıcıdan"
 declare -A R
-while IFS='=' read -r k v; do
+while IFS= read -r line; do
+  k=${line%%=*}; v=${line#*=}
   [[ $k =~ ^[A-Z]+$ ]] || continue
   R[$k]=$(printf '%s' "$v" | base64 -d)
 done < "$REQF"
