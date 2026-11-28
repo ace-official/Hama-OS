@@ -1541,7 +1541,8 @@ setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-la
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
 /* ---------- Kilit ---------- */
-curLang=LANG();applyLang();
+// Gerçek sistemde dil, sistemden gelince uygulanır (önce yanlış dile çevrilmesin)
+if(!H||st.lang){curLang=LANG();applyLang()}
 const lock=$('#lock');let first=true;
 function locked(){return lock.classList.contains('show')}
 function toAuth(ch){if(lock.classList.contains('auth'))return;lock.classList.add('auth');$('#perr').textContent='';const p=$('#pw');if(ch)p.value=ch;p.focus();setTimeout(()=>p.focus(),120)}
