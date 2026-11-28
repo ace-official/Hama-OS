@@ -362,11 +362,13 @@ async function setLocale(lang) {
 }
 
 // ---------------- Masaüstü programları (LibreOffice) ----------------
-const NATIVE = { writer: ['libreoffice', ['--writer']], calc: ['libreoffice', ['--calc']], impress: ['libreoffice', ['--impress']] };
+// --nologo: LibreOffice'in açılış penceresi kapanırken cage 0.1.5 çöküyordu (wlroots dinleyici hatası)
+const NATIVE = { writer: ['libreoffice', ['--writer', '--nologo']], calc: ['libreoffice', ['--calc', '--nologo']], impress: ['libreoffice', ['--impress', '--nologo']] };
 function launch(id) {
   const n = NATIVE[id];
   if (!n || !fs.existsSync('/usr/bin/' + n[0])) return false;
-  const p = spawn(n[0], n[1], { detached: true, stdio: 'ignore', env: { ...process.env, ...readKV(path.join(CONF, 'locale')) } });
+  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3' };
+  const p = spawn(n[0], n[1], { detached: true, stdio: 'ignore', env });
   p.unref();
   return true;
 }
