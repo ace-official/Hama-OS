@@ -24,7 +24,15 @@ rfkill
 brightnessctl
 polkitd
 dbus-user-session
+# Açılış ekranı
+plymouth
+# Wi-Fi: Broadcom (MacBook vb.) sürücüsü, çekirdeğe göre derlenir
+linux-headers-generic
+dkms
+bcmwl-kernel-source
 # Grafik ve ses
+alsa-ucm-conf
+alsa-utils
 cage
 xwayland
 libgl1-mesa-dri

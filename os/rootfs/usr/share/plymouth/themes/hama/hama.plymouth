@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Hama OS
+Description=Hama OS açılış ekranı: logo ve dönen halka
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/hama
+ScriptFile=/usr/share/plymouth/themes/hama/hama.script

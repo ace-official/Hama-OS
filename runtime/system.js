@@ -88,9 +88,21 @@ function displayName() {
   return u.charAt(0).toLocaleUpperCase('tr') + u.slice(1);
 }
 
+// İnternet gerçekten var mı (NetworkManager bağlantı denetimi): full = internet var
+async function online() {
+  const o = await run('nmcli', ['-t', '-f', 'CONNECTIVITY', 'general']);
+  return o !== null && o.trim() === 'full';
+}
+async function hasWifiCard() {
+  const o = await run('nmcli', ['-t', '-f', 'TYPE', 'device']);
+  return !!o && o.split('\n').some((l) => l.trim() === 'wifi');
+}
+
 async function status() {
-  const [vol, bri, w, rf] = await Promise.all([volume(), brightness(), wifi(), rfkill()]);
-  const o = { ...battery(), user: displayName(), version: version(), live: isLive() };
+  const [vol, bri, w, rf, net, card] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard()]);
+  const o = { ...battery(), user: displayName(), version: version(), live: isLive(), online: net,
+    // Bulunamayan donanım arayüzde gri görünür
+    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null } };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);

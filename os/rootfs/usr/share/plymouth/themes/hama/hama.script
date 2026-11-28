@@ -1,0 +1,35 @@
+# Hama OS açılış ekranı: koyu zemin, ortada logo, altında dönen halka
+Window.SetBackgroundTopColor(0.102, 0.071, 0.188);
+Window.SetBackgroundBottomColor(0.102, 0.071, 0.188);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+size = Math.Min(W, H) * 0.16;
+
+logo = Image("logo.png").Scale(size, size);
+logo_sprite = Sprite(logo);
+logo_sprite.SetX(Window.GetX() + W / 2 - size / 2);
+logo_sprite.SetY(Window.GetY() + H / 2 - size * 0.75);
+
+ring_size = size * 0.3;
+ring = Image("spinner.png").Scale(ring_size, ring_size);
+ring_sprite = Sprite(ring);
+ring_sprite.SetX(Window.GetX() + W / 2 - ring_size / 2);
+ring_sprite.SetY(Window.GetY() + H / 2 + size * 0.55);
+
+angle = 0;
+fun refresh_callback() {
+  angle = angle + 0.1;
+  ring_sprite.SetImage(ring.Rotate(angle));
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Şifre sorulursa (şifreli disk) basit bir alan göster
+fun display_password_callback(prompt, bullets) {
+  ring_sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+fun display_normal_callback() {
+  ring_sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

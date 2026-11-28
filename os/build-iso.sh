@@ -110,6 +110,12 @@ chown root:root "$CHROOT/opt/hama/electron/chrome-sandbox"
 chmod 4755 "$CHROOT/opt/hama/electron/chrome-sandbox"
 echo "Hama OS $VERSION" > "$CHROOT/etc/hama-release"
 
+# Açılış ekranı teması
+in_chroot update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/hama/hama.plymouth 300
+in_chroot update-alternatives --set default.plymouth /usr/share/plymouth/themes/hama/hama.plymouth
+# Broadcom Wi-Fi sürücüsü derlendi mi
+ls "$CHROOT"/lib/modules/*/updates/dkms/wl.ko* >/dev/null 2>&1 || { echo "Broadcom Wi-Fi sürücüsü derlenemedi"; exit 1; }
+
 # 6) Açılış imajı
 log "initramfs güncelleniyor"
 rm -f "$CHROOT/usr/sbin/policy-rc.d"
@@ -126,9 +132,11 @@ du -sx --block-size=1 "$CHROOT" | cut -f1 > "$IMAGE/casper/filesystem.size"
 echo "Hama OS $VERSION amd64" > "$IMAGE/.disk/info"
 
 cat > "$IMAGE/boot/grub/grub.cfg" <<'EOF'
-set timeout=5
+set timeout=3
 set default=0
 insmod all_video
+set menu_color_normal=light-gray/black
+set menu_color_highlight=white/magenta
 menuentry "Hama OS" {
   linux /casper/vmlinuz boot=casper quiet splash locale=tr_TR.UTF-8 keyboard-configuration/layoutcode=tr ---
   initrd /casper/initrd
