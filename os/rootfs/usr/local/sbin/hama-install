@@ -77,6 +77,8 @@ case "$MODE" in
   free)
     [[ $START =~ ^[0-9]+$ && $END =~ ^[0-9]+$ ]] || fail "Boş alan bilgisi geçersiz"
     status running "Yeni bölüm oluşturuluyor" 3
+    # Hiç bölüm tablosu olmayan boş disk: önce GPT tablosu oluştur
+    parted -s "$DISK" print >/dev/null 2>&1 || parted -s "$DISK" mklabel gpt
     BEFORE=$(lsblk -nrpo NAME "$DISK" | sort)
     SM=$(( START / 1048576 )); EM=$(( END / 1048576 ))
     if parted -s "$DISK" print | grep -q 'Partition Table: msdos'; then

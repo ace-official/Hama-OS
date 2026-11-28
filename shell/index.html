@@ -1161,8 +1161,8 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
 
 /* ---------- Başlangıç ---------- */
 setVol(st.vol,true);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();
-if(H)$('#lock').style.visibility='hidden';
-if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');showWelcome()}renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo"></span><div class="spin"></div></div>'}
+if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Kilit ---------- */
 const lock=$('#lock');let first=true;
 function locked(){return lock.classList.contains('show')}

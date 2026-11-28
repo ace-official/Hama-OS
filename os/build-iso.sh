@@ -75,6 +75,7 @@ if ! in_chroot id hama >/dev/null 2>&1; then
     || in_chroot useradd -m -s /bin/bash -c Hama -G sudo,video,audio,input hama
   echo 'hama:hama' | in_chroot chpasswd
 fi
+touch "$CHROOT/home/hama/.hushlogin"; in_chroot chown hama:hama /home/hama/.hushlogin
 # Canlı açılışta casper kendi kullanıcısını oluşturmasın; bizim "hama" kullanıcımız kullanılır.
 cat > "$CHROOT/etc/casper.conf" <<'EOF'
 export USERNAME="hama"
