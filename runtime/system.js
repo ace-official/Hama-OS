@@ -4,9 +4,16 @@ const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 
+// Komutlar her zaman İngilizce çıktı versin (çıktıdaki "full", "yes", "enabled" gibi kelimeler aranıyor)
+const CMD_ENV = { ...process.env, LC_ALL: 'C', LANG: 'C' };
 const run = (cmd, args, timeout = 4000) => new Promise((resolve) => {
-  execFile(cmd, args, { timeout }, (err, stdout) => resolve(err ? null : String(stdout)));
+  execFile(cmd, args, { timeout, env: CMD_ENV }, (err, stdout) => resolve(err ? null : String(stdout)));
 });
+// İnternet istekleri Chromium'un ağ katmanıyla (sistem DNS'i, IPv4/IPv6 seçimi, vekil sunucu)
+const webFetch = (url, opts = {}) => {
+  try { const { net } = require('electron'); if (net && net.fetch) return net.fetch(url, opts); } catch { /* Electron dışı */ }
+  return fetch(url, opts);
+};
 
 // nmcli -t çıktısında değerlerdeki ':' karakteri '\:' olarak kaçırılır.
 const splitTerse = (line) => line.split(/(?<!\\):/).map((x) => x.replace(/\\:/g, ':'));
@@ -116,15 +123,18 @@ function displayName() {
 
 // İnternet gerçekten var mı (NetworkManager bağlantı denetimi): full = internet var
 // İnternet var mı: NetworkManager'ın denetimi kapalı ya da "unknown" ise gerçek bir istekle dene (60 sn önbellek)
+// İnternet var mı: 1) NetworkManager "full" ya da genel durum "connected" diyorsa evet;
+// 2) hiç bağlantı yoksa hayır; 3) emin değilsek iki siteye gerçek istek (sonuç 30 sn saklanır)
 let netCache = { at: 0, ok: false };
 async function online() {
-  const o = await run('nmcli', ['-t', '-f', 'CONNECTIVITY', 'general']);
-  const c = o === null ? '' : o.trim();
-  if (c === 'full') return true;
-  if (c === 'none') return false;
-  if (Date.now() - netCache.at < 60000) return netCache.ok;
-  let ok = false;
-  try { ok = (await fetch('https://api.github.com/zen', { method: 'HEAD', signal: AbortSignal.timeout(4000) })).status < 500; } catch { ok = false; }
+  const o = await run('nmcli', ['-t', '-f', 'STATE,CONNECTIVITY', 'general']);
+  const [state = '', conn = ''] = (o || '').trim().split(':');
+  if (conn === 'full' || state === 'connected') return true;
+  if (state === 'disconnected' || state === 'asleep') return false;
+  try { const { net } = require('electron'); if (net && net.isOnline && !net.isOnline()) return false; } catch { /* Electron dışı */ }
+  if (Date.now() - netCache.at < 30000) return netCache.ok;
+  const probe = (u) => webFetch(u, { method: 'HEAD', signal: AbortSignal.timeout(7000) }).then((r) => r.status < 500, () => false);
+  const ok = (await probe('https://api.github.com/zen')) || (await probe('https://picsum.photos/'));
   netCache = { at: Date.now(), ok };
   return ok;
 }
@@ -320,7 +330,7 @@ async function updateCheck() {
   if (c.TOKEN) headers.Authorization = `Bearer ${c.TOKEN}`;
   let res;
   try {
-    res = await fetch(`https://api.github.com/repos/${c.REPO}/contents/VERSION?ref=${encodeURIComponent(c.BRANCH)}`, { headers, signal: AbortSignal.timeout(15000) });
+    res = await webFetch(`https://api.github.com/repos/${c.REPO}/contents/VERSION?ref=${encodeURIComponent(c.BRANCH)}`, { headers, signal: AbortSignal.timeout(15000) });
   } catch { return { error: 'Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol et.' }; }
   if (res.status === 404 || res.status === 401 || res.status === 403) return { error: 'Güncelleme deposuna erişilemedi (depo gizli olabilir).' };
   if (!res.ok) return { error: `Sunucu hatası (${res.status})` };
@@ -529,5 +539,18 @@ async function btAction(op, mac) {
   return false;
 }
 
-module.exports = { setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+// ---------------- Şifre değiştirme ----------------
+// Önce mevcut şifre doğrulanır; sonra root servisi isteği yazan kullanıcının şifresini değiştirir.
+async function changePassword(oldPw, newPw) {
+  if (isLive()) return { error: 'live' };
+  if (typeof newPw !== 'string' || newPw.length < 4) return { error: 'short' };
+  if (!(await checkPassword(oldPw))) return { error: 'wrong' };
+  const file = '/tmp/hama-passwd-request';
+  try { fs.rmSync(file, { force: true }); fs.writeFileSync(file, Buffer.from(newPw, 'utf8').toString('base64'), { mode: 0o600 }); } catch { return { error: 'fail' }; }
+  const ok = (await run('systemctl', ['start', 'hama-passwd.service'], 20000)) !== null;
+  try { fs.rmSync(file, { force: true }); } catch { /* servis sildi */ }
+  return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
+}
+
+module.exports = { changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

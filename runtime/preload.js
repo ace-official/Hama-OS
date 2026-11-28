@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('hama', {
   onActivity: (cb) => ipcRenderer.on('hama:activity', () => cb()),
   onDownload: (cb) => ipcRenderer.on('hama:download', (_e, d) => cb({ name: String(d.name), state: String(d.state), dir: String(d.dir) })),
   setTimezone: (tz) => ipcRenderer.invoke('hama:setTimezone', String(tz)),
+  changePassword: (oldPw, newPw) => ipcRenderer.invoke('hama:changePassword', String(oldPw), String(newPw)),
   report: () => ipcRenderer.invoke('hama:report'),
   userDirs: () => ipcRenderer.invoke('hama:userDirs'),
   fsList: (d) => ipcRenderer.invoke('hama:fsList', String(d)),

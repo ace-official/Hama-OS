@@ -1,0 +1,13 @@
+#!/bin/bash
+# Ayarlar > Hesap > Şifreyi değiştir (root). Sadece isteği yazan kullanıcının şifresini değiştirir.
+# İstek: /tmp/hama-passwd-request (kullanıcının yazdığı tek satır: base64 yeni şifre)
+set -uo pipefail
+export LC_ALL=C
+REQF=/tmp/hama-passwd-request
+[ -f "$REQF" ] && [ ! -L "$REQF" ] || exit 2
+OWNER=$(stat -c %U "$REQF"); OUID=$(stat -c %u "$REQF")
+[ "$OUID" -ge 1000 ] && id -nG "$OWNER" | grep -qw sudo || { rm -f "$REQF"; exit 3; }
+PASS=$(head -c 4096 "$REQF" | base64 -d 2>/dev/null); rm -f "$REQF"
+[ ${#PASS} -ge 4 ] || exit 4
+printf '%s:%s\n' "$OWNER" "$PASS" | chpasswd || exit 5
+echo "$(date) $OWNER şifresini değiştirdi" >> /var/log/hama-passwd.log

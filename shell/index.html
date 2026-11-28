@@ -592,6 +592,16 @@ pre.rep{flex:1;margin:0;overflow:auto;padding:14px 16px;background:#1E1927;color
 #dim{position:fixed;inset:0;z-index:7900;background:#000;opacity:0;pointer-events:none;transition:opacity 1.5s}
 #dim.show{opacity:.65}
 
+/* Tam ekran pencereler */
+.win.max{left:0!important;top:0!important;width:100%!important;height:calc(100% - 60px)!important;border-radius:0;box-shadow:none}
+body.bar-top .win.max{top:60px!important}
+.win.full{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;z-index:5500!important}
+.win.full .wt{display:none}
+.wt button.mx svg{width:13px;height:13px}
+.ctx{position:fixed;z-index:9700}
+kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;background:#fff;border:1px solid #C8CFD8;border-bottom-width:2px;font:12px var(--font);color:var(--ink);text-align:center;margin-left:3px}
+.kcombo{min-width:120px;text-align:right}
+
 /* Kilit ekranı */
 .lwall{position:absolute;inset:0;transform:scale(1.06);filter:brightness(.7)}
 #lock{position:fixed;inset:0;z-index:8000;color:#EEE9F5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
@@ -802,6 +812,7 @@ const I={
   folder2:S('<path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>',F),
   keyb:S('<path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/>',F),
   globe:S('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14A8.2 8.2 0 0 1 4 12c0-.69.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/>',F),
+  maxi:S('<path d="M5 5h14v14H5zM7 7v10h10V7z"/>','fill="currentColor"'),
   plus:S('<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',F),
   minus:S('<path d="M5 12h14"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
   close:S('<path d="M6 6l12 12M18 6 6 18"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
@@ -824,17 +835,17 @@ const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda
 const webApp=(id,host)=>()=>H?`<webview src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`;
 
 const APPS={
-  linkedin:{n:'LinkedIn',w:H?980:440,h:H?680:340,flush:1,body:webApp('linkedin','linkedin.com')},
-  x:{n:'X',w:H?980:440,h:H?680:340,flush:1,body:webApp('x','x.com')},
-  instagram:{n:'Instagram',w:H?980:440,h:H?680:340,flush:1,body:webApp('instagram','instagram.com')},
-  acetalk:{n:'AceTalk',w:H?480:440,h:H?720:360,flush:1,body:webApp('acetalk','acetalk.app')},
-  discord:{n:'Discord',w:H?980:440,h:H?680:340,flush:1,body:webApp('discord','discord.com/app')},
-  browser:{n:'Tarayıcı',w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><form class="addr" id="baddr"><input id="burl" value="https://yandex.com.tr" aria-label="Adres" autocomplete="off" spellcheck="false"></form><webview id="bwv" src="https://yandex.com.tr" partition="persist:web" allowpopups></webview></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
+  linkedin:{n:'LinkedIn',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('linkedin','linkedin.com')},
+  x:{n:'X',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('x','x.com')},
+  instagram:{n:'Instagram',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('instagram','instagram.com')},
+  acetalk:{n:'AceTalk',max:1,w:H?480:440,h:H?720:360,flush:1,body:webApp('acetalk','acetalk.app')},
+  discord:{n:'Discord',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('discord','discord.com/app')},
+  browser:{n:'Tarayıcı',max:1,w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><form class="addr" id="baddr"><input id="burl" value="https://yandex.com.tr" aria-label="Adres" autocomplete="off" spellcheck="false"></form><webview id="bwv" src="https://yandex.com.tr" partition="persist:web" allowpopups></webview></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
     <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="Yandex'te ara" autocomplete="off"><a id="bgo" href="https://yandex.com.tr" target="_blank" rel="noopener">Ara</a></label>
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
     init(el){if(H){const f=el.querySelector('#baddr'),u=el.querySelector('#burl'),w=el.querySelector('#bwv');f.addEventListener('submit',e=>{e.preventDefault();w.src=toUrl(u.value)});w.addEventListener('did-navigate',e=>u.value=e.url);w.addEventListener('did-navigate-in-page',e=>u.value=e.url);return}
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
-  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
+  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
       el.querySelector('#sm').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
       el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
@@ -855,7 +866,9 @@ function renderSettings(el){
   const SEC={acc:()=>`<div class="mh">Hesap</div><div class="acc"><div class="avatar sm" style="${avStyle()}">${initial()}</div><div><b style="font-weight:500;font-size:16px">${esc(st.name)}</b><small style="display:block;color:#7A7290">${H?'Sistem hesabı':'Yerel hesap'}</small></div></div>
       <div class="set"><span>Ad</span><input class="tin" id="sName" value="${esc(st.name)}" maxlength="24" autocomplete="off"></div>
       <div class="set"><span>Profil rengi</span><span class="cols">${AVC.map(c=>`<button class="col ${st.color===c?'on':''}" data-col="${c}" style="background:${c}" aria-label="Renk ${c}"></button>`).join('')}</span></div>
-      ${H?'<div class="set"><span>Kilit şifresi<small>Kilit ekranında sistem hesabının şifresi sorulur</small></span></div>':`<div class="set"><span>Kilit şifresi<small>${st.pass?'Şifre ayarlı':'Şifre yok, herhangi bir şey yazınca açılır'}</small></span><span class="row" style="gap:8px"><input class="tin" id="sPass" type="password" placeholder="Yeni şifre" style="width:150px" autocomplete="new-password"><button class="sbtn" id="sPassBtn" style="padding:8px 14px">Kaydet</button></span></div>`}`,
+      ${H?(st.live?'<div class="set"><span>Şifre<small>Canlı USB\'de şifre "hama". Kurulumda kendi şifreni belirlersin.</small></span></div>':`<div class="csec"><b>Şifreyi değiştir</b><small>Kilit ekranında ve sistemde bu şifre kullanılır.</small>
+        <div class="iform" style="margin-top:10px"><label>Şu anki şifre<input class="tin" id="pwOld" type="password" autocomplete="current-password"></label><label>Yeni şifre<input class="tin" id="pwNew" type="password" autocomplete="new-password"></label><label>Yeni şifre (tekrar)<input class="tin" id="pwNew2" type="password" autocomplete="new-password"></label></div>
+        <div class="row" style="margin-top:10px"><button class="sbtn" id="sPwGo">Şifreyi değiştir</button></div></div>`):`<div class="set"><span>Kilit şifresi<small>${st.pass?'Şifre ayarlı':'Şifre yok, herhangi bir şey yazınca açılır'}</small></span><span class="row" style="gap:8px"><input class="tin" id="sPass" type="password" placeholder="Yeni şifre" style="width:150px" autocomplete="new-password"><button class="sbtn" id="sPassBtn" style="padding:8px 14px">Kaydet</button></span></div>`}`,
     net:()=>`<div class="mh">Ağ</div><div class="set"><span>Wi-Fi<small>${netText()}</small></span>${sw('wifi')}</div><div class="set"><span>Uçak modu<small>Tüm kablosuz bağlantıları kapatır</small></span>${sw('air')}</div>${st.wifi&&!st.air?NETS().map(n=>`<div class="set" style="display:block"><button class="net" data-ssid="${esc(n.ssid)}"><span>${esc(n.ssid)}<small>${n.active?'Bağlı':n.secure?'Güvenli':'Açık ağ'}${n.signal!=null?' · sinyal %'+n.signal:''}</small></span>${n.active?'':'<span class="sbtn ghost" style="padding:6px 12px;font-size:13px">Bağlan</span>'}</button></div>`).join(''):''}`,
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
@@ -867,6 +880,9 @@ function renderSettings(el){
       <div class="csec"><b>Klavye düzeni</b><small>Klavyendeki tuşlara uyan düzen.</small><div class="row" style="margin-top:10px"><select class="tin" id="sKb" style="width:220px">${Object.entries(KBS).map(([k,n])=>`<option value="${k}" ${cur===k?'selected':''} class="notr">${n}</option>`).join('')}</select></div></div>
       <div class="set"><span>Değişiklikler<small>${st.live?'Canlı USB\'de bu ayar sadece bu oturum için geçerli.':'Uygulayınca masaüstü birkaç saniye içinde yeniden açılır.'}</small></span><button class="sbtn" id="sLangGo">Uygula</button></div>
       <div class="csec"><b>Saat dilimi</b><small>Şu an: ${esc(st.tz||'UTC')} · ${zoneTime(st.tz||'UTC')}</small><div class="row" style="margin-top:10px;gap:8px"><select class="tin" id="sTz" style="width:260px">${ZONES.map(z=>({z,l:zoneLabel(z)})).sort((x,y)=>x.l.localeCompare(y.l,LOC())).map(({z,l})=>`<option value="${z[1]}" ${st.tz===z[1]?'selected':''} class="notr">${esc(l)}</option>`).join('')}</select><button class="sbtn ghost" id="sTzGo">Ayarla</button></div></div>`},
+    keys:()=>{const m=keyMap();return `<div class="mh">Kısayollar</div><p class="fine" style="margin:0 0 10px">Değiştirmek için satırdaki butona bas, sonra yeni tuş birleşimini bas. Vazgeçmek için Esc.</p>
+      ${Object.keys(KEYS0).map(a=>`<div class="set"><span>${KEYN[a]}</span><span class="row" style="gap:10px;align-items:center"><span class="kcombo" data-ka="${a}">${keyLabel(m[a])}</span><button class="sbtn ghost" data-kset="${a}">Değiştir</button></span></div>`).join('')}
+      <div class="row" style="margin-top:6px"><button class="sbtn ghost" id="kReset">Varsayılana dön</button></div>`},
     cust:()=>{const on=(c)=>c?'on':'';
       const bgs=Object.entries(BGS).map(([k,[n,v]])=>`<button class="sw2 ${on(st.wall==='c:'+k)}" data-bg="${k}" style="background:${v}" title="${n}" aria-label="${n}"></button>`).join('');
       const own=st.wallData&&(st.wall==='custom'||st.wall==='unsplash')?`<button class="sw2 on" style="background:url('${st.wallData}') center/cover" title="Seçili fotoğraf"></button>`:'';
@@ -891,7 +907,8 @@ function renderSettings(el){
   m.innerHTML=SEC[sec]();if(sec==='cust'&&st.online)loadPhotos(m,false);
 }
 function syncSettings(){if(wins.settings)renderSettings(wins.settings)}
-const PINS=['acetalk','linkedin','x','instagram','discord'];
+const PINS0=['acetalk','linkedin','x','instagram','discord'];
+const pins=()=>(st.pins||PINS0).filter(id=>APPS[id]);
 const avail=id=>id!=='install'||!H||!!st.live;
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
 Object.assign(APPS,{writer:{n:'LibreOffice Writer',native:1},lcalc:{n:'LibreOffice Calc',native:'calc'},impress:{n:'LibreOffice Impress',native:1}});
@@ -961,6 +978,13 @@ async function filesInit(el){const D=await H.userDirs();
     const done=async ok=>{i.onblur=null;if(ok&&i.value.trim()){if(!await H.fsOp('mkdir',cwd,i.value.trim()))errBox('Klasör oluşturulamadı','Bu adda bir öğe olabilir ya da ad geçersiz.')}load()};
     i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};i.onblur=()=>done(true)};
   load()}
+async function changePw(m){const o=m.querySelector('#pwOld').value,n=m.querySelector('#pwNew').value,n2=m.querySelector('#pwNew2').value;
+  if(n.length<4)return errBox('Şifre çok kısa','Şifre en az 4 karakter olmalı.',{info:1});
+  if(n!==n2)return errBox('Şifreler aynı değil','İki şifre kutusuna aynı şifreyi yaz.',{info:1});
+  const b=m.querySelector('#sPwGo');b.disabled=true;b.textContent='Değiştiriliyor...';
+  const r=await H.changePassword(o,n).catch(()=>({error:'fail'}));b.disabled=false;b.textContent='Şifreyi değiştir';
+  if(r&&r.ok){['#pwOld','#pwNew','#pwNew2'].forEach(x=>m.querySelector(x).value='');hint('Şifre değiştirildi')}
+  else errBox('Şifre değiştirilemedi',r&&r.error==='wrong'?'Şu anki şifre yanlış.':'Sistem şifreyi değiştiremedi. Bilgisayarı yeniden başlatıp tekrar dene.')}
 function makeReport(){if(!H)return errBox('Önizlemede rapor yok','Sistem raporu Hama OS kurulu ya da USB\'den açılmış bilgisayarda oluşturulur.',{info:1});openDoc('report','')}
 /* Bluetooth aygıtları */
 const btRows=()=>st.btList.length?st.btList.map(d=>`<div class="set"><span class="notr">${esc(d.name)}<small>${d.connected?'Bağlı':d.paired?'Eşleşmiş':'Eşleşmemiş'}</small></span><span class="row" style="gap:6px">${d.connected?`<button class="sbtn ghost" data-bta="disconnect" data-mac="${d.mac}">Bağlantıyı kes</button>`:`<button class="sbtn" data-bta="connect" data-mac="${d.mac}">Bağlan</button>`}${d.paired?`<button class="sbtn ghost" data-bta="remove" data-mac="${d.mac}">Unut</button>`:''}</span></div>`).join(''):'<div class="empty">Henüz aygıt yok.</div>';
@@ -1141,7 +1165,7 @@ const LAYOUT=['browser','acetalk','files','settings',{f:'Sosyal',a:['linkedin','
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
-  lang:'',kb:'',sysLang:'',keyboard:'',kbd:null,tz:'',idle:5,btList:[],
+  pins:null,keys:null,lang:'',kb:'',sysLang:'',keyboard:'',kbd:null,tz:'',idle:5,btList:[],
   name:'Hama',color:'#C8D1D9',pass:'',wall:'c:gece',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
 const BGS={gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
@@ -1152,7 +1176,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['idle','lang','kb','vol','bri','wifi','bt','dnd','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
+const SKEY='hama:v1',KEEP=['pins','keys','idle','lang','kb','vol','bri','wifi','bt','dnd','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}},250)}
 /* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
@@ -1237,6 +1261,11 @@ Object.assign(EN,{'Saat dilimi':'Time zone','Disk':'Disk','Nerede yaşıyorsun? 
 'Ekranı kilitle':'Lock the screen','Bu kadar süre bir şey yapılmazsa ekran kararır ve kilitlenir':'After this long without activity the screen dims and locks','2 dakika':'2 minutes','5 dakika':'5 minutes','10 dakika':'10 minutes','30 dakika':'30 minutes','Hiçbir zaman':'Never',
 'İndirme tamamlanamadı':'Download failed'});
 ENRX.push([/^(.+) indirildi$/,'$1 downloaded'],[/^İndirilenler: (.+) indirildi$/,'Downloads: $1 downloaded'],[/^Şu an: (.+) · (.+)$/,'Now: $1 · $2']);
+Object.assign(EN,{'Rafa sabitle':'Pin to shelf','Raftan kaldır':'Unpin from shelf','Tam ekran':'Full screen','Kısayollar':'Shortcuts',
+'Değiştirmek için satırdaki butona bas, sonra yeni tuş birleşimini bas. Vazgeçmek için Esc.':'Press the button on a row, then press the new key combination. Press Esc to cancel.','Değiştir':'Change','Varsayılana dön':'Reset to defaults','Yeni birleşimi bas...':'Press the new combination...',
+'Başlatıcıyı aç':'Open launcher','Ekranı kilitle':'Lock screen','Pencereyi kapat':'Close window','Pencereyi küçült':'Minimise window','Tam ekran (pencere)':'Maximise window','Tam ekran (raf gizli)':'Full screen (shelf hidden)','Sonraki pencere':'Next window','Sesi aç':'Volume up','Sesi kıs':'Volume down','Boşluk':'Space',
+'Şifreyi değiştir':'Change password','Kilit ekranında ve sistemde bu şifre kullanılır.':'This password is used on the lock screen and by the system.','Şu anki şifre':'Current password','Yeni şifre (tekrar)':'New password (again)','Değiştiriliyor...':'Changing...','Şifre değiştirildi':'Password changed','Şifre değiştirilemedi':'Couldn\'t change the password','Şu anki şifre yanlış.':'The current password is wrong.',
+'Sistem şifreyi değiştiremedi. Bilgisayarı yeniden başlatıp tekrar dene.':'The system couldn\'t change the password. Restart the computer and try again.','Canlı USB\'de şifre "hama". Kurulumda kendi şifreni belirlersin.':'On the live USB the password is "hama". You choose your own when installing.'});
 function trText(v){const k=v.trim();if(!k)return null;
   if(Object.prototype.hasOwnProperty.call(EN,k))return v.replace(k,EN[k]);
   for(const [r,t] of ENRX)if(r.test(k))return v.replace(k,k.replace(r,t));return null}
@@ -1299,6 +1328,10 @@ function settingsExtra(el){
     if(e.target.id==='sLangGo')applyLangKb(m.dataset.pl||LANG(),m.querySelector('#sKb').value,null,null);
     if(e.target.id==='sTzGo'){const tz=m.querySelector('#sTz').value;if(H)H.setTimezone(tz).then(ok=>{if(ok){st.tz=tz;hint('Saat dilimi ayarlandı');tick();syncSettings()}else errBox('Saat dilimi ayarlanamadı','Sistem saat dilimini değiştiremedi.')});else{st.tz=tz;hint('Saat dilimi ayarlandı')}}
     if(e.target.id==='sReport')makeReport();
+    const ks=e.target.closest('[data-kset]');if(ks){const a=ks.dataset.kset,box=m.querySelector(`[data-ka="${a}"]`);box.innerHTML='<span class="fine">Yeni birleşimi bas...</span>';
+      keyCapture=c=>{keyCapture=null;if(c){const k={...(st.keys||{})};for(const [x,v] of Object.entries(keyMap()))if(v===c&&x!==a)k[x]='';k[a]=c;st.keys=k;save()}renderSettings(el)}}
+    if(e.target.id==='kReset'){st.keys=null;save();renderSettings(el)}
+    if(e.target.id==='sPwGo')changePw(m);
     if(e.target.id==='btScan')btScan(m);
     const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac,m);
     if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell()});
@@ -1340,15 +1373,33 @@ function hideAll(){Object.keys(pops).forEach(k=>{pops[k].classList.remove('open'
 ['launcher','quick','center','cal'].forEach(k=>btns[k].addEventListener('click',e=>{e.stopPropagation();show(openPop==='power'&&k==='quick'?'power':k)}));
 Object.values(pops).forEach(p=>p.addEventListener('pointerdown',e=>e.stopPropagation()));
 $('#desk').addEventListener('pointerdown',e=>{if(!e.target.closest('.bar'))hideAll()});
+/* Klavye kısayolları (Ayarlar > Kısayollar'dan değiştirilir) */
+const KEYS0={launcher:'Meta',quick:'Meta+A',lock:'Meta+L',files:'Meta+E',browser:'Meta+B',settings:'Meta+I',close:'Alt+F4',minimize:'Meta+ArrowDown',maximize:'Meta+ArrowUp',fullscreen:'F11',next:'Alt+Tab',volup:'Alt+ArrowUp',voldown:'Alt+ArrowDown'};
+const KEYN={launcher:'Başlatıcıyı aç',quick:'Hızlı ayarlar',lock:'Ekranı kilitle',files:'Dosyalar',browser:'Tarayıcı',settings:'Ayarlar',close:'Pencereyi kapat',minimize:'Pencereyi küçült',maximize:'Tam ekran (pencere)',fullscreen:'Tam ekran (raf gizli)',next:'Sonraki pencere',volup:'Sesi aç',voldown:'Sesi kıs'};
+const keyMap=()=>({...KEYS0,...(st.keys||{})});
+const comboOf=e=>{const k=e.key===' '?'Space':e.key.length===1?e.key.toUpperCase():e.key;if(['Control','Alt','Shift','Meta','AltGraph'].includes(k))return null;
+  return [e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Meta',k].filter(Boolean).join('+')};
+const keyLabel=c=>c.split('+').map(p=>({Meta:'Win',Ctrl:'Ctrl',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Boşluk'}[p]||p)).map(p=>`<kbd class="notr">${esc(p)}</kbd>`).join('');
+function runAction(a){const f=front&&wins[front]?front:null;
+  if(['files','browser','settings','close','minimize','maximize','fullscreen','next'].includes(a))hideAll();
+  ({launcher:()=>show('launcher'),quick:()=>show('quick'),lock:()=>lockNow(),files:()=>openApp('files'),browser:()=>openApp('browser'),settings:()=>openApp('settings'),
+    close:()=>f&&closeWin(f),minimize:()=>f&&minimize(f),maximize:()=>f&&toggleMax(f),fullscreen:()=>f&&toggleFull(f),next:()=>nextWin(),volup:()=>setVol(st.vol+5),voldown:()=>setVol(st.vol-5)}[a]||(()=>{}))()}
+let keyCapture=null,metaAlone=false;
+document.addEventListener('keydown',e=>{if(e.key==='Meta'){metaAlone=true;return}metaAlone=false;
+  if(keyCapture){e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape'){keyCapture(null);return}const c=comboOf(e);if(c)keyCapture(c);return}
+  if(locked()||$('#welcome').classList.contains('show')||$('#modal').classList.contains('show'))return;
+  const c=comboOf(e);if(!c)return;const a=Object.entries(keyMap()).find(([,v])=>v===c);if(a){e.preventDefault();e.stopPropagation();runAction(a[0])}},true);
+document.addEventListener('keyup',e=>{if(e.key!=='Meta'||!metaAlone)return;metaAlone=false;
+  if(keyCapture){keyCapture('Meta');return}if(locked()||$('#welcome').classList.contains('show'))return;
+  const a=Object.entries(keyMap()).find(([,v])=>v==='Meta');if(a)runAction(a[0])},true);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(st.folder!==null&&openPop==='launcher'){st.folder=null;renderLauncher();fold('fback','50% 30%')}else hideAll()}
-  if(e.key==='Meta'||(e.key===' '&&e.ctrlKey)){e.preventDefault();show('launcher')}
   if(e.ctrlKey&&e.shiftKey&&(e.key==='E'||e.key==='e')){e.preventDefault();st.broken=!st.broken;hint(st.broken?'Hata ekranı modu açık':'Hata ekranı modu kapalı');if(openPop==='launcher')renderLauncher();if(openPop==='quick')renderQuick()}
 });
 
 /* ---------- Raf ---------- */
 function renderPins(){
-  const ids=[...PINS,...Object.keys(wins).filter(id=>!PINS.includes(id))];
+  const P=pins(),ids=[...P,...Object.keys(wins).filter(id=>!P.includes(id))];
   const box=$('#pins');
   box.querySelectorAll('[data-app]').forEach(b=>{if(!ids.includes(b.dataset.app))b.remove()});
   ids.forEach(id=>{
@@ -1358,6 +1409,19 @@ function renderPins(){
     b.classList.toggle('front',!!wins[id]&&front===id&&!wins[id].classList.contains('min'));
   });
 }
+/* Sağ tık menüsü: rafta ve başlatıcıda */
+function ctxMenu(x,y,items){closeCtx();const m=document.createElement('div');m.id='ctx';m.className='fmenu ctx';
+  m.innerHTML=items.map((it,i)=>`<button data-i="${i}">${it[0]}</button>`).join('');m.style.left=x+'px';m.style.top=y+'px';document.body.appendChild(m);
+  const r=m.getBoundingClientRect();if(r.right>innerWidth)m.style.left=(innerWidth-r.width-8)+'px';if(r.bottom>innerHeight)m.style.top=(y-r.height)+'px';
+  m.onclick=e=>{const b=e.target.closest('[data-i]');if(b){closeCtx();items[+b.dataset.i][1]()}}}
+function closeCtx(){const m=$('#ctx');if(m)m.remove()}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))closeCtx()},true);
+function setPinned(id,on){const P=pins().filter(x=>x!==id);if(on)P.push(id);st.pins=P;save();$('#pins').innerHTML='';renderPins()}
+const pinItems=id=>pins().includes(id)?[['Raftan kaldır',()=>setPinned(id,false)]]:[['Rafa sabitle',()=>setPinned(id,true)]];
+$('#pins').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-app]');if(!b)return;e.preventDefault();const id=b.dataset.app;
+  ctxMenu(e.clientX,e.clientY,[...(wins[id]?[]:[['Aç',()=>openApp(id)]]),...pinItems(id),...(wins[id]?[['Kapat',()=>closeWin(id)]]:[])])});
+$('#lbody').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-open]');if(!b)return;e.preventDefault();const id=b.dataset.open;
+  if(APPS[id].open)return;ctxMenu(e.clientX,e.clientY,[['Aç',()=>{hideAll();openApp(id)}],...pinItems(id)])});
 $('#pins').addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b)return;e.stopPropagation();hideAll();toggleApp(b.dataset.app)});
 
 /* ---------- Başlatıcı ---------- */
@@ -1437,7 +1501,6 @@ function setVol(v,quiet,push=true){
 $('#bVol').addEventListener('click',e=>{e.stopPropagation();hideAll();setVol(st.vol)});
 $('#bVol').addEventListener('wheel',e=>{e.preventDefault();setVol(st.vol+(e.deltaY<0?5:-5))},{passive:false});
 document.addEventListener('keydown',e=>{if(front&&wins[front]&&wins[front]._key&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!openPop)wins[front]._key(e)});
-document.addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&e.altKey)setVol(st.vol+5);if(e.key==='ArrowDown'&&e.altKey)setVol(st.vol-5)});
 
 /* ---------- Bildirimler ---------- */
 function syncBell(){$('#bBell').classList.toggle('has-unread',st.unread)}
@@ -1487,18 +1550,25 @@ function openApp(id){
   const el=document.createElement('section');el.className='win opening';el.setAttribute('aria-label',APPS[id].n);
   el.style.cssText=`width:${w}px;height:${h}px;left:${Math.max(10,(W-w)/2-60+spawn*28)}px;top:${Math.max(10,(H-h)/2-70+spawn*28)}px`;
   spawn=(spawn+1)%5;
-  el.innerHTML=`<div class="wt">${I[id]}<span class="n">${APPS[id].n}</span><button class="mn" aria-label="Küçült">${I.minus}</button><button class="x" aria-label="Kapat">${I.close}</button></div><div class="wb ${A.flush?'flush':''}">${A.body()}</div>`;
+  el.innerHTML=`<div class="wt">${I[id]}<span class="n">${APPS[id].n}</span><button class="mn" aria-label="Küçült" title="Küçült">${I.minus}</button><button class="mx" aria-label="Tam ekran" title="Tam ekran">${I.maxi}</button><button class="x" aria-label="Kapat" title="Kapat">${I.close}</button></div><div class="wb ${A.flush?'flush':''}">${A.body()}</div>`;
+  if(A.max)el.classList.add('max');
   d.insertBefore(el,$('.bar'));wins[id]=el;A.init&&A.init(el);
   el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b))}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
   void el.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
   el.addEventListener('pointerdown',()=>focusWin(id));
-  el.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();aim(id);el.classList.add('closing');setTimeout(()=>el.remove(),220);delete wins[id];if(front===id)front=null;renderPins()});
+  el.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();closeWin(id)});
+  el.querySelector('.mx').addEventListener('click',e=>{e.stopPropagation();toggleMax(id)});
+  el.querySelector('.wt').addEventListener('dblclick',e=>{if(!e.target.closest('button'))toggleMax(id)});
   el.querySelector('.mn').addEventListener('click',e=>{e.stopPropagation();minimize(id)});
   drag(el,el.querySelector('.wt'));
   focusWin(id);
 }
 function aim(id){const el=wins[id],b=$(`#pins [data-app="${id}"]`);if(!el||!b)return;const r=b.getBoundingClientRect();
   el.style.setProperty('--dx',(r.left+r.width/2-(el.offsetLeft+el.offsetWidth/2))+'px');el.style.setProperty('--dy',(r.top+r.height/2-(el.offsetTop+el.offsetHeight/2))+'px')}
+function closeWin(id){const el=wins[id];if(!el)return;el.classList.add('closing');setTimeout(()=>el.remove(),220);delete wins[id];if(front===id)front=null;renderPins()}
+function toggleMax(id){const el=wins[id];if(!el)return;el.classList.remove('full');el.classList.toggle('max')}
+function toggleFull(id){const el=wins[id];if(!el)return;el.classList.toggle('full')}
+function nextWin(){const ids=Object.keys(wins).sort((a,b)=>(+wins[a].style.zIndex||0)-(+wins[b].style.zIndex||0));if(!ids.length)return;focusWin(ids[0])}
 function minimize(id){aim(id);wins[id].classList.add('min');front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown')}
 function focusWin(id){const el=wins[id],was=el.classList.contains('min');if(was)aim(id);el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup')}
 function toggleApp(id){
@@ -1507,8 +1577,9 @@ function toggleApp(id){
   else focusWin(id);
 }
 function drag(el,handle){
+  const isMax=()=>el.classList.contains('max')||el.classList.contains('full');
   let sx,sy,ox,oy;
-  handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;el.classList.add('dragging');handle.setPointerCapture(e.pointerId)});
+  handle.addEventListener('pointerdown',e=>{if(e.target.closest('button')||isMax())return;sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;el.classList.add('dragging');handle.setPointerCapture(e.pointerId)});
   handle.addEventListener('pointermove',e=>{if(sx==null||!handle.hasPointerCapture(e.pointerId))return;
     const d=$('#desk');el.style.left=Math.min(d.clientWidth-80,Math.max(-el.offsetWidth+80,ox+e.clientX-sx))+'px';el.style.top=Math.min(d.clientHeight-120,Math.max(0,oy+e.clientY-sy))+'px'});
   handle.addEventListener('pointerup',()=>{sx=null;el.classList.remove('dragging')});
