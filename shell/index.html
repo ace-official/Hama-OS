@@ -17,7 +17,7 @@
   --font:"Ubuntu",system-ui,"Segoe UI",sans-serif;
   --r:10px;
   --wall:none;
-  --bg:linear-gradient(160deg,#2a1f45,#4a2f5e 55%,#c0607a);
+  --bg:#1E1830;
   --clock:#F4F0FA;
   --bar:var(--panel);--bar-fg:var(--ink);--bar-sep:var(--sep);--bar-hover:rgba(79,56,105,.12);
   color-scheme:light;
@@ -439,60 +439,83 @@ body.bar-top .pop.right{transform-origin:right top}
 .csec>b{display:block;font-weight:500;font-size:14px;color:#2E2440}
 .csec>small{display:block;color:#7A7290;font-size:12.5px;margin-top:2px}
 .lprev{margin-top:10px;height:86px;border-radius:6px;display:grid;place-items:center;background:var(--wall) center/cover no-repeat,var(--bg);color:var(--clock);font:300 40px var(--font);font-variant-numeric:tabular-nums}
-/* Hoş geldin + kurulum (tam ekran) */
-#welcome{position:fixed;inset:0;z-index:8500;background:var(--wall) center/cover no-repeat,var(--bg);color:#F4F0FA;display:none;overflow:auto}
+/* Hoş geldin + kurulum (tam ekran) — açılış ekranıyla aynı düz koyu zemin, rafın paneli */
+#welcome{position:fixed;inset:0;z-index:8500;background:#1E1830;color:#F4F0FA;display:none;overflow:auto}
 #welcome.show{display:block}
-.wl-in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px 16px;text-align:center}
-.wl-in .logo{width:92px;height:92px}
-.wl-in h1{margin:0;font-size:clamp(26px,4vw,36px);font-weight:500}
-.wl-in>p{margin:0;opacity:.85;max-width:520px;line-height:1.5}
-.wl-cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%}
-.wl-card{width:min(250px,100%);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .15s}
-.wl-card:hover{background:rgba(255,255,255,.2)}
-.wl-card svg{width:40px;height:40px}
-.wl-card b{font-size:17px;font-weight:500}
-.wl-card small{opacity:.8;font-size:13px;line-height:1.4}
-.ins{width:min(860px,100%);margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:28px 16px}
-.ins-top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.ins-top .logo{width:34px;height:34px}
-.ins-top b{font-size:18px;font-weight:500}
-.ins-top .demo{margin-left:auto;font-size:12px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:20px}
-.steps{display:flex;justify-content:space-between;position:relative;margin:0 4px 20px}
-.steps::before{content:"";position:absolute;left:24px;right:24px;top:21px;height:2px;background:rgba(255,255,255,.25)}
-.step{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;opacity:.6;width:64px}
-.step i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#3b3050;border:2px solid rgba(255,255,255,.3)}
-.step i svg{width:20px;height:20px}
-.step.on{opacity:1}.step.on i{background:var(--btn);border-color:#fff}
-.step.done{opacity:.95}.step.done i{background:#2B9A66;border-color:#2B9A66}
-.ins-card{flex:1;background:#F3F5F8;color:#2E2440;border-radius:12px;box-shadow:0 24px 60px rgba(10,5,25,.35);padding:24px;display:flex;flex-direction:column;gap:14px;text-align:left;min-height:420px}
-.ins-card h2{margin:0;font-size:20px;font-weight:500;color:var(--ink);display:flex;align-items:center;gap:10px}
-.ins-card h2 svg{width:26px;height:26px}
-.ins-card>p{margin:0;color:#5D5570;font-size:14px;line-height:1.5}
-.tcard{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid transparent;border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
-.tcard:hover{border-color:#D2D9E2}
-.tcard.on{border-color:var(--btn)}
+.wl-in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 16px}
+.wl-in .logo{width:72px;height:72px}
+.wl-box{width:min(520px,100%);background:var(--panel);color:var(--ink);border-radius:10px;padding:26px 26px 22px;display:flex;flex-direction:column;gap:14px}
+.wl-box h1{margin:0;font-size:22px;font-weight:500;display:flex;align-items:center;gap:12px}
+.wl-box h1 .logo{width:30px;height:30px}
+.wl-box>p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.wl-opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:8px;background:var(--panel-3);color:var(--ink);transition:background .12s}
+.wl-opt:hover{background:#fff}
+.wl-opt.main{background:var(--btn);color:var(--btn-fg)}
+.wl-opt.main:hover{filter:brightness(1.1);background:var(--btn)}
+.wl-opt svg{width:26px;height:26px;flex:none}
+.wl-opt b{display:block;font-weight:500;font-size:15px}
+.wl-opt small{display:block;font-size:12.5px;opacity:.8;margin-top:2px}
+.wl-ver{font-size:12px;opacity:.5}
+.ins{width:min(900px,100%);margin:0 auto;min-height:100%;display:flex;align-items:center;padding:28px 16px}
+.ins-wrap{width:100%;display:grid;grid-template-columns:200px minmax(0,1fr);background:var(--panel);color:var(--ink);border-radius:10px;overflow:hidden;min-height:480px}
+.ins-side{background:var(--panel-2);padding:22px 18px;display:flex;flex-direction:column;gap:4px}
+.ins-side .brand{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;margin-bottom:18px}
+.ins-side .brand .logo{width:24px;height:24px}
+.step{display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:14px;color:var(--ink-2);border-radius:6px}
+.step i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:500;background:var(--panel);color:var(--ink-2);flex:none}
+.step i svg{width:14px;height:14px}
+.step.on{color:var(--ink);font-weight:500;background:var(--panel)}
+.step.on i{background:var(--btn);color:var(--btn-fg)}
+.step.done i{background:var(--ink);color:var(--panel)}
+.ins-side .demo{margin-top:auto;font-size:11.5px;color:var(--ink-2);line-height:1.4}
+.ins-card{padding:26px 28px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.ins-card h2{margin:0;font-size:20px;font-weight:500;color:var(--ink)}
+.ins-card>p{margin:0;color:var(--ink-2);font-size:14px;line-height:1.5}
+.tcard{display:flex;align-items:center;gap:14px;background:var(--panel-3);border:2px solid transparent;border-radius:8px;padding:12px 14px;cursor:pointer;text-align:left;width:100%;color:var(--ink)}
+.tcard:hover{background:#fff}
+.tcard.on{border-color:var(--btn);background:#fff}
 .tcard.off{opacity:.5;cursor:not-allowed}
-.tcard .ti2{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff}
-.tcard .ti2 svg{width:22px;height:22px}
+.tcard.off:hover{background:var(--panel-3)}
+.tcard.flat{cursor:default}
+.tcard.flat:hover{background:var(--panel-3)}
+.tcard .ti2{width:36px;height:36px;display:grid;place-items:center;flex:none;color:var(--ink)}
+.tcard .ti2 svg{width:24px;height:24px}
+.tcard.warn .ti2{color:#A3364F}
 .tcard span{flex:1;min-width:0}
 .tcard b{display:block;font-weight:500;font-size:14.5px}
-.tcard small{color:#7A7290;font-size:12.5px}
-.tcard em{font-style:normal;color:#5D5570;font-variant-numeric:tabular-nums;font-size:13.5px}
-.dkh{display:flex;align-items:center;gap:8px;font-size:13px;color:#5D5570;margin-top:4px}
+.tcard small{color:var(--ink-2);font-size:12.5px}
+.tcard em{font-style:normal;color:var(--ink-2);font-variant-numeric:tabular-nums;font-size:13.5px}
+.dkh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-top:4px}
 .dkh svg{width:16px;height:16px}
 .ins-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px}
-.slide{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;min-height:240px}
-.sart{aspect-ratio:4/3;border-radius:10px;background:var(--bg);display:grid;place-items:center;position:relative;overflow:hidden}
-.sart svg{width:38%;height:38%;color:#fff;opacity:.95}
-.sart .logo{width:34%;height:34%;color:#fff}
-.stxt b{display:block;font-size:20px;font-weight:500;color:var(--ink);margin-bottom:8px}
-.stxt p{margin:0;color:#5D5570;line-height:1.55;font-size:14.5px}
-.sdots{display:flex;gap:6px;justify-content:center}
-.sdots i{width:7px;height:7px;border-radius:50%;background:#C9D0D9}
-.sdots i.on{background:var(--btn);width:18px;border-radius:4px}
-.ok-big{width:72px;height:72px;border-radius:50%;background:#2B9A66;color:#fff;display:grid;place-items:center}
-.ok-big svg{width:40px;height:40px}
-@media (max-width:640px){.slide{grid-template-columns:1fr}.step span{display:none}.step{width:auto}}
+/* Slayt: Hama OS'un gerçek parçaları */
+.slide{flex:1;display:flex;flex-direction:column;gap:18px;justify-content:center}
+.sart{height:190px;border-radius:8px;background:#1E1830;display:grid;place-items:center;overflow:hidden;position:relative}
+.sart .logo{width:70px;height:70px;color:#fff}
+.stxt b{display:block;font-size:18px;font-weight:500;color:var(--ink);margin-bottom:6px}
+.stxt p{margin:0;color:var(--ink-2);line-height:1.55;font-size:14px;max-width:520px}
+.sdots{display:flex;gap:6px}
+.sdots i{width:7px;height:7px;border-radius:50%;background:var(--panel-2)}
+.sdots i.on{background:var(--ink)}
+.mbar{position:absolute;left:0;right:0;bottom:0;height:46px;background:var(--panel);display:flex;align-items:center;gap:6px;padding:0 14px;color:var(--ink)}
+.mbar svg{width:22px;height:22px}
+.mbar .msep{width:2px;height:20px;background:var(--sep);margin:0 4px}
+.mbar .mclk{margin-left:auto;font-size:16px;font-variant-numeric:tabular-nums}
+.mwin{position:absolute;left:18%;top:22px;width:56%;height:100px;background:#F3F5F8;border-radius:6px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.mwin::before{content:"";display:block;height:18px;background:var(--panel)}
+.mq{background:var(--panel);border-radius:8px;padding:14px;display:flex;gap:8px}
+.mq .tgi{width:46px;height:46px}
+.mq .tgi svg{width:22px;height:22px}
+.mq .tgi.on{background:var(--btn);color:var(--btn-fg)}
+.msw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:80%}
+.msw i{width:40px;height:28px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.mupd{background:var(--panel);color:var(--ink);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:14px;font-size:14px}
+.mupd svg{width:22px;height:22px}
+.mupd .sbtn{padding:6px 14px}
+.mlock{color:var(--clock);font:300 64px var(--font);font-variant-numeric:tabular-nums}
+.ok-big{width:48px;height:48px;color:#2B7A57}
+.ok-big svg{width:48px;height:48px}
+@media (max-width:700px){.ins-wrap{grid-template-columns:1fr}.ins-side{flex-direction:row;flex-wrap:wrap}.ins-side .brand,.ins-side .demo{display:none}.step span{display:none}}
 
 /* Kilit ekranı */
 .lwall{position:absolute;inset:0;transform:scale(1.06);filter:brightness(.7)}
@@ -781,47 +804,57 @@ const DEMO={disks:async()=>[{path:'/dev/sda',model:'APPLE SSD SM0128G',size:121e
   pct:0,install:async()=>{DEMO.pct=0;return true},
   status:async()=>{DEMO.pct=Math.min(100,DEMO.pct+3);return DEMO.pct>=100?{state:'done',percent:100,step:'Kurulum tamamlandı',mode:'free',part:'/dev/sda3'}:{state:'running',percent:DEMO.pct,step:DEMO.pct<10?'Bölüm hazırlanıyor':DEMO.pct<80?`Dosyalar kopyalanıyor (%${Math.round((DEMO.pct-8)/0.72)})`:'Sistem ayarlanıyor'}}};
 const SYS={disks:()=>H?H.disks():DEMO.disks(),install:r=>H?H.install(r):DEMO.install(r),status:()=>H?H.installStatus():DEMO.status()};
-const STEPS=[['hello','hand','Başla'],['disk','disk2','Disk'],['user','user','Hesap'],['sum','list','Özet'],['run','install','Kurulum'],['done','check','Bitti']];
-const SLIDES=[['logo','Hama OS\'a hoş geldin','Sade, hızlı ve sana ait bir masaüstü. Kurulum birkaç dakika sürecek, bu sırada Hama OS\'u biraz tanıyalım.'],
-  ['play2','Web uygulamaları kendi penceresinde','AceTalk, Instagram, X ve diğerleri tarayıcı sekmesinde değil, kendi pencerelerinde açılır. Taskbar\'a sabitleyip tek tıkla açabilirsin.'],
-  ['settings','Her şey hızlı ayarlarda','Wi-Fi, Bluetooth, ses ve parlaklık rafın sağındaki ••• butonunda. Saate basınca takvim açılır.'],
-  ['palette','Kendi tarzını seç','Ayarlar > Özelleştirme\'den arka plan rengini, Unsplash fotoğraflarını, vurgu rengini, saat rengini ve rafın yerini değiştirebilirsin.'],
-  ['update','Güncellemeler kendiliğinden','Hama OS yeni sürüm çıkınca haber verir. Tek tuşla güncellenir; bir sorun olursa eski sürüme kendisi döner.'],
-  ['lock','Bilgisayarın sende','Kilit ekranı senin şifrenle açılır. Ayarlar, notlar ve seçtiğin her şey bu bilgisayarda kalır.']];
+const STEPS=[['hello','Başlamadan önce'],['disk','Disk seçimi'],['user','Hesap'],['sum','Son kontrol'],['run','Kurulum'],['done','Bitti']];
+const SLIDES=[['logo','Kuruluyor','Hama OS diske kopyalanıyor. Bu birkaç dakika sürer; bu sırada birkaç şeye bakalım.'],
+  ['bar','Uygulamalar rafta','AceTalk, Instagram ve X kendi pencerelerinde açılır. Sol alttaki ızgaraya basınca bütün uygulamalar çıkar.'],
+  ['quick','Hızlı ayarlar','Wi-Fi, Bluetooth, ses ve parlaklık rafın sağındaki ••• butonunda. Saate basınca takvim açılır.'],
+  ['colors','Görünüm','Arka plan rengi, vurgu rengi, saat rengi ve rafın yeri Ayarlar > Özelleştirme\'de. İnternet varsa Unsplash fotoğrafları da seçilebilir.'],
+  ['upd','Güncellemeler','Yeni sürüm çıkınca Hama OS haber verir. Güncellemeden sonra masaüstü açılmazsa eski sürüme kendisi döner.'],
+  ['lock','Kilit ekranı','Bilgisayar, birazdan belirleyeceğin şifreyle açılır.']];
+function slideArt(k){
+  if(k==='logo')return '<span class="logo"></span>';
+  if(k==='bar')return `<div class="mwin"></div><div class="mbar">${I.launch}<span class="msep"></span>${['acetalk','linkedin','x','instagram','discord'].map(a=>I[a]).join('')}<span class="mclk">${$('#bClock').textContent}</span></div>`;
+  if(k==='quick')return `<div class="mq">${[['wifi',1],['bt',0],['dnd',0],['moon',1],['plane',0]].map(([i,on])=>`<span class="tgi ${on?'on':''}">${I[i]}</span>`).join('')}</div>`;
+  if(k==='colors')return `<div class="msw">${Object.values(BGS).slice(0,8).map(([,v])=>`<i style="background:${v}"></i>`).join('')}${Object.values(ACC).map(a=>`<i style="background:${a[1]};width:28px;border-radius:50%"></i>`).join('')}</div>`;
+  if(k==='upd')return `<div class="mupd">${I.update}<span>Yeni sürüm var: 0.4.0</span><span class="sbtn">Güncelle</span></div>`;
+  if(k==='lock')return `<div class="mlock">${$('#bClock').textContent}</div>`;
+  return ''}
 const inst={step:'hello',target:null,disks:[],name:'',pw:'',color:'#B79BDB',timer:null,slide:0,slideT:null,result:null};
 function openInstaller(){hideAll();inst.step='hello';instDraw()}
 function showWelcome(){const w=$('#welcome');w.classList.add('show');
-  w.innerHTML=`<div class="wl-in"><span class="logo"></span><h1>Hama OS'a hoş geldin</h1><p>Hama OS şu an USB bellekten çalışıyor. Önce deneyebilir ya da hemen bilgisayarına kurabilirsin. Denerken yaptığın değişiklikler kapatınca silinir.</p>
-    <div class="wl-cards"><button class="wl-card" id="wTry">${I.play2}<b>Hama OS'u dene</b><small>Hiçbir şey kurmadan masaüstüne geç</small></button>
-    <button class="wl-card" id="wInst">${I.install}<b>Diske kur</b><small>Bilgisayarına kalıcı olarak kur</small></button></div></div>`;
+  w.innerHTML=`<div class="wl-in"><div class="wl-box"><h1><span class="logo"></span>Hama OS</h1>
+    <p>Şu an USB bellekten çalışıyor. Denerken yaptığın değişiklikler bilgisayarı kapatınca silinir.</p>
+    <button class="wl-opt main" id="wInst">${I.install}<span><b>Diske kur</b><small>Hama OS'u bu bilgisayara kur</small></span></button>
+    <button class="wl-opt" id="wTry">${I.play2}<span><b>Önce dene</b><small>Hiçbir şey kurmadan masaüstüne geç</small></span></button></div>
+    <span class="wl-ver">Hama OS ${esc(st.version||'')}</span></div>`;
   w.querySelector('#wTry').onclick=()=>{w.classList.remove('show');lock.classList.remove('show')};
   w.querySelector('#wInst').onclick=()=>openInstaller()}
 function instDraw(){const w=$('#welcome');w.classList.add('show');clearInterval(inst.timer);clearInterval(inst.slideT);
   const idx=STEPS.findIndex(x=>x[0]===inst.step);
-  const steps=STEPS.map(([k,ic,n],i)=>`<div class="step ${i<idx?'done':i===idx?'on':''}"><i>${i<idx?I.check:I[ic]}</i><span>${n}</span></div>`).join('');
-  w.innerHTML=`<div class="ins"><div class="ins-top"><span class="logo"></span><b>Hama OS kurulumu</b>${H?'':'<span class="demo">Önizleme: gerçek kurulum yapılmaz</span>'}</div><div class="steps">${steps}</div><div class="ins-card" id="ic"></div></div>`;
+  const steps=STEPS.map(([k,n],i)=>`<div class="step ${i<idx?'done':i===idx?'on':''}"><i>${i<idx?I.check:i+1}</i><span>${n}</span></div>`).join('');
+  w.innerHTML=`<div class="ins"><div class="ins-wrap"><div class="ins-side"><div class="brand"><span class="logo"></span>Hama OS</div>${steps}${H?'':'<div class="demo">Önizleme: burada gerçek kurulum yapılmaz.</div>'}</div><div class="ins-card" id="ic"></div></div></div>`;
   const c=w.querySelector('#ic'),foot=(l,r)=>`<div class="ins-foot">${l||'<span></span>'}${r||''}</div>`;
   const go=st_=>{inst.step=st_;instDraw()};
-  if(inst.step==='hello'){c.innerHTML=`<h2>${I.hand}Başlamadan önce</h2><p>Kurulum Hama OS'u bilgisayarının diskine kopyalar. Birkaç dakika sürer ve internet gerekmez.</p>
-      <div class="tcard" style="cursor:default"><span class="ti2" style="background:#D9AC1F">${I.warn}</span><span><b>Önemli dosyalarını yedekle</b><small>Seçtiğin bölümdeki her şey silinir. Diğer bölümlere dokunulmaz.</small></span></div>
-      <div class="tcard" style="cursor:default"><span class="ti2" style="background:#2B9A66">${I.bat}</span><span><b>Şarja tak</b><small>Kurulum sırasında bilgisayarın kapanmamalı.</small></span></div>
+  if(inst.step==='hello'){c.innerHTML=`<h2>Başlamadan önce</h2><p>Kurulum Hama OS'u diske kopyalar. 5-15 dakika sürer, internet gerekmez.</p>
+      <div class="tcard flat warn"><span class="ti2">${I.warn}</span><span><b>Önemli dosyalarını yedekle</b><small>Seçeceğin bölümdeki her şey silinir. Diğer bölümlere dokunulmaz.</small></span></div>
+      <div class="tcard flat"><span class="ti2">${I.bat}</span><span><b>Şarja tak</b><small>Kurulum sırasında bilgisayar kapanmamalı.</small></span></div>
       ${foot(H&&st.live?'<button class="sbtn ghost" id="iBack">Geri</button>':'<button class="sbtn ghost" id="iClose">Vazgeç</button>','<button class="sbtn" id="iNext">Devam</button>')}`;
     c.querySelector('#iNext').onclick=()=>go('disk');
     const bk=c.querySelector('#iBack');if(bk)bk.onclick=()=>showWelcome();
     const cl=c.querySelector('#iClose');if(cl)cl.onclick=()=>w.classList.remove('show');}
-  if(inst.step==='disk'){c.innerHTML=`<h2>${I.disk2}Nereye kurulsun?</h2><p>Kullanılan bölümler ve USB belleğin kendisi seçilemez.</p><div id="dl"><div class="empty">Diskler okunuyor...</div></div>
+  if(inst.step==='disk'){c.innerHTML=`<h2>Nereye kurulsun?</h2><p>Şu an kullanılan bölümler ve bu USB bellek listede seçilemez.</p><div id="dl"><div class="empty">Diskler okunuyor...</div></div>
       ${foot('<button class="sbtn ghost" id="iBack">Geri</button>','<button class="sbtn" id="iNext" disabled>Devam</button>')}`;
     c.querySelector('#iBack').onclick=()=>go('hello');
     SYS.disks().catch(()=>[]).then(ds=>{inst.disks=ds||[];const L=c.querySelector('#dl');if(!L)return;
       if(!inst.disks.length){L.innerHTML='';errBox('Disk bulunamadı','Kurulabilecek bir disk bulunamadı. En az 12 GB boş alan ya da bölüm gerekiyor.');return}
-      const ico=t=>t.mode==='free'?[I.plus,'#2B9A66']:t.mode==='disk'?[I.warn,'#B03F63']:[I.disk2,'#3F6AD8'];
+      const ico=t=>t.mode==='free'?[I.plus,'']:t.mode==='disk'?[I.warn,'warn']:[I.disk2,''];
       L.innerHTML=inst.disks.map(d=>`<div class="dkh">${I.disk2}${esc(d.model||d.path)} · ${GB(d.size)}</div>`+d.targets.map(t=>{const [ic,col]=ico(t);
-        return `<button class="tcard ${t.ok?'':'off'} ${inst.target&&inst.target.id===t.id?'on':''}" data-t="${esc(t.id)}" ${t.ok?'':'disabled'}><span class="ti2" style="background:${col}">${ic}</span><span><b>${esc(t.title)}</b><small>${esc(t.note)}</small></span><em>${GB(t.size)}</em></button>`}).join('')).join('');
+        return `<button class="tcard ${col} ${t.ok?'':'off'} ${inst.target&&inst.target.id===t.id?'on':''}" data-t="${esc(t.id)}" ${t.ok?'':'disabled'}><span class="ti2">${ic}</span><span><b>${esc(t.title)}</b><small>${esc(t.note)}</small></span><em>${GB(t.size)}</em></button>`}).join('')).join('');
       L.onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled)return;inst.target=inst.disks.flatMap(d=>d.targets).find(t=>t.id===b.dataset.t);
         L.querySelectorAll('.tcard').forEach(x=>x.classList.toggle('on',x===b));c.querySelector('#iNext').disabled=false};
       if(inst.target)c.querySelector('#iNext').disabled=false});
     c.querySelector('#iNext').onclick=()=>inst.target&&go('user');}
-  if(inst.step==='user'){c.innerHTML=`<h2>${I.user}Hesabın</h2><p>Kilit ekranında bu ad görünür ve bu şifre sorulur.</p>
+  if(inst.step==='user'){c.innerHTML=`<h2>Hesabın</h2><p>Kilit ekranında bu ad görünür ve bu şifre sorulur.</p>
       <div class="acc"><div class="avatar sm" id="iAv" style="background:${inst.color};color:#fff">${esc((inst.name||st.name||'H').trim()[0]||'H').toLocaleUpperCase('tr')}</div><span class="cols">${AVC.slice(1).map(x=>`<button class="col ${inst.color===x?'on':''}" data-col="${x}" style="background:${x}" aria-label="Renk"></button>`).join('')}</span></div>
       <div class="iform"><label>Adın<input class="tin" id="iName" value="${esc(inst.name||(st.name!=='Hama'?st.name:''))}" maxlength="24" placeholder="Örneğin: Malik"></label>
       <label>Şifre<input class="tin" id="iPw" type="password" autocomplete="new-password"></label><label>Şifre (tekrar)<input class="tin" id="iPw2" type="password" autocomplete="new-password"></label></div>
@@ -835,11 +868,11 @@ function instDraw(){const w=$('#welcome');w.classList.add('show');clearInterval(
       if(p!==p2)return errBox('Şifreler aynı değil','İki şifre kutusuna aynı şifreyi yaz.',{info:1});
       inst.name=n;inst.pw=p;go('sum')};}
   if(inst.step==='sum'){const t=inst.target;
-    c.innerHTML=`<h2>${I.list}Son kontrol</h2><p>"Kur"a basınca kurulum başlar ve geri alınamaz.</p>
-      <div class="tcard" style="cursor:default"><span class="ti2" style="background:#3F6AD8">${I.disk2}</span><span><b>Hedef</b><small>${esc(t.title)} · ${GB(t.size)}</small></span></div>
-      <div class="tcard" style="cursor:default"><span class="ti2" style="background:${t.danger?'#B03F63':'#2B9A66'}">${t.danger?I.warn:I.check}</span><span><b>Silinecek</b><small>${esc(t.wipes)}</small></span></div>
-      <div class="tcard" style="cursor:default"><span class="ti2" style="background:${inst.color}">${I.user}</span><span><b>Hesap</b><small>${esc(inst.name)}</small></span></div>
-      <div class="tcard" style="cursor:default"><span class="ti2" style="background:#687183">${I.reboot}</span><span><b>Açılış</b><small>${t.mode==='disk'?'Hama OS bu diske kendi açılış yöneticisini kurar.':'Mevcut sistemin açılışına dokunulmaz. Kurulumdan sonra diğer sisteminde açılış menüsüne Hama OS eklenir.'}</small></span></div>
+    c.innerHTML=`<h2>Son kontrol</h2><p>"Kur"a basınca kurulum başlar ve geri alınamaz.</p>
+      <div class="tcard flat"><span class="ti2">${I.disk2}</span><span><b>Hedef</b><small>${esc(t.title)} · ${GB(t.size)}</small></span></div>
+      <div class="tcard flat ${t.danger?'warn':''}"><span class="ti2">${t.danger?I.warn:I.check}</span><span><b>Silinecek</b><small>${esc(t.wipes)}</small></span></div>
+      <div class="tcard flat"><span class="ti2">${I.user}</span><span><b>Hesap</b><small>${esc(inst.name)}</small></span></div>
+      <div class="tcard flat"><span class="ti2">${I.reboot}</span><span><b>Açılış</b><small>${t.mode==='disk'?'Hama OS bu diske kendi açılış yöneticisini kurar.':'Mevcut sistemin açılışına dokunulmaz. Kurulumdan sonra diğer sisteminde açılış menüsüne Hama OS eklenir.'}</small></span></div>
       ${t.danger?`<label class="iform" style="gap:6px"><span style="font-size:13.5px">Onaylamak için <b>SİL</b> yaz</span><input class="tin" id="iSil" placeholder="SİL" style="width:140px"></label>`:''}
       ${foot('<button class="sbtn ghost" id="iBack">Geri</button>',`<button class="sbtn" id="iGo" ${t.danger?'disabled':''}>Kur</button>`)}`;
     c.querySelector('#iBack').onclick=()=>go('user');
@@ -849,16 +882,16 @@ function instDraw(){const w=$('#welcome');w.classList.add('show');clearInterval(
       if(!ok){errBox('Kurulum başlatılamadı','Seçtiğin disk artık kullanılamıyor olabilir. Disk listesine dönüp tekrar dene.',{retry:()=>go('disk')});c.querySelector('#iGo').disabled=false;return}
       st.name=inst.name;st.color=inst.color;save();go('run')};}
   if(inst.step==='run'){const draw=()=>{const [ic,tt,tx]=SLIDES[inst.slide];
-      c.querySelector('#sl').innerHTML=`<div class="sart">${ic==='logo'?'<span class="logo"></span>':I[ic]}</div><div class="stxt"><b>${tt}</b><p>${tx}</p></div>`;
+      c.querySelector('#sl').innerHTML=`<div class="sart">${slideArt(ic)}</div><div class="stxt"><b>${tt}</b><p>${tx}</p></div>`;
       c.querySelector('#sd').innerHTML=SLIDES.map((_,i)=>`<i class="${i===inst.slide?'on':''}"></i>`).join('')};
-    c.innerHTML=`<div class="slide" id="sl"></div><div class="sdots" id="sd"></div><div class="ibar"><i id="iBar"></i></div><div class="istep" id="iStep">Başlıyor...</div>`;
+    c.innerHTML=`<div class="slide" id="sl"></div><div class="sdots" id="sd"></div><div><div class="ibar"><i id="iBar"></i></div><div class="istep" id="iStep">Başlıyor...</div></div>`;
     inst.slide=0;draw();inst.slideT=setInterval(()=>{inst.slide=(inst.slide+1)%SLIDES.length;draw()},7000);
     inst.timer=setInterval(async()=>{const s=await SYS.status().catch(()=>null);if(!s)return;
       c.querySelector('#iBar').style.width=(s.percent||0)+'%';c.querySelector('#iStep').textContent=s.step||'';
       if(s.state==='done'){inst.result=s;go('done')}
       if(s.state==='error'){clearInterval(inst.timer);clearInterval(inst.slideT);errBox('Kurulum durdu',(s.step||'Bilinmeyen hata')+'. Ayrıntılar /var/log/hama-install.log dosyasında.',{retry:()=>go('disk')})}},1000);}
   if(inst.step==='done'){const r=inst.result||{};
-    c.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-top:10px"><span class="ok-big">${I.check}</span><h2 style="justify-content:center">Hama OS kuruldu</h2><p style="margin:0;color:#5D5570">${esc(r.part||'')} bölümüne kuruldu.</p></div>
+    c.innerHTML=`<span class="ok-big">${I.check}</span><h2>Hama OS kuruldu</h2><p>${esc(r.part||'')} bölümüne kuruldu.</p>
       ${r.mode==='disk'?'<p>USB belleği çıkarıp bilgisayarı yeniden başlat. Hama OS diskten açılacak.</p>':`<p>Hama OS'u açılış menüsüne eklemek için diğer sistemini (örneğin Xubuntu) aç ve terminalde şu iki komutu çalıştır. Sonraki açılışta menüde "Hama OS" görünür.</p>
       <pre class="icode" id="icode">echo GRUB_DISABLE_OS_PROBER=false | sudo tee -a /etc/default/grub
 sudo update-grub</pre>`}
@@ -889,10 +922,9 @@ const LAYOUT=['browser','acetalk','settings',{f:'Sosyal',a:['linkedin','x','inst
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
   name:'Hama',color:'#C8D1D9',pass:'',wall:'c:gece',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
-const BGS={gece:['Gece','linear-gradient(160deg,#2a1f45,#4a2f5e 55%,#c0607a)'],lavanta:['Lavanta','linear-gradient(160deg,#6f5c9c,#c9b8e2)'],
-  okyanus:['Okyanus','linear-gradient(160deg,#0f3b57,#2f8fb0)'],orman:['Orman','linear-gradient(160deg,#163a2d,#4f8a5b)'],
-  gunbatimi:['Gün batımı','linear-gradient(160deg,#ff9a5a,#d9467a 60%,#5a2a6e)'],kum:['Kum','linear-gradient(160deg,#e9d8b4,#b99766)'],
-  lacivert:['Lacivert','#1d2540'],grafit:['Grafit','#2b2d33'],bordo:['Bordo','#4a1f2e'],zeytin:['Zeytin','#3d4230']};
+const BGS={gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
+  lacivert:['Lacivert','#1B2338'],deniz:['Deniz','#1F3A4A'],orman:['Orman','#22362C'],zeytin:['Zeytin','#3B3F2E'],
+  bordo:['Bordo','#3E1E2A'],grafit:['Grafit','#2A2C31'],tas:['Taş','#8E949C'],sis:['Sis','#C8D1D9'],kum:['Kum','#D6CBB3'],krem:['Krem','#ECE6DA']};
 const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#234a85','#4a6a9c'],yesil:['Yeşil','#2E7D5B','#225f45','#4f7f68'],
   turuncu:['Turuncu','#B8612A','#8f4a1f','#97704f'],pembe:['Pembe','#B03F6E','#8a2f55','#9a5f78'],grafit:['Grafit','#3F4652','#2e333c','#5d6370']};
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
@@ -1161,7 +1193,7 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
 
 /* ---------- Başlangıç ---------- */
 setVol(st.vol,true);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();
-if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo"></span><div class="spin"></div></div>'}
+if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo" style="width:92px;height:92px"></span><div class="spin"></div></div>'}
 if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Kilit ---------- */
 const lock=$('#lock');let first=true;

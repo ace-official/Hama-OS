@@ -2,6 +2,8 @@
 # Hama OS güncelleyici (root). Ayarlar > Güncellemeler > "Güncelle" başlatır.
 # Kaynak: /etc/hama/update.conf (REPO, BRANCH, TOKEN). Durum: /run/hama-update/status.json
 set -uo pipefail
+# Türkçe dil ayarında [A-Z] büyük I harfini kapsamaz; betik dilden bağımsız çalışsın
+export LC_ALL=C
 
 S=/run/hama-update
 HAMA=/opt/hama

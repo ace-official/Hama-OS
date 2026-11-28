@@ -1,6 +1,8 @@
 #!/bin/bash
 # Güncellemeden sonra masaüstü açılmazsa önceki sürüme döner (root).
 set -uo pipefail
+# Türkçe dil ayarında [A-Z] büyük I harfini kapsamaz; betik dilden bağımsız çalışsın
+export LC_ALL=C
 HAMA=/opt/hama
 exec >>/var/log/hama-update.log 2>&1
 echo "==== $(date) geri dönüş"

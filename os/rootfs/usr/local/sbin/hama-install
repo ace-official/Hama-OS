@@ -3,6 +3,8 @@
 # İstek: /tmp/hama-install-request (hama kullanıcısının yazdığı, base64 KEY=değer satırları)
 # Durum: /run/hama-install/status.json   Kayıt: /var/log/hama-install.log
 set -uo pipefail
+# Türkçe dil ayarında [A-Z] büyük I harfini kapsamaz; betik dilden bağımsız çalışsın
+export LC_ALL=C
 
 S=/run/hama-install
 REQF=${HAMA_REQUEST:-/tmp/hama-install-request}
