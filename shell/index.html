@@ -1368,7 +1368,7 @@ function renderLauncher(){
   const body=$('#lbody'), q=$('#q').value.trim().toLocaleLowerCase('tr');
   if(st.broken){st.broken=false;setTimeout(()=>errBox('Uygulamalar yüklenemedi','Sorun devam ederse bize bildir.',{retry:()=>{renderLauncher()}}));}
   if(q){
-    const hits=Object.keys(APPS).filter(id=>avail(id)&&APPS[id].n.toLocaleLowerCase('tr').includes(q));
+    const hits=Object.keys(APPS).filter(id=>avail(id)&&!['viewer','editor','report'].includes(id)&&[APPS[id].n,EN[APPS[id].n]||''].some(n=>n.toLocaleLowerCase(LOC()).includes(q)));
     body.innerHTML=(hits.length?`<div class="grid">${hits.map(appBtn).join('')}</div>`:'<div class="empty">Bu adla bir uygulama yok.</div>')+
       `<div style="margin-top:14px"><button class="web ${hits.length?'':'sel'}" data-web="${encodeURIComponent($('#q').value.trim())}">${ICO('browser')}<span>“${esc($('#q').value.trim())}” için web'de ara</span></button></div>`;
     return;
