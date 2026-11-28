@@ -1,0 +1,168 @@
+#!/bin/bash
+# Hama OS diske kurulum (root). Canlı USB oturumundaki "Diske Kur" uygulaması başlatır.
+# İstek: /tmp/hama-install-request (hama kullanıcısının yazdığı, base64 KEY=değer satırları)
+# Durum: /run/hama-install/status.json   Kayıt: /var/log/hama-install.log
+set -uo pipefail
+
+S=/run/hama-install
+REQF=${HAMA_REQUEST:-/tmp/hama-install-request}
+SQ=${HAMA_SQUASHFS:-/cdrom/casper/filesystem.squashfs}
+T=/mnt/hama-target
+LOG=/var/log/hama-install.log
+mkdir -p "$S"; chmod 755 "$S"
+exec >>"$LOG" 2>&1
+echo "==== $(date) kurulum başladı"
+
+MODE_INFO=""; PART_INFO=""
+status() { # durum adım yüzde
+  local step=${2//\"/\'}
+  printf '{"state":"%s","step":"%s","percent":%s,"mode":"%s","part":"%s"}\n' "$1" "$step" "${3:-0}" "$MODE_INFO" "$PART_INFO" > "$S/status.tmp"
+  mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"
+}
+cleanup() {
+  for m in sys/firmware/efi/efivars sys dev/pts dev proc run boot/efi; do umount -lf "$T/$m" 2>/dev/null || true; done
+  umount -lf "$T" 2>/dev/null || true
+}
+fail() { echo "HATA: $1"; status error "$1"; cleanup; exit 1; }
+trap 'fail "Beklenmeyen hata (satır $LINENO)"' ERR
+status running "Hazırlanıyor" 1
+
+# --- İsteği oku ve doğrula ---
+[ -f "$REQF" ] && [ ! -L "$REQF" ] || fail "Kurulum isteği bulunamadı"
+OWNER=$(stat -c %U "$REQF")
+id -nG "$OWNER" 2>/dev/null | grep -qw sudo || fail "Kurulum isteği yetkisiz bir kullanıcıdan"
+declare -A R
+while IFS='=' read -r k v; do
+  [[ $k =~ ^[A-Z]+$ ]] || continue
+  R[$k]=$(printf '%s' "$v" | base64 -d)
+done < "$REQF"
+rm -f "$REQF"
+MODE=${R[MODE]:-}; DISK=${R[DISK]:-}; PART=${R[PART]:-}; START=${R[START]:-}; END=${R[END]:-}
+NAME=${R[NAME]:-Hama}; PASS=${R[PASS]:-}
+MODE_INFO=$MODE
+echo "mod=$MODE disk=$DISK bölüm=$PART başlangıç=$START bitiş=$END"
+[ -n "$PASS" ] || fail "Şifre boş"
+
+if [ -z "${HAMA_TEST:-}" ]; then
+  grep -qw boot=casper /proc/cmdline || fail "Kurulum sadece canlı USB'den yapılabilir"
+  LIVE_SRC=$(findmnt -n -o SOURCE /cdrom || true)
+  LIVE_DISK=/dev/$(lsblk -no PKNAME "$LIVE_SRC" 2>/dev/null | head -1)
+  [ "$DISK" != "$LIVE_DISK" ] || fail "Canlı USB'nin kendisine kurulamaz"
+fi
+[ -b "$DISK" ] || fail "Disk bulunamadı: $DISK"
+[ -f "$SQ" ] || fail "Kurulum dosyası bulunamadı"
+EFI=0; [ -d /sys/firmware/efi ] && EFI=1
+partpath() { lsblk -nrpo NAME "$1" | sed -n "$(( $2 + 1 ))p"; }
+
+# --- Bölüm hazırla ---
+ESP=""
+case "$MODE" in
+  disk)
+    lsblk -nro MOUNTPOINTS "$DISK" | grep -q . && fail "Diskte kullanılan bir bölüm var"
+    status running "Disk hazırlanıyor" 3
+    wipefs -a "$DISK" >/dev/null
+    parted -s "$DISK" mklabel gpt
+    if [ $EFI = 1 ]; then
+      parted -s -a optimal "$DISK" mkpart EFI fat32 1MiB 513MiB set 1 esp on
+      parted -s -a optimal "$DISK" mkpart HamaOS ext4 513MiB 100%
+    else
+      parted -s "$DISK" mkpart bios 1MiB 2MiB set 1 bios_grub on
+      parted -s -a optimal "$DISK" mkpart HamaOS ext4 2MiB 100%
+    fi
+    partprobe "$DISK" || true; udevadm settle
+    if [ $EFI = 1 ]; then ESP=$(partpath "$DISK" 1); mkfs.vfat -F 32 -n EFI "$ESP" >/dev/null; fi
+    ROOT=$(partpath "$DISK" 2)
+    ;;
+  free)
+    [[ $START =~ ^[0-9]+$ && $END =~ ^[0-9]+$ ]] || fail "Boş alan bilgisi geçersiz"
+    status running "Yeni bölüm oluşturuluyor" 3
+    BEFORE=$(lsblk -nrpo NAME "$DISK" | sort)
+    SM=$(( START / 1048576 )); EM=$(( END / 1048576 ))
+    if parted -s "$DISK" print | grep -q 'Partition Table: msdos'; then
+      parted -s -a optimal "$DISK" mkpart primary ext4 "${SM}MiB" "${EM}MiB"
+    else
+      parted -s -a optimal "$DISK" mkpart HamaOS ext4 "${SM}MiB" "${EM}MiB"
+    fi
+    partprobe "$DISK" || true; udevadm settle
+    ROOT=$(comm -13 <(echo "$BEFORE") <(lsblk -nrpo NAME "$DISK" | sort) | head -1)
+    ;;
+  part)
+    [ -b "$PART" ] || fail "Bölüm bulunamadı: $PART"
+    findmnt -S "$PART" >/dev/null && fail "Bölüm kullanımda"
+    grep -q "^$PART " /proc/swaps && fail "Bölüm takas alanı olarak kullanımda"
+    ROOT=$PART
+    ;;
+  *) fail "Kurulum türü geçersiz" ;;
+esac
+[ -n "${ROOT:-}" ] && [ -b "$ROOT" ] || fail "Kurulum bölümü oluşturulamadı"
+PART_INFO=$ROOT
+echo "kök bölüm: $ROOT  efi: $ESP"
+
+# --- Biçimlendir ve kopyala ---
+status running "Bölüm biçimlendiriliyor" 6
+wipefs -a "$ROOT" >/dev/null
+mkfs.ext4 -F -q -L HamaOS "$ROOT" || fail "Bölüm biçimlendirilemedi"
+mkdir -p "$T"; mount "$ROOT" "$T" || fail "Bölüm bağlanamadı"
+
+status running "Dosyalar kopyalanıyor" 8
+unsquashfs -f -d "$T" -percentage "$SQ" 2>/dev/null | while read -r p; do
+  if [[ $p =~ ^[0-9]+$ ]]; then status running "Dosyalar kopyalanıyor (%$p)" $(( 8 + p * 72 / 100 )); fi
+done
+[ -x "$T/usr/bin/bash" ] || fail "Dosyalar kopyalanamadı"
+
+# --- Sistemi ayarla ---
+status running "Sistem ayarlanıyor" 82
+VER=$(cat "$T/opt/hama/VERSION" 2>/dev/null || echo 0.0)
+RUUID=$(blkid -s UUID -o value "$ROOT")
+{ echo "# Hama OS"; echo "UUID=$RUUID / ext4 errors=remount-ro 0 1"; } > "$T/etc/fstab"
+if [ -n "$ESP" ]; then
+  mkdir -p "$T/boot/efi"; mount "$ESP" "$T/boot/efi"
+  echo "UUID=$(blkid -s UUID -o value "$ESP") /boot/efi vfat umask=0077 0 1" >> "$T/etc/fstab"
+fi
+for m in dev dev/pts proc sys run; do mount --bind "/$m" "$T/$m"; done
+[ $EFI = 1 ] && mount --bind /sys/firmware/efi/efivars "$T/sys/firmware/efi/efivars" 2>/dev/null || true
+ch() { chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive "$@"; }
+
+printf 'hama:%s\n' "$PASS" | ch chpasswd || fail "Şifre ayarlanamadı"
+ch usermod -c "$NAME" hama
+ch systemctl disable hama-live-password.service >/dev/null 2>&1 || true
+ch dpkg --purge casper >/dev/null 2>&1 || true
+rm -f "$T/etc/casper.conf"
+cat > "$T/etc/lsb-release" <<EOF
+DISTRIB_ID=HamaOS
+DISTRIB_RELEASE=$VER
+DISTRIB_CODENAME=noble
+DISTRIB_DESCRIPTION="Hama OS $VER"
+EOF
+
+status running "Açılış hazırlanıyor" 88
+ch update-initramfs -u -k all >/dev/null || fail "Açılış imajı oluşturulamadı"
+cat > "$T/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="Hama OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+GRUB_CMDLINE_LINUX=""
+EOF
+if [ "$MODE" = disk ]; then
+  # GRUB kök diski UUID ile yazsın diye kimlik bağlantısı her zaman bulunsun
+  timeout 10 udevadm trigger --settle "$ROOT" 2>/dev/null || true
+  mkdir -p /dev/disk/by-uuid
+  [ -e "/dev/disk/by-uuid/$RUUID" ] || ln -s "$ROOT" "/dev/disk/by-uuid/$RUUID"
+  if [ $EFI = 1 ]; then
+    ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama --removable || fail "Açılış yöneticisi kurulamadı"
+    ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama >/dev/null 2>&1 || true
+  else
+    ch grub-install --target=i386-pc "$DISK" || fail "Açılış yöneticisi kurulamadı"
+  fi
+  ch update-grub || fail "Açılış menüsü oluşturulamadı"
+  grep -q "root=UUID=$RUUID" "$T/boot/grub/grub.cfg" || fail "Açılış menüsü kök diski bulamıyor"
+fi
+# Diğer modlarda mevcut sistemin açılışına dokunulmaz; o sistemde update-grub ile Hama OS eklenir.
+
+status running "Bitiriliyor" 97
+sync
+trap - ERR
+cleanup
+status done "Kurulum tamamlandı" 100
+echo "==== $(date) kurulum bitti: $ROOT"

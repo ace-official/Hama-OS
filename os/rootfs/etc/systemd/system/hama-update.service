@@ -1,0 +1,8 @@
+[Unit]
+Description=Hama OS güncelleme
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-update

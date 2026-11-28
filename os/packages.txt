@@ -3,6 +3,7 @@
 linux-generic
 casper
 initramfs-tools
+zstd
 systemd-sysv
 # Temel araçlar
 sudo
@@ -40,6 +41,14 @@ libcups2t64
 libxss1
 libxkbcommon0
 libdrm2
+# Diske kurulum
+parted
+dosfstools
+squashfs-tools
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
+efibootmgr
 # Yazı tipleri
 fonts-ubuntu
 fonts-noto-color-emoji

@@ -1,0 +1,7 @@
+[Unit]
+Description=Hama OS diske kurulum
+ConditionKernelCommandLine=boot=casper
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-install

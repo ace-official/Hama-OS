@@ -1,0 +1,6 @@
+[Unit]
+Description=Hama OS önceki sürüme dönüş
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-rollback

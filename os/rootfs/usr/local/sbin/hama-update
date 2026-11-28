@@ -1,0 +1,60 @@
+#!/bin/bash
+# Hama OS güncelleyici (root). Ayarlar > Güncellemeler > "Güncelle" başlatır.
+# Kaynak: /etc/hama/update.conf (REPO, BRANCH, TOKEN). Durum: /run/hama-update/status.json
+set -uo pipefail
+
+S=/run/hama-update
+HAMA=/opt/hama
+LOG=/var/log/hama-update.log
+mkdir -p "$S"; chmod 755 "$S"
+exec >>"$LOG" 2>&1
+echo "==== $(date) güncelleme başladı"
+
+status() { printf '{"state":"%s","step":"%s","percent":%s,"version":"%s"}\n' "$1" "$2" "${3:-0}" "${4:-}" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
+fail() { echo "HATA: $1"; status error "$1"; exit 1; }
+
+REPO=ace-official/Hama-OS; BRANCH=main; TOKEN=""
+if [ -r /etc/hama/update.conf ]; then
+  while IFS='=' read -r k v; do
+    v=${v%\"}; v=${v#\"}
+    case "$k" in REPO) REPO=$v ;; BRANCH) BRANCH=$v ;; TOKEN) TOKEN=$v ;; esac
+  done < /etc/hama/update.conf
+fi
+[[ $REPO =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || fail "Güncelleme ayarı geçersiz"
+grep -qw boot=casper /proc/cmdline && fail "Canlı USB'de güncelleme yapılamaz"
+CUR=$(cat "$HAMA/VERSION" 2>/dev/null || echo 0)
+
+status running "İndiriliyor" 10
+W=$(mktemp -d /var/tmp/hama-update.XXXXXX); trap 'rm -rf "$W"' EXIT
+HDR=(-H "User-Agent: hama-os" -H "Accept: application/vnd.github+json")
+[ -n "$TOKEN" ] && HDR+=(-H "Authorization: Bearer $TOKEN")
+URL=${HAMA_UPDATE_URL:-https://api.github.com/repos/$REPO/tarball/$BRANCH}   # HAMA_UPDATE_URL: sadece test için
+curl -fsSL --retry 2 --max-time 300 "${HDR[@]}" -o "$W/src.tgz" "$URL" || fail "İndirilemedi. İnternet bağlantını kontrol et."
+
+status running "Açılıyor" 40
+mkdir "$W/x"
+tar -xzf "$W/src.tgz" -C "$W/x" --strip-components=1 || fail "İndirilen paket bozuk"
+NEW=$(tr -d ' \n' < "$W/x/VERSION" 2>/dev/null || true)
+[ -n "$NEW" ] || fail "Pakette sürüm bilgisi yok"
+for f in shell/index.html runtime/main.js runtime/preload.js runtime/system.js os/rootfs/usr/local/bin/hama-session; do
+  [ -f "$W/x/$f" ] || fail "Paket eksik: $f"
+done
+if ! dpkg --compare-versions "$NEW" gt "$CUR"; then status done "Zaten güncel" 100 "$CUR"; exit 0; fi
+
+status running "Yedekleniyor" 60
+rm -rf "$HAMA/prev"; mkdir -p "$HAMA/prev"
+cp -a "$HAMA/shell" "$HAMA/runtime" "$HAMA/VERSION" "$HAMA/prev/" || fail "Yedek alınamadı"
+tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/sbin etc/systemd/system/hama-*.service \
+  etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh 2>/dev/null || true
+
+status running "Kuruluyor" 80
+rm -rf "$HAMA/shell.new"; cp -a "$W/x/shell" "$HAMA/shell.new" && rm -rf "$HAMA/shell" && mv "$HAMA/shell.new" "$HAMA/shell" || fail "Kabuk kurulamadı"
+for f in main.js preload.js system.js package.json; do install -m 644 "$W/x/runtime/$f" "$HAMA/runtime/$f"; done
+# Sistem dosyaları (betikler, servisler). Otomatik giriş ayarı kullanıcıya özel, ona dokunulmaz.
+tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' -cf - . | tar -C / --no-same-owner -xf -
+chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
+systemctl daemon-reload
+echo "$NEW" > "$HAMA/VERSION"
+mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
+status done "Kuruldu" 100 "$NEW"
+echo "==== $(date) güncelleme bitti: $CUR -> $NEW"

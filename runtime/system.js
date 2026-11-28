@@ -90,7 +90,7 @@ function displayName() {
 
 async function status() {
   const [vol, bri, w, rf] = await Promise.all([volume(), brightness(), wifi(), rfkill()]);
-  const o = { ...battery(), user: displayName() };
+  const o = { ...battery(), user: displayName(), version: version(), live: isLive() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -150,4 +150,137 @@ async function connect(ssid, pw) {
   return (await run('nmcli', args, 30000)) !== null;
 }
 
-module.exports = { status, set, power, checkPassword, connect };
+// ---------------- Sürüm, canlı oturum ----------------
+const HAMA_DIR = process.env.HAMA_DIR || '/opt/hama';
+const path = require('path');
+function version() {
+  for (const f of [path.join(HAMA_DIR, 'VERSION'), path.join(__dirname, '..', 'VERSION')]) {
+    try { return fs.readFileSync(f, 'utf8').trim(); } catch { /* sonraki */ }
+  }
+  return '0.0.0';
+}
+function isLive() {
+  try { return /\bboot=casper\b/.test(fs.readFileSync('/proc/cmdline', 'utf8')); } catch { return false; }
+}
+
+// ---------------- Diske kurulum ----------------
+const MiB = 1024 * 1024;
+const minSize = () => {
+  let need = 6e9;
+  try { need = parseInt(fs.readFileSync('/cdrom/casper/filesystem.size', 'utf8'), 10) * 1.4; } catch { /* varsayılan */ }
+  return Math.max(12e9, need);
+};
+function liveDisk() {
+  try {
+    const src = require('child_process').execFileSync('findmnt', ['-n', '-o', 'SOURCE', '/cdrom'], { encoding: 'utf8' }).trim();
+    const pk = require('child_process').execFileSync('lsblk', ['-no', 'PKNAME', src], { encoding: 'utf8' }).trim();
+    return '/dev/' + (pk || path.basename(src));
+  } catch { return ''; }
+}
+const mounted = (d) => (d.mountpoints || []).some(Boolean) || (d.children || []).some(mounted);
+
+async function disks() {
+  const o = await run('lsblk', ['-J', '-b', '-o', 'NAME,PATH,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINTS,MODEL,RM,RO,START,PARTTYPENAME']);
+  if (!o) return [];
+  const MIN = minSize();
+  const live = liveDisk();
+  const out = [];
+  for (const d of JSON.parse(o).blockdevices || []) {
+    if (d.type !== 'disk' || d.ro || d.size < MIN || /^(loop|sr|zram|ram)/.test(d.name)) continue;
+    if (d.path === live) continue; // canlı USB'nin kendisi listelenmez
+    const parts = (d.children || []).filter((c) => c.type === 'part').sort((a, b) => a.start - b.start);
+    const targets = [];
+    // Ayrılmamış boş alanlar (1 MiB hizalı)
+    let cur = MiB;
+    const gaps = [];
+    for (const p of parts) {
+      const s = p.start * 512;
+      if (s - cur >= MIN) gaps.push([cur, s]);
+      cur = Math.max(cur, s + p.size);
+    }
+    const tail = d.size - MiB;
+    if (tail - cur >= MIN) gaps.push([cur, tail]);
+    for (const [s, e] of gaps) {
+      const S = Math.ceil(s / MiB) * MiB, E = Math.floor(e / MiB) * MiB;
+      targets.push({ id: `free:${d.path}:${S}:${E}`, mode: 'free', size: E - S, ok: true, danger: false,
+        title: 'Boş alan', note: 'Ayrılmamış alan. Hiçbir şey silinmez.', wipes: 'Hiçbir şey (boş alana kurulur)' });
+    }
+    for (const p of parts) {
+      const busy = mounted(p);
+      const esp = /EFI System/i.test(p.parttypename || '') || p.fstype === 'vfat';
+      const small = p.size < MIN;
+      const what = [p.fstype || 'biçimsiz', p.label].filter(Boolean).join(', ');
+      targets.push({ id: `part:${p.path}`, mode: 'part', size: p.size, ok: !busy && !esp && !small, danger: !!p.fstype,
+        title: `${p.name} bölümü (${what})`,
+        note: busy ? 'Şu an kullanımda, seçilemez' : esp ? 'Açılış bölümü, seçilemez' : small ? 'Bu bölüm çok küçük' : p.fstype ? 'İçindeki her şey silinir' : 'Boş bölüm',
+        wipes: p.fstype ? `${p.name} bölümündeki her şey (${what})` : `${p.name} bölümü (boş)` });
+    }
+    const anyBusy = mounted(d);
+    targets.push({ id: `disk:${d.path}`, mode: 'disk', size: d.size, ok: !anyBusy, danger: true,
+      title: 'Tüm diski kullan', note: anyBusy ? 'Diskte kullanılan bölüm var, seçilemez' : 'Diskteki bütün bölümler ve sistemler silinir',
+      wipes: `${d.path} diskindeki her şey (${parts.length} bölüm)` });
+    out.push({ path: d.path, model: (d.model || '').trim(), size: d.size, targets });
+  }
+  return out;
+}
+
+async function install(req) {
+  if (!isLive() || !req || typeof req.target !== 'string') return false;
+  const name = String(req.name || '').slice(0, 40), pw = String(req.password || '');
+  if (!name || pw.length < 4) return false;
+  // Hedef, şu anki disk listesinde seçilebilir olmalı
+  const t = (await disks()).flatMap((d) => d.targets.map((x) => ({ ...x, disk: d.path }))).find((x) => x.id === req.target && x.ok);
+  if (!t) return false;
+  const [mode, a, b, c] = t.id.split(':');
+  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', NAME: name, PASS: pw };
+  if (mode === 'part') f.DISK = t.disk;
+  const body = Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n';
+  const file = '/tmp/hama-install-request';
+  try { fs.rmSync(file, { force: true }); } catch { /* yoksay */ }
+  fs.writeFileSync(file, body, { mode: 0o600 });
+  return (await run('systemctl', ['start', '--no-block', 'hama-install.service'])) !== null;
+}
+
+const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const installStatus = () => readJson('/run/hama-install/status.json');
+
+// ---------------- Güncellemeler ----------------
+function updateConf() {
+  const c = { REPO: 'ace-official/Hama-OS', BRANCH: 'main', TOKEN: '' };
+  try {
+    for (const l of fs.readFileSync('/etc/hama/update.conf', 'utf8').split('\n')) {
+      const m = l.match(/^\s*([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$/);
+      if (m && m[1] in c) c[m[1]] = m[2];
+    }
+  } catch { /* varsayılanlar */ }
+  return c;
+}
+const verParts = (v) => String(v).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+
+async function updateCheck() {
+  if (isLive()) return { available: false, live: true };
+  const c = updateConf();
+  const headers = { 'User-Agent': 'hama-os', Accept: 'application/vnd.github.raw' };
+  if (c.TOKEN) headers.Authorization = `Bearer ${c.TOKEN}`;
+  let res;
+  try {
+    res = await fetch(`https://api.github.com/repos/${c.REPO}/contents/VERSION?ref=${encodeURIComponent(c.BRANCH)}`, { headers, signal: AbortSignal.timeout(15000) });
+  } catch { return { error: 'Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol et.' }; }
+  if (res.status === 404 || res.status === 401 || res.status === 403) return { error: 'Güncelleme deposuna erişilemedi (depo gizli olabilir).' };
+  if (!res.ok) return { error: `Sunucu hatası (${res.status})` };
+  const latest = (await res.text()).trim();
+  return { available: newer(latest, version()), latest, current: version() };
+}
+async function updateApply() {
+  if (isLive()) return false;
+  return (await run('systemctl', ['start', '--no-block', 'hama-update.service'])) !== null;
+}
+const updateStatus = () => readJson('/run/hama-update/status.json');
+
+// Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
+function healthy() {
+  try { fs.writeFileSync(path.join(HAMA_DIR, 'state', `ok-${version()}`), new Date().toISOString()); return true; } catch { return false; }
+}
+
+module.exports = { status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive };

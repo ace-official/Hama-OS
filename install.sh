@@ -26,8 +26,13 @@ echo "==> Hama OS dosyaları /opt/hama altına kopyalanıyor"
 mkdir -p /opt/hama/runtime
 rm -rf /opt/hama/shell && cp -a "$ROOT_DIR/shell" /opt/hama/shell
 cp "$ROOT_DIR/runtime/"{main.js,preload.js,system.js,package.json} /opt/hama/runtime/
-install -m 755 "$ROOT_DIR/os/rootfs/usr/local/bin/hama-session" /usr/local/bin/hama-session
-install -m 644 "$ROOT_DIR/os/rootfs/etc/profile.d/hama-session.sh" /etc/profile.d/hama-session.sh
+cp "$ROOT_DIR/VERSION" /opt/hama/VERSION
+mkdir -p /opt/hama/state && chown "$TARGET_USER" /opt/hama/state
+# Betikler, servisler ve izinler (otomatik giriş ayrıca, kullanıcıya göre yapılır)
+tar -C "$ROOT_DIR/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' --exclude='./etc/systemd/system/hama-live-password.service' -cf - . | tar -C / --no-same-owner -xf -
+chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
+chmod 640 /etc/hama/update.conf && chgrp sudo /etc/hama/update.conf
+usermod -aG sudo "$TARGET_USER"
 
 if [ ! -x /opt/hama/electron/electron ]; then
   echo "==> Electron $ELECTRON_VERSION indiriliyor"

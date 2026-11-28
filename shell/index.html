@@ -360,6 +360,37 @@ a.sc .ico svg{width:24px;height:24px}
 .bwrap form.addr input{flex:1;min-width:0;height:32px;border-radius:6px;border:0;background:#E8ECF1;padding:0 12px;font:13px var(--font);color:#2E2440;outline:none}
 webview{flex:1;width:100%;height:100%;border:0;display:flex}
 
+/* Kurulum + güncelleme */
+.inst{height:100%;display:flex;flex-direction:column;gap:12px;padding:18px 20px;overflow:auto}
+.ihead{display:flex;align-items:center;gap:12px}
+.ihead svg{width:34px;height:34px;color:var(--ink);flex:none}
+.ihead b{display:block;font-size:17px;font-weight:500;color:#2E2440}
+.ihead small{color:#7A7290;font-size:13px}
+.note-w{background:#FBEFD9;color:#6A4A12;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.45}
+.ilist{display:flex;flex-direction:column;gap:10px}
+.idisk{background:#fff;border-radius:8px;padding:10px}
+.idh{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+.idh svg{width:18px;height:18px;color:var(--ink-2)}
+.idh span{margin-left:auto;color:#7A7290;font-size:12.5px}
+.itgt{display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;cursor:pointer;font-size:13.5px}
+.itgt:hover{background:#EEF1F5}
+.itgt.off{opacity:.5;cursor:not-allowed}
+.itgt span{flex:1;min-width:0}
+.itgt b{font-weight:500;display:block}
+.itgt small{color:#7A7290;font-size:12px}
+.itgt em{font-style:normal;color:#5D5570;font-variant-numeric:tabular-nums}
+.ifoot{display:flex;justify-content:space-between;margin-top:auto;padding-top:6px}
+.iform{display:flex;flex-direction:column;gap:12px}
+.iform label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:#3A3050}
+.iform .tin{width:100%;max-width:320px}
+.ibar{height:10px;border-radius:3px;background:#E1E6EC;overflow:hidden;margin:4px 0}
+.ibar i{display:block;height:100%;width:0;background:var(--btn);transition:width .4s}
+.istep{font-size:13.5px;color:#3A3050}
+.ip{margin:0;font-size:14px;line-height:1.5;color:#2E2440}
+.icode{margin:0;background:#1E1927;color:#DCD6E8;border-radius:6px;padding:12px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:text}
+.qupd{display:flex;align-items:center;gap:8px;background:var(--btn);color:var(--btn-fg);border-radius:6px;padding:8px 12px;font-size:13px;margin-top:-6px}
+.qupd svg{width:18px;height:18px}
+
 /* Kilit ekranı */
 .lwall{position:absolute;inset:0;background-position:center;background-size:cover;transform:scale(1.06);filter:brightness(.7)}
 #lock{position:fixed;inset:0;z-index:150;color:#EEE9F5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
@@ -549,6 +580,9 @@ const I={
   user:S('<path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-3 0-9 1.5-9 4.5V21h18v-2.5c0-3-6-4.5-9-4.5z"/>',F),
   reboot:S('<path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>',F),
   acetalk:'<svg viewBox="0 0 24 24"><image href="assets/acetalk.png" width="24" height="24"/></svg>',
+  install:S('<path d="M20 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6v2H8v2h8v-2h-2v-2h6a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-8 11-4-4h3V6h2v4h3l-4 4z"/>',F),
+  update:S('<path d="M21 10.12h-6.78l2.74-2.82a7 7 0 0 0-9.93-.07 6.88 6.88 0 0 0 0 9.8 7.03 7.03 0 0 0 9.93 0A6.62 6.62 0 0 0 19 12.1h2c0 2-.9 4.6-2.65 6.33a9.04 9.04 0 0 1-12.7 0 8.8 8.8 0 0 1-.02-12.53 9 9 0 0 1 12.65 0L21 3v7.12zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8h1.5z"/>',F),
+  disk2:S('<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm6 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 17v2h2v-2H7z"/>',F),
   plus:S('<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',F),
   minus:S('<path d="M5 12h14"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
   close:S('<path d="M6 6l12 12M18 6 6 18"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
@@ -556,68 +590,26 @@ const I={
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222'};
+const COL={browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const webApp=(id,host)=>()=>H?`<webview src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`;
-const FS={
-  'Son kullanılanlar':[['hama-os-taslak.png','photos','1,2 MB','Bugün'],['ders-notlari.pdf','doc','840 KB','Dün'],['kurulum-adimlari.txt','notes','4 KB','Dün'],['ses-kaydi.m4a','music','3,1 MB','24 Kas']],
-  'İndirilenler':[['hama-os-0.1.iso','disk','2,4 GB','Bugün'],['duvar-kagidi.jpg','photos','2,8 MB','Bugün'],['ikonlar.zip','zip','18 MB','25 Kas'],['fatura-kasim.pdf','doc','210 KB','21 Kas']],
-  'Belgeler':[['ders-notlari.pdf','doc','840 KB','Dün'],['butce.xlsx','calc','56 KB','18 Kas'],['kurulum-adimlari.txt','notes','4 KB','Dün']],
-  'Resimler':[['hama-os-taslak.png','photos','1,2 MB','Bugün'],['duvar-kagidi.jpg','photos','2,8 MB','Bugün'],['ekran-goruntusu-1.png','photos','640 KB','26 Kas'],['ekran-goruntusu-2.png','photos','702 KB','26 Kas']],
-  'Disk':[['yedek-telefon.zip','zip','1,1 GB','12 Kas'],['tatil-2026','files','—','3 Eyl'],['ozgecmis.pdf','doc','120 KB','28 Ağu']],
-};
-const FSI={'Son kullanılanlar':'clock','İndirilenler':'down','Belgeler':'doc','Resimler':'photos','Disk':'disk'};
-const fileRows=k=>`<div class="rowi h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div>`+FS[k].map(([n,t,sz,d])=>`<div class="rowi"><span class="fi" style="background:${COL[t]||COL.files}">${I[t]}</span><span>${n}</span><span>${sz}</span><span>${d}</span></div>`).join('');
-const TRACKS=[['Gün Batımı','Lo-fi',184],['Yıldızlı Göl','Ambient',241],['Kuru Ağaç','Akustik',203],['Gece Yarısı Treni','Synthwave',226],['Sabah Kahvesi','Caz',197]];
-const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
-const MAILS=[['Ahmet','Telefon linki','21:04','Linki attım bak, fiyatı da fena değil. Akşam konuşuruz.',1],['Hama OS','Hama OS 0.1 kuruldu','Dün','Kurulum tamamlandı. Kilit ekranı, hızlı ayarlar ve uygulama başlatıcı hazır. Geri bildirimlerini Ayarlar > Hakkında bölümünden gönderebilirsin.',1],['Yandex Disk','Depolama durumu','25 Kas','10 GB alanının 3,2 GB kadarını kullanıyorsun. Yer açmak için eski yedekleri silebilirsin.',0],['Mert','Cumartesi maç','23 Kas','Cumartesi 20:00 halı saha tamam mı? Kişi sayısını netleştirelim.',0]];
-const STORE=[['Telegram','Mesajlaşma','#2AABEE'],['Spotify','Müzik ve podcast','#1DB954'],['Figma','Tasarım aracı','#A259FF'],['Notion','Notlar ve görevler','#2F2F2F']];
 
 const APPS={
   linkedin:{n:'LinkedIn',w:H?980:440,h:H?680:340,flush:1,body:webApp('linkedin','linkedin.com')},
   x:{n:'X',w:H?980:440,h:H?680:340,flush:1,body:webApp('x','x.com')},
   instagram:{n:'Instagram',w:H?980:440,h:H?680:340,flush:1,body:webApp('instagram','instagram.com')},
   acetalk:{n:'AceTalk',w:H?480:440,h:H?720:360,flush:1,body:webApp('acetalk','acetalk.app')},
-  discord:{n:'Discord',w:760,h:460,flush:1,body:()=>H?webApp('discord','discord.com/app')():`<div class="dc">
-    <div class="srv"><span class="on">H</span><span>O</span><span>K</span><span>${I.plus}</span></div>
-    <div class="chs"><b>Hama Ekibi</b><small>Yazı kanalları</small><span class="on">${I.hash}genel</span><span>${I.hash}oyun</span><span>${I.hash}telefonlar</span><small>Ses kanalları</small><span>${I.speaker}Lobi</span></div>
-    <div class="dmain"><div class="dhead">${I.hash}genel</div><div class="dmsgs" id="dmsgs">
-      <div class="msg"><span class="av">M</span><div><b>Mert</b><small>20:41</small><br>cumartesi halı saha var, gelen?</div></div>
-      <div class="msg"><span class="av">A</span><div><b>Ahmet</b><small>20:43</small><br>bende varım</div></div>
-      <div class="msg"><span class="av">A</span><div><b>Ahmet</b><small>${$('#bClock').textContent}</small><br>Yeni telefon çıkmış la, gördünmü?</div></div>
-    </div><form class="dform" id="dform"><input id="dinp" placeholder="#genel kanalına mesaj gönder" autocomplete="off"></form></div></div>`,
-    init(el){if(H)return;el.querySelector('#dform').addEventListener('submit',e=>{e.preventDefault();const i=el.querySelector('#dinp');if(!i.value.trim())return;
-      el.querySelector('#dmsgs').insertAdjacentHTML('beforeend',`<div class="msg"><span class="av">H</span><div><b>Hama</b><small>${$('#bClock').textContent}</small><br>${esc(i.value)}</div></div>`);i.value='';const m=el.querySelector('#dmsgs');m.scrollTop=m.scrollHeight})}},
-  files:{n:'Dosyalar',flush:1,body:()=>`<div class="split"><div class="side">${Object.keys(FS).map((k,i)=>`<button class="${i?'':'on'}" data-f="${k}">${I[FSI[k]]}${k}</button>`).join('')}</div><div class="main"><div class="mh" id="fh">Son kullanılanlar</div><div id="fl">${fileRows('Son kullanılanlar')}</div></div></div>`,
-    init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('#fh').textContent=b.dataset.f;el.querySelector('#fl').innerHTML=fileRows(b.dataset.f)})}},
+  discord:{n:'Discord',w:H?980:440,h:H?680:340,flush:1,body:webApp('discord','discord.com/app')},
   browser:{n:'Tarayıcı',w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><form class="addr" id="baddr"><input id="burl" value="https://yandex.com.tr" aria-label="Adres" autocomplete="off" spellcheck="false"></form><webview id="bwv" src="https://yandex.com.tr" partition="persist:web" allowpopups></webview></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
     <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="Yandex'te ara" autocomplete="off"><a id="bgo" href="https://yandex.com.tr" target="_blank" rel="noopener">Ara</a></label>
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
     init(el){if(H){const f=el.querySelector('#baddr'),u=el.querySelector('#burl'),w=el.querySelector('#bwv');f.addEventListener('submit',e=>{e.preventDefault();w.src=toUrl(u.value)});w.addEventListener('did-navigate',e=>u.value=e.url);w.addEventListener('did-navigate-in-page',e=>u.value=e.url);return}
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
-  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['wall','photos','Duvar kâğıdı'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
+  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['wall','photos','Duvar kâğıdı'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
       el.querySelector('#sm').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
       el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
       el.dataset.sec='acc';renderSettings(el)}},
-  mail:{n:'Posta',w:720,h:440,flush:1,body:()=>`<div class="split"><div class="mlist">${MAILS.map((m,i)=>`<button class="mi ${i?'':'on'} ${m[4]?'unread':''}" data-m="${i}"><b>${m[0]}<i>${m[2]}</i></b><span>${m[1]}</span></button>`).join('')}</div><div class="main mread" id="mr"></div></div>`,
-    init(el){const show=i=>{const m=MAILS[i];el.querySelector('#mr').innerHTML=`<h4>${m[1]}</h4><div class="from">${m[0]} · ${m[2]}</div><p>${m[3]}</p>`};show(0);el.querySelector('.mi').classList.remove('unread');
-      el.querySelector('.mlist').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;el.querySelectorAll('.mi').forEach(x=>x.classList.toggle('on',x===b));b.classList.remove('unread');show(+b.dataset.m)})}},
-  disk:{n:'Disk',body:()=>`<div class="quota"><b>3,2 GB / 10 GB kullanılıyor</b><div class="qbar"><i></i></div>Son eşitleme: bugün ${$('#bClock').textContent}</div>${fileRows('Disk')}`},
-  music:{n:'Müzik',w:560,h:440,flush:1,body:()=>`<div class="mus"><div class="now"><div class="art" id="art"></div><div class="nowi"><div class="tt" id="tt"></div><div class="ar" id="ta"></div>
-    <div class="prog"><i id="tp"></i></div><div class="times"><span id="tc">0:00</span><span id="td"></span></div>
-    <div class="ctl"><button data-c="prev" aria-label="Önceki">${I.prev}</button><button class="play" data-c="play" aria-label="Çal">${I.play}</button><button data-c="next" aria-label="Sonraki">${I.skip}</button></div></div></div>
-    <div class="tracks">${TRACKS.map((t,i)=>`<button class="trk" data-t="${i}"><span>${i+1}</span><span>${t[0]} · ${t[1]}</span><span>${fmt(t[2])}</span></button>`).join('')}</div></div>`,
-    init(el){let cur=0,pos=0,timer=null;const ART=['20% 60%','80% 30%','25% 75%','60% 85%','90% 50%'];
-      const draw=()=>{const t=TRACKS[cur];el.querySelector('#tt').textContent=t[0];el.querySelector('#ta').textContent='Hama Ses Paketi · '+t[1];el.querySelector('#td').textContent=fmt(t[2]);el.querySelector('#tc').textContent=fmt(pos);el.querySelector('#tp').style.width=pos/t[2]*100+'%';el.querySelector('#art').style.backgroundPosition=ART[cur];el.querySelectorAll('.trk').forEach((b,i)=>b.classList.toggle('on',i===cur));el.querySelector('[data-c=play]').innerHTML=timer?I.pause:I.play};
-      const play=on=>{clearInterval(timer);timer=null;if(on)timer=setInterval(()=>{if(!document.body.contains(el))return clearInterval(timer);pos++;if(pos>=TRACKS[cur][2]){cur=(cur+1)%TRACKS.length;pos=0}draw()},1000);draw()};
-      el.addEventListener('click',e=>{const c=e.target.closest('[data-c]'),t=e.target.closest('[data-t]');if(t){cur=+t.dataset.t;pos=0;play(true)}if(!c)return;
-        if(c.dataset.c==='play')play(!timer);if(c.dataset.c==='next'){cur=(cur+1)%TRACKS.length;pos=0;draw()}if(c.dataset.c==='prev'){if(pos>3)pos=0;else cur=(cur+TRACKS.length-1)%TRACKS.length,pos=0;draw()}});draw()}},
-  photos:{n:'Fotoğraflar',flush:1,body:()=>`<div class="phhead">Kasım 2026<span>12 fotoğraf</span></div><div class="phgrid">${[['300%','15% 55%',''],['260%','70% 25%',''],['420%','30% 72%','saturate(1.3)'],['200%','90% 45%',''],['340%','50% 90%','hue-rotate(-20deg)'],['500%','22% 62%',''],['240%','5% 20%','brightness(1.1)'],['380%','75% 70%',''],['280%','45% 40%','saturate(1.4)'],['220%','60% 95%',''],['460%','85% 35%','hue-rotate(15deg)'],['320%','35% 15%','']].map(([z,p,f])=>`<div class="ph" style="background-size:${z};background-position:${p};filter:${f||'none'}"></div>`).join('')}</div>`},
-  camera:{n:'Kamera',w:520,h:380,flush:1,body:()=>`<div class="camoff">${I.camera}<b>Kamera bulunamadı</b><p>Kameranı bağla ya da başka bir uygulamanın kullanmadığından emin ol.</p><button class="sbtn" data-again>Tekrar dene</button></div>`,
-    init(el){el.querySelector('[data-again]').addEventListener('click',()=>hint('Kamera hâlâ bulunamadı'))}},
-  store:{n:'Mağaza',body:()=>`<div class="mh">Önerilen web uygulamaları</div>${STORE.map(([n,d,c],i)=>`<div class="sitem"><span class="ico" style="background:${c}"><b style="font-size:18px;color:#fff">${n[0]}</b></span><div><b>${n}</b>${d}</div><button class="sbtn" data-i="${i}">Yükle</button></div>`).join('')}`,
-    init(el){el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||b.classList.contains('done'))return;b.textContent='Yükleniyor...';setTimeout(()=>{b.textContent='Yüklendi';b.classList.add('done')},1200)})}},
   calc:{n:'Hesap Makinesi',w:320,h:470,flush:1,body:()=>`<div class="calc"><div class="cdisp"><div class="cexp" id="ce"></div><div class="cval" id="cv">0</div></div><div class="keys">${[['C','op'],['⌫','op'],['%','op'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0','zero'],[','],['=','eq']].map(([k,c])=>`<button class="${c||''}" data-k="${k}">${k}</button>`).join('')}</div></div>`,
     init(el){let e='',last='';const ops='+−×÷';
       const ev=x=>{const j=x.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.').replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');if(!/^[\d.+\-*/() ]+$/.test(j))return NaN;try{const r=Function('return ('+j+')')();return Math.round(r*1e10)/1e10}catch{return NaN}};
@@ -626,24 +618,8 @@ const APPS={
         else{if(e==='Hata')e='';if(ops.includes(k)&&ops.includes(e.slice(-1)))e=e.slice(0,-1);if(ops.includes(k)&&!e)return;e+=k}show()};
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
-  notes:{n:'Notlar',w:520,h:420,flush:1,body:()=>`<textarea class="note" id="note" spellcheck="false">Hama OS yapılacaklar
-
-- Kapatma menüsünü çiz
-- Kullanıcı adı ve profil resmi
-- Asıl duvar kâğıdını koy
-- Ayarlar > Duvar kâğıdı bölümü
-- Düşük donanım için hafif mod
-</textarea>`},
-  term:{n:'Terminal',w:600,h:380,flush:1,body:()=>`<div class="term" id="tm"><pre>Hama OS 0.1 · komutlar için <span class="p">yardim</span> yaz</pre><div id="to"></div><div class="tl"><span class="p">hama@os:~$</span><input id="ti" autocomplete="off" spellcheck="false" aria-label="Komut"></div></div>`,
-    init(el){const o=el.querySelector('#to'),i=el.querySelector('#ti'),t0=Date.now();
-      const C={yardim:()=>'yardim, tarih, kimim, hamafetch, temizle, yankı <metin>',tarih:()=>new Date().toLocaleString('tr-TR'),kimim:()=>'hama',
-        hamafetch:()=>`<span class="p">hama</span>@<span class="p">os</span>\n-----------\nSistem : Hama OS 0.1 (prototip)\nKabuk  : HTML masaüstü\nMotor  : Chromium\nEkran  : ${innerWidth}x${innerHeight}\nAçık   : ${Math.max(1,Math.round((Date.now()-t0)/60000))} dk\nTema   : Lavanta`};
-      el.querySelector('#tm').addEventListener('click',()=>i.focus());
-      i.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=i.value.trim();i.value='';const [c,...a]=v.split(' ');
-        if(c==='temizle'){o.innerHTML='';return}
-        const out=!v?'':C[c]?C[c]():c==='yankı'?esc(a.join(' ')):`${esc(c)}: komut bulunamadı`;
-        o.insertAdjacentHTML('beforeend',`<pre><span class="p">hama@os:~$</span> ${esc(v)}${out?'\n'+out:''}</pre>`);const m=el.querySelector('#tm');m.scrollTop=m.scrollHeight});
-      setTimeout(()=>i.focus(),50)}},
+  notes:{n:'Notlar',w:520,h:420,flush:1,body:()=>`<textarea class="note" id="note" spellcheck="false" placeholder="Bir şeyler yaz... Yazdıkların otomatik kaydedilir."></textarea>`,
+    init(el){const t=el.querySelector('#note');try{t.value=localStorage.getItem('hama:notes')||''}catch{}let n;t.addEventListener('input',()=>{clearTimeout(n);n=setTimeout(()=>{try{localStorage.setItem('hama:notes',t.value)}catch{}},300)});setTimeout(()=>t.focus(),50)}},
 };
 function renderSettings(el){
   const sec=el.dataset.sec,sw=(k)=>`<button class="sw" data-k="${k}" aria-pressed="${!!st[k]}" aria-label="Aç/kapat"></button>`,m=el.querySelector('#sm');
@@ -656,12 +632,89 @@ function renderSettings(el){
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Parlaklık</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>`,
     snd:()=>`<div class="mh">Ses</div><div class="set"><span>Ses düzeyi</span><input type="range" id="sVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div><div class="set"><span>Rahatsız etme<small>Bildirimler sessize alınır</small></span>${sw('dnd')}</div>`,
     wall:()=>`<div class="mh">Duvar kâğıdı</div><div class="wp"></div><div class="wps">${Object.keys(WALLS).map(k=>`<button class="wpo ${st.wall===k?'on':''}" data-wall="${k}" style="--wall:url('${WALLS[k]}')" aria-label="${WALLN[k]}" title="${WALLN[k]}"></button>`).join('')}${st.wallData?`<button class="wpo ${st.wall==='custom'?'on':''}" data-wall="custom" style="--wall:url('${st.wallData}')" aria-label="Kendi resmin"></button>`:''}<label class="wpo add">+ Resim seç<input type="file" id="sWallFile" accept="image/*"></label></div>`,
-    about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small>Hama OS 0.1</small></span></div><div class="set"><span>Kabuk<small>${H?'Electron · Wayland (cage)':'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small>${innerWidth} x ${innerHeight}</small></span></div>`};
+    upd:()=>{const u=st.upd||{},v=st.version||'0.1';
+      if(!H)return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>Tarayıcı önizlemesinde güncelleme yok</small></span></div>`;
+      if(st.live)return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>Canlı USB'de güncellemeler kalıcı olmaz. Önce Diske Kur ile kur.</small></span></div>`;
+      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:`${u.latest} kuruldu. Uygulamak için masaüstünü yeniden başlat.`,error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
+      const btn=u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
+      return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Otomatik denetleme<small>Hama OS günde bir kez yeni sürüm var mı diye bakar</small></span></div>`},
+    about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small>Hama OS ${st.version||'0.1'}${st.live?' (canlı USB)':''}</small></span></div><div class="set"><span>Kabuk<small>${H?'Electron · Wayland (cage)':'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small>${innerWidth} x ${innerHeight}</small></span></div>`};
   m.innerHTML=SEC[sec]();
 }
 function syncSettings(){if(wins.settings)renderSettings(wins.settings)}
 const PINS=['acetalk','linkedin','x','instagram','discord'];
-const LAYOUT=['browser','acetalk','files','settings',{f:'Sosyal',a:['linkedin','x','instagram','discord']},'mail','disk','store','music','photos','camera',{f:'Araçlar',a:['calc','notes','term']}];
+const avail=id=>id!=='install'||!!(H&&st.live);
+const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
+APPS.install={n:'Diske Kur',w:640,h:560,flush:1,body:()=>`<div class="inst" id="inst"></div>`,init(el){instRender(el,'start')}};
+const inst={target:null,disks:[],name:'',pw:'',timer:null};
+async function instRender(el,step){
+  const box=el.querySelector('#inst');if(!box)return;clearInterval(inst.timer);
+  if(step==='start'){box.innerHTML=`<div class="ihead">${I.install}<div><b>Hama OS'u diske kur</b><small>Canlı USB'den bilgisayarın diskine kurulum</small></div></div>
+    <div class="note-w"><b>Önce yedek al.</b> Seçtiğin bölümdeki her şey silinir. Diğer bölümlere ve başka sistemlerin açılışına dokunulmaz.</div><div class="ilist"><div class="empty">Diskler okunuyor...</div></div>
+    <div class="ifoot"><span></span><button class="sbtn" id="iNext" disabled>Devam</button></div>`;
+    try{inst.disks=await H.disks()}catch{inst.disks=[]}
+    const L=box.querySelector('.ilist');
+    if(!inst.disks.length){L.innerHTML='<div class="empty">Kurulabilecek disk bulunamadı.</div>';return}
+    L.innerHTML=inst.disks.map(d=>`<div class="idisk"><div class="idh">${I.disk2}<b>${esc(d.model||d.path)}</b><span>${GB(d.size)} · ${esc(d.path)}</span></div>
+      ${d.targets.map(t=>`<label class="itgt ${t.ok?'':'off'}"><input type="radio" name="tgt" value="${esc(t.id)}" ${t.ok?'':'disabled'}><span><b>${esc(t.title)}</b><small>${esc(t.note)}</small></span><em>${GB(t.size)}</em></label>`).join('')}</div>`).join('');
+    L.addEventListener('change',()=>{box.querySelector('#iNext').disabled=false});
+    box.querySelector('#iNext').onclick=()=>{const v=box.querySelector('input[name=tgt]:checked')?.value;inst.target=inst.disks.flatMap(d=>d.targets).find(t=>t.id===v);if(inst.target)instRender(el,'user')};
+  }
+  if(step==='user'){box.innerHTML=`<div class="ihead">${I.user}<div><b>Hesabın</b><small>Kilit ekranında bu şifre sorulacak</small></div></div>
+    <div class="iform"><label>Adın<input class="tin" id="iName" value="${esc(st.name||'Hama')}" maxlength="24"></label>
+    <label>Şifre<input class="tin" id="iPw" type="password" autocomplete="new-password"></label>
+    <label>Şifre (tekrar)<input class="tin" id="iPw2" type="password" autocomplete="new-password"></label><div class="perr" id="iErr"></div></div>
+    <div class="ifoot"><button class="sbtn ghost" id="iBack">Geri</button><button class="sbtn" id="iNext">Devam</button></div>`;
+    box.querySelector('#iBack').onclick=()=>instRender(el,'start');
+    box.querySelector('#iNext').onclick=()=>{const n=box.querySelector('#iName').value.trim(),p=box.querySelector('#iPw').value,p2=box.querySelector('#iPw2').value,e=box.querySelector('#iErr');
+      if(!n)return e.textContent='Adını yaz';if(p.length<4)return e.textContent='Şifre en az 4 karakter olmalı';if(p!==p2)return e.textContent='Şifreler aynı değil';
+      inst.name=n;inst.pw=p;instRender(el,'confirm')};
+  }
+  if(step==='confirm'){const t=inst.target;box.innerHTML=`<div class="ihead">${I.install}<div><b>Son kontrol</b><small>Kurulum başlayınca geri alınamaz</small></div></div>
+    <div class="set"><span>Hedef<small>${esc(t.title)} · ${GB(t.size)}</small></span></div>
+    <div class="set"><span>Silinecek<small>${esc(t.wipes)}</small></span></div>
+    <div class="set"><span>Açılış<small>${t.mode==='disk'?'Hama OS bu diskin açılış yöneticisini kurar':'Mevcut sistemin açılışına dokunulmaz. Kurulumdan sonra diğer sisteminde açılış menüsüne Hama OS eklenir.'}</small></span></div>
+    ${t.danger?`<div class="note-w">Bu işlem <b>${esc(t.wipes)}</b> siler. Onaylamak için aşağıya <b>SİL</b> yaz.</div><input class="tin" id="iSil" placeholder="SİL" style="width:120px;margin:4px 0 0">`:''}
+    <div class="ifoot"><button class="sbtn ghost" id="iBack">Geri</button><button class="sbtn" id="iGo" ${t.danger?'disabled':''}>Kur</button></div>`;
+    box.querySelector('#iBack').onclick=()=>instRender(el,'user');
+    const sil=box.querySelector('#iSil');if(sil)sil.addEventListener('input',()=>{box.querySelector('#iGo').disabled=sil.value.trim().toLocaleUpperCase('tr')!=='SİL'});
+    box.querySelector('#iGo').onclick=async()=>{box.querySelector('#iGo').disabled=true;const ok=await H.install({target:inst.target.id,name:inst.name,password:inst.pw}).catch(()=>false);inst.pw='';
+      if(!ok){hint('Kurulum başlatılamadı');instRender(el,'confirm');return}instRender(el,'run')};
+  }
+  if(step==='run'){box.innerHTML=`<div class="ihead">${I.install}<div><b>Kuruluyor</b><small>Bilgisayarı kapatma. 5-15 dakika sürebilir.</small></div></div>
+    <div class="ibar"><i id="iBar"></i></div><div class="istep" id="iStep">Başlıyor...</div>`;
+    inst.timer=setInterval(async()=>{const s=await H.installStatus().catch(()=>null);if(!s)return;
+      box.querySelector('#iBar').style.width=(s.percent||0)+'%';box.querySelector('#iStep').textContent=s.step||'';
+      if(s.state==='done'){clearInterval(inst.timer);inst.result=s;instRender(el,'done')}
+      if(s.state==='error'){clearInterval(inst.timer);box.querySelector('.ihead small').textContent='Kurulum durdu';box.querySelector('#iStep').innerHTML=`<span class="perr">${esc(s.step||'Hata')}</span><br><small>Ayrıntı: /var/log/hama-install.log</small>`}},1000);
+  }
+  if(step==='done'){const r=inst.result||{};box.innerHTML=`<div class="ihead">${I.install}<div><b>Hama OS kuruldu</b><small>${esc(r.part||'')}</small></div></div>
+    ${r.mode==='disk'?`<p class="ip">USB'yi çıkarıp yeniden başlat. Hama OS diskten açılacak.</p>`:`<p class="ip">Hama OS'u açılış menüsüne eklemek için diğer sistemini (örneğin Xubuntu) aç ve terminalde şu iki komutu çalıştır:</p>
+      <pre class="icode">echo GRUB_DISABLE_OS_PROBER=false | sudo tee -a /etc/default/grub
+sudo update-grub</pre><p class="ip">Sonraki açılışta menüde "Hama OS" görünür.</p>`}
+    <div class="ifoot"><span></span><button class="sbtn" id="iReboot">Yeniden başlat</button></div>`;
+    box.querySelector('#iReboot').onclick=()=>power('reboot');
+  }
+}
+
+/* ---------- Güncellemeler ---------- */
+async function updCheck(manual){
+  if(!H||st.live)return;st.upd={state:'checking'};syncSettings();
+  const r=await H.updateCheck().catch(e=>({error:String(e)}));
+  st.upd=r.error?{state:'error',msg:r.error}:r.available?{state:'available',latest:r.latest}:{state:'none',latest:r.latest};
+  syncSettings();if(openPop==='quick')renderQuick();
+  if(st.upd.state==='available'&&!manual)notify('settings','Hama OS',`Güncelleme var: ${r.latest}. Ayarlar > Güncellemeler`);
+}
+async function updApply(){
+  st.upd={...st.upd,state:'downloading',percent:0,step:'Başlıyor...'};syncSettings();
+  if(!await H.updateApply().catch(()=>false)){st.upd={state:'error',msg:'Güncelleme başlatılamadı'};return syncSettings()}
+  const t=setInterval(async()=>{const s=await H.updateStatus().catch(()=>null);if(!s)return;
+    if(s.state==='running')st.upd={...st.upd,state:'downloading',step:s.step,percent:s.percent};
+    if(s.state==='done'){clearInterval(t);st.upd={state:'ready',latest:s.version}}
+    if(s.state==='error'){clearInterval(t);st.upd={state:'error',msg:s.step}}
+    syncSettings()},1000);
+}
+const LAYOUT=['browser','acetalk','settings',{f:'Sosyal',a:['linkedin','x','instagram','discord']},'calc','notes','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -685,7 +738,7 @@ function batText(){return st.bat==null?'':'%'+st.bat}
 function refreshStatus(){const t=batText();$('#lBat').hidden=!t;$('#lBatT').textContent=t;$('#lWifi').style.opacity=st.wifi&&!st.air?1:.4}
 function applyUser(){$('#lAv').textContent=initial();$('#lAv').style.cssText=avStyle();$('#lName').textContent=st.name}
 function applyWall(){const src=st.wall==='custom'&&st.wallData?st.wallData:WALLS[st.wall]||WALLS.gol;document.documentElement.style.setProperty('--wall',`url("${src}")`)}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging'].forEach(k=>{if(s[k]!==undefined)st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','live'].forEach(k=>{if(s[k]!==undefined)st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;
   setVol(st.vol,true);applyNight();refreshStatus();applyUser();if(openPop==='quick')renderQuick();syncSettings()}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){w.querySelector('#bwv').src=toUrl(q);w.querySelector('#burl').value=toUrl(q)}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 function settingsExtra(el){
@@ -702,6 +755,7 @@ function settingsExtra(el){
         if(!H){st.ssid=ssid;st.nets=NETS().map(x=>({...x,active:x.ssid===ssid}));renderSettings(el);hint(ssid+' ağına bağlandı');return}
         f.querySelector('button').textContent='Bağlanıyor...';const ok=await H.connect(ssid,pw).catch(()=>false);hint(ok?ssid+' ağına bağlandı':'Bağlanılamadı, şifreyi kontrol et');pull()})}
   });
+  m.addEventListener('click',e=>{if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell()});
   m.addEventListener('input',e=>{if(e.target.id==='sName'){st.name=e.target.value.trim()||'Hama';try{localStorage.setItem(SKEY+':named','1')}catch{}save();applyUser()}});
   m.addEventListener('change',e=>{if(e.target.id!=='sWallFile'||!e.target.files[0])return;const fr=new FileReader();
     fr.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1920/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
@@ -757,7 +811,7 @@ function renderLauncher(){
   const body=$('#lbody'), q=$('#q').value.trim().toLocaleLowerCase('tr');
   if(st.broken){body.innerHTML=`<div class="err" style="height:100%">Hay Aksi! Uygulamalar yüklenemedi. Sorun devam ederse bize bildirin.<div class="row"><button class="sbtn" data-retry>Tekrar dene</button><button class="sbtn ghost" data-report>Bildir</button></div></div>`;return}
   if(q){
-    const hits=Object.keys(APPS).filter(id=>APPS[id].n.toLocaleLowerCase('tr').includes(q));
+    const hits=Object.keys(APPS).filter(id=>avail(id)&&APPS[id].n.toLocaleLowerCase('tr').includes(q));
     body.innerHTML=(hits.length?`<div class="grid">${hits.map(appBtn).join('')}</div>`:'<div class="empty">Bu adla bir uygulama yok.</div>')+
       `<div style="margin-top:14px"><button class="web ${hits.length?'':'sel'}" data-web="${encodeURIComponent($('#q').value.trim())}">${ICO('browser')}<span>“${esc($('#q').value.trim())}” için web'de ara</span></button></div>`;
     return;
@@ -766,7 +820,7 @@ function renderLauncher(){
     const f=LAYOUT[st.folder];
     body.innerHTML=`<div class="fhead"><button data-back aria-label="Geri">${I.back}</button>${f.f}</div><div class="grid">${f.a.map(appBtn).join('')}</div>`;return;
   }
-  body.innerHTML=`<div class="grid">${LAYOUT.map((it,i)=>typeof it==='string'?appBtn(it):`<button class="app" data-folder="${i}"><span class="ico folder">${it.a.slice(0,4).map(a=>BR.includes(a)?`<span class="brand">${I[a]}</span>`:`<span style="background:${COL[a]}">${I[a]}</span>`).join('')}</span><span class="lbl">${it.f}</span></button>`).join('')}</div>`;
+  body.innerHTML=`<div class="grid">${LAYOUT.map((it,i)=>typeof it==='string'?(avail(it)?appBtn(it):''):`<button class="app" data-folder="${i}"><span class="ico folder">${it.a.slice(0,4).map(a=>BR.includes(a)?`<span class="brand">${I[a]}</span>`:`<span style="background:${COL[a]}">${I[a]}</span>`).join('')}</span><span class="lbl">${it.f}</span></button>`).join('')}</div>`;
 }
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#q').addEventListener('input',renderLauncher);
@@ -792,7 +846,7 @@ function renderQuick(){
     <button class="sq" data-act="settings" aria-label="Ayarlar" title="Ayarlar">${I.settings}</button>
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
   <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}</div>
-  <div class="qnet">${netText()}</div>
+  <div class="qnet">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
   <div class="qsl"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>
   <div class="qsl"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>`;
 }
@@ -801,6 +855,7 @@ $('#quick').addEventListener('click',e=>{
   if(t.dataset.t)toggle(t.dataset.t);
   else if(t.dataset.act==='mute'){setVol(st.vol?0:50);renderQuick()}
   else if(t.dataset.act==='settings'){hideAll();openApp('settings')}
+  else if(t.dataset.act==='upd'){hideAll();openApp('settings');wins.settings.dataset.sec='upd';wins.settings.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(wins.settings)}
   else if(t.dataset.act==='lock')lockNow();
   else if(t.dataset.act==='power'){show('power')}
   else if(t.hasAttribute('data-retry')){st.broken=false;renderQuick()}
@@ -834,10 +889,11 @@ $('#clear').addEventListener('click',()=>{const cs=[...$('#clist').querySelector
 function notify(app,from,text){
   const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});
   if(st.dnd){st.unread=true;syncBell();return}
+  $('#toast').querySelector('.nt').innerHTML=I[app]+esc(APPS[app].n);$('#toast').querySelector('.nb').textContent=`${from}: ${text}`;$('#toast').dataset.app=app;
   $('#toast').classList.add('open');kick($('#bBell'),'ring');
 }
 $('#tClose').addEventListener('click',()=>{$('#toast').classList.remove('open');st.unread=true;syncBell();kick($('#bBell'),'ring')});
-$('#tOpen').addEventListener('click',()=>{$('#toast').classList.remove('open');openApp('discord')});
+$('#tOpen').addEventListener('click',()=>{$('#toast').classList.remove('open');const a=$('#toast').dataset.app||'discord';openApp(a);if(a==='settings'&&wins.settings){wins.settings.dataset.sec='upd';wins.settings.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(wins.settings)}});
 
 /* ---------- Saat + takvim ---------- */
 function tick(){const n=new Date(),t=n.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});$('#bClock').textContent=t;$('#lClock').textContent=t;$('#lDate').textContent=n.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'})}
@@ -900,7 +956,7 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
 
 /* ---------- Başlangıç ---------- */
 setVol(st.vol,true);renderPins();renderLauncher();applyNight();applyWall();applyUser();refreshStatus();
-if(H){pull();setInterval(pull,5000)}
+if(H){pull().then(()=>{renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Kilit ---------- */
 const lock=$('#lock');let first=true;
 function locked(){return lock.classList.contains('show')}

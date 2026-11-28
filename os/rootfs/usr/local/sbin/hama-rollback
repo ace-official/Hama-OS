@@ -1,0 +1,14 @@
+#!/bin/bash
+# Güncellemeden sonra masaüstü açılmazsa önceki sürüme döner (root).
+set -uo pipefail
+HAMA=/opt/hama
+exec >>/var/log/hama-update.log 2>&1
+echo "==== $(date) geri dönüş"
+[ -d "$HAMA/prev/shell" ] && [ -d "$HAMA/prev/runtime" ] || { echo "yedek yok"; exit 1; }
+rm -rf "$HAMA/shell" "$HAMA/runtime"
+cp -a "$HAMA/prev/shell" "$HAMA/prev/runtime" "$HAMA/"
+cp -a "$HAMA/prev/VERSION" "$HAMA/VERSION"
+[ -f "$HAMA/prev/system.tar" ] && tar -C / -xf "$HAMA/prev/system.tar"
+systemctl daemon-reload
+rm -f "$HAMA/state/pending"
+echo "geri dönüldü: $(cat "$HAMA/VERSION")"

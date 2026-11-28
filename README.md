@@ -2,7 +2,7 @@
 
 HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 24.04 tabanı, Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
 
-**Sürüm 0.1 — ilk çalışan sürüm.** Henüz gerçek donanımda geniş çaplı test edilmedi.
+**Sürüm 0.2.** Diske kurulum ve güncelleme sistemi var. Henüz gerçek donanımda geniş çaplı test edilmedi.
 
 ## İçindekiler
 
@@ -36,13 +36,44 @@ sudo apt install debootstrap squashfs-tools xorriso mtools grub-pc-bin grub-efi-
 sudo ./os/build-iso.sh
 ```
 
-Çıktı: `build/hama-os-0.1-amd64.iso` (BIOS + UEFI). USB'ye yazmak için:
+Çıktı: `build/hama-os-<sürüm>-amd64.iso` (BIOS + UEFI). USB'ye yazmak için:
 
 ```bash
-sudo dd if=build/hama-os-0.1-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sudo dd if=build/hama-os-0.2.0-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 Canlı sistemde kullanıcı **hama**, şifre **hama**.
+
+## Diske kurmak
+
+Canlı USB'den açınca başlatıcıda **Diske Kur** uygulaması çıkar. Üç seçenek var:
+
+| Seçenek | Ne olur | Açılış |
+|---|---|---|
+| **Boş alan** | Diskteki ayrılmamış alana yeni bölüm açılır, hiçbir şey silinmez | Mevcut sistemin açılışına dokunulmaz |
+| **Bölüm** | Seçilen bölüm silinip Hama OS kurulur | Mevcut sistemin açılışına dokunulmaz |
+| **Tüm disk** | Diskteki her şey silinir | Hama OS kendi açılış yöneticisini kurar |
+
+Kullanılan bölümler, açılış (EFI) bölümü ve canlı USB'nin kendisi seçilemez. İçinde veri olan bir bölüm ya da tüm disk için **SİL** yazarak onay istenir.
+
+Yanında başka bir Linux varsa (örneğin Xubuntu), kurulumdan sonra o sistemde şunu çalıştır, açılış menüsüne "Hama OS" eklenir:
+
+```bash
+echo GRUB_DISABLE_OS_PROBER=false | sudo tee -a /etc/default/grub
+sudo update-grub
+```
+
+Boş alan açmak için mevcut bölümü küçültmen gerekiyorsa bunu kurulumdan önce GParted ile yap (kullanımdaki bölüm küçültülemez; GParted'ı başka bir canlı USB'den çalıştır).
+
+## Güncellemeler
+
+Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERSION` dosyasına bakar; yeni sürüm varsa bildirim çıkar.
+
+- Güncelleme: `/etc/hama/update.conf` içindeki depodan (`REPO`, `BRANCH`) kabuk, Electron kabuğu ve sistem betikleri iner.
+- Depo gizliyse `TOKEN` satırına sadece okuma yetkili bir GitHub token yaz.
+- Yeni sürüm yayınlamak: değişiklikleri yap, `VERSION` dosyasındaki numarayı artır, `main` dalına gönder.
+- Güncellemeden sonra masaüstü 30 saniye içinde kapanırsa otomatik olarak önceki sürüme dönülür.
+- Alttaki Ubuntu paketleri `apt` ile ayrıca güncellenir.
 
 ## Kurulu bir sisteme kurmak
 
@@ -73,7 +104,6 @@ Test ekran görüntüsü: `HAMA_SNAPSHOT=/tmp/ekran.png npx electron .`
 
 ## Bilinen eksikler
 
-- Diske kurulum ISO'nun içinde yok; şimdilik kurulu bir sisteme `install.sh` ile kurulur.
 - Sadece x86_64. ARM (Raspberry Pi) sonraki adım.
 - Düşük donanım için hafif mod henüz yok.
 - Wi-Fi şifreli ağa bağlanma ilk denemede test edilmeli.

@@ -6,8 +6,34 @@ export ELECTRON_OZONE_PLATFORM_HINT=wayland
 export WLR_NO_HARDWARE_CURSORS=1
 
 HAMA_DIR="${HAMA_DIR:-/opt/hama}"
+STATE="$HAMA_DIR/state"
 LOG="$HOME/.cache/hama-session.log"
+CRASH="$HOME/.cache/hama-crash-count"
 mkdir -p "$(dirname "$LOG")"
+VER=$(cat "$HAMA_DIR/VERSION" 2>/dev/null)
 
-exec cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
+# Güncelleme sonrası ilk açılış başarılıysa "bekleyen" işaretini kaldır.
+[ -e "$STATE/ok-$VER" ] && rm -f "$STATE/pending"
+
+START=$(date +%s)
+cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
+RAN=$(( $(date +%s) - START ))
+
+if [ "$RAN" -lt 30 ]; then
+  # Masaüstü hemen kapandı: yeni güncellemeden kaynaklanıyorsa eski sürüme dön.
+  if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
+    echo "$(date) güncelleme sonrası açılmadı, eski sürüme dönülüyor" >>"$LOG"
+    systemctl start hama-rollback.service
+    exit 0
+  fi
+  n=$(( $(cat "$CRASH" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$CRASH"
+  if [ "$n" -ge 3 ]; then
+    rm -f "$CRASH"
+    echo "Hama OS masaüstü 3 kez üst üste açılamadı. Kayıt: $LOG"
+    echo "Tekrar denemek için: exit   (ya da bilgisayarı yeniden başlat)"
+    HAMA_NOSESSION=1 exec bash -l
+  fi
+else
+  rm -f "$CRASH"
+fi

@@ -4,7 +4,7 @@
 # Gerekenler: debootstrap squashfs-tools xorriso mtools grub-pc-bin grub-efi-amd64-bin
 set -euo pipefail
 
-VERSION=0.1
+VERSION=$(tr -d ' \n' < "$(dirname "$0")/../VERSION")
 ELECTRON_VERSION=33.2.1
 SUITE=noble
 MIRROR=${MIRROR:-http://archive.ubuntu.com/ubuntu}
@@ -87,13 +87,16 @@ EOF
 # 5) Hama OS dosyaları
 log "Hama OS dosyaları kopyalanıyor"
 cp -a "$ROOT_DIR/os/rootfs/." "$CHROOT/"
-chmod 755 "$CHROOT/usr/local/bin/hama-session"
+chmod 755 "$CHROOT/usr/local/bin/hama-session" "$CHROOT"/usr/local/sbin/hama-*
+chmod 640 "$CHROOT/etc/hama/update.conf"; in_chroot chgrp sudo /etc/hama/update.conf
 in_chroot systemctl enable hama-live-password.service
 mkdir -p "$CHROOT/opt/hama"
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"
 cp "$ROOT_DIR/runtime/"{main.js,preload.js,system.js,package.json} "$CHROOT/opt/hama/runtime/"
+cp "$ROOT_DIR/VERSION" "$CHROOT/opt/hama/VERSION"
+mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state
 
 if [ ! -x "$CHROOT/opt/hama/electron/electron" ]; then
   log "Electron $ELECTRON_VERSION indiriliyor"
@@ -118,7 +121,7 @@ log "squashfs oluşturuluyor"
 rm -rf "$IMAGE"; mkdir -p "$IMAGE/casper" "$IMAGE/boot/grub" "$IMAGE/.disk"
 cp "$(ls -1 "$CHROOT"/boot/vmlinuz-* | sort -V | tail -1)" "$IMAGE/casper/vmlinuz"
 cp "$(ls -1 "$CHROOT"/boot/initrd.img-* | sort -V | tail -1)" "$IMAGE/casper/initrd"
-mksquashfs "$CHROOT" "$IMAGE/casper/filesystem.squashfs" -noappend -comp zstd -e boot -wildcards -e 'var/cache/apt/archives/*.deb'
+mksquashfs "$CHROOT" "$IMAGE/casper/filesystem.squashfs" -noappend -comp zstd -wildcards -e 'var/cache/apt/archives/*.deb'
 du -sx --block-size=1 "$CHROOT" | cut -f1 > "$IMAGE/casper/filesystem.size"
 echo "Hama OS $VERSION amd64" > "$IMAGE/.disk/info"
 

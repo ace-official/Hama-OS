@@ -72,6 +72,15 @@ handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => sys.power(a));
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
 handle('hama:connect', (ssid, pw) => sys.connect(ssid, pw));
+handle('hama:disks', () => sys.disks());
+handle('hama:install', (req) => sys.install(req));
+handle('hama:installStatus', () => sys.installStatus());
+handle('hama:updateCheck', () => sys.updateCheck());
+handle('hama:updateApply', () => sys.updateApply());
+handle('hama:updateStatus', () => sys.updateStatus());
+handle('hama:healthy', () => sys.healthy());
+// Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
+handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return true; });
 
 app.whenReady().then(() => {
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
