@@ -61,8 +61,13 @@ efibootmgr
 libreoffice-writer
 libreoffice-calc
 libreoffice-impress
+libreoffice-draw
 libreoffice-gtk3
 libreoffice-l10n-tr
+# Ses yedek aracı (pactl), kullanıcı klasörleri, saat eşitleme
+pulseaudio-utils
+xdg-user-dirs
+systemd-timesyncd
 # İnternet bağlantı denetimi (NetworkManager)
 network-manager-config-connectivity-ubuntu
 # Yazı tipleri

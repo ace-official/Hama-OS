@@ -45,7 +45,8 @@ function createWindow() {
 // Güvenlik: web uygulamaları (webview) hiçbir zaman Node ya da köprüye erişemez.
 app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (e, prefs, params) => {
-    delete prefs.preload;
+    // Siteler sistem köprüsüne erişemez; sadece bildirim iletme köprüsü yüklenir
+    prefs.preload = path.join(__dirname, 'webview-preload.js');
     prefs.nodeIntegration = false;
     prefs.contextIsolation = true;
     prefs.sandbox = true;
@@ -81,6 +82,16 @@ handle('hama:updateStatus', () => sys.updateStatus());
 handle('hama:healthy', () => sys.healthy());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
 handle('hama:setKeyboard', (id) => sys.setKeyboard(id));
+handle('hama:setTimezone', (tz) => sys.setTimezone(tz));
+handle('hama:report', () => sys.report());
+handle('hama:userDirs', () => sys.userDirs());
+handle('hama:fsList', (d) => sys.fsList(d));
+handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
+handle('hama:fsRead', (p, k) => sys.fsRead(p, k));
+handle('hama:fsWrite', (p, t) => sys.fsWrite(p, t));
+handle('hama:openOffice', (p) => sys.openWithOffice(p));
+handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
+handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
 handle('hama:setLocale', (l) => sys.setLocale(l));
 handle('hama:launch', (id) => sys.launch(id));
 handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return true; });
@@ -91,6 +102,7 @@ const fs = require('fs');
 const HWKEYS = { 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
 const { spawn } = require('child_process');
 const watching = new Map();
+let lastActivity = 0;
 // Not: /dev/input fs.createReadStream ile okunursa her aygıt Node'un 4 iş parçacığından birini
 // sonsuza kadar kilitler; aygıt çoksa (MacBook) Electron sayfayı bile yükleyemiyordu.
 // Her aygıt ayrı bir "cat" işlemiyle okunur; veri boru üzerinden gelir, iş parçacığı kilitlenmez.
@@ -110,6 +122,9 @@ function watchInput() {
         const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
         buf = buf.subarray(24);
         if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
+        // (LibreOffice gibi tam ekran programlar açıkken kabuk bu olayları kendisi göremez)
+        if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
       }
     });
     p.on('exit', () => watching.delete(n)); // izin yok ya da aygıt çıkarıldı
@@ -122,7 +137,19 @@ app.whenReady().then(() => {
   setInterval(watchInput, 10000);
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
-  session.fromPartition('persist:web').setPermissionRequestHandler((_wc, perm, cb) => cb(allowed.has(perm)));
+  const web = session.fromPartition('persist:web');
+  web.setPermissionRequestHandler((_wc, perm, cb) => cb(allowed.has(perm)));
+  // İndirmeler İndirilenler klasörüne; aynı adlı dosya varsa numara eklenir
+  web.on('will-download', async (_e, item) => {
+    const dirs = await sys.userDirs();
+    fs.mkdirSync(dirs.download, { recursive: true });
+    const base = path.basename(item.getFilename() || 'indirilen').replace(/[\/\0]/g, '_');
+    let name = base, i = 1;
+    const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
+    while (fs.existsSync(path.join(dirs.download, name))) name = `${stem} (${i++})${ext}`;
+    item.setSavePath(path.join(dirs.download, name));
+    item.once('done', (_ev, state) => { if (win) win.webContents.send('hama:download', { name, state, dir: dirs.download }); });
+  });
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());

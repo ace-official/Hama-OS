@@ -13,29 +13,45 @@ const splitTerse = (line) => line.split(/(?<!\\):/).map((x) => x.replace(/\\:/g,
 
 async function volume() {
   const o = await run('wpctl', ['get-volume', '@DEFAULT_AUDIO_SINK@']);
-  if (!o) return null;
-  const m = o.match(/([\d.]+)/);
-  if (!m) return null;
-  return /MUTED/.test(o) ? 0 : Math.round(parseFloat(m[1]) * 100);
+  const m = o && o.match(/([\d.]+)/);
+  if (m) return /MUTED/.test(o) ? 0 : Math.round(parseFloat(m[1]) * 100);
+  // Yedek: PulseAudio arayüzü (pipewire-pulse)
+  const p = await run('pactl', ['get-sink-volume', '@DEFAULT_SINK@']);
+  const pm = p && p.match(/(\d+)%/);
+  if (!pm) return null;
+  const mute = await run('pactl', ['get-sink-mute', '@DEFAULT_SINK@']);
+  return mute && /yes/.test(mute) ? 0 : parseInt(pm[1], 10);
 }
 
-// brightnessctl -l -m: aygıt,sınıf,şimdiki,yüzde%,en çok (her satır bir aygıt)
-async function ledDevices(cls) {
-  const o = await run('brightnessctl', ['-l', '-m', '-c', cls]);
-  if (!o) return [];
-  return o.trim().split('\n').filter(Boolean).map((l) => { const p = l.split(','); return { name: p[0], pct: parseInt(p[3], 10) }; });
+// Parlaklık: değer /sys'ten okunur; yazma systemd-logind (Session.SetBrightness) ile yapılır,
+// bu yol kullanıcının dosya iznine bağlı değildir. Olmazsa doğrudan /sys, en son brightnessctl.
+const readNum = (f) => { try { return parseInt(fs.readFileSync(f, 'utf8'), 10); } catch { return NaN; } };
+function ledInfo(cls, name) {
+  const d = `/sys/class/${cls}/${name}`, cur = readNum(`${d}/brightness`), max = readNum(`${d}/max_brightness`);
+  if (!Number.isFinite(cur) || !(max > 0)) return null;
+  return { cls, name, cur, max, pct: Math.round((cur / max) * 100) };
 }
-// Ekran: gerçek donanım sürücüsünü (intel_backlight, amdgpu_bl…) acpi_video'ya tercih et
-async function screenDevice() {
-  const ds = await ledDevices('backlight');
-  return ds.find((d) => !/^acpi_video/.test(d.name)) || ds[0] || null;
+const listDir = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
+// Ekran: gerçek donanım sürücüsünü tercih et; acpi_video çoğu zaman çalışmaz (MacBook dahil)
+const SCREEN_PREF = [/^intel_backlight/, /^gmux_backlight/, /^apple_backlight/, /^amdgpu_bl/, /^radeon_bl/, /^nvidia/, /^(?!acpi_video)/, /./];
+function screenDevice() {
+  const names = listDir('/sys/class/backlight');
+  for (const re of SCREEN_PREF) { const n = names.find((x) => re.test(x)); if (n) { const i = ledInfo('backlight', n); if (i) return i; } }
+  return null;
 }
-async function kbdDevice() {
-  return (await ledDevices('leds')).find((d) => /kbd_backlight/.test(d.name)) || null;
+function kbdDevice() {
+  const n = listDir('/sys/class/leds').find((x) => /kbd_backlight/.test(x));
+  return n ? ledInfo('leds', n) : null;
 }
-async function brightness() {
-  const d = await screenDevice();
-  return d && Number.isFinite(d.pct) ? d.pct : null;
+async function brightness() { const d = screenDevice(); return d ? d.pct : null; }
+async function setLed(dev, pct, min) {
+  if (!dev) return false;
+  const raw = Math.max(min, Math.round((dev.max * pct) / 100));
+  const r1 = await run('busctl', ['call', 'org.freedesktop.login1', '/org/freedesktop/login1/session/auto',
+    'org.freedesktop.login1.Session', 'SetBrightness', 'ssu', dev.cls, dev.name, String(raw)]);
+  if (r1 !== null) return true;
+  try { fs.writeFileSync(`/sys/class/${dev.cls}/${dev.name}/brightness`, String(raw)); return true; } catch { /* izin yok */ }
+  return (await run('brightnessctl', ['-q', '-d', dev.name, 'set', String(raw)])) !== null;
 }
 
 function battery() {
@@ -118,11 +134,12 @@ async function hasWifiCard() {
 }
 
 async function status() {
-  const [vol, bri, w, rf, net, card, kbd] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), kbdDevice()]);
+  const [vol, bri, w, rf, net, card] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard()]);
+  const kbd = kbdDevice();
   const o = { ...battery(), user: displayName(), version: version(), live: isLive(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
-    kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile() };
+    kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -135,20 +152,15 @@ async function set(key, value) {
   switch (key) {
     case 'vol': {
       const v = Math.max(0, Math.min(100, Number(value) | 0));
-      await run('wpctl', ['set-mute', '@DEFAULT_AUDIO_SINK@', v > 0 ? '0' : '1']);
-      if (v > 0) await run('wpctl', ['set-volume', '@DEFAULT_AUDIO_SINK@', (v / 100).toFixed(2)]);
-      return true;
+      const ok = (await run('wpctl', ['set-mute', '@DEFAULT_AUDIO_SINK@', v > 0 ? '0' : '1'])) !== null;
+      if (ok) { if (v > 0) await run('wpctl', ['set-volume', '@DEFAULT_AUDIO_SINK@', (v / 100).toFixed(2)]); return true; }
+      await run('pactl', ['set-sink-mute', '@DEFAULT_SINK@', v > 0 ? '0' : '1']);
+      return (v === 0) || (await run('pactl', ['set-sink-volume', '@DEFAULT_SINK@', `${v}%`])) !== null;
     }
-    case 'bri': {
-      const v = Math.max(5, Math.min(100, Number(value) | 0));
-      const d = await screenDevice();
-      return !!d && (await run('brightnessctl', ['-q', '-d', d.name, 'set', `${v}%`])) !== null;
-    }
-    case 'kbd': {
-      const v = Math.max(0, Math.min(100, Number(value) | 0));
-      const d = await kbdDevice();
-      return !!d && (await run('brightnessctl', ['-q', '-d', d.name, 'set', `${v}%`])) !== null;
-    }
+    case 'bri':
+      return setLed(screenDevice(), Math.max(5, Math.min(100, Number(value) | 0)), 1);
+    case 'kbd':
+      return setLed(kbdDevice(), Math.max(0, Math.min(100, Number(value) | 0)), 0);
     case 'wifi':
       return (await run('nmcli', ['radio', 'wifi', value ? 'on' : 'off'])) !== null;
     case 'bt':
@@ -274,7 +286,8 @@ async function install(req) {
   const kb = LAYOUTS[req.keyboard] ? req.keyboard : 'us';
   const color = /^#[0-9A-Fa-f]{6}$/.test(String(req.color || '')) ? req.color : '';
   const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', NAME: name, PASS: pw,
-    LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8', XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: color };
+    LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8', XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: color,
+    TZ: validTz(req.tz) ? req.tz : 'UTC' };
   if (mode === 'part') f.DISK = t.disk;
   const body = Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n';
   const file = '/tmp/hama-install-request';
@@ -373,5 +386,148 @@ function launch(id) {
   return true;
 }
 
-module.exports = { status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+// ---------------- Saat dilimi ----------------
+function timezone() {
+  try { return fs.readlinkSync('/etc/localtime').replace(/^.*zoneinfo\//, ''); } catch { return 'UTC'; }
+}
+const validTz = (tz) => typeof tz === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz) && fs.existsSync('/usr/share/zoneinfo/' + tz);
+async function setTimezone(tz) {
+  if (!validTz(tz)) return false;
+  return (await run('timedatectl', ['set-timezone', tz], 10000)) !== null;
+}
+
+// ---------------- Sistem raporu (sorun bulmak için) ----------------
+async function report() {
+  const sh = async (title, cmd, args, n = 12) => { const o = await run(cmd, args, 6000); return `## ${title}\n${o === null ? '(çalıştırılamadı)' : o.trim().split('\n').slice(0, n).join('\n')}\n`; };
+  const rd = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return '-'; } };
+  const leds = (cls) => listDir(`/sys/class/${cls}`).map((n) => {
+    const i = ledInfo(cls, n); let w = 'yazılamaz'; try { fs.accessSync(`/sys/class/${cls}/${n}/brightness`, fs.constants.W_OK); w = 'yazılabilir'; } catch { /* */ }
+    return i ? `${n}: ${i.cur}/${i.max} (%${i.pct}) ${w}` : `${n}: okunamadı`; }).join('\n') || '(yok)';
+  const sid = process.env.XDG_SESSION_ID || 'auto';
+  const parts = [
+    `Hama OS ${version()}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
+    `Bilgisayar: ${rd('/sys/class/dmi/id/sys_vendor')} ${rd('/sys/class/dmi/id/product_name')}  Çekirdek: ${os.release()}`,
+    `Kullanıcı: ${os.userInfo().username}  XDG_RUNTIME_DIR=${process.env.XDG_RUNTIME_DIR || '-'}  oturum=${sid}`,
+    `Dil: ${process.env.LANG || '-'}  Klavye: ${keyboard()}  Saat dilimi: ${timezone()}\n`,
+    await sh('Gruplar', 'id', []),
+    await sh('Oturum (logind)', 'loginctl', ['show-session', sid, '-p', 'Active', '-p', 'Seat', '-p', 'Type', '-p', 'Remote']),
+    `## Ekran parlaklığı (seçilen: ${(screenDevice() || {}).name || 'yok'})\n${leds('backlight')}\n`,
+    `## Işıklar (klavye ışığı: ${(kbdDevice() || {}).name || 'yok'})\n${leds('leds')}\n`,
+    await sh('Ses (wpctl)', 'wpctl', ['status'], 30),
+    await sh('Ses kartları', 'aplay', ['-l']),
+    await sh('Ağ', 'nmcli', ['-t', '-f', 'DEVICE,TYPE,STATE,CONNECTION', 'device']),
+    `## Ağ sürücüleri\n${listDir('/sys/class/net').map((n) => { let d = '-'; try { d = path.basename(fs.readlinkSync(`/sys/class/net/${n}/device/driver`)); } catch { /* */ } return `${n}: ${d}`; }).join('\n')}\n`,
+    await sh('Radyolar (rfkill)', 'rfkill', ['list']),
+    `## Pil\n${listDir('/sys/class/power_supply').map((n) => `${n}: ${rd(`/sys/class/power_supply/${n}/type`)} ${rd(`/sys/class/power_supply/${n}/status`)} ${rd(`/sys/class/power_supply/${n}/capacity`)}`).join('\n') || '(yok)'}\n`,
+    `## Giriş aygıtları\n${(rd('/proc/bus/input/devices').match(/^N: Name=.*$/gm) || []).map((x) => x.slice(8)).join('\n')}\n`,
+    await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
+    `## Masaüstü kaydı (son satırlar)\n${rd(path.join(HOME, '.cache', 'hama-session.log')).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-15).join('\n')}\n`,
+  ];
+  const text = parts.join('\n');
+  const file = path.join(HOME, 'hama-rapor.txt');
+  try { fs.writeFileSync(file, text); } catch { /* yoksay */ }
+  return { text, file };
+}
+
+// ---------------- Dosyalar (sadece ev klasörü) ----------------
+async function userDirs() {
+  const keys = { DESKTOP: 'Masaüstü', DOCUMENTS: 'Belgeler', DOWNLOAD: 'İndirilenler', PICTURES: 'Resimler', MUSIC: 'Müzik', VIDEOS: 'Videolar' };
+  const out = { home: HOME };
+  for (const k of Object.keys(keys)) {
+    const o = await run('xdg-user-dir', [k]);
+    const p = o && o.trim();
+    out[k.toLowerCase()] = p && p !== HOME ? p : path.join(HOME, keys[k]);
+  }
+  out.trash = path.join(HOME, '.local/share/Trash/files');
+  return out;
+}
+// Yol her zaman ev klasörünün içinde kalmalı (sembolik bağlar çözülerek)
+function inHome(p) {
+  if (typeof p !== 'string' || !p) return null;
+  const abs = path.resolve(HOME, p);
+  let real = abs;
+  try { real = fs.realpathSync(abs); } catch { try { real = path.join(fs.realpathSync(path.dirname(abs)), path.basename(abs)); } catch { return null; } }
+  const home = fs.realpathSync(HOME);
+  return real === home || real.startsWith(home + path.sep) ? real : null;
+}
+function fsList(dir) {
+  const d = inHome(dir);
+  if (!d) return { error: 'Bu klasöre erişilemez' };
+  let names;
+  try { names = fs.readdirSync(d); } catch (e) { return { error: e.code === 'ENOENT' ? 'Klasör bulunamadı' : 'Klasör açılamadı' }; }
+  const items = [];
+  for (const n of names) {
+    if (n.startsWith('.')) continue;
+    try { const st = fs.statSync(path.join(d, n)); items.push({ name: n, dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs }); } catch { /* bozuk bağ */ }
+  }
+  items.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, 'tr'));
+  return { path: d, items };
+}
+const validName = (n) => typeof n === 'string' && n.trim() && n.length <= 200 && !/[\/\0]/.test(n) && n !== '.' && n !== '..';
+function fsOp(op, a, b) {
+  try {
+    if (op === 'mkdir') { const d = inHome(a); if (!d || !validName(b)) return false; fs.mkdirSync(path.join(d, b.trim())); return true; }
+    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); return true; }
+    if (op === 'trash') {
+      const f = inHome(a); if (!f || f === fs.realpathSync(HOME)) return false;
+      const T = path.join(HOME, '.local/share/Trash'); fs.mkdirSync(path.join(T, 'files'), { recursive: true }); fs.mkdirSync(path.join(T, 'info'), { recursive: true });
+      let n = path.basename(f), i = 1; while (fs.existsSync(path.join(T, 'files', n))) n = `${path.basename(f)}.${i++}`;
+      fs.renameSync(f, path.join(T, 'files', n));
+      fs.writeFileSync(path.join(T, 'info', n + '.trashinfo'), `[Trash Info]\nPath=${encodeURI(f)}\nDeletionDate=${new Date().toISOString().slice(0, 19)}\n`);
+      return true;
+    }
+    if (op === 'emptytrash') { const T = path.join(HOME, '.local/share/Trash'); fs.rmSync(path.join(T, 'files'), { recursive: true, force: true }); fs.rmSync(path.join(T, 'info'), { recursive: true, force: true }); return true; }
+  } catch { return false; }
+  return false;
+}
+// Dosya içeriği: resimler (görüntüleyici) ve metin (düzenleyici); büyük dosyalar okunmaz
+function fsRead(p, kind) {
+  const f = inHome(p); if (!f) return null;
+  try {
+    const st = fs.statSync(f);
+    if (kind === 'image') { if (st.size > 25e6) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpg', 'jpeg'); return `data:image/${ext === 'svg' ? 'svg+xml' : ext};base64,` + fs.readFileSync(f).toString('base64'); }
+    if (kind === 'text') { if (st.size > 2e6) return null; return fs.readFileSync(f, 'utf8'); }
+  } catch { return null; }
+  return null;
+}
+function fsWrite(p, text) {
+  const f = inHome(p); if (!f || typeof text !== 'string' || text.length > 2e6) return false;
+  try { fs.writeFileSync(f, text); return true; } catch { return false; }
+}
+// Ofis belgeleri LibreOffice ile açılır
+const OFFICE = /\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|pdf)$/i;
+function openWithOffice(p) {
+  const f = inHome(p); if (!f || !OFFICE.test(f) || !fs.existsSync('/usr/bin/libreoffice')) return false;
+  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3' };
+  spawn('libreoffice', ['--nologo', f], { detached: true, stdio: 'ignore', env }).unref();
+  return true;
+}
+
+// ---------------- Bluetooth aygıtları ----------------
+const MAC = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i;
+async function btDevices(scan) {
+  if (scan) await run('bluetoothctl', ['--timeout', '8', 'scan', 'on'], 12000);
+  const o = await run('bluetoothctl', ['devices']);
+  const list = [];
+  for (const l of (o || '').split('\n')) {
+    const m = l.match(/^Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2}) (.+)$/i);
+    if (!m) continue;
+    const info = (await run('bluetoothctl', ['info', m[1]])) || '';
+    list.push({ mac: m[1], name: m[2], paired: /Paired: yes/.test(info), connected: /Connected: yes/.test(info) });
+  }
+  return list.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired));
+}
+async function btAction(op, mac) {
+  if (!MAC.test(String(mac))) return false;
+  if (op === 'connect') {
+    await run('bluetoothctl', ['--agent', 'NoInputNoOutput', 'pair', mac], 25000);
+    await run('bluetoothctl', ['trust', mac]);
+    return (await run('bluetoothctl', ['connect', mac], 20000)) !== null;
+  }
+  if (op === 'disconnect') return (await run('bluetoothctl', ['disconnect', mac], 10000)) !== null;
+  if (op === 'remove') return (await run('bluetoothctl', ['remove', mac], 10000)) !== null;
+  return false;
+}
+
+module.exports = { setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

@@ -23,6 +23,10 @@ VER=$(cat "$HAMA_DIR/VERSION" 2>/dev/null)
 # Güncelleme sonrası ilk açılış başarılıysa "bekleyen" işaretini kaldır.
 [ -e "$STATE/ok-$VER" ] && rm -f "$STATE/pending"
 
+# Kullanıcı klasörleri (Belgeler, İndirilenler...) dile göre oluşturulur; ses servisleri hazır olsun
+xdg-user-dirs-update 2>/dev/null
+systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null
+
 START=$(date +%s)
 cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1

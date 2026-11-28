@@ -20,12 +20,12 @@ PKGS="cage xwayland libgl1-mesa-dri pipewire pipewire-pulse wireplumber network-
 dbus-user-session libnss3 libgbm1 libxss1 libxkbcommon0 libdrm2 unzip curl
 $(pick libgtk-3-0t64 libgtk-3-0) $(pick libasound2t64 libasound2) $(pick libatk-bridge2.0-0t64 libatk-bridge2.0-0)
 $(pick libcups2t64 libcups2) $(pick polkitd policykit-1) $(pick fonts-ubuntu fonts-noto-core)"
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $PKGS
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $PKGS pulseaudio-utils xdg-user-dirs
 
 echo "==> Hama OS dosyaları /opt/hama altına kopyalanıyor"
 mkdir -p /opt/hama/runtime
 rm -rf /opt/hama/shell && cp -a "$ROOT_DIR/shell" /opt/hama/shell
-cp "$ROOT_DIR/runtime/"{main.js,preload.js,system.js,package.json} /opt/hama/runtime/
+cp "$ROOT_DIR/runtime/"{main.js,preload.js,webview-preload.js,system.js,package.json} /opt/hama/runtime/
 cp "$ROOT_DIR/VERSION" /opt/hama/VERSION
 mkdir -p /opt/hama/state && chown "$TARGET_USER" /opt/hama/state
 # Betikler, servisler ve izinler (otomatik giriş ayrıca, kullanıcıya göre yapılır)
@@ -43,7 +43,7 @@ fi
 chown root:root /opt/hama/electron/chrome-sandbox && chmod 4755 /opt/hama/electron/chrome-sandbox
 
 echo "==> $TARGET_USER için otomatik giriş ayarlanıyor"
-for g in video audio input render netdev bluetooth; do getent group "$g" >/dev/null && usermod -aG "$g" "$TARGET_USER"; done
+for g in video audio input render netdev bluetooth systemd-journal; do getent group "$g" >/dev/null && usermod -aG "$g" "$TARGET_USER"; done
 mkdir -p /etc/systemd/system/getty@tty1.service.d
 sed "s/--autologin hama/--autologin $TARGET_USER/" "$ROOT_DIR/os/rootfs/etc/systemd/system/getty@tty1.service.d/hama-autologin.conf" \
   > /etc/systemd/system/getty@tty1.service.d/hama-autologin.conf

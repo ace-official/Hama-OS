@@ -47,6 +47,8 @@ LOC=${R[LANG]:-en_US.UTF-8}; KBL=${R[XKBLAYOUT]:-us}; KBV=${R[XKBVARIANT]:-}; CO
 [[ $KBL =~ ^[a-z]{2}$ ]] || KBL=us
 [[ $KBV =~ ^[a-z]*$ ]] || KBV=""
 [[ $COLOR =~ ^#[0-9A-Fa-f]{6}$ ]] || COLOR=""
+TZONE=${R[TZ]:-UTC}
+[[ $TZONE =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$ ]] || TZONE=UTC
 MODE_INFO=$MODE
 echo "mod=$MODE disk=$DISK bölüm=$PART başlangıç=$START bitiş=$END"
 [ -n "$PASS" ] || fail "Şifre boş"
@@ -138,6 +140,8 @@ ch usermod -c "$NAME" hama
 ch systemctl disable hama-live-password.service >/dev/null 2>&1 || true
 ch dpkg --purge casper >/dev/null 2>&1 || true
 rm -f "$T/etc/casper.conf"
+# Saat dilimi
+if [ -f "$T/usr/share/zoneinfo/$TZONE" ]; then ln -sf "/usr/share/zoneinfo/$TZONE" "$T/etc/localtime"; echo "$TZONE" > "$T/etc/timezone"; fi
 # Dil ve klavye (kurulumun ilk adımlarında seçilen)
 echo "LANG=$LOC" > "$T/etc/default/locale"
 sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KBL\"/; s/^XKBVARIANT=.*/XKBVARIANT=\"$KBV\"/" "$T/etc/default/keyboard"

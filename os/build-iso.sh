@@ -78,6 +78,7 @@ if ! in_chroot id hama >/dev/null 2>&1; then
     || in_chroot useradd -m -s /bin/bash -c Hama -G sudo,video,audio,input hama
   echo 'hama:hama' | in_chroot chpasswd
 fi
+in_chroot usermod -aG systemd-journal hama 2>/dev/null || true
 touch "$CHROOT/home/hama/.hushlogin"; in_chroot chown hama:hama /home/hama/.hushlogin
 # Canlı açılışta casper kendi kullanıcısını oluşturmasın; bizim "hama" kullanıcımız kullanılır.
 cat > "$CHROOT/etc/casper.conf" <<'EOF'
@@ -98,7 +99,7 @@ mkdir -p "$CHROOT/opt/hama"
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"
-cp "$ROOT_DIR/runtime/"{main.js,preload.js,system.js,package.json} "$CHROOT/opt/hama/runtime/"
+cp "$ROOT_DIR/runtime/"{main.js,preload.js,webview-preload.js,system.js,package.json} "$CHROOT/opt/hama/runtime/"
 cp "$ROOT_DIR/VERSION" "$CHROOT/opt/hama/VERSION"
 mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state
 
