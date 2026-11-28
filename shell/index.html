@@ -1565,11 +1565,14 @@ function openApp(id){
 }
 function aim(id){const el=wins[id],b=$(`#pins [data-app="${id}"]`);if(!el||!b)return;const r=b.getBoundingClientRect();
   el.style.setProperty('--dx',(r.left+r.width/2-(el.offsetLeft+el.offsetWidth/2))+'px');el.style.setProperty('--dy',(r.top+r.height/2-(el.offsetTop+el.offsetHeight/2))+'px')}
-function closeWin(id){const el=wins[id];if(!el)return;el.classList.add('closing');setTimeout(()=>el.remove(),220);delete wins[id];if(front===id)front=null;renderPins()}
+// Bazı ekran sürücülerinde (sanal makine) kompozitör yeni kare istemezse ekran donuk kalır; birkaç küçük boyama ile dürt
+let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pkEl.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:99999;background:#000;opacity:0';document.body.appendChild(pkEl)}
+  let n=0;const t=setInterval(()=>{pkEl.style.opacity=n%2?'0.01':'0.02';if(++n>12){clearInterval(t);pkEl.style.opacity='0'}},33)}
+function closeWin(id){const el=wins[id];if(!el)return;el.classList.add('closing');setTimeout(()=>{el.remove();kickPaint()},220);kickPaint();delete wins[id];if(front===id){front=null;const top=Object.keys(wins).filter(k=>!wins[k].classList.contains('min')).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];if(top){focusWin(top);return}}renderPins()}
 function toggleMax(id){const el=wins[id];if(!el)return;el.classList.remove('full');el.classList.toggle('max')}
 function toggleFull(id){const el=wins[id];if(!el)return;el.classList.toggle('full')}
 function nextWin(){const ids=Object.keys(wins).sort((a,b)=>(+wins[a].style.zIndex||0)-(+wins[b].style.zIndex||0));if(!ids.length)return;focusWin(ids[0])}
-function minimize(id){aim(id);wins[id].classList.add('min');front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown')}
+function minimize(id){aim(id);wins[id].classList.add('min');kickPaint();setTimeout(kickPaint,250);front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown')}
 function focusWin(id){const el=wins[id],was=el.classList.contains('min');if(was)aim(id);el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup')}
 function toggleApp(id){
   if(!wins[id])return openApp(id);
