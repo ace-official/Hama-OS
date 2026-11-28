@@ -89,16 +89,22 @@ handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return t
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
 const HWKEYS = { 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
-const watching = new Set();
+const { spawn } = require('child_process');
+const watching = new Map();
+// Not: /dev/input fs.createReadStream ile okunursa her aygıt Node'un 4 iş parçacığından birini
+// sonsuza kadar kilitler; aygıt çoksa (MacBook) Electron sayfayı bile yükleyemiyordu.
+// Her aygıt ayrı bir "cat" işlemiyle okunur; veri boru üzerinden gelir, iş parçacığı kilitlenmez.
+const hasKeys = (n) => { try { return (parseInt(fs.readFileSync(`/sys/class/input/${n}/device/capabilities/ev`, 'utf8'), 16) & 0x2) !== 0; } catch { return false; } };
 function watchInput() {
   let names = [];
   try { names = fs.readdirSync('/dev/input').filter((n) => /^event\d+$/.test(n)); } catch { return; }
   for (const n of names) {
-    if (watching.has(n)) continue;
-    watching.add(n);
-    const st = fs.createReadStream('/dev/input/' + n, { highWaterMark: 24 * 16 });
+    if (watching.has(n) || !hasKeys(n)) continue;
+    let p;
+    try { p = spawn('cat', ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
+    watching.set(n, p);
     let buf = Buffer.alloc(0);
-    st.on('data', (d) => {
+    p.stdout.on('data', (d) => {
       buf = Buffer.concat([buf, d]);
       while (buf.length >= 24) {
         const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
@@ -106,10 +112,10 @@ function watchInput() {
         if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
       }
     });
-    st.on('error', () => watching.delete(n)); // izin yok ya da aygıt çıkarıldı
-    st.on('close', () => watching.delete(n));
+    p.on('exit', () => watching.delete(n)); // izin yok ya da aygıt çıkarıldı
   }
 }
+app.on('will-quit', () => { for (const p of watching.values()) p.kill(); });
 
 app.whenReady().then(() => {
   watchInput();
