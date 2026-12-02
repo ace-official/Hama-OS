@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('hama', {
   fsOp: (op, a, b) => ipcRenderer.invoke('hama:fsOp', String(op), String(a), String(b || '')),
   fsRead: (p, kind) => ipcRenderer.invoke('hama:fsRead', String(p), String(kind)),
   fsWrite: (p, data) => ipcRenderer.invoke('hama:fsWrite', String(p), data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data) : String(data)),
+  fsAppend: (p, data) => ipcRenderer.invoke('hama:fsAppend', String(p), data instanceof Uint8Array ? data : new Uint8Array(data)),
   htmlToPdf: (html, p) => ipcRenderer.invoke('hama:htmlToPdf', String(html), String(p)),
   openOffice: (p) => ipcRenderer.invoke('hama:openOffice', String(p)),
   btDevices: (scan) => ipcRenderer.invoke('hama:btDevices', !!scan),

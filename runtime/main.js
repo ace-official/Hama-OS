@@ -139,6 +139,7 @@ handle('hama:fsList', (d) => sys.fsList(d));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
 handle('hama:fsRead', (p, k) => sys.fsRead(p, k));
 handle('hama:fsWrite', (p, t) => sys.fsWrite(p, t));
+handle('hama:fsAppend', (p, d) => sys.fsAppend(p, d));
 // Ofis: belgeyi PDF'e aktar (gizli pencerede Chromium'un yazdırma motoru ile)
 handle('hama:htmlToPdf', async (html, p) => {
   const f = sys.inHome(p); if (!f || typeof html !== 'string' || html.length > 60e6) return false;
@@ -273,6 +274,10 @@ function watchInput() {
 app.on('will-quit', () => { for (const p of watching.values()) p.kill(); });
 
 app.whenReady().then(() => {
+  // Ekran kaydı: sadece kabuk kendi penceresini kaydedebilir (web siteleri ayrı oturumda, bu izni alamaz)
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
+    if (win && req.frame === win.webContents.mainFrame) cb({ video: win.webContents.mainFrame }); else cb({});
+  });
   watchInput();
   // Uyku: kapak kapanınca sistem uyursa uyanırken ekran kilitli olsun
   const { powerMonitor } = require('electron');

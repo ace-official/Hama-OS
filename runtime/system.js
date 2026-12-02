@@ -575,6 +575,19 @@ function fsWrite(p, data) {
   if (bin && data.length > 200e6) return false;
   try { fs.writeFileSync(f, bin ? Buffer.from(data.buffer ? data : data) : data); return true; } catch { return false; }
 }
+// Ekran kaydı gibi parça parça yazılan dosyalar
+function fsAppend(p, data) {
+  if (typeof p !== 'string' || !(data instanceof Uint8Array || Buffer.isBuffer(data)) || data.length > 64e6) return false;
+  // Klasör henüz yoksa (ilk kayıt) üst klasörü ev dizinindeyse oluşturulur
+  const dir = path.dirname(path.resolve(HOME, p));
+  if (!fs.existsSync(dir)) {
+    let up = dir; while (!fs.existsSync(up) && up !== path.dirname(up)) up = path.dirname(up);
+    if (!inHome(up) || path.relative(HOME, dir).startsWith('..')) return false;
+    try { fs.mkdirSync(dir, { recursive: true }); } catch { return false; }
+  }
+  const f = inHome(p); if (!f) return false;
+  try { fs.appendFileSync(f, Buffer.from(data)); return true; } catch { return false; }
+}
 // Ofis belgeleri LibreOffice ile açılır
 const OFFICE = /\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|pdf)$/i;
 function openWithOffice(p) {
@@ -624,5 +637,5 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
-module.exports = { officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };
