@@ -131,6 +131,7 @@ in_chroot systemctl enable systemd-resolved.service NetworkManager.service >/dev
 cleanup
 
 log "squashfs oluşturuluyor"
+rm -f "$CHROOT"/var/log/hama-*.log   # derleme makinesindeki testlerden kalan kayıtlar ISO'ya girmesin
 rm -rf "$IMAGE"; mkdir -p "$IMAGE/casper" "$IMAGE/boot/grub" "$IMAGE/.disk"
 cp "$(ls -1 "$CHROOT"/boot/vmlinuz-* | sort -V | tail -1)" "$IMAGE/casper/vmlinuz"
 cp "$(ls -1 "$CHROOT"/boot/initrd.img-* | sort -V | tail -1)" "$IMAGE/casper/initrd"
