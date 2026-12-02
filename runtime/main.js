@@ -106,12 +106,33 @@ handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
 handle('hama:setLocale', (l) => sys.setLocale(l));
 handle('hama:launch', (id) => sys.launch(id));
+// Ekran görüntüsü: grim (wlroots ekran kopyalama; tam ekran uygulamalar da görünür), yoksa kabuğun kendi görüntüsü.
+// rect CSS pikseli; ekran ölçeğiyle gerçek piksele çevrilir.
+handle('hama:screenshot', async (rect) => {
+  const dirs = await sys.userDirs();
+  const dir = path.join(dirs.pictures, 'Ekran görüntüleri');
+  fs.mkdirSync(dir, { recursive: true });
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  const name = `Ekran görüntüsü ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.png`;
+  const file = path.join(dir, name);
+  const r = rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w >= 2 && rect.h >= 2
+    ? { x: Math.round(rect.x * SCALE), y: Math.round(rect.y * SCALE), w: Math.round(rect.w * SCALE), h: Math.round(rect.h * SCALE) } : null;
+  const grim = await new Promise((res) => {
+    const p = spawn('grim', r ? ['-g', `${r.x},${r.y} ${r.w}x${r.h}`, file] : [file], { stdio: 'ignore' });
+    p.on('error', () => res(false)); p.on('exit', (c) => res(c === 0));
+  });
+  if (!grim) {
+    const img = await win.webContents.capturePage(r ? { x: r.x, y: r.y, width: r.w, height: r.h } : undefined);
+    fs.writeFileSync(file, img.toPNG());
+  }
+  return { file, dir, name };
+});
 handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return true; });
 
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
+const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
 const { spawn } = require('child_process');
 const watching = new Map();
 global.hamaInput = { watching: [], last: [] }; // sistem raporu için

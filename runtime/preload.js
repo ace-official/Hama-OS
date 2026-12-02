@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('hama', {
   updateStatus: () => ipcRenderer.invoke('hama:updateStatus'),
   healthy: () => ipcRenderer.invoke('hama:healthy'),
   restartShell: () => ipcRenderer.invoke('hama:restartShell'),
+  screenshot: (rect) => ipcRenderer.invoke('hama:screenshot', rect || null),
   setKeyboard: (id) => ipcRenderer.invoke('hama:setKeyboard', String(id)),
   setLocale: (lang) => ipcRenderer.invoke('hama:setLocale', String(lang)),
   launch: (id) => ipcRenderer.invoke('hama:launch', String(id)),
