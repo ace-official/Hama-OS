@@ -78,4 +78,7 @@ systemd-timesyncd
 network-manager-config-connectivity-ubuntu
 # Yazı tipleri
 fonts-ubuntu
+fonts-liberation
+fonts-crosextra-carlito
+fonts-crosextra-caladea
 fonts-noto-color-emoji

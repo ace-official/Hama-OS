@@ -564,12 +564,16 @@ function fsRead(p, kind) {
     const st = fs.statSync(f);
     if (kind === 'image') { if (st.size > 25e6) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpg', 'jpeg'); return `data:image/${ext === 'svg' ? 'svg+xml' : ext};base64,` + fs.readFileSync(f).toString('base64'); }
     if (kind === 'text') { if (st.size > 2e6) return null; return fs.readFileSync(f, 'utf8'); }
+    if (kind === 'binary') { if (st.size > 100e6) return null; return fs.readFileSync(f); }
   } catch { return null; }
   return null;
 }
-function fsWrite(p, text) {
-  const f = inHome(p); if (!f || typeof text !== 'string' || text.length > 2e6) return false;
-  try { fs.writeFileSync(f, text); return true; } catch { return false; }
+function fsWrite(p, data) {
+  const f = inHome(p); if (!f) return false;
+  const bin = data instanceof Uint8Array || Buffer.isBuffer(data);
+  if (!bin && (typeof data !== 'string' || data.length > 20e6)) return false;
+  if (bin && data.length > 200e6) return false;
+  try { fs.writeFileSync(f, bin ? Buffer.from(data.buffer ? data : data) : data); return true; } catch { return false; }
 }
 // Ofis belgeleri LibreOffice ile açılır
 const OFFICE = /\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|pdf)$/i;

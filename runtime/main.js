@@ -123,6 +123,19 @@ handle('hama:fsList', (d) => sys.fsList(d));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
 handle('hama:fsRead', (p, k) => sys.fsRead(p, k));
 handle('hama:fsWrite', (p, t) => sys.fsWrite(p, t));
+// Ofis: belgeyi PDF'e aktar (gizli pencerede Chromium'un yazdırma motoru ile)
+handle('hama:htmlToPdf', async (html, p) => {
+  const f = sys.inHome(p); if (!f || typeof html !== 'string' || html.length > 60e6) return false;
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } });
+  const tmp = path.join(require('os').tmpdir(), `hama-pdf-${process.pid}-${Date.now()}.html`);
+  try {
+    fs.writeFileSync(tmp, html, { mode: 0o600 });
+    await w.loadFile(tmp);
+    const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { marginType: 'none' } });
+    fs.writeFileSync(f, pdf);
+    return true;
+  } catch { return false; } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+});
 handle('hama:openOffice', (p) => sys.openWithOffice(p));
 handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
