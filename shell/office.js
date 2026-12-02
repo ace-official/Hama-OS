@@ -302,5 +302,206 @@
     focus();
   }
 
-  window.HamaOffice = { docs, sanitize, loadLib, loadCss, htmlToDocx, pageHtml, _esc: esc };
+  // ======================= TABLO =======================
+  const XS_TR = {
+    toolbar: { undo: 'Geri al', redo: 'Yinele', print: 'Yazdır', paintformat: 'Biçim boyacısı', clearformat: 'Biçimi temizle', format: 'Sayı biçimi', fontName: 'Yazı tipi', fontSize: 'Yazı boyutu', fontBold: 'Kalın', fontItalic: 'İtalik', underline: 'Altı çizili', strike: 'Üstü çizili', color: 'Yazı rengi', bgcolor: 'Dolgu rengi', border: 'Kenarlıklar', merge: 'Hücreleri birleştir', align: 'Yatay hizalama', valign: 'Dikey hizalama', textwrap: 'Metni kaydır', freeze: 'Bölmeleri dondur', autofilter: 'Filtre', formula: 'İşlevler', more: 'Daha fazla' },
+    contextmenu: { copy: 'Kopyala', cut: 'Kes', paste: 'Yapıştır', pasteValue: 'Sadece değerleri yapıştır', pasteFormat: 'Sadece biçimi yapıştır', hide: 'Gizle', insertRow: 'Satır ekle', insertColumn: 'Sütun ekle', deleteSheet: 'Sil', deleteRow: 'Satırı sil', deleteColumn: 'Sütunu sil', deleteCell: 'Hücreyi sil', deleteCellText: 'Hücre metnini sil', validation: 'Veri doğrulama', cellprintable: 'Dışa aktarmayı aç', cellnonprintable: 'Dışa aktarmayı kapat', celleditable: 'Düzenlemeyi aç', cellnoneditable: 'Düzenlemeyi kapat' },
+    print: { size: 'Kağıt boyutu', orientation: 'Sayfa yönü', orientations: ['Yatay', 'Dikey'] },
+    format: { normal: 'Normal', text: 'Düz metin', number: 'Sayı', percent: 'Yüzde', rmb: 'RMB', usd: 'Dolar', eur: 'Avro', date: 'Tarih', time: 'Saat', datetime: 'Tarih ve saat', duration: 'Süre' },
+    formula: { sum: 'Toplam', average: 'Ortalama', max: 'En büyük', min: 'En küçük', _if: 'EĞER', and: 'VE', or: 'YADA', concat: 'Birleştir' },
+    validation: { required: 'boş bırakılamaz', notMatch: 'doğrulama kuralına uymuyor', between: '{} ile {} arasında', notBetween: '{} ile {} arasında değil', notIn: 'listede yok', equal: '{} değerine eşit', notEqual: '{} değerine eşit değil', lessThan: '{} değerinden küçük', lessThanEqual: '{} değerinden küçük ya da eşit', greaterThan: '{} değerinden büyük', greaterThanEqual: '{} değerinden büyük ya da eşit' },
+    error: { pasteForMergedCell: 'Birleştirilmiş hücrelerde yapılamaz' },
+    calendar: { weeks: ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'], months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'] },
+    button: { next: 'İleri', cancel: 'Vazgeç', remove: 'Kaldır', save: 'Kaydet', ok: 'Tamam' },
+    sort: { desc: 'Z → A sırala', asc: 'A → Z sırala' }, filter: { empty: 'boş' },
+    dataValidation: { mode: 'Kapsam', range: 'Hücre aralığı', criteria: 'Ölçüt', modeType: { cell: 'Hücre', column: 'Sütun', row: 'Satır' }, type: { list: 'Liste', number: 'Sayı', date: 'Tarih', phone: 'Telefon', email: 'E-posta' },
+      operator: { be: 'arasında', nbe: 'arasında değil', lt: 'küçük', lte: 'küçük ya da eşit', gt: 'büyük', gte: 'büyük ya da eşit', eq: 'eşit', neq: 'eşit değil' } },
+  };
+  // SheetJS çalışma kitabı -> x-spreadsheet verisi
+  function wbToXs(wb) {
+    const X = window.XLSX;
+    return wb.SheetNames.map((name) => {
+      const ws = wb.Sheets[name], d = { name, rows: {}, cols: {}, merges: [] };
+      let maxR = 0, maxC = 0;
+      if (ws['!ref']) {
+        const R = X.utils.decode_range(ws['!ref']);
+        for (let r = R.s.r; r <= R.e.r; r++) for (let c = R.s.c; c <= R.e.c; c++) {
+          const cell = ws[X.utils.encode_cell({ r, c })]; if (!cell) continue;
+          let text;
+          if (cell.f) text = '=' + cell.f;
+          else if (cell.t === 'n' && (!cell.z || cell.z === 'General')) text = String(cell.v);
+          else if (cell.t === 'b') text = cell.v ? 'TRUE' : 'FALSE';
+          else text = cell.w !== undefined ? cell.w : String(cell.v ?? '');
+          if (text === '') continue;
+          (d.rows[r] = d.rows[r] || { cells: {} }).cells[c] = { text };
+          maxR = Math.max(maxR, r); maxC = Math.max(maxC, c);
+        }
+      }
+      for (const m of ws['!merges'] || []) {
+        d.merges.push(X.utils.encode_range(m));
+        const row = (d.rows[m.s.r] = d.rows[m.s.r] || { cells: {} });
+        row.cells[m.s.c] = { ...(row.cells[m.s.c] || {}), merge: [m.e.r - m.s.r, m.e.c - m.s.c] };
+      }
+      (ws['!cols'] || []).forEach((c, i) => { if (c && (c.wpx || c.wch)) d.cols[i] = { width: Math.round(c.wpx || c.wch * 7 + 5) }; });
+      d.rows.len = Math.max(100, maxR + 30); d.cols.len = Math.max(26, maxC + 6);
+      return d;
+    });
+  }
+  // x-spreadsheet verisi -> SheetJS çalışma kitabı (formüller korunur; Excel/LibreOffice açılışta hesaplar)
+  function xsToWb(data) {
+    const X = window.XLSX, wb = X.utils.book_new(), used = new Set();
+    for (const sd of data) {
+      const ws = {}; let maxR = 0, maxC = 0, any = false;
+      for (const [r, row] of Object.entries(sd.rows || {})) {
+        if (r === 'len' || !row || !row.cells) continue;
+        for (const [c, cell] of Object.entries(row.cells)) {
+          const t = cell && cell.text; if (t === undefined || t === null || t === '') continue;
+          const a = X.utils.encode_cell({ r: +r, c: +c }), s = String(t);
+          if (s.startsWith('=') && s.length > 1) {
+            // Hesaplanmış değer de yazılır: yeniden hesaplamayan önizleyiciler de sonucu gösterir
+            const v = window.HAMA_FORMULA ? window.HAMA_FORMULA(s, (cc, rr) => { const cl = ((sd.rows || {})[rr] || {}).cells; return (cl && cl[cc] && cl[cc].text) || ''; }) : '';
+            const num = v !== '' && !/^#/.test(v) && Number.isFinite(Number(v));
+            ws[a] = num ? { t: 'n', f: s.slice(1), v: Number(v) } : /^#/.test(v) ? { t: 'e', f: s.slice(1), v: 0x0F } : { t: 's', f: s.slice(1), v };
+          }
+          else if (/^-?\d+([.,]\d+)?$/.test(s.trim())) ws[a] = { t: 'n', v: parseFloat(s.trim().replace(',', '.')) };
+          else if (/^(TRUE|FALSE)$/i.test(s)) ws[a] = { t: 'b', v: /^true$/i.test(s) };
+          else ws[a] = { t: 's', v: s };
+          maxR = Math.max(maxR, +r); maxC = Math.max(maxC, +c); any = true;
+        }
+      }
+      ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: any ? maxR : 0, c: any ? maxC : 0 } });
+      if (sd.merges && sd.merges.length) ws['!merges'] = sd.merges.map((m) => X.utils.decode_range(m));
+      const cols = []; for (const [i, c] of Object.entries(sd.cols || {})) if (i !== 'len' && c && c.width) cols[+i] = { wpx: c.width };
+      if (cols.length) ws['!cols'] = cols;
+      let nm = String(sd.name || 'Sayfa').slice(0, 31).replace(/[\\/?*[\]:]/g, '') || 'Sayfa', k = 2; while (used.has(nm)) nm = `${nm.slice(0, 28)} ${k++}`; used.add(nm);
+      X.utils.book_append_sheet(wb, ws, nm);
+    }
+    return wb;
+  }
+  // Formül motoru: hot-formula-parser (formula.js, 300'den fazla Excel işlevi). x-spreadsheet hücre
+  // hesaplaması bu işleve yönlendirildi (lib/xspreadsheet.js yaması). get(sütun, satır) hücrenin ham metnini verir.
+  // hot-formula-parser'da olmayan sık kullanılan işlevler
+  const flat = (a) => (Array.isArray(a) ? a.flat(2) : [a]);
+  const nums = (a) => flat(a).filter((x) => typeof x === 'number');
+  const rows = (a) => (Array.isArray(a) ? (Array.isArray(a[0]) ? a : [a]) : [[a]]);
+  const same = (a, b) => (typeof a === 'string' && typeof b === 'string' ? a.toLocaleLowerCase('tr') === b.toLocaleLowerCase('tr') : a == b); // eslint-disable-line eqeqeq
+  const lookup = (v, list, exact) => {
+    if (exact) return list.findIndex((x) => same(x, v));
+    let k = -1; list.forEach((x, i) => { if (x !== null && x <= v) k = i; }); return k;
+  };
+  const EXTRA_FN = {
+    VLOOKUP: ([v, t, col, approx = true]) => { const R = rows(t), i = lookup(v, R.map((r) => r[0]), approx === false || approx === 0); if (i < 0) return '#N/A'; return R[i][col - 1] ?? '#REF!'; },
+    HLOOKUP: ([v, t, row, approx = true]) => { const R = rows(t), i = lookup(v, R[0], approx === false || approx === 0); if (i < 0) return '#N/A'; return (R[row - 1] || [])[i] ?? '#REF!'; },
+    INDEX: ([t, r, c = 1]) => { const R = rows(t); if (R.length === 1 && c === 1 && r > 1) return R[0][r - 1] ?? '#REF!'; return (R[r - 1] || [])[c - 1] ?? '#REF!'; },
+    XLOOKUP: ([v, a, b, nf = '#N/A']) => { const i = flat(a).findIndex((x) => same(x, v)); return i < 0 ? nf : flat(b)[i] ?? '#N/A'; },
+    STDEV: (p) => { const n = nums(p); if (n.length < 2) return '#DIV/0!'; const m = n.reduce((a, b) => a + b, 0) / n.length; return Math.sqrt(n.reduce((a, b) => a + (b - m) ** 2, 0) / (n.length - 1)); },
+    RANK: ([v, t, ord = 0]) => { const n = nums(t); if (!n.includes(v)) return '#N/A'; return 1 + n.filter((x) => (ord ? x < v : x > v)).length; },
+    TEXT: ([v, f]) => {
+      f = String(f || ''); const n = Number(v); if (!Number.isFinite(n)) return String(v);
+      const pct = f.includes('%'), dec = (f.split('.')[1] || '').replace(/[^0#]/g, '').length, x = pct ? n * 100 : n;
+      let s = x.toFixed(dec); if (f.includes(',')) { const [i, d] = s.split('.'); s = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : ''); }
+      return s + (pct ? '%' : '');
+    },
+  };
+  function formulaEngine() {
+    const P = window.formulaParser; let getter = null; const visiting = new Set();
+    const value = (c, r) => {
+      const t = getter(c, r); if (t === '' || t === null || t === undefined) return null;
+      const s = String(t);
+      if (s[0] === '=') {
+        const k = c + ':' + r; if (visiting.has(k) || visiting.size > 200) return '#REF!';
+        visiting.add(k); const v = run(s.slice(1)); visiting.delete(k); return v.error || v.result;
+      }
+      if (/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(s.trim())) return Number(s);
+      if (/^(TRUE|FALSE)$/i.test(s)) return /^true$/i.test(s);
+      return s;
+    };
+    // Her hesaplama ayrı ayrıştırıcıyla: iç içe (başka formüllere başvuran) hesaplamalar birbirini bozmasın
+    const run = (f) => {
+      const p = new P.Parser();
+      for (const [n, fn] of Object.entries(EXTRA_FN)) p.setFunction(n, fn);
+      p.on('callCellValue', (cc, done) => done(value(cc.column.index, cc.row.index)));
+      p.on('callRangeValue', (a, b, done) => { const out = []; for (let r = a.row.index; r <= b.row.index; r++) { const row = []; for (let c = a.column.index; c <= b.column.index; c++) row.push(value(c, r)); out.push(row); } done(out); });
+      try { return p.parse(f); } catch { return { error: '#ERROR!' }; }
+    };
+    return (text, get) => {
+      if (!text || text[0] !== '=') return text;
+      getter = get; visiting.clear();
+      const r = run(text.slice(1)); if (r.error) return r.error;
+      const v = r.result;
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'number') return Number.isFinite(v) ? String(Math.round(v * 1e10) / 1e10) : '#NUM!';
+      if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+      if (Array.isArray(v)) return String(v.flat()[0] ?? '');
+      return String(v);
+    };
+  }
+  async function sheets(el, UI, file) {
+    const I = UI.I;
+    await Promise.all([loadLib('xlsx.full.min.js'), loadLib('xspreadsheet.js'), loadLib('formula-parser.min.js')]); loadCss('xspreadsheet.css');
+    if (!window.HAMA_FORMULA) window.HAMA_FORMULA = formulaEngine();
+    const tb = (k, ic, t) => `<button class="ob" data-c="${k}" title="${t}" aria-label="${t}">${ic}</button>`;
+    el.innerHTML = `<div class="office"><div class="otool">${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}
+      <span class="ohelp">Formüller = ile başlar, örnek: =SUM(A1:A5)</span></div><div class="xsbox notr"></div><div class="ostatus"><span class="ofile notr"></span><span class="odirty"></span></div></div>`;
+    const box = el.querySelector('.xsbox'), fileEl = el.querySelector('.ofile'), dirtyEl = el.querySelector('.odirty');
+    let path = null, dirty = false, xs = null, ready = false;
+    const lang = UI.lang === 'en' ? 'en' : 'tr';
+    window.x_spreadsheet.locale('tr', XS_TR);
+    const setTitle = () => { fileEl.textContent = path ? base(path) : UI.t('Adsız tablo'); dirtyEl.textContent = dirty ? UI.t('Kaydedilmedi') : ''; UI.setTitle(path ? base(path) : UI.t('Adsız tablo')); };
+    const mark = (d) => { dirty = d; setTitle(); };
+    // Tablo bir kez oluşturulur; yeni/açılan dosyalar loadData ile yüklenir (kütüphane pencere olaylarına bağlanıyor,
+    // her seferinde yeniden oluşturulursa eski örnekler olaylara cevap verip hata veriyordu)
+    const empty = () => [{ name: lang === 'en' ? 'Sheet1' : 'Sayfa1', rows: { len: 100 } }];
+    const make = (data) => {
+      if (xs) { xs.loadData(data || empty()); return; }
+      window.x_spreadsheet.locale(lang);
+      xs = window.x_spreadsheet(box, { mode: 'edit', showToolbar: true, showGrid: true, showContextmenu: true, showBottomBar: true,
+        view: { height: () => box.clientHeight, width: () => box.clientWidth }, row: { len: 100, height: 25 }, col: { len: 26, width: 100, indexWidth: 50, minWidth: 50 },
+        style: { font: { name: 'Liberation Sans', size: 10 } } });
+      xs.loadData(data || empty());
+      xs.change(() => { if (!dirty) mark(true); });
+      // Araç çubuğu genişliği kütüphanenin ölçümünden sonra yeniden hesaplansın
+      for (const ms of [60, 300]) setTimeout(() => { ready = true; window.dispatchEvent(new Event('resize')); }, ms);
+    };
+    // Pencere boyutu değişince tablo yeniden çizilsin
+    new ResizeObserver(() => { if (xs && ready) window.dispatchEvent(new Event('resize')); }).observe(box);
+    async function load(p) {
+      const e = ext(p);
+      if (!['xlsx', 'xlsm', 'xls', 'ods', 'csv'].includes(e)) { UI.errBox(UI.t('Bu biçim açılamıyor'), UI.t('Tablo; .xlsx, .xls, .ods ve .csv dosyalarını açar.')); return; }
+      try {
+        const buf = await UI.H.fsRead(p, 'binary'); if (!buf) throw new Error('read');
+        const wb = e === 'csv' ? window.XLSX.read(new TextDecoder().decode(buf), { type: 'string', raw: true }) : window.XLSX.read(buf, { type: 'array', cellFormula: true, cellNF: true, sheetStubs: true });
+        make(wbToXs(wb)); path = ['xlsx', 'ods', 'csv'].includes(e) ? p : null; mark(false);
+      } catch { UI.errBox(UI.t('Tablo açılamadı'), UI.t('Dosya bozuk olabilir ya da okunamadı.')); }
+    }
+    async function save(as) {
+      let p = path, fmt = path ? ext(path) : 'xlsx';
+      if (as || !p) {
+        const r = await UI.pickSave({ name: path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız tablo'), dir: path ? path.replace(/\/[^/]+$/, '') : null, kind: 'documents',
+          formats: [['xlsx', 'Excel çalışma kitabı (.xlsx)'], ['ods', 'OpenDocument tablosu (.ods)'], ['csv', 'Virgülle ayrılmış (.csv, ilk sayfa)']] });
+        if (!r) return false; p = r.path; fmt = r.format;
+      }
+      let data;
+      try { data = new Uint8Array(window.XLSX.write(xsToWb(xs.getData()), { bookType: fmt, type: 'array' })); }
+      catch { UI.errBox(UI.t('Tablo kaydedilemedi'), UI.t('Tablo dönüştürülürken bir sorun oldu.')); return false; }
+      if (!await UI.H.fsWrite(p, data)) { UI.errBox(UI.t('Tablo kaydedilemedi'), UI.t('Bu klasöre yazılamıyor ya da dosya çok büyük.')); return false; }
+      path = p; mark(false); UI.hint(UI.t('Kaydedildi')); return true;
+    }
+    const CMD = {
+      new: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Yeni tabloya geçilsin mi? Değişiklikler kaybolur.')))) return; make(); path = null; mark(false); },
+      open: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Başka tablo açılsın mı? Değişiklikler kaybolur.')))) return; const ps = await UI.pickFiles({ accept: '.xlsx,.xls,.ods,.csv' }, UI.t('Tablo')); if (ps && ps[0]) load(ps[0]); },
+      save: () => save(false), saveas: () => save(true),
+    };
+    el.querySelector('.otool').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b && CMD[b.dataset.c]) CMD[b.dataset.c](); });
+    el.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
+      const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new }[k];
+      if (m) { e.preventDefault(); e.stopPropagation(); m(); }
+    }, true);
+    UI.beforeClose(async () => !dirty || UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Tablo kaydedilmeden kapatılsın mı?')));
+    make(); setTitle();
+    if (file) await load(file);
+  }
+
+  window.HamaOffice = { docs, sheets, formulaEngine, sanitize, loadLib, loadCss, htmlToDocx, pageHtml, wbToXs, xsToWb, _esc: esc };
 })();
