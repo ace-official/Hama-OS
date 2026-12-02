@@ -202,8 +202,13 @@ else
   # o zaman Hama OS diğer Linux sisteminin menüsünden (update-grub) açılabilir.
   if [ $EFI = 1 ]; then
     if [ -n "$ESP" ]; then
+      # Ubuntu'nun grub-install'u EFI/BOOT/BOOTX64.EFI yedek yolunun üzerine de yazar; o yol diğer sisteme ait
+      FB="$T/boot/efi/EFI/BOOT"; FBK=$(mktemp -d)
+      [ -d "$FB" ] && cp -a "$FB" "$FBK/BOOT"
       ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama ${HAMA_TEST:+--no-nvram} \
         || DONE_MSG="Kurulum tamamlandı, açılış menüsü kurulamadı"
+      if [ -d "$FBK/BOOT" ]; then rm -rf "$FB"; cp -a "$FBK/BOOT" "$FB"; fi
+      rm -rf "$FBK"
     else
       DONE_MSG="Kurulum tamamlandı, EFI bölümü bulunamadı"
     fi
@@ -211,6 +216,8 @@ else
     ch grub-install --target=i386-pc "$RDISK" || DONE_MSG="Kurulum tamamlandı, açılış menüsü kurulamadı"
   fi
 fi
+# os-prober bağlı bölümleri chroot içinden göremez: EFI bölümü ayrılsın ki Windows bulunabilsin
+umount "$T/boot/efi" 2>/dev/null || true
 ch update-grub || fail "Açılış menüsü oluşturulamadı"
 grep -q "root=UUID=$RUUID" "$T/boot/grub/grub.cfg" || fail "Açılış menüsü kök diski bulamıyor"
 echo "açılış menüsündeki sistemler:"; grep -o "^menuentry '[^']*'" "$T/boot/grub/grub.cfg" || true
