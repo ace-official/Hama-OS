@@ -127,6 +127,38 @@ handle('hama:screenshot', async (rect) => {
   }
   return { file, dir, name };
 });
+// Web uygulamalarına dosya yükleme. Site dosya seçici açmak isteyince kabuk Hama'nın kendi seçicisini gösterir;
+// kullanıcının seçtiği dosyalar için tek kullanımlık bir izin (token) verilir. Site yalnızca bu izinle ve
+// yalnızca o dosyaları okuyabilir; başka bir yol isteyemez.
+const uploadGrants = new Map();
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', heic: 'image/heic',
+  pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', zip: 'application/zip',
+  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', odt: 'application/vnd.oasis.opendocument.text',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation' };
+handle('hama:grantUpload', (wcId, paths) => {
+  if (!Number.isInteger(wcId) || !Array.isArray(paths) || !paths.length || paths.length > 100) return null;
+  const files = []; let total = 0;
+  for (const p of paths) {
+    const r = sys.inHome(p); if (!r) return null;
+    let st; try { st = fs.statSync(r); } catch { return null; }
+    if (!st.isFile()) return null;
+    total += st.size; files.push(r);
+  }
+  if (total > 1024 * 1024 * 1024) return { error: 'big' };
+  const token = require('crypto').randomUUID();
+  uploadGrants.set(token, { wcId, files });
+  setTimeout(() => uploadGrants.delete(token), 120000);
+  return token;
+});
+ipcMain.handle('hama:readUpload', (e, token) => {
+  const g = typeof token === 'string' && uploadGrants.get(token);
+  if (!g || e.sender.id !== g.wcId || e.sender.getType() !== 'webview') return null;
+  uploadGrants.delete(token);
+  return g.files.map((f) => { const st = fs.statSync(f); return { name: path.basename(f), type: MIME[path.extname(f).slice(1).toLowerCase()] || '', data: fs.readFileSync(f), lastModified: st.mtimeMs }; });
+});
 handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return true; });
 
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.

@@ -142,6 +142,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height
 input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;background:#EEE9F5;border:0;box-shadow:0 0 0 2px var(--ink)}
 
 /* Ses göstergesi (skeç 2) */
+#picker{position:fixed;inset:0;z-index:9700;background:rgba(10,6,20,.35);display:flex;align-items:center;justify-content:center}#picker .pbox{width:min(820px,94vw);height:min(540px,88vh);background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}#picker .phead{display:flex;align-items:baseline;gap:10px;padding:14px 18px 10px}#picker .phead b{font-size:15px;font-weight:500}#picker .pwho{font-size:12.5px;color:var(--ink-2)}#picker .split{flex:1;min-height:0}#picker .pfoot{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--panel-2)}#picker .pfoot>span:first-child,#picker .pall{margin-right:auto}#picker .pall{display:flex;align-items:center;gap:6px;font-size:13px}#picker .pcount{font-size:12.5px;color:var(--ink-2)}#picker .flist .frow.sel,#picker .flist .frow.sel:hover,#picker .flist .frow.sel:focus{background:var(--btn);color:var(--btn-fg)}#picker .flist .frow.sel span{color:inherit!important;opacity:1}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9990;transition:opacity .18s ease-out}#flash.on{opacity:.55;transition:none}
 #shotSel{position:fixed;inset:0;z-index:9950;cursor:crosshair;background:rgba(10,6,20,.28)}#shotSel .sbox{position:absolute;display:none;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(10,6,20,.28);background:transparent}#shotSel{background:transparent}#shotSel .shint{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:var(--r);font-size:13px;box-shadow:var(--shadow)}
 #osd{display:flex;align-items:center;gap:10px;padding:10px 14px;width:200px}
@@ -1197,7 +1198,7 @@ const EN={
 'Wi-Fi':'Wi-Fi','Bluetooth':'Bluetooth','Rahatsız etme':'Do not disturb','Gece ışığı':'Night light','Uçak modu':'Airplane mode','Parlaklık':'Brightness','Sesi kapat':'Mute','Klavye ışığı':'Keyboard light',
 'Pil yok':'No battery','Pil bulunamadı':'No battery found','Şarj oluyor':'Charging','Wi-Fi kartı bulunamadı':'No Wi-Fi card found','Bluetooth bulunamadı':'No Bluetooth found','Ses aygıtı bulunamadı':'No sound device found',
 'Bu ekranda parlaklık ayarlanamıyor':'Brightness can\'t be changed on this screen','Bu ekranda ayarlanamıyor':'Can\'t be changed on this screen',
-'Uçak modu açık':'Airplane mode is on','Wi-Fi kapalı':'Wi-Fi is off','Kablolu bağlantı':'Wired connection','Kablolu bağlı (internet yok)':'Wired (no internet)','Ekran görüntüsü':'Screenshot','Resimler > Ekran görüntüleri klasörüne kaydedildi':'Saved to Pictures > Screenshots','Ekran görüntüsü (alan seç)':'Screenshot (select area)','Alanı sürükleyerek seç · Esc ile vazgeç':'Drag to select an area · Esc to cancel','Ekran görüntüsü alınamadı':'Couldn\'t take a screenshot','Önizleme: ekran görüntüsü alınmadı':'Preview: no screenshot taken','Tekrar dene.':'Try again.','Kablolu':'Wired','Bağlı, internet yok':'Connected, no internet','Kablo takılı değil':'Cable not plugged in','Ölçek':'Scale','Yazı ve simgelerin boyutu. Değişince masaüstü yeniden açılır.':'Size of text and icons. The desktop restarts when it changes.','Ölçek değiştirilemedi':'Couldn\'t change the scale','Wi-Fi kartı bulunamadı, internet yok':'No Wi-Fi card, no internet','Bağlı değil, internet yok':'Not connected, no internet','İnternete bağlı':'Connected to the internet',
+'Uçak modu açık':'Airplane mode is on','Wi-Fi kapalı':'Wi-Fi is off','Kablolu bağlantı':'Wired connection','Kablolu bağlı (internet yok)':'Wired (no internet)','Ekran görüntüsü':'Screenshot','Dosya seç':'Choose a file','Dosyaları seç':'Choose files','Tüm dosyaları göster':'Show all files','Seç':'Select','Bu klasörde uygun dosya yok.':'No matching files in this folder.','Dosya çok büyük':'File too large','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.':'The selected files must be smaller than 1 GB in total.','Resimler > Ekran görüntüleri klasörüne kaydedildi':'Saved to Pictures > Screenshots','Ekran görüntüsü (alan seç)':'Screenshot (select area)','Alanı sürükleyerek seç · Esc ile vazgeç':'Drag to select an area · Esc to cancel','Ekran görüntüsü alınamadı':'Couldn\'t take a screenshot','Önizleme: ekran görüntüsü alınmadı':'Preview: no screenshot taken','Tekrar dene.':'Try again.','Kablolu':'Wired','Bağlı, internet yok':'Connected, no internet','Kablo takılı değil':'Cable not plugged in','Ölçek':'Scale','Yazı ve simgelerin boyutu. Değişince masaüstü yeniden açılır.':'Size of text and icons. The desktop restarts when it changes.','Ölçek değiştirilemedi':'Couldn\'t change the scale','Wi-Fi kartı bulunamadı, internet yok':'No Wi-Fi card, no internet','Bağlı değil, internet yok':'Not connected, no internet','İnternete bağlı':'Connected to the internet',
 'Hesap':'Account','Ağ':'Network','Ekran':'Display','Özelleştirme':'Personalisation','Güncellemeler':'Updates','Hakkında':'About','Dil ve klavye':'Language and keyboard','Ad':'Name','Profil rengi':'Profile colour',
 'Sistem hesabı':'System account','Yerel hesap':'Local account','Kilit şifresi':'Lock password','Kilit ekranında sistem hesabının şifresi sorulur':'The lock screen asks for your system account password','Şifre ayarlı':'Password is set','Şifre yok, herhangi bir şey yazınca açılır':'No password, anything unlocks it','Yeni şifre':'New password','Kaydet':'Save',
 'Kilit şifresi kaydedildi':'Lock password saved','Kilit şifresi kaldırıldı':'Lock password removed','Tüm kablosuz bağlantıları kapatır':'Turns off all wireless connections','Bağlı':'Connected','Güvenli':'Secured','Açık ağ':'Open network','Bağlan':'Connect','Ağ şifresi':'Network password','Bağlanıyor...':'Connecting...',
@@ -1237,7 +1238,7 @@ const EN={
 'Kurulum isteği bulunamadı':'Installation request not found','Kurulum dosyası bulunamadı':'Installation file not found','Bölüm biçimlendirilemedi':'Couldn\'t format the partition','Dosyalar kopyalanamadı':'Couldn\'t copy the files','Açılış yöneticisi kurulamadı':'Couldn\'t install the boot manager','Kurulum sadece canlı USB\'den yapılabilir':'Installation only works from the live USB','Canlı USB\'nin kendisine kurulamaz':'Can\'t install onto the live USB itself',
 };
 const ENRX=[
-[/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^Otomatik \(%(\d+)\)$/,'Automatic ($1%)'],[/^%(\d+)$/,'$1%'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
+[/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^Otomatik \(%(\d+)\)$/,'Automatic ($1%)'],[/^(\d+) dosya seçildi$/,'$1 files selected'],[/^%(\d+)$/,'$1%'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
 [/^(.+) ağına bağlanılamadı\. Şifreyi kontrol edip tekrar dene\.$/,'Couldn\'t connect to $1. Check the password and try again.'],
 [/^Yeni sürüm var: (.+)$/,'New version available: $1'],[/^Güncelleme var: (.+)$/,'Update available: $1'],[/^(.+) kuruldu\. Uygulamak için masaüstünü yeniden başlat\.$/,'$1 installed. Restart the desktop to apply it.'],
 [/^Olmadı: (.+)$/,'Failed: $1'],[/^(.+) bölümüne kuruldu\.$/,'Installed on $1.'],[/^Dosyalar kopyalanıyor \(%(\d+)\)$/,'Copying files ($1%)'],[/^Hama OS (\S+) \(canlı USB\)$/,'Hama OS $1 (live USB)'],
@@ -1561,7 +1562,9 @@ function openApp(id){
   el.innerHTML=`<div class="wt">${I[id]}<span class="n">${APPS[id].n}</span><button class="mn" aria-label="Küçült" title="Küçült">${I.minus}</button><button class="mx" aria-label="Tam ekran" title="Tam ekran">${I.maxi}</button><button class="x" aria-label="Kapat" title="Kapat">${I.close}</button></div><div class="wb ${A.flush?'flush':''}">${A.body()}</div>`;
   if(A.max)el.classList.add('max');
   d.insertBefore(el,$('.bar'));wins[id]=el;A.init&&A.init(el);
-  el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b))}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
+  el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{
+    if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
+    if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b))}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
   void el.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
   el.addEventListener('pointerdown',()=>focusWin(id));
   el.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();closeWin(id)});
@@ -1624,6 +1627,44 @@ function hwKey(k){lastAct=Date.now();
   else if(/^kbd/.test(k)){if(!st.cap.kbd)return;st.kbd=k==='kbdtoggle'?(st.kbd?0:60):Math.max(0,Math.min(100,(st.kbd||0)+(k==='kbdup'?10:-10)));sysSet('kbd',st.kbd);osd(I.kbdlight,st.kbd)}
   if(openPop==='quick')renderQuick()}
 if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+/* ---------- Dosya seçici (web uygulamalarında yükleme) ---------- */
+let pickDir=null;
+const EXT_MIME={image:'png jpg jpeg gif webp svg bmp heic avif',video:'mp4 webm mov mkv avi',audio:'mp3 ogg wav m4a flac aac',text:'txt md csv'};
+function acceptMatcher(acc){const parts=String(acc||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);if(!parts.length)return null;
+  return n=>{const e=(n.split('.').pop()||'').toLowerCase();return parts.some(a=>a.startsWith('.')?'.'+e===a:a.endsWith('/*')?(EXT_MIME[a.slice(0,-2)]||'').split(' ').includes(e):a==='application/pdf'?e==='pdf':false)}}
+async function pickFiles(o,who){if(!H)return null;if($('#picker'))return null;const D=await H.userDirs();
+  const match=acceptMatcher(o.accept);let all=!match,sel=new Set(),cwd=pickDir||(/image/.test(o.accept||'')?D.pictures:D.home);
+  const side=[['home','Ev',I.user],['desktop','Masaüstü',I.monitor],['documents','Belgeler',I.doc],['download','İndirilenler',I.down],['pictures','Resimler',I.photos],['music','Müzik',I.music],['videos','Videolar',I.play]];
+  const ov=document.createElement('div');ov.id='picker';
+  ov.innerHTML=`<div class="pbox" role="dialog" aria-label="${o.multiple?'Dosyaları seç':'Dosya seç'}"><div class="phead"><b>${o.multiple?'Dosyaları seç':'Dosya seç'}</b><span class="pwho notr">${esc(who||'')}</span></div>
+    <div class="split"><div class="side">${side.map(([k,n,ic])=>`<button data-p="${esc(D[k])}">${ic}${n}</button>`).join('')}</div>
+    <div class="main fm"><div class="fbar"><button class="sq" data-up aria-label="Üst klasör" title="Üst klasör">${I.back}</button><span class="fpath"></span></div>
+    <div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div><div class="flist"></div></div></div>
+    <div class="pfoot">${match?'<label class="pall"><input type="checkbox"> Tüm dosyaları göster</label>':'<span></span>'}<span class="pcount"></span><button class="sbtn ghost" data-x>Vazgeç</button><button class="sbtn" data-ok disabled>Seç</button></div></div>`;
+  document.body.appendChild(ov);hideAll();
+  const list=ov.querySelector('.flist'),okB=ov.querySelector('[data-ok]'),cnt=ov.querySelector('.pcount');
+  const upd=()=>{okB.disabled=!sel.size;cnt.textContent=sel.size>1?`${sel.size} dosya seçildi`:'';list.querySelectorAll('.frow').forEach(r=>r.classList.toggle('sel',sel.has(pjoin(cwd,r.dataset.n))))};
+  const load=async()=>{const r=await H.fsList(cwd);ov.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.p===cwd));
+    ov.querySelector('.fpath').textContent=cwd===D.home?'~':cwd.replace(D.home,'~');
+    if(r.error){list.innerHTML=`<div class="empty">${esc(r.error)}</div>`;return}
+    const items=r.items.filter(f=>f.dir||all||match(f.name));
+    if(!items.length){list.innerHTML='<div class="empty">Bu klasörde uygun dosya yok.</div>';return}
+    list.innerHTML=items.map(f=>{const [ic,col]=f.dir?['folder2','#E3A33A']:FICON(f.name);
+      return `<div class="frow" tabindex="0" data-n="${esc(f.name)}" data-d="${f.dir?1:0}"><span class="fic" style="color:${col}">${I[ic]}</span><span class="fn notr">${esc(f.name)}</span><span>${f.dir?'':fsize(f.size)}</span><span>${fdate(f.mtime)}</span></div>`}).join('');upd()};
+  return new Promise(res=>{
+    const end=v=>{if(v)pickDir=cwd;ov.remove();document.removeEventListener('keydown',key,true);res(v)};
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(null)}if(e.key==='Enter'&&sel.size&&!e.target.closest('.frow[data-d="1"]')){e.preventDefault();e.stopPropagation();end([...sel])}};
+    document.addEventListener('keydown',key,true);
+    ov.addEventListener('click',e=>{const b=e.target.closest('.side [data-p]');if(b){cwd=b.dataset.p;sel.clear();load();return}
+      if(e.target.closest('[data-up]')){if(cwd!==D.home){cwd=cwd.replace(/\/[^/]+$/,'')||D.home;sel.clear();load()}return}
+      if(e.target.closest('[data-x]')){end(null);return}if(e.target.closest('[data-ok]')){if(sel.size)end([...sel]);return}
+      const r=e.target.closest('.frow:not(.h)');if(!r)return;if(r.dataset.d==='1')return;const pth=pjoin(cwd,r.dataset.n);
+      if(o.multiple&&(e.ctrlKey||e.metaKey||sel.size&&e.shiftKey||e.target.closest('.sel'))){sel.has(pth)?sel.delete(pth):sel.add(pth)}else if(o.multiple&&sel.size&&!sel.has(pth)&&!(e.ctrlKey))sel=new Set([pth]);else sel=new Set([pth]);upd()});
+    ov.addEventListener('dblclick',e=>{const r=e.target.closest('.frow:not(.h)');if(!r)return;const pth=pjoin(cwd,r.dataset.n);if(r.dataset.d==='1'){cwd=pth;sel.clear();load()}else end([pth])});
+    const ch=ov.querySelector('.pall input');if(ch)ch.onchange=()=>{all=ch.checked;load()};
+    ov.addEventListener('pointerdown',e=>{if(e.target===ov)end(null)});
+    load()})}
+window.hamaPickFiles=pickFiles; // testler için
 /* ---------- Ekran görüntüsü ---------- */
 let lastDomPrint=0,lastShot=0;
 async function takeShot(rect){if(Date.now()-lastShot<800)return;lastShot=Date.now();

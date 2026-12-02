@@ -23,3 +23,38 @@ const shim = `(() => {
 })();`;
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(shim) });
 else webFrame.executeJavaScript(shim);
+
+// Dosya yükleme: sitenin dosya seçicisi yerine Hama'nın kendi seçicisi açılır.
+// Seçilen dosyalar kabuğun verdiği tek kullanımlık izinle okunur ve <input type=file>'a konur.
+const pending = new Map();
+let seq = 0;
+document.addEventListener('click', (e) => {
+  const el = (e.composedPath && e.composedPath()[0]) || e.target;
+  if (!(el instanceof HTMLInputElement) || el.type !== 'file' || el.disabled) return;
+  e.preventDefault();
+  const id = ++seq;
+  pending.set(id, el);
+  ipcRenderer.sendToHost('pickfile', id, { multiple: !!el.multiple, accept: String(el.accept || '').slice(0, 300) });
+}, true);
+ipcRenderer.on('hama:picked', async (_e, id, token) => {
+  const el = pending.get(id);
+  pending.delete(id);
+  if (!el) return;
+  if (!token) { el.dispatchEvent(new Event('cancel')); return; }
+  const files = await ipcRenderer.invoke('hama:readUpload', token);
+  if (!files) return;
+  const dt = new DataTransfer();
+  for (const f of files) dt.items.add(new File([f.data], f.name, { type: f.type, lastModified: f.lastModified }));
+  el.files = dt.files;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+});
+// Sayfaya eklenmemiş bir dosya kutusu kod ile açılırsa (input.click() / showPicker()) yakalanabilsin diye sayfaya eklenir
+const filePatch = `(() => {
+  const P = HTMLInputElement.prototype, oc = P.click, os = P.showPicker;
+  const attach = (i) => { if (i.type === 'file' && !i.isConnected) { i.style.display = 'none'; (document.body || document.documentElement).appendChild(i); } };
+  P.click = function () { attach(this); return oc.call(this); };
+  if (os) P.showPicker = function () { if (this.type === 'file') { attach(this); return oc.call(this); } return os.call(this); };
+})();`;
+if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(filePatch) });
+else webFrame.executeJavaScript(filePatch);
