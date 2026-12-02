@@ -18,6 +18,7 @@ console-setup
 keyboard-configuration
 # Ağ, Bluetooth, güç
 network-manager
+systemd-resolved
 wpasupplicant
 bluez
 rfkill
@@ -33,6 +34,8 @@ bcmwl-kernel-source
 # Grafik ve ses
 alsa-ucm-conf
 alsa-utils
+# Yeni Intel dizüstülerin (Lenovo Yoga vb.) ses kartı firmware'i
+firmware-sof-signed
 cage
 xwayland
 libgl1-mesa-dri

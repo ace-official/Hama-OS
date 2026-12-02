@@ -56,6 +56,11 @@ for f in main.js preload.js webview-preload.js system.js package.json; do [ -f "
 tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
 systemctl daemon-reload
+# 0.5.x: systemd-resolved yoksa DNS çalışmıyordu; NetworkManager resolv.conf'u kendisi yazsın
+if [ ! -x /usr/lib/systemd/systemd-resolved ]; then
+  printf '[main]\ndns=default\nrc-manager=file\n' > /etc/NetworkManager/conf.d/90-hama-dns.conf
+fi
+systemctl restart NetworkManager 2>/dev/null || true
 echo "$NEW" > "$HAMA/VERSION"
 mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
 status done "Kuruldu" 100 "$NEW"

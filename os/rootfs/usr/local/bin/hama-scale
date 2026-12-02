@@ -1,0 +1,30 @@
+#!/bin/sh
+# Ekran ölçeği (HiDPI). Çıktı: 1, 1.25, 1.5, 1.75 ya da 2
+#   hama-scale          kullanıcının seçimi (~/.config/hama/scale), yoksa otomatik
+#   hama-scale --auto   sadece otomatik değer
+# Otomatik: bağlı ekranın EDID'sindeki fiziksel genişlik (cm) ve çözünürlükten DPI hesaplanır.
+if [ "$1" != "--auto" ] && [ -r "$HOME/.config/hama/scale" ]; then
+  v=$(tr -dc '0-9.' < "$HOME/.config/hama/scale")
+  case "$v" in 1|1.25|1.5|1.75|2) echo "$v"; exit 0 ;; esac
+fi
+best=""
+for c in /sys/class/drm/card*-*; do
+  [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
+  mode=$(head -n1 "$c/modes" 2>/dev/null); w=${mode%%x*}
+  cm=$(od -An -tu1 -j21 -N1 "$c/edid" 2>/dev/null | tr -d ' ')
+  case "$w" in ''|*[!0-9]*) continue ;; esac
+  case "$cm" in ''|0|*[!0-9]*) continue ;; esac
+  # Dizüstü dahili ekranı (eDP/LVDS) önceliklidir
+  case "$c" in *eDP*|*LVDS*|*DSI*) best="$w $cm"; break ;; esac
+  [ -z "$best" ] && best="$w $cm"
+done
+[ -n "$best" ] || { echo 1; exit 0; }
+set -- $best
+# dpi = piksel / (cm / 2.54)
+dpi=$(( $1 * 254 / ($2 * 100) ))
+if   [ "$dpi" -lt 140 ]; then echo 1
+elif [ "$dpi" -lt 165 ]; then echo 1.25
+elif [ "$dpi" -lt 190 ]; then echo 1.5
+elif [ "$dpi" -lt 215 ]; then echo 1.75
+else echo 2
+fi

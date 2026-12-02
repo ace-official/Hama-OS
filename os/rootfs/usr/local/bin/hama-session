@@ -11,6 +11,9 @@ export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}" XKB_DEFAULT_VARIANT="${XKB
 # Dil: kullanıcının seçimi geçerli (canlı USB'de sistem dili değiştirilemez)
 [ -r "$HOME/.config/hama/locale" ] && . "$HOME/.config/hama/locale" && export LANG
 export ELECTRON_OZONE_PLATFORM_HINT=wayland
+# Ekran ölçeği (HiDPI): kabuk, imleç ve yerel uygulamalar (LibreOffice) aynı ölçeği kullanır
+HAMA_SCALE=$(hama-scale 2>/dev/null || echo 1); export HAMA_SCALE
+XCURSOR_SIZE=$(awk -v s="$HAMA_SCALE" 'BEGIN{printf "%d", 24*s}'); export XCURSOR_SIZE
 export WLR_NO_HARDWARE_CURSORS=1
 
 HAMA_DIR="${HAMA_DIR:-/opt/hama}"
@@ -29,7 +32,7 @@ systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
 
 START=$(date +%s)
 cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
-  --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
+  --ozone-platform=wayland --enable-features=UseOzonePlatform --force-device-scale-factor="$HAMA_SCALE" >>"$LOG" 2>&1
 RAN=$(( $(date +%s) - START ))
 
 if [ "$RAN" -lt 30 ]; then

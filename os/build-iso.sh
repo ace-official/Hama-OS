@@ -35,7 +35,7 @@ fi
 
 mount --bind /dev "$CHROOT/dev"; mount --bind /dev/pts "$CHROOT/dev/pts"
 mount -t proc proc "$CHROOT/proc"; mount -t sysfs sysfs "$CHROOT/sys"; mount -t tmpfs tmpfs "$CHROOT/run"
-cp /etc/resolv.conf "$CHROOT/etc/resolv.conf" 2>/dev/null || true
+rm -f "$CHROOT/etc/resolv.conf"; cp -L /etc/resolv.conf "$CHROOT/etc/resolv.conf" 2>/dev/null || true
 
 cat > "$CHROOT/etc/apt/sources.list" <<EOF
 deb $MIRROR $SUITE main restricted universe multiverse
@@ -125,7 +125,9 @@ ls "$CHROOT"/lib/modules/*/updates/dkms/wl.ko* >/dev/null 2>&1 || { echo "Broadc
 log "initramfs güncelleniyor"
 rm -f "$CHROOT/usr/sbin/policy-rc.d"
 in_chroot update-initramfs -u -k all
-rm -f "$CHROOT/etc/resolv.conf"
+# DNS: NetworkManager systemd-resolved kullanır; resolv.conf onun adresini göstermeli
+rm -f "$CHROOT/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$CHROOT/etc/resolv.conf"
+in_chroot systemctl enable systemd-resolved.service NetworkManager.service >/dev/null 2>&1 || true
 cleanup
 
 log "squashfs oluşturuluyor"

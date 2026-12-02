@@ -103,6 +103,7 @@ const fs = require('fs');
 const HWKEYS = { 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
 const { spawn } = require('child_process');
 const watching = new Map();
+global.hamaInput = { watching: [], last: [] }; // sistem raporu için
 let lastActivity = 0;
 // Not: /dev/input fs.createReadStream ile okunursa her aygıt Node'un 4 iş parçacığından birini
 // sonsuza kadar kilitler; aygıt çoksa (MacBook) Electron sayfayı bile yükleyemiyordu.
@@ -117,12 +118,14 @@ function watchInput() {
     let p;
     try { p = spawn('cat', ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
     watching.set(n, p);
+    global.hamaInput.watching = [...watching.keys()];
     let buf = Buffer.alloc(0);
     p.stdout.on('data', (d) => {
       buf = Buffer.concat([buf, d]);
       while (buf.length >= 24) {
         const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
         buf = buf.subarray(24);
+        if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
         if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
@@ -131,7 +134,7 @@ function watchInput() {
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
       }
     });
-    p.on('exit', () => watching.delete(n)); // izin yok ya da aygıt çıkarıldı
+    p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
 app.on('will-quit', () => { for (const p of watching.values()) p.kill(); });

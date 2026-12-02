@@ -138,18 +138,39 @@ async function online() {
   netCache = { at: Date.now(), ok };
   return ok;
 }
+// Ekran ölçeği: cur = şu an kullanılan, auto = ekrana göre önerilen, pref = kullanıcının seçimi ('auto' ya da sayı)
+const SCALES = ['1', '1.25', '1.5', '1.75', '2'];
+let autoScale = null;
+async function scale() {
+  if (autoScale === null) autoScale = ((await run('hama-scale', ['--auto'])) || '1').trim() || '1';
+  let pref = 'auto';
+  try { const v = fs.readFileSync(path.join(CONF, 'scale'), 'utf8').trim(); if (SCALES.includes(v)) pref = v; } catch { /* otomatik */ }
+  return { cur: process.env.HAMA_SCALE || '1', auto: autoScale, pref };
+}
+// Yerel uygulamalar (GTK): tam sayı ölçek ya da yazı tipi ölçeği
+function gtkScaleEnv() {
+  const s = parseFloat(process.env.HAMA_SCALE) || 1;
+  return s >= 1.75 ? { GDK_SCALE: '2' } : s > 1 ? { GDK_DPI_SCALE: String(s) } : {};
+}
+// Kablolu ağ: kart var mı, bağlı mı (NetworkManager)
+async function ethernet() {
+  const o = await run('nmcli', ['-t', '-f', 'TYPE,STATE', 'device']);
+  if (o === null) return { present: false, connected: false };
+  const eth = o.split('\n').map((l) => l.trim().split(':')).filter(([t]) => t === 'ethernet');
+  return { present: eth.length > 0, connected: eth.some(([, st]) => /^connected/.test(st || '')) };
+}
 async function hasWifiCard() {
   const o = await run('nmcli', ['-t', '-f', 'TYPE', 'device']);
   return !!o && o.split('\n').some((l) => l.trim() === 'wifi');
 }
 
 async function status() {
-  const [vol, bri, w, rf, net, card] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard()]);
+  const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
   const o = { ...battery(), user: displayName(), version: version(), live: isLive(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
-    kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
+    eth, scale: sc, kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -169,6 +190,14 @@ async function set(key, value) {
     }
     case 'bri':
       return setLed(screenDevice(), Math.max(5, Math.min(100, Number(value) | 0)), 1);
+    case 'scale': {
+      fs.mkdirSync(CONF, { recursive: true });
+      const f = path.join(CONF, 'scale');
+      if (value === 'auto') { try { fs.unlinkSync(f); } catch { /* yok */ } return true; }
+      if (!SCALES.includes(String(value))) return false;
+      fs.writeFileSync(f, String(value) + '\n');
+      return true;
+    }
     case 'kbd':
       return setLed(kbdDevice(), Math.max(0, Math.min(100, Number(value) | 0)), 0);
     case 'wifi':
@@ -390,7 +419,7 @@ const NATIVE = { writer: ['libreoffice', ['--writer', '--nologo']], calc: ['libr
 function launch(id) {
   const n = NATIVE[id];
   if (!n || !fs.existsSync('/usr/bin/' + n[0])) return false;
-  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3' };
+  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3', ...gtkScaleEnv() };
   const p = spawn(n[0], n[1], { detached: true, stdio: 'ignore', env });
   p.unref();
   return true;
@@ -426,9 +455,13 @@ async function report() {
     await sh('Ses (wpctl)', 'wpctl', ['status'], 30),
     await sh('Ses kartları', 'aplay', ['-l']),
     await sh('Ağ', 'nmcli', ['-t', '-f', 'DEVICE,TYPE,STATE,CONNECTION', 'device']),
+    await sh('İnternet (NetworkManager)', 'nmcli', ['-t', '-f', 'STATE,CONNECTIVITY', 'general']),
+    `## DNS\nresolv.conf -> ${(() => { try { return fs.readlinkSync('/etc/resolv.conf'); } catch { return fs.existsSync('/etc/resolv.conf') ? 'dosya' : 'YOK'; } })()}\n${(rd('/etc/resolv.conf').match(/^nameserver .*$/gm) || ['(nameserver yok)']).join('\n')}\n`,
     `## Ağ sürücüleri\n${listDir('/sys/class/net').map((n) => { let d = '-'; try { d = path.basename(fs.readlinkSync(`/sys/class/net/${n}/device/driver`)); } catch { /* */ } return `${n}: ${d}`; }).join('\n')}\n`,
     await sh('Radyolar (rfkill)', 'rfkill', ['list']),
     `## Pil\n${listDir('/sys/class/power_supply').map((n) => `${n}: ${rd(`/sys/class/power_supply/${n}/type`)} ${rd(`/sys/class/power_supply/${n}/status`)} ${rd(`/sys/class/power_supply/${n}/capacity`)}`).join('\n') || '(yok)'}\n`,
+    `## Ekran ölçeği\nşu an: ${process.env.HAMA_SCALE || '1'}  otomatik: ${autoScale || '-'}\n${listDir('/sys/class/drm').filter((n) => /-/.test(n) && rd(`/sys/class/drm/${n}/status`) === 'connected').map((n) => `${n}: ${rd(`/sys/class/drm/${n}/modes`).split('\n')[0]}`).join('\n')}\n`,
+    `## Fn tuşları\nokunan aygıtlar: ${((global.hamaInput || {}).watching || []).join(', ') || '(yok)'}\nson tuşlar: ${((global.hamaInput || {}).last || []).join(' ') || '(yok)'}\n`,
     `## Giriş aygıtları\n${(rd('/proc/bus/input/devices').match(/^N: Name=.*$/gm) || []).map((x) => x.slice(8)).join('\n')}\n`,
     await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
     `## Masaüstü kaydı (son satırlar)\n${rd(path.join(HOME, '.cache', 'hama-session.log')).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-15).join('\n')}\n`,
@@ -508,7 +541,7 @@ function fsWrite(p, text) {
 const OFFICE = /\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|pdf)$/i;
 function openWithOffice(p) {
   const f = inHome(p); if (!f || !OFFICE.test(f) || !fs.existsSync('/usr/bin/libreoffice')) return false;
-  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3' };
+  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3', ...gtkScaleEnv() };
   spawn('libreoffice', ['--nologo', f], { detached: true, stdio: 'ignore', env }).unref();
   return true;
 }
