@@ -17,6 +17,13 @@ const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - SCA
 // Web uygulamaları (webview) da aynı ölçekte kalsın; site değişince Chromium yakınlaştırmayı sıfırlayabiliyor
 app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZoom(c); });
 
+// Tanılama: çöken/yanıt vermeyen süreçler masaüstü kaydına yazılır (Ayarlar > Hakkında > Sistem raporu)
+const diag = (m) => { try { process.stderr.write(`[hama ${new Date().toISOString()}] ${m}\n`); } catch { /* */ } };
+app.on('render-process-gone', (_e, wc, d) => diag(`sayfa süreci kapandı: ${wc.getType()} ${(wc.getURL() || '').slice(0, 80)} sebep=${d.reason} kod=${d.exitCode}`));
+app.on('child-process-gone', (_e, d) => diag(`alt süreç kapandı: ${d.type} sebep=${d.reason} kod=${d.exitCode} ${d.name || ''}`));
+app.on('web-contents-created', (_e, c) => { c.on('unresponsive', () => diag(`yanıt vermiyor: ${c.getType()} ${(c.getURL() || '').slice(0, 80)}`)); c.on('responsive', () => diag(`yeniden yanıt veriyor: ${c.getType()}`)); });
+app.whenReady().then(() => setTimeout(() => diag('GPU: ' + JSON.stringify(app.getGPUFeatureStatus())), 3000));
+
 let win;
 function createWindow() {
   win = new BrowserWindow({
@@ -209,7 +216,16 @@ handle('hama:browserTab', (id, on, find) => {
   if (on) browserTabs.add(id); else browserTabs.delete(id);
   return true;
 });
-handle('hama:restartShell', () => { setTimeout(() => { for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } } app.exit(0); }, 200); return true; });
+// Kabuğu yeniden başlat: önce Fn okuyucuları, sonra cage kapatılır (cage kapanınca oturum baştan açılır).
+// Sadece Electron'dan çıkmak yetmiyordu: geride bir süreç kalırsa cage beklemeye devam edip ekranı donduruyordu.
+handle('hama:restartShell', () => {
+  setTimeout(() => {
+    for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }
+    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() === 'cage') process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
+    app.exit(0);
+  }, 200);
+  return true;
+});
 
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
