@@ -52,6 +52,9 @@ log "Paketler kuruluyor"
 PKGS=$(grep -v '^\s*#' "$ROOT_DIR/os/packages.txt" | xargs)
 in_chroot apt-get update -q
 in_chroot apt-get install -y -q --no-install-recommends $PKGS
+# Artık kullanılmayan paketler (önceki derlemelerden kalmış olabilir): LibreOffice yerine Hama Ofis
+in_chroot apt-get purge -y -q '^libreoffice.*' '^liblibreoffice.*' '^libuno.*' '^ure.*' '^uno-libs.*' >/dev/null 2>&1 || true
+in_chroot apt-get autoremove --purge -y -q >/dev/null 2>&1 || true
 in_chroot apt-get clean
 
 # 3) Dil, saat dilimi, klavye
