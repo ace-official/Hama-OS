@@ -13,7 +13,21 @@ export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}" XKB_DEFAULT_VARIANT="${XKB
 export ELECTRON_OZONE_PLATFORM_HINT=wayland
 # Ekran ölçeği (HiDPI): kabuk, imleç ve yerel uygulamalar (LibreOffice) aynı ölçeği kullanır
 HAMA_SCALE=$(hama-scale 2>/dev/null || echo 1); export HAMA_SCALE
-XCURSOR_SIZE=$(awk -v s="$HAMA_SCALE" 'BEGIN{printf "%d", 24*s}'); export XCURSOR_SIZE
+# İmleç: tema ve boyut (Ayarlar > Ekran). Hem cage hem Chromium aynısını kullanır.
+# Chromium imleci GTK ayarından (GSettings) okur; ayarlar düz metin dosyasında tutulur (keyfile).
+CUR_THEME=Bibata-Modern-Classic; CUR_SIZE=normal
+[ -r "$HOME/.config/hama/cursor" ] && . "$HOME/.config/hama/cursor"
+case "$CUR_THEME" in Bibata-Modern-Classic|Bibata-Modern-Ice|Adwaita) ;; *) CUR_THEME=Bibata-Modern-Classic ;; esac
+[ -d "/usr/share/icons/$CUR_THEME/cursors" ] || CUR_THEME=Adwaita
+case "$CUR_SIZE" in kucuk) base=20 ;; buyuk) base=32 ;; cokbuyuk) base=40 ;; *) base=24 ;; esac
+XCURSOR_THEME=$CUR_THEME; XCURSOR_SIZE=$(awk -v s="$HAMA_SCALE" -v b="$base" 'BEGIN{printf "%d", b*s}')
+export XCURSOR_THEME XCURSOR_SIZE GSETTINGS_BACKEND=keyfile
+KF="$HOME/.config/glib-2.0/settings/keyfile"; mkdir -p "$(dirname "$KF")"; touch "$KF"
+awk -v t="$XCURSOR_THEME" -v z="$XCURSOR_SIZE" '
+  /^\[/ { if (sec && !done) { print "cursor-theme=\x27" t "\x27"; print "cursor-size=" z; done=1 } sec = ($0 == "[org/gnome/desktop/interface]") }
+  sec && /^cursor-(theme|size)=/ { next }
+  { print }
+  END { if (!done) { if (!sec) print "[org/gnome/desktop/interface]"; print "cursor-theme=\x27" t "\x27"; print "cursor-size=" z } }' "$KF" > "$KF.new" && mv "$KF.new" "$KF"
 export WLR_NO_HARDWARE_CURSORS=1
 
 HAMA_DIR="${HAMA_DIR:-/opt/hama}"

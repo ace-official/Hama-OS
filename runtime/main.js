@@ -64,10 +64,31 @@ app.on('web-contents-created', (_e, wc) => {
     if (!/^https:\/\//.test(params.src || '')) e.preventDefault();
   });
   if (wc.getType() === 'webview') {
-    // Yeni pencere açmak isteyen linkler aynı uygulama penceresinde açılır.
-    wc.setWindowOpenHandler(({ url }) => {
-      if (/^https?:\/\//.test(url)) wc.loadURL(url);
+    // Yeni pencere isteyen linkler kabuğa iletilir: tarayıcıda yeni sekme, web uygulamasında
+    // aynı site / giriş sayfasıysa aynı pencere, değilse tarayıcıda yeni sekme.
+    wc.setWindowOpenHandler(({ url, disposition }) => {
+      if (/^https?:\/\//.test(url) && win) win.webContents.send('hama:open-url', wc.id, url, disposition);
       return { action: 'deny' };
+    });
+    // Sayfanın içine tıklanmışken de Hama ve tarayıcı kısayolları çalışsın (tuşlar normalde siteye gider)
+    wc.on('before-input-event', (e, i) => {
+      if (!win || (i.type !== 'keyDown' && i.type !== 'keyUp')) return;
+      const k = i.key, lower = k.length === 1 ? k.toLowerCase() : k;
+      const hama = i.meta || k === 'Meta' || (i.alt && (k === 'F4' || k === 'Tab')) || k === 'F11' || k === 'PrintScreen';
+      const browser = browserTabs.has(wc.id) && i.type === 'keyDown' && (
+        (i.control && (['t', 'w', 'l', 'r', 'f', 'd', 'Tab', 'PageUp', 'PageDown', '+', '=', '-', '0'].includes(lower) || /^[1-9]$/.test(k))) ||
+        (i.alt && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home')) || k === 'F5' || k === 'F6' || (k === 'Escape' && findOpen.has(wc.id)));
+      if (!hama && !browser) return;
+      if (i.type === 'keyUp' && k !== 'Meta') return;
+      e.preventDefault();
+      win.webContents.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser });
+    });
+    // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
+    wc.on('context-menu', (_e, p) => {
+      if (!win) return;
+      win.webContents.send('hama:guest-ctx', wc.id, { x: p.x, y: p.y, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
+        edit: p.isEditable, canCut: p.editFlags.canCut, canCopy: p.editFlags.canCopy, canPaste: p.editFlags.canPaste,
+        back: wc.navigationHistory.canGoBack(), fwd: wc.navigationHistory.canGoForward() });
     });
   } else if (wc.getType() === 'window') {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -75,6 +96,7 @@ app.on('web-contents-created', (_e, wc) => {
   }
 });
 
+const browserTabs = new Set(), findOpen = new Set();
 const handle = (name, fn) => ipcMain.handle(name, async (e, ...args) => {
   if (!win || e.sender !== win.webContents) throw new Error('izin yok');
   return fn(...args);
@@ -158,6 +180,12 @@ ipcMain.handle('hama:readUpload', (e, token) => {
   if (!g || e.sender.id !== g.wcId || e.sender.getType() !== 'webview') return null;
   uploadGrants.delete(token);
   return g.files.map((f) => { const st = fs.statSync(f); return { name: path.basename(f), type: MIME[path.extname(f).slice(1).toLowerCase()] || '', data: fs.readFileSync(f), lastModified: st.mtimeMs }; });
+});
+handle('hama:browserTab', (id, on, find) => {
+  if (!Number.isInteger(id)) return false;
+  if (find !== undefined) { if (find) findOpen.add(id); else findOpen.delete(id); return true; }
+  if (on) browserTabs.add(id); else browserTabs.delete(id);
+  return true;
 });
 handle('hama:restartShell', () => { setTimeout(() => { for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } } app.exit(0); }, 200); return true; });
 

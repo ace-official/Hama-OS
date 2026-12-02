@@ -147,6 +147,11 @@ async function scale() {
   try { const v = fs.readFileSync(path.join(CONF, 'scale'), 'utf8').trim(); if (SCALES.includes(v)) pref = v; } catch { /* otomatik */ }
   return { cur: process.env.HAMA_SCALE || '1', auto: autoScale, pref };
 }
+function cursorPref() {
+  const k = readKV(path.join(CONF, 'cursor'));
+  const theme = { 'Bibata-Modern-Classic': 'koyu', 'Bibata-Modern-Ice': 'acik', Adwaita: 'klasik' }[k.CUR_THEME] || 'koyu';
+  return { theme, size: k.CUR_SIZE || 'normal', cur: `${process.env.XCURSOR_THEME || ''}/${process.env.XCURSOR_SIZE || ''}` };
+}
 // Yerel uygulamalar (GTK): tam sayı ölçek ya da yazı tipi ölçeği
 function gtkScaleEnv() {
   const s = parseFloat(process.env.HAMA_SCALE) || 1;
@@ -170,7 +175,7 @@ async function status() {
   const o = { ...battery(), user: displayName(), version: version(), live: isLive(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
-    eth, scale: sc, kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -190,6 +195,14 @@ async function set(key, value) {
     }
     case 'bri':
       return setLed(screenDevice(), Math.max(5, Math.min(100, Number(value) | 0)), 1);
+    case 'cursor': {
+      const v = value || {};
+      const t = { koyu: 'Bibata-Modern-Classic', acik: 'Bibata-Modern-Ice', klasik: 'Adwaita' }[v.theme];
+      if (!t || !['kucuk', 'normal', 'buyuk', 'cokbuyuk'].includes(v.size)) return false;
+      fs.mkdirSync(CONF, { recursive: true });
+      fs.writeFileSync(path.join(CONF, 'cursor'), `CUR_THEME=${t}\nCUR_SIZE=${v.size}\n`);
+      return true;
+    }
     case 'scale': {
       fs.mkdirSync(CONF, { recursive: true });
       const f = path.join(CONF, 'scale');

@@ -39,6 +39,7 @@ firmware-sof-signed
 cage
 xwayland
 grim
+bibata-cursor-theme
 libgl1-mesa-dri
 pipewire
 pipewire-pulse

@@ -131,6 +131,8 @@ in_chroot systemctl enable systemd-resolved.service NetworkManager.service >/dev
 cleanup
 
 log "squashfs oluşturuluyor"
+# İmleç: sadece kullanılan iki Bibata teması kalsın (paket 6 tema getiriyor, ~180 MB)
+rm -rf "$CHROOT"/usr/share/icons/Bibata-Modern-Amber "$CHROOT"/usr/share/icons/Bibata-Original-*
 rm -f "$CHROOT"/var/log/hama-*.log   # derleme makinesindeki testlerden kalan kayıtlar ISO'ya girmesin
 rm -rf "$IMAGE"; mkdir -p "$IMAGE/casper" "$IMAGE/boot/grub" "$IMAGE/.disk"
 cp "$(ls -1 "$CHROOT"/boot/vmlinuz-* | sort -V | tail -1)" "$IMAGE/casper/vmlinuz"
