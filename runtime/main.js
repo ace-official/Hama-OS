@@ -159,7 +159,7 @@ ipcMain.handle('hama:readUpload', (e, token) => {
   uploadGrants.delete(token);
   return g.files.map((f) => { const st = fs.statSync(f); return { name: path.basename(f), type: MIME[path.extname(f).slice(1).toLowerCase()] || '', data: fs.readFileSync(f), lastModified: st.mtimeMs }; });
 });
-handle('hama:restartShell', () => { setTimeout(() => app.exit(0), 200); return true; });
+handle('hama:restartShell', () => { setTimeout(() => { for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } } app.exit(0); }, 200); return true; });
 
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
@@ -167,6 +167,7 @@ const fs = require('fs');
 const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
 const { spawn } = require('child_process');
 const watching = new Map();
+const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
 global.hamaInput = { watching: [], last: [] }; // sistem raporu için
 let lastActivity = 0;
 // Not: /dev/input fs.createReadStream ile okunursa her aygıt Node'un 4 iş parçacığından birini
@@ -180,7 +181,9 @@ function watchInput() {
   for (const n of names) {
     if (watching.has(n) || !hasKeys(n)) continue;
     let p;
-    try { p = spawn('cat', ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
+    // setpriv --pdeathsig: kabuk ölürse (çökme, yeniden başlatma) okuyucular da ölür. Yoksa öksüz kalan bu süreçler
+    // cage'in "uygulama kapandı" bilgisini engelliyor, ekran son görüntüde donup kalıyordu.
+    try { p = spawn(HAS_SETPRIV ? 'setpriv' : 'cat', HAS_SETPRIV ? ['--pdeathsig', 'KILL', 'cat', '/dev/input/' + n] : ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
     watching.set(n, p);
     global.hamaInput.watching = [...watching.keys()];
     let buf = Buffer.alloc(0);
