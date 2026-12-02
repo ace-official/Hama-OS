@@ -416,9 +416,30 @@ async function setLocale(lang) {
 // ---------------- Masaüstü programları (LibreOffice) ----------------
 // --nologo: LibreOffice'in açılış penceresi kapanırken cage 0.1.5 çöküyordu (wlroots dinleyici hatası)
 const NATIVE = { writer: ['libreoffice', ['--writer', '--nologo']], calc: ['libreoffice', ['--calc', '--nologo']], impress: ['libreoffice', ['--impress', '--nologo']] };
+// LibreOffice HiDPI: GTK3 kesirli ölçek bilmez; %125-%150'de yazılar büyür ama araç çubuğu ikonları küçük kalır.
+// Bu ölçeklerde LibreOffice'in kendi "büyük ikon" ayarı açılır (SymbolSet: 0 küçük, 1 büyük, 2 otomatik, 3 çok büyük).
+function officeScale() {
+  const sc = parseFloat(process.env.HAMA_SCALE) || 1;
+  if (sc <= 1 || sc >= 1.75) return;
+  const dir = path.join(HOME, '.config/libreoffice/4/user'), f = path.join(dir, 'registrymodifications.xcu');
+  const item = '<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="SymbolSet" oor:op="fuse"><value>1</value></prop></item>';
+  try {
+    let x = '';
+    try { x = fs.readFileSync(f, 'utf8'); } catch { /* ilk açılış */ }
+    if (/oor:name="SymbolSet"[^>]*><value>1<\/value>/.test(x)) return;
+    if (!x) {
+      fs.mkdirSync(dir, { recursive: true });
+      x = '<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n</oor:items>\n';
+    }
+    x = x.replace(/<item oor:path="\/org\.openoffice\.Office\.Common\/Misc"><prop oor:name="SymbolSet"[^\n]*?<\/item>\n?/, '');
+    x = x.replace('</oor:items>', item + '\n</oor:items>');
+    fs.writeFileSync(f, x);
+  } catch { /* LibreOffice yine açılır */ }
+}
 function launch(id) {
   const n = NATIVE[id];
   if (!n || !fs.existsSync('/usr/bin/' + n[0])) return false;
+  officeScale();
   const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3', ...gtkScaleEnv() };
   const p = spawn(n[0], n[1], { detached: true, stdio: 'ignore', env });
   p.unref();
@@ -541,6 +562,7 @@ function fsWrite(p, text) {
 const OFFICE = /\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|pdf)$/i;
 function openWithOffice(p) {
   const f = inHome(p); if (!f || !OFFICE.test(f) || !fs.existsSync('/usr/bin/libreoffice')) return false;
+  officeScale();
   const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3', ...gtkScaleEnv() };
   spawn('libreoffice', ['--nologo', f], { detached: true, stdio: 'ignore', env }).unref();
   return true;
@@ -585,5 +607,5 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
-module.exports = { inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };
