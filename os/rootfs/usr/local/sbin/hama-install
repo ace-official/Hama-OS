@@ -62,6 +62,7 @@ fi
 [ -b "$DISK" ] || fail "Disk bulunamadı: $DISK"
 [ -f "$SQ" ] || fail "Kurulum dosyası bulunamadı"
 EFI=0; [ -d /sys/firmware/efi ] && EFI=1
+[ -n "${HAMA_TEST:-}" ] && [ -n "${HAMA_EFI:-}" ] && EFI=$HAMA_EFI   # sadece test
 partpath() { lsblk -nrpo NAME "$1" | sed -n "$(( $2 + 1 ))p"; }
 
 # --- Bölüm hazırla ---
@@ -108,7 +109,20 @@ case "$MODE" in
 esac
 [ -n "${ROOT:-}" ] && [ -b "$ROOT" ] || fail "Kurulum bölümü oluşturulamadı"
 PART_INFO=$ROOT
-echo "kök bölüm: $ROOT  efi: $ESP"
+# Windows ya da başka bir sistemin yanına kurulumda: diskteki mevcut EFI bölümü kullanılır (biçimlendirilmez)
+ESPTYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+RDISK=/dev/$(lsblk -no PKNAME "$ROOT" | head -1)
+if [ "$MODE" != disk ] && [ $EFI = 1 ]; then
+  for d in "$RDISK" $(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}'); do
+    for p in $(lsblk -nrpo NAME "$d" | tail -n +2); do
+      [ "$p" != "$ROOT" ] || continue
+      [ "$(blkid -p -s PART_ENTRY_TYPE -o value "$p" 2>/dev/null)" = "$ESPTYPE" ] || continue
+      findmnt -S "$p" >/dev/null && continue
+      ESP=$p; break 2
+    done
+  done
+fi
+echo "kök bölüm: $ROOT  efi: $ESP  disk: $RDISK"
 
 # --- Biçimlendir ve kopyala ---
 status running "Bölüm biçimlendiriliyor" 6
@@ -165,26 +179,45 @@ GRUB_TIMEOUT=3
 GRUB_DISTRIBUTOR="Hama OS"
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 GRUB_CMDLINE_LINUX=""
+# Diskteki diğer sistemler (Windows, Ubuntu...) açılış menüsüne eklenir
+GRUB_DISABLE_OS_PROBER=false
 EOF
+# Başka bir sistemin yanına kuruluyorsa menü her açılışta görünsün
+[ "$MODE" != disk ] && printf 'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\n' >> "$T/etc/default/grub"
+# GRUB kök diski UUID ile yazsın diye kimlik bağlantısı her zaman bulunsun
+timeout 10 udevadm trigger --settle "$ROOT" 2>/dev/null || true
+mkdir -p /dev/disk/by-uuid
+[ -e "/dev/disk/by-uuid/$RUUID" ] || ln -s "$ROOT" "/dev/disk/by-uuid/$RUUID"
+DONE_MSG="Kurulum tamamlandı"
 if [ "$MODE" = disk ]; then
-  # GRUB kök diski UUID ile yazsın diye kimlik bağlantısı her zaman bulunsun
-  timeout 10 udevadm trigger --settle "$ROOT" 2>/dev/null || true
-  mkdir -p /dev/disk/by-uuid
-  [ -e "/dev/disk/by-uuid/$RUUID" ] || ln -s "$ROOT" "/dev/disk/by-uuid/$RUUID"
   if [ $EFI = 1 ]; then
     ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama --removable || fail "Açılış yöneticisi kurulamadı"
     ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama >/dev/null 2>&1 || true
   else
     ch grub-install --target=i386-pc "$DISK" || fail "Açılış yöneticisi kurulamadı"
   fi
-  ch update-grub || fail "Açılış menüsü oluşturulamadı"
-  grep -q "root=UUID=$RUUID" "$T/boot/grub/grub.cfg" || fail "Açılış menüsü kök diski bulamıyor"
+else
+  # Yanına kurulum: Hama'nın açılış yöneticisi EFI bölümünde kendi klasörüne (EFI/hama) kurulur.
+  # Windows'un dosyalarına ve EFI/BOOT yedek yoluna dokunulmaz. Kurulamazsa kurulum yine biter;
+  # o zaman Hama OS diğer Linux sisteminin menüsünden (update-grub) açılabilir.
+  if [ $EFI = 1 ]; then
+    if [ -n "$ESP" ]; then
+      ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama ${HAMA_TEST:+--no-nvram} \
+        || DONE_MSG="Kurulum tamamlandı, açılış menüsü kurulamadı"
+    else
+      DONE_MSG="Kurulum tamamlandı, EFI bölümü bulunamadı"
+    fi
+  else
+    ch grub-install --target=i386-pc "$RDISK" || DONE_MSG="Kurulum tamamlandı, açılış menüsü kurulamadı"
+  fi
 fi
-# Diğer modlarda mevcut sistemin açılışına dokunulmaz; o sistemde update-grub ile Hama OS eklenir.
+ch update-grub || fail "Açılış menüsü oluşturulamadı"
+grep -q "root=UUID=$RUUID" "$T/boot/grub/grub.cfg" || fail "Açılış menüsü kök diski bulamıyor"
+echo "açılış menüsündeki sistemler:"; grep -o "^menuentry '[^']*'" "$T/boot/grub/grub.cfg" || true
 
 status running "Bitiriliyor" 97
 sync
 trap - ERR
 cleanup
-status done "Kurulum tamamlandı" 100
+status done "$DONE_MSG" 100
 echo "==== $(date) kurulum bitti: $ROOT"
