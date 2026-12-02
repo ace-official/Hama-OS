@@ -503,5 +503,369 @@
     if (file) await load(file);
   }
 
-  window.HamaOffice = { docs, sheets, formulaEngine, sanitize, loadLib, loadCss, htmlToDocx, pageHtml, wbToXs, xsToWb, _esc: esc };
+  // ======================= SUNUM =======================
+  // Model: { w:960, h:540, theme, slides:[{ bg, items:[{ id, t:'text'|'img'|'rect'|'ellipse', x,y,w,h, html, fs, color, align, fill, src, b,i,u }] }] }
+  // Koordinatlar slayt pikseli (96 px = 1 inç). PowerPoint 16:9 = 10 x 5,625 inç = 960 x 540.
+  const THEMES = { acik: { n: 'Açık', bg: '#FFFFFF', fg: '#1F1A2B' }, koyu: { n: 'Koyu', bg: '#1E1A28', fg: '#F2EEF8' }, mor: { n: 'Mor', bg: '#4F3869', fg: '#FFFFFF' }, kum: { n: 'Kum', bg: '#F6EFE3', fg: '#3B2F23' }, deniz: { n: 'Deniz', bg: '#123B4A', fg: '#EAF6F8' } };
+  let sid = 0; const nid = () => 'i' + (++sid) + Date.now().toString(36);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  let LNG = 'tr';
+  const DEF = { tr: ['Sunum başlığı', 'Alt başlık', 'Başlık', 'Birinci madde', 'İkinci madde', 'Metin'], en: ['Presentation title', 'Subtitle', 'Title', 'First point', 'Second point', 'Text'] };
+  const layoutSlide = (kind, d) => {
+    const W = d.w, H = d.h, T = DEF[LNG] || DEF.tr;
+    if (kind === 'title') return { items: [
+      { id: nid(), t: 'text', x: 80, y: H * 0.32, w: W - 160, h: 110, html: T[0], fs: 56, align: 'center', b: 1 },
+      { id: nid(), t: 'text', x: 80, y: H * 0.32 + 120, w: W - 160, h: 60, html: T[1], fs: 28, align: 'center' }] };
+    if (kind === 'content') return { items: [
+      { id: nid(), t: 'text', x: 60, y: 36, w: W - 120, h: 80, html: T[2], fs: 40, b: 1 },
+      { id: nid(), t: 'text', x: 60, y: 130, w: W - 120, h: H - 180, html: `<ul><li>${T[3]}</li><li>${T[4]}</li></ul>`, fs: 26 }] };
+    return { items: [] };
+  };
+  // Bir slaydı HTML olarak çiz (düzenleyici, küçük resim, sunum ve PDF aynı çizimi kullanır)
+  function slideHtml(sl, d, opt = {}) {
+    const th = THEMES[d.theme] || THEMES.acik;
+    return sl.items.map((it) => {
+      const box = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
+      const sel = opt.sel === it.id ? ' sel' : '';
+      if (it.t === 'img') return `<div class="sit${sel}" data-id="${it.id}" style="${box}"><img src="${it.src}" alt="" draggable="false">${sel ? '<span class="rh"></span>' : ''}</div>`;
+      if (it.t === 'rect' || it.t === 'ellipse') return `<div class="sit${sel}" data-id="${it.id}" style="${box}"><div class="shp" style="background:${it.fill || '#5A4672'};${it.t === 'ellipse' ? 'border-radius:50%' : ''}"></div>${sel ? '<span class="rh"></span>' : ''}</div>`;
+      const st = `font-size:${it.fs || 24}px;color:${it.color || th.fg};text-align:${it.align || 'left'};${it.b ? 'font-weight:700;' : ''}${it.i ? 'font-style:italic;' : ''}${it.u ? 'text-decoration:underline;' : ''}${it.fill ? `background:${it.fill};` : ''}`;
+      return `<div class="sit${sel}" data-id="${it.id}" style="${box}"><div class="stx" style="${st}">${it.html || ''}</div>${sel ? '<span class="rh"></span>' : ''}</div>`;
+    }).join('');
+  }
+  const slideBg = (sl, d) => sl.bg || (THEMES[d.theme] || THEMES.acik).bg;
+
+  // ---- PPTX dışa aktarma (PptxGenJS)
+  async function deckToPptx(d) {
+    await loadLib('pptxgen.bundle.js');
+    const P = new window.PptxGenJS(), IN = 96, th = THEMES[d.theme] || THEMES.acik;
+    P.defineLayout({ name: 'HAMA', width: d.w / IN, height: d.h / IN }); P.layout = 'HAMA';
+    const hex = (c) => (toHex(c) || '000000');
+    const runsOf = (it) => {
+      const out = [], div = document.createElement('div'); div.innerHTML = it.html || '';
+      const base = { fontSize: Math.round((it.fs || 24) * 0.75), color: hex(it.color || th.fg), bold: !!it.b, italic: !!it.i, underline: it.u ? { style: 'sng' } : undefined, fontFace: 'Arial' };
+      const walk = (n, f, para) => {
+        for (const c of n.childNodes) {
+          if (c.nodeType === 3) { if (c.textContent) out.push({ text: c.textContent, options: { ...f, ...para } }); continue; }
+          if (c.nodeType !== 1) continue;
+          const t = c.tagName, s = c.style, g = { ...f };
+          if (t === 'BR') { out.push({ text: '', options: { ...f, breakLine: true } }); continue; }
+          if (['B', 'STRONG'].includes(t) || s.fontWeight === 'bold' || +s.fontWeight >= 600) g.bold = true;
+          if (['I', 'EM'].includes(t) || s.fontStyle === 'italic') g.italic = true;
+          if (t === 'U' || /underline/.test(s.textDecoration || '')) g.underline = { style: 'sng' };
+          if (toHex(s.color)) g.color = toHex(s.color);
+          if (s.fontSize && /px$/.test(s.fontSize)) g.fontSize = Math.round(parseFloat(s.fontSize) * 0.75);
+          if (['DIV', 'P', 'LI', 'H1', 'H2', 'H3'].includes(t)) {
+            const start = out.length; walk(c, g, t === 'LI' ? { bullet: true } : {});
+            if (out.length === start) out.push({ text: '', options: { ...g } });
+            const al = { center: 'center', right: 'right', justify: 'justify' }[s.textAlign]; if (al) for (let k = start; k < out.length; k++) out[k].options.align = al;
+            out[out.length - 1].options.breakLine = true; continue;
+          }
+          if (t === 'UL' || t === 'OL') { walk(c, g, para); continue; }
+          walk(c, g, para);
+        }
+      };
+      walk(div, base, {});
+      if (out.length) delete out[out.length - 1].options.breakLine;
+      return out.length ? out : [{ text: '', options: base }];
+    };
+    for (const sl of d.slides) {
+      const s = P.addSlide(); s.background = { color: hex(slideBg(sl, d)) };
+      for (const it of sl.items) {
+        const pos = { x: it.x / IN, y: it.y / IN, w: it.w / IN, h: it.h / IN };
+        if (it.t === 'img' && /^data:image\//.test(it.src)) s.addImage({ data: it.src.slice(5), ...pos });
+        else if (it.t === 'rect' || it.t === 'ellipse') s.addShape(it.t === 'rect' ? P.ShapeType.rect : P.ShapeType.ellipse, { ...pos, fill: { color: hex(it.fill || '#5A4672') }, line: { color: hex(it.fill || '#5A4672') } });
+        else if (it.t === 'text') s.addText(runsOf(it), { ...pos, valign: 'top', align: it.align || 'left', margin: 4, fill: it.fill ? { color: hex(it.fill) } : undefined, fit: 'none' });
+      }
+    }
+    return new Uint8Array(await P.write({ outputType: 'uint8array' }));
+  }
+
+  // ---- PPTX içe aktarma (temel): metin, konum, resim, şekil ve arka plan renkleri, tema renkleri, gruplar, tablolar
+  async function pptxToDeck(u8) {
+    await loadLib('xlsx.full.min.js');
+    const Z = window.XLSX.CFB.read(u8, { type: 'array' });
+    const file = (p) => { const i = Z.FullPaths.findIndex((x) => x === 'Root Entry/' + p || x.endsWith('/' + p) && x.replace(/^Root Entry\//, '') === p); return i >= 0 ? Z.FileIndex[i].content : null; };
+    const xml = (p) => { const c = file(p); return c ? new DOMParser().parseFromString(new TextDecoder().decode(c), 'application/xml') : null; };
+    const q = (n, tag) => (n ? n.getElementsByTagNameNS('*', tag) : []);
+    const q1 = (n, tag) => q(n, tag)[0] || null;
+    const kid = (n, tag) => (n ? [...n.children].find((c) => c.localName === tag) || null : null);
+    const kids = (n, tag) => (n ? [...n.children].filter((c) => c.localName === tag) : []);
+    const rels = (p) => { const d = xml(p.replace(/([^/]+)$/, '_rels/$1.rels')); const m = {}; for (const r of q(d, 'Relationship')) m[r.getAttribute('Id')] = r.getAttribute('Target'); return m; };
+    const resolve = (from, target) => { const parts = from.split('/').slice(0, -1); for (const s of target.split('/')) { if (s === '..') parts.pop(); else if (s !== '.') parts.push(s); } return parts.join('/'); };
+    const pres = xml('ppt/presentation.xml'); if (!pres) throw new Error('pptx');
+    const sz = q1(pres, 'sldSz'), CX = +(sz && sz.getAttribute('cx')) || 9144000, CY = +(sz && sz.getAttribute('cy')) || 5143500;
+    const W = 960, H = Math.round(960 * CY / CX), K = W / CX; // EMU -> slayt pikseli
+    const prel = rels('ppt/presentation.xml');
+    // Tema renkleri
+    const scheme = {};
+    const themeTarget = Object.values(prel).find((t) => /theme/.test(t));
+    const thx = themeTarget ? xml(resolve('ppt/presentation.xml', themeTarget)) : null;
+    const cs = q1(thx, 'clrScheme');
+    if (cs) for (const c of cs.children) { const v = q1(c, 'srgbClr') || q1(c, 'sysClr'); if (v) scheme[c.localName] = '#' + (v.getAttribute('val') === 'windowText' ? '000000' : v.getAttribute('val') === 'window' ? 'FFFFFF' : (v.getAttribute('lastClr') || v.getAttribute('val'))); }
+    const ALIAS = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
+    const colorOf = (n) => {
+      if (!n) return null;
+      const s = kid(n, 'srgbClr'); if (s) return '#' + s.getAttribute('val');
+      const k = kid(n, 'schemeClr'); if (k) { const v = k.getAttribute('val'); return scheme[ALIAS[v] || v] || null; }
+      return null;
+    };
+    const solid = (n) => colorOf(kid(n, 'solidFill'));
+    const xf = (sp) => { const x = q1(kid(sp, 'spPr') || kid(sp, 'grpSpPr') || kid(sp, 'xfrm') ? (kid(sp, 'spPr') || kid(sp, 'grpSpPr')) : sp, 'xfrm') || q1(sp, 'xfrm'); if (!x) return null; const o = kid(x, 'off'), e = kid(x, 'ext'); if (!o || !e) return null; return { x: +o.getAttribute('x'), y: +o.getAttribute('y'), w: +e.getAttribute('cx'), h: +e.getAttribute('cy'), x2: x }; };
+    const phOf = (sp) => { const ph = q1(kid(sp, 'nvSpPr') || kid(sp, 'nvPicPr') || sp, 'ph'); return ph ? { type: ph.getAttribute('type') || 'body', idx: ph.getAttribute('idx') } : null; };
+    const findPh = (doc, ph) => {
+      if (!doc) return null; const all = q(doc, 'sp');
+      const m = [...all].find((sp) => { const p = phOf(sp); return p && ph.idx && p.idx === ph.idx; }) || [...all].find((sp) => { const p = phOf(sp); return p && p.type === ph.type; })
+        || (ph.type === 'ctrTitle' ? [...all].find((sp) => (phOf(sp) || {}).type === 'title') : ph.type === 'subTitle' || ph.type === 'obj' ? [...all].find((sp) => (phOf(sp) || {}).type === 'body') : null);
+      return m || null;
+    };
+    const media = (from, rid, map) => {
+      const t = map[rid]; if (!t) return null; const p = resolve(from, t), c = file(p); if (!c) return null;
+      const e = ext(p).replace('jpg', 'jpeg'); if (!['png', 'jpeg', 'gif', 'bmp', 'webp'].includes(e)) return null;
+      let b = ''; const u = c instanceof Uint8Array ? c : new Uint8Array(c); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      return `data:image/${e};base64,${btoa(b)}`;
+    };
+    const bgOf = (doc) => { const bg = q1(doc, 'bg'); if (!bg) return null; return solid(q1(bg, 'bgPr')) || colorOf(q1(bg, 'bgRef')); };
+    const order = [...q(pres, 'sldId')].map((n) => n.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || n.getAttribute('r:id'));
+    const deck = { w: W, h: H, theme: 'acik', slides: [] };
+    for (const rid of order) {
+      const sp = prel[rid] && resolve('ppt/presentation.xml', prel[rid]); const doc = sp && xml(sp); if (!doc) continue;
+      const srel = rels(sp); const layP = Object.values(srel).find((t) => /slideLayout/.test(t)); const layPath = layP && resolve(sp, layP); const lay = layPath && xml(layPath);
+      const lrel = layPath ? rels(layPath) : {}; const masP = Object.values(lrel).find((t) => /slideMaster/.test(t)); const mas = masP && xml(resolve(layPath, masP));
+      const slide = { bg: bgOf(doc) || bgOf(lay) || bgOf(mas) || '#FFFFFF', items: [] };
+      const textOf = (txBody, isTitle, isBody, defSz) => {
+        let html = '', inList = false, first = null;
+        for (const p of kids(txBody, 'p')) {
+          const pPr = kid(p, 'pPr'); const al = pPr && { ctr: 'center', r: 'right', just: 'justify' }[pPr.getAttribute('algn')];
+          const bullet = pPr ? (!!kid(pPr, 'buChar') || !!kid(pPr, 'buAutoNum')) && !kid(pPr, 'buNone') : (isBody && !isTitle);
+          let inner = '';
+          for (const r of p.children) {
+            if (r.localName === 'br') { inner += '<br>'; continue; }
+            if (r.localName !== 'r' && r.localName !== 'fld') continue;
+            const t = kid(r, 't'); if (!t) continue; const rp = kid(r, 'rPr'); let txt = esc(t.textContent); const st = [];
+            if (rp) {
+              if (rp.getAttribute('b') === '1') st.push('font-weight:700'); if (rp.getAttribute('i') === '1') st.push('font-style:italic');
+              if (rp.getAttribute('u') && rp.getAttribute('u') !== 'none') st.push('text-decoration:underline');
+              const c = solid(rp); if (c) st.push(`color:${c}`);
+              if (rp.getAttribute('sz')) { const px = Math.round(+rp.getAttribute('sz') / 100 / 0.75 * (W / 960) * (960 / (CX / 9525))); if (first === null) first = px; st.push(`font-size:${px}px`); }
+            }
+            inner += st.length ? `<span style="${st.join(';')}">${txt}</span>` : txt;
+          }
+          if (bullet && inner) { if (!inList) { html += '<ul>'; inList = true; } html += `<li${al ? ` style="text-align:${al}"` : ''}>${inner}</li>`; }
+          else { if (inList) { html += '</ul>'; inList = false; } html += `<div${al ? ` style="text-align:${al}"` : ''}>${inner || '<br>'}</div>`; }
+        }
+        if (inList) html += '</ul>';
+        return { html, fs: first || defSz };
+      };
+      const walk = (parent, tf) => {
+        for (const n of parent.children) {
+          const ln = n.localName;
+          if (ln === 'grpSp') {
+            const g = q1(kid(n, 'grpSpPr'), 'xfrm'); if (!g) { walk(n, tf); continue; }
+            const o = kid(g, 'off'), e = kid(g, 'ext'), co = kid(g, 'chOff'), ce = kid(g, 'chExt');
+            const sx = ce && +ce.getAttribute('cx') ? +e.getAttribute('cx') / +ce.getAttribute('cx') : 1, sy = ce && +ce.getAttribute('cy') ? +e.getAttribute('cy') / +ce.getAttribute('cy') : 1;
+            const ox = +o.getAttribute('x'), oy = +o.getAttribute('y'), cx0 = co ? +co.getAttribute('x') : 0, cy0 = co ? +co.getAttribute('y') : 0;
+            walk(n, (r) => tf({ x: ox + (r.x - cx0) * sx, y: oy + (r.y - cy0) * sy, w: r.w * sx, h: r.h * sy })); continue;
+          }
+          if (ln !== 'sp' && ln !== 'pic' && ln !== 'graphicFrame') continue;
+          let r = xf(n); const ph = phOf(n);
+          if (!r && ph) { const lp = findPh(lay, ph), mp = findPh(mas, ph); r = (lp && xf(lp)) || (mp && xf(mp)); }
+          if (!r) continue; r = tf(r);
+          const box = { x: Math.round(r.x * K), y: Math.round(r.y * K), w: Math.max(4, Math.round(r.w * K)), h: Math.max(4, Math.round(r.h * K)) };
+          if (ln === 'pic') { const bl = q1(n, 'blip'); const src = bl && media(sp, bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') || bl.getAttribute('r:embed'), srel); if (src) slide.items.push({ id: nid(), t: 'img', ...box, src }); continue; }
+          if (ln === 'graphicFrame') {
+            const tbl = q1(n, 'tbl'); if (!tbl) continue;
+            const rowsH = [...q(tbl, 'tr')].map((tr) => `<tr>${[...kids(tr, 'tc')].map((tc) => `<td>${[...q(tc, 't')].map((t) => esc(t.textContent)).join(' ')}</td>`).join('')}</tr>`).join('');
+            slide.items.push({ id: nid(), t: 'text', ...box, html: `<table>${rowsH}</table>`, fs: 16 }); continue;
+          }
+          const spPr = kid(n, 'spPr'), geom = q1(spPr, 'prstGeom'), fill = solid(spPr), tx = kid(n, 'txBody');
+          const isTitle = ph && /title/i.test(ph.type), isBody = ph && /body|obj|subTitle/.test(ph.type);
+          const t = tx ? textOf(tx, isTitle, isBody && ph.type !== 'subTitle', Math.round((isTitle ? 44 : isBody ? 28 : 18) / 0.75)) : null;
+          const hasText = t && t.html.replace(/<[^>]+>|<br>/g, '').trim();
+          if (hasText) slide.items.push({ id: nid(), t: 'text', ...box, html: t.html, fs: t.fs, fill: fill || undefined, b: isTitle ? 1 : undefined });
+          else if (fill && geom) slide.items.push({ id: nid(), t: geom.getAttribute('prst') === 'ellipse' ? 'ellipse' : 'rect', ...box, fill });
+        }
+      };
+      const tree = q1(q1(doc, 'cSld'), 'spTree'); if (tree) walk(tree, (r) => r);
+      deck.slides.push(slide);
+    }
+    if (!deck.slides.length) throw new Error('boş');
+    return deck;
+  }
+
+  async function slides(el, UI, file) {
+    const I = UI.I; LNG = UI.lang === 'en' ? 'en' : 'tr';
+    const tb = (k, ic, t) => `<button class="ob" data-c="${k}" title="${t}" aria-label="${t}">${ic}</button>`;
+    el.innerHTML = `<div class="office"><div class="otool">
+      ${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}${tb('pdf', I.ofPdf, 'PDF olarak dışa aktar')}<span class="osep"></span>
+      ${tb('undo', I.ofUndo, 'Geri al (Ctrl+Z)')}${tb('redo', I.ofRedo, 'Yinele (Ctrl+Y)')}<span class="osep"></span>
+      ${tb('addtext', I.ofText, 'Metin kutusu')}${tb('addimg', I.ofImg, 'Resim ekle')}${tb('addrect', I.ofRect, 'Dikdörtgen')}${tb('addell', I.ofEll, 'Elips')}<span class="osep"></span>
+      ${tb('bold', I.ofB, 'Kalın')}${tb('italic', I.ofI, 'İtalik')}${tb('underline', I.ofU, 'Altı çizili')}${tb('smaller', I.ofSmaller, 'Yazıyı küçült')}${tb('bigger', I.ofBigger, 'Yazıyı büyüt')}
+      <label class="ob oc" title="Renk (yazı ya da şekil)">${I.ofColor}<input type="color" data-k="color" value="#c0392b"></label>
+      ${tb('left', I.ofAL, 'Sola hizala')}${tb('center', I.ofAC, 'Ortala')}${tb('right', I.ofAR, 'Sağa hizala')}${tb('list', I.ofUL, 'Madde işaretli liste')}<span class="osep"></span>
+      ${tb('front', I.ofFront, 'Öne getir')}${tb('back', I.ofBack, 'Arkaya gönder')}${tb('del', I.ofDel, 'Sil (Delete)')}<span class="osep"></span>
+      <select class="osel" data-s="theme" title="Tema" aria-label="Tema">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}">${t.n}</option>`).join('')}</select>
+      <label class="ob oc" title="Slayt arka planı">${I.ofBg}<input type="color" data-k="bg" value="#ffffff"></label>
+      <button class="sbtn" data-c="present" title="Sun (F5)" style="margin-left:auto">${I.ofPlay}<span>Sun</span></button></div>
+      <div class="sbody"><div class="sthumbs"></div><div class="swork" tabindex="-1"><div class="sfit"><div class="sstage notr"></div></div></div></div>
+      <div class="ostatus"><span class="ofile notr"></span><span class="odirty"></span><span class="owords"></span></div></div>`;
+    const thumbs = el.querySelector('.sthumbs'), work = el.querySelector('.swork'), fit = el.querySelector('.sfit'), stage = el.querySelector('.sstage');
+    const fileEl = el.querySelector('.ofile'), dirtyEl = el.querySelector('.odirty'), info = el.querySelector('.owords');
+    let deck, cur = 0, sel = null, editing = null, path = null, dirty = false, hist = [], hi = -1, scale = 1;
+    const S = () => deck.slides[cur];
+    const item = (id) => S().items.find((x) => x.id === id);
+    const setTitle = () => { fileEl.textContent = path ? base(path) : UI.t('Adsız sunum'); dirtyEl.textContent = dirty ? UI.t('Kaydedilmedi') : ''; UI.setTitle(path ? base(path) : UI.t('Adsız sunum')); info.textContent = UI.t(`Slayt ${cur + 1} / ${deck.slides.length}`); };
+    const commit = (keepClean) => { hist = hist.slice(0, hi + 1); hist.push(JSON.stringify({ deck, cur })); if (hist.length > 60) hist.shift(); hi = hist.length - 1; if (!keepClean) { dirty = true; } setTitle(); drawThumbs(); };
+    const restore = (j) => { const o = JSON.parse(hist[j]); deck = o.deck; cur = Math.min(o.cur, deck.slides.length - 1); sel = null; editing = null; dirty = true; draw(); drawThumbs(); setTitle(); };
+    function layoutStage() {
+      const pw = work.clientWidth - 40, ph = work.clientHeight - 40; if (pw <= 0 || ph <= 0) return;
+      scale = Math.min(pw / deck.w, ph / deck.h); stage.style.width = deck.w + 'px'; stage.style.height = deck.h + 'px'; stage.style.transform = `scale(${scale})`;
+      fit.style.width = deck.w * scale + 'px'; fit.style.height = deck.h * scale + 'px';
+    }
+    function draw() { stage.style.background = slideBg(S(), deck); stage.innerHTML = slideHtml(S(), deck, { sel }); if (editing) { const n = stage.querySelector(`[data-id="${editing}"] .stx`); if (n) { n.contentEditable = 'true'; } } setTitle(); }
+    // Seçimi yeniden çizmeden güncelle (yeniden çizim çift tıklamayı bozuyordu)
+    function markSel() {
+      stage.querySelectorAll('.sit.sel').forEach((x) => { x.classList.remove('sel'); const h = x.querySelector('.rh'); if (h) h.remove(); });
+      const n = sel && stage.querySelector(`[data-id="${sel}"]`); if (n) { n.classList.add('sel'); const h = document.createElement('span'); h.className = 'rh'; n.appendChild(h); }
+    }
+    function drawThumbs() {
+      thumbs.innerHTML = deck.slides.map((sl, i) => `<button class="sth ${i === cur ? 'on' : ''}" data-i="${i}" aria-label="Slayt ${i + 1}"><span class="sn">${i + 1}</span><span class="smini notr" style="width:${deck.w * 0.17}px;height:${deck.h * 0.17}px"><span class="sstage" style="width:${deck.w}px;height:${deck.h}px;transform:scale(.17);background:${slideBg(sl, deck)}">${slideHtml(sl, deck)}</span></span></button>`).join('')
+        + `<div class="sadd"><button class="sbtn ghost" data-add="content">+ Slayt</button><button class="sbtn ghost" data-add="title">+ Başlık</button><button class="sbtn ghost" data-add="blank">+ Boş</button></div>`;
+    }
+    const go = (i) => { saveEdit(); cur = Math.max(0, Math.min(deck.slides.length - 1, i)); sel = null; draw(); drawThumbs(); };
+    function saveEdit() {
+      if (!editing) return; const n = stage.querySelector(`[data-id="${editing}"] .stx`); const it = item(editing);
+      if (n && it) { const h = sanitize(n.innerHTML); if (h !== it.html) { it.html = h; commit(); } }
+      editing = null;
+    }
+    const fresh = (d) => { deck = d; cur = 0; sel = null; editing = null; hist = []; hi = -1; commit(true); dirty = false; setTitle(); layoutStage(); draw(); drawThumbs(); };
+    const newDeck = () => { const d = { w: 960, h: 540, theme: 'acik', slides: [] }; d.slides.push(layoutSlide('title', d)); return d; };
+    // Etkileşim: seç, taşı, boyutlandır, çift tıkla metni düzenle
+    let drag = null;
+    stage.addEventListener('pointerdown', (e) => {
+      const rh = e.target.closest('.rh'), n = e.target.closest('.sit');
+      if (editing && n && n.dataset.id === editing && !rh) return; // düzenlenen metnin içinde imleç
+      saveEdit();
+      if (!n) { work.focus({ preventScroll: true }); if (sel) { sel = null; markSel(); } return; }
+      e.preventDefault(); work.focus({ preventScroll: true }); sel = n.dataset.id; const it = item(sel); markSel();
+      drag = { mode: rh ? 'size' : 'move', sx: e.clientX, sy: e.clientY, o: { x: it.x, y: it.y, w: it.w, h: it.h }, moved: false };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!drag) return; const it = item(sel); if (!it) return; const dx = (e.clientX - drag.sx) / scale, dy = (e.clientY - drag.sy) / scale;
+      if (Math.abs(dx) + Math.abs(dy) > 1) drag.moved = true;
+      if (drag.mode === 'move') { it.x = Math.round(drag.o.x + dx); it.y = Math.round(drag.o.y + dy); } else { it.w = Math.max(16, Math.round(drag.o.w + dx)); it.h = Math.max(16, Math.round(drag.o.h + dy)); }
+      const node = stage.querySelector(`[data-id="${sel}"]`); if (node) Object.assign(node.style, { left: it.x + 'px', top: it.y + 'px', width: it.w + 'px', height: it.h + 'px' });
+    });
+    stage.addEventListener('pointerup', () => { if (drag && drag.moved) commit(); drag = null; });
+    stage.addEventListener('dblclick', (e) => {
+      // Sürükleme için işaretçi yakalandığından olay slayt alanına gelebilir: o zaman seçili öğe düzenlenir
+      const n = e.target.closest('.sit'); const it = item(n ? n.dataset.id : sel); if (!it || it.t !== 'text') return;
+      editing = it.id; sel = it.id; draw(); const tx = stage.querySelector(`[data-id="${it.id}"] .stx`); tx.focus();
+      const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+    stage.addEventListener('paste', (e) => { const h = e.clipboardData && e.clipboardData.getData('text/html'); if (h && editing) { e.preventDefault(); document.execCommand('insertHTML', false, sanitize(h)); } });
+    const add = (it) => { saveEdit(); it.id = nid(); S().items.push(it); sel = it.id; commit(); draw(); };
+    async function addImage() {
+      const ps = await UI.pickFiles({ accept: 'image/*' }, UI.t('Sunum')); if (!ps || !ps[0]) return;
+      const src = await UI.H.fsRead(ps[0], 'image'); if (!src) { UI.errBox(UI.t('Resim eklenemedi'), UI.t('Resim çok büyük ya da okunamadı.')); return; }
+      const im = new Image(); im.onload = () => { const k = Math.min(1, (deck.w * 0.6) / im.width, (deck.h * 0.6) / im.height); const w = Math.round(im.width * k), h = Math.round(im.height * k); add({ t: 'img', x: Math.round((deck.w - w) / 2), y: Math.round((deck.h - h) / 2), w, h, src }); }; im.src = src;
+    }
+    const withSel = (fn) => { const it = sel && item(sel); if (!it) return; fn(it); commit(); draw(); };
+    const fmt = (cmd, prop) => { if (editing) { document.execCommand(cmd); return; } withSel((it) => { if (it.t === 'text') it[prop] = it[prop] ? undefined : 1; }); };
+    const CMD = {
+      new: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Yeni sunuma geçilsin mi? Değişiklikler kaybolur.')))) return; path = null; fresh(newDeck()); },
+      open: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Başka sunum açılsın mı? Değişiklikler kaybolur.')))) return; const ps = await UI.pickFiles({ accept: '.pptx' }, UI.t('Sunum')); if (ps && ps[0]) load(ps[0]); },
+      save: () => save(false), saveas: () => save(true), pdf,
+      undo: () => { saveEdit(); if (hi > 0) restore(--hi); }, redo: () => { if (hi < hist.length - 1) restore(++hi); },
+      addtext: () => add({ t: 'text', x: deck.w / 2 - 200, y: deck.h / 2 - 40, w: 400, h: 80, html: (DEF[LNG] || DEF.tr)[5], fs: 28 }),
+      addimg: addImage, addrect: () => add({ t: 'rect', x: deck.w / 2 - 120, y: deck.h / 2 - 70, w: 240, h: 140, fill: '#5A4672' }),
+      addell: () => add({ t: 'ellipse', x: deck.w / 2 - 90, y: deck.h / 2 - 90, w: 180, h: 180, fill: '#2E7D5B' }),
+      bold: () => fmt('bold', 'b'), italic: () => fmt('italic', 'i'), underline: () => fmt('underline', 'u'),
+      bigger: () => withSel((it) => { if (it.t === 'text') it.fs = Math.min(160, Math.round((it.fs || 24) * 1.15)); }),
+      smaller: () => withSel((it) => { if (it.t === 'text') it.fs = Math.max(8, Math.round((it.fs || 24) / 1.15)); }),
+      left: () => withSel((it) => { it.align = 'left'; }), center: () => withSel((it) => { it.align = 'center'; }), right: () => withSel((it) => { it.align = 'right'; }),
+      list: () => { if (editing) document.execCommand('insertUnorderedList'); else withSel((it) => { if (it.t === 'text' && !/<li/.test(it.html)) it.html = `<ul>${(it.html || '').split(/<br\s*\/?>|<\/div>|<\/p>/).map((x) => x.replace(/<[^>]+>/g, '').trim()).filter(Boolean).map((x) => `<li>${x}</li>`).join('')}</ul>`; }); },
+      front: () => withSel((it) => { const a = S().items; a.push(a.splice(a.indexOf(it), 1)[0]); }), back: () => withSel((it) => { const a = S().items; a.unshift(a.splice(a.indexOf(it), 1)[0]); }),
+      del: () => { if (!sel) return; S().items = S().items.filter((x) => x.id !== sel); sel = null; editing = null; commit(); draw(); },
+      present: () => present(cur),
+    };
+    el.querySelector('.otool').addEventListener('mousedown', (e) => { if (e.target.closest('.ob:not(.oc)')) e.preventDefault(); });
+    el.querySelector('.otool').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b && CMD[b.dataset.c]) CMD[b.dataset.c](); });
+    el.querySelector('.otool').addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.dataset.s === 'theme') { deck.theme = t.value; deck.slides.forEach((s) => { delete s.bg; }); commit(); draw(); }
+      if (t.dataset.k === 'bg') { S().bg = t.value; commit(); draw(); }
+      if (t.dataset.k === 'color') { if (editing) document.execCommand('foreColor', false, t.value); else withSel((it) => { if (it.t === 'text') it.color = t.value; else if (it.t !== 'img') it.fill = t.value; }); }
+    });
+    thumbs.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-add]');
+      if (a) { saveEdit(); deck.slides.splice(cur + 1, 0, layoutSlide(a.dataset.add, deck)); cur++; sel = null; commit(); draw(); return; }
+      const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i);
+    });
+    thumbs.addEventListener('contextmenu', (e) => {
+      const b = e.target.closest('[data-i]'); if (!b) return; e.preventDefault(); const i = +b.dataset.i; go(i);
+      UI.ctxMenu(e.clientX, e.clientY, [
+        [UI.t('Çoğalt'), () => { const c = clone(deck.slides[i]); c.items.forEach((x) => { x.id = nid(); }); deck.slides.splice(i + 1, 0, c); cur = i + 1; commit(); draw(); }],
+        [UI.t('Yukarı taşı'), () => { if (i > 0) { deck.slides.splice(i - 1, 0, deck.slides.splice(i, 1)[0]); cur = i - 1; commit(); draw(); } }],
+        [UI.t('Aşağı taşı'), () => { if (i < deck.slides.length - 1) { deck.slides.splice(i + 1, 0, deck.slides.splice(i, 1)[0]); cur = i + 1; commit(); draw(); } }],
+        [UI.t('Sil'), () => { if (deck.slides.length > 1) { deck.slides.splice(i, 1); cur = Math.min(i, deck.slides.length - 1); commit(); draw(); } }],
+      ]);
+    });
+    el.addEventListener('keydown', (e) => {
+      const k = e.key;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new, z: CMD.undo, y: CMD.redo, d: () => { if (sel && !editing) { const it = clone(item(sel)); it.x += 20; it.y += 20; add(it); } } }[k.toLowerCase()];
+        if (m && !(editing && 'zy'.includes(k.toLowerCase()))) { e.preventDefault(); e.stopPropagation(); m(); }
+        return;
+      }
+      if (k === 'F5') { e.preventDefault(); e.stopPropagation(); present(e.shiftKey ? cur : 0); return; }
+      if (editing) { if (k === 'Escape') { saveEdit(); draw(); } return; }
+      if (sel && (k === 'Delete' || k === 'Backspace')) { e.preventDefault(); CMD.del(); return; }
+      if (sel && k.startsWith('Arrow')) { e.preventDefault(); const st = e.shiftKey ? 10 : 2; withSel((it) => { if (k === 'ArrowLeft') it.x -= st; if (k === 'ArrowRight') it.x += st; if (k === 'ArrowUp') it.y -= st; if (k === 'ArrowDown') it.y += st; }); return; }
+      if (k === 'PageDown') { e.preventDefault(); go(cur + 1); } if (k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+    });
+    // Sunum modu: tam ekran, ← → Boşluk ile ilerle, Esc ile çık
+    function present(start) {
+      saveEdit(); let i = start;
+      const ov = document.createElement('div'); ov.className = 'spres notr'; ov.tabIndex = 0; document.body.appendChild(ov);
+      const show = () => { const k = Math.min(innerWidth / deck.w, innerHeight / deck.h); ov.innerHTML = `<div class="sstage" style="width:${deck.w}px;height:${deck.h}px;transform:translate(-50%,-50%) scale(${k});background:${slideBg(deck.slides[i], deck)}">${slideHtml(deck.slides[i], deck)}</div><span class="spn">${i + 1} / ${deck.slides.length}</span>`; };
+      const end = () => { ov.remove(); document.removeEventListener('keydown', key, true); removeEventListener('resize', show); go(i); };
+      const key = (e) => { e.preventDefault(); e.stopPropagation();
+        if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { if (i < deck.slides.length - 1) { i++; show(); } else end(); }
+        else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { if (i > 0) { i--; show(); } }
+        else if (e.key === 'Escape') end(); else if (e.key === 'Home') { i = 0; show(); } else if (e.key === 'End') { i = deck.slides.length - 1; show(); } };
+      document.addEventListener('keydown', key, true); addEventListener('resize', show);
+      ov.addEventListener('click', () => { if (i < deck.slides.length - 1) { i++; show(); } else end(); });
+      ov.addEventListener('contextmenu', (e) => { e.preventDefault(); if (i > 0) { i--; show(); } });
+      show(); ov.focus();
+    }
+    async function load(p) {
+      if (ext(p) !== 'pptx') { UI.errBox(UI.t('Bu biçim açılamıyor'), UI.t('Sunum, PowerPoint (.pptx) dosyalarını açar.')); return; }
+      try { const buf = await UI.H.fsRead(p, 'binary'); if (!buf) throw new Error('read'); fresh(await pptxToDeck(new Uint8Array(buf))); path = p; setTitle(); }
+      catch { UI.errBox(UI.t('Sunum açılamadı'), UI.t('Dosya bozuk olabilir ya da okunamadı.')); }
+    }
+    async function save(as) {
+      saveEdit(); let p = path;
+      if (as || !p) { const r = await UI.pickSave({ name: path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız sunum'), dir: path ? path.replace(/\/[^/]+$/, '') : null, kind: 'documents', formats: [['pptx', 'PowerPoint sunusu (.pptx)']] }); if (!r) return false; p = r.path; }
+      let data; try { data = await deckToPptx(deck); } catch { UI.errBox(UI.t('Sunum kaydedilemedi'), UI.t('Sunum dönüştürülürken bir sorun oldu.')); return false; }
+      if (!await UI.H.fsWrite(p, data)) { UI.errBox(UI.t('Sunum kaydedilemedi'), UI.t('Bu klasöre yazılamıyor ya da dosya çok büyük.')); return false; }
+      path = p; dirty = false; setTitle(); UI.hint(UI.t('Kaydedildi')); return true;
+    }
+    async function pdf() {
+      saveEdit();
+      const r = await UI.pickSave({ name: path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız sunum'), kind: 'documents', formats: [['pdf', 'PDF (.pdf)']] }); if (!r) return;
+      const pages = deck.slides.map((sl) => `<div class="pg" style="background:${slideBg(sl, deck)}">${slideHtml(sl, deck)}</div>`).join('');
+      const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${deck.w}px ${deck.h}px;margin:0}body{margin:0;font-family:"Liberation Sans",Arial,sans-serif}
+        .pg{position:relative;width:${deck.w}px;height:${deck.h}px;overflow:hidden;page-break-after:always;break-after:page}.sit{position:absolute}.sit img,.shp{width:100%;height:100%;display:block}.sit img{object-fit:contain}
+        .stx{width:100%;height:100%;overflow:hidden;line-height:1.25;padding:4px;box-sizing:border-box;word-wrap:break-word}.stx ul{margin:0;padding-left:1.2em}.stx table{border-collapse:collapse;width:100%}.stx td{border:1px solid #999;padding:2px 4px}</style></head><body>${pages}</body></html>`;
+      if (await UI.H.htmlToPdf(html, r.path)) UI.hint(UI.t('PDF kaydedildi')); else UI.errBox(UI.t('PDF oluşturulamadı'), UI.t('Tekrar dene.'));
+    }
+    new ResizeObserver(layoutStage).observe(work);
+    UI.beforeClose(async () => { saveEdit(); return !dirty || UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Sunum kaydedilmeden kapatılsın mı?')); });
+    fresh(newDeck());
+    if (file) await load(file);
+  }
+
+  window.HamaOffice = { docs, sheets, slides, deckToPptx, pptxToDeck, formulaEngine, sanitize, loadLib, loadCss, htmlToDocx, pageHtml, wbToXs, xsToWb, _esc: esc };
 })();

@@ -131,7 +131,7 @@ handle('hama:htmlToPdf', async (html, p) => {
   try {
     fs.writeFileSync(tmp, html, { mode: 0o600 });
     await w.loadFile(tmp);
-    const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, margins: { marginType: 'none' } });
+    const pdf = await w.webContents.printToPDF({ pageSize: 'A4', printBackground: true, preferCSSPageSize: true, margins: { marginType: 'none' } });
     fs.writeFileSync(f, pdf);
     return true;
   } catch { return false; } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
