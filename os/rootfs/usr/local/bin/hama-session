@@ -32,7 +32,7 @@ systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service
 
 START=$(date +%s)
 cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
-  --ozone-platform=wayland --enable-features=UseOzonePlatform --force-device-scale-factor="$HAMA_SCALE" >>"$LOG" 2>&1
+  --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
 RAN=$(( $(date +%s) - START ))
 
 if [ "$RAN" -lt 30 ]; then

@@ -9,6 +9,14 @@ const DEV = !!process.env.HAMA_DEV;
 
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 
+// Ekran ölçeği (HiDPI): sayfa yakınlaştırmasıyla uygulanır. --force-device-scale-factor Wayland'de
+// (cage) pencereyi ekranın bir köşesine sıkıştırıyordu.
+const SCALE = Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
+const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - SCALE) > 0.01) c.setZoomFactor(SCALE); }; c.on('did-finish-load', z); c.on('did-navigate', z); c.on('did-navigate-in-page', z); };
+
+// Web uygulamaları (webview) da aynı ölçekte kalsın; site değişince Chromium yakınlaştırmayı sıfırlayabiliyor
+app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZoom(c); });
+
 let win;
 function createWindow() {
   win = new BrowserWindow({
@@ -25,8 +33,10 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webviewTag: true,
+      zoomFactor: SCALE,
     },
   });
+  keepZoom(win.webContents);
   win.once('ready-to-show', () => win.show());
   win.loadFile(SHELL);
 
@@ -50,6 +60,7 @@ app.on('web-contents-created', (_e, wc) => {
     prefs.nodeIntegration = false;
     prefs.contextIsolation = true;
     prefs.sandbox = true;
+    prefs.zoomFactor = SCALE;
     if (!/^https:\/\//.test(params.src || '')) e.preventDefault();
   });
   if (wc.getType() === 'webview') {
