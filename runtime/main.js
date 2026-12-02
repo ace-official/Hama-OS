@@ -61,6 +61,15 @@ app.on('web-contents-created', (_e, wc) => {
     prefs.contextIsolation = true;
     prefs.sandbox = true;
     prefs.zoomFactor = SCALE;
+    // PDF görüntüleyici: sadece ev klasöründeki .pdf dosyaları, Chromium'un PDF eklentisiyle
+    let local = null;
+    try { local = /^file:\/\//.test(params.src || '') ? decodeURI(new URL(params.src).pathname) : null; } catch { local = null; }
+    if (local) {
+      const f = sys.inHome(local);
+      if (!f || !/\.pdf$/i.test(f) || params.partition !== 'pdfview') { e.preventDefault(); return; }
+      prefs.plugins = true;
+      return;
+    }
     if (!/^https:\/\//.test(params.src || '')) e.preventDefault();
   });
   if (wc.getType() === 'webview') {
