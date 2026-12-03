@@ -197,23 +197,9 @@ input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;back
 .bprog{position:absolute;left:0;top:-1px;height:2px;width:0;background:var(--btn);z-index:3;opacity:0;transition:opacity .3s}.bprog.on{opacity:1;animation:bprog 1.6s ease-out infinite}@keyframes bprog{0%{width:0;left:0}60%{width:70%;left:10%}100%{width:20%;left:100%}}
 /* Yeni sekme: hareketli renk bulutları, ortada logo + arama, sabitlenmiş siteler */
 .ntp{position:relative;height:100%;overflow:hidden auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 24px 64px;
-  --nb:#F2EEF7;--n1:#FFB86B;--n2:#C79BFF;--n3:#7FE0C0;--n4:#FF9CC8;--nfg:#2B2238;--nfg2:rgba(43,34,56,.66);--nglass:rgba(255,255,255,.72);--nglass2:rgba(255,255,255,.5);--nline:rgba(255,255,255,.85);--nlogo:var(--ink);background:var(--nb);isolation:isolate}
-body[data-theme=koyu] .ntp{--nb:#111015;--n1:#E2C21A;--n2:#D01BC8;--n3:#4FA81B;--n4:#E8457E;--nfg:#fff;--nfg2:rgba(255,255,255,.72);--nglass:rgba(255,255,255,.14);--nglass2:rgba(255,255,255,.1);--nline:rgba(255,255,255,.22);--nlogo:#fff}
-.nbg{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
-.nbg i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;opacity:.9;will-change:transform;animation:nb1 26s ease-in-out infinite alternate}
-.nbg i:nth-child(1){left:10%;top:-18%;background:radial-gradient(closest-side,var(--n1),transparent)}
-.nbg i:nth-child(2){left:42%;top:4%;background:radial-gradient(closest-side,var(--n2),transparent);animation-name:nb2;animation-duration:31s}
-.nbg i:nth-child(3){left:-14%;top:30%;background:radial-gradient(closest-side,var(--n3),transparent);animation-name:nb3;animation-duration:23s;width:52%}
-.nbg i:nth-child(4){left:30%;top:46%;background:radial-gradient(closest-side,var(--n4),transparent);animation-name:nb4;animation-duration:29s}
-.nbg i:nth-child(5){left:62%;top:-10%;width:40%;background:radial-gradient(closest-side,rgba(var(--acc-rgb),.85),transparent);animation-name:nb3;animation-duration:35s}
-.nbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,var(--nb) 110%)}
-body[data-theme=koyu] .nbg i{opacity:1;width:72%}body[data-theme=koyu] .nbg i:nth-child(3){width:60%}body[data-theme=koyu] .nbg i:nth-child(5){width:46%}
-@keyframes nb1{to{transform:translate(18%,22%) scale(1.15)}}@keyframes nb2{to{transform:translate(-22%,18%) scale(.9)}}
-@keyframes nb3{to{transform:translate(24%,-16%) scale(1.2)}}@keyframes nb4{to{transform:translate(-14%,-24%) scale(1.1)}}
-.bpane:not(.on) .nbg i,.win.min .nbg i{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.nbg i{animation:none}}
-.nhead{display:flex;align-items:center;gap:14px;margin-bottom:34px;color:var(--nlogo)}.nhead .logo{width:58px;height:58px}
-.nhead b{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1}
+  --nb:#F3F1F6;--n1:#FFB86B;--n2:#C79BFF;--n3:#7FE0C0;--n4:#FF9CC8;--nfg:#2B2238;--nfg2:rgba(43,34,56,.66);--nglass:#fff;--nglass2:rgba(var(--acc-rgb),.07);--nline:rgba(255,255,255,.85);--nlogo:var(--ink);background:var(--nb);isolation:isolate}
+body[data-theme=koyu] .ntp{--nb:#17151C;--n1:#E2C21A;--n2:#D01BC8;--n3:#4FA81B;--n4:#E8457E;--nfg:#fff;--nfg2:rgba(255,255,255,.72);--nglass:rgba(255,255,255,.08);--nglass2:rgba(255,255,255,.06);--nline:rgba(255,255,255,.22);--nlogo:#fff}
+.nhead{display:flex;align-items:center;margin-bottom:30px;color:var(--nlogo);opacity:.88}.nhead .logo{width:54px;height:54px}
 .nsearch{position:relative;display:flex;align-items:center;gap:8px;width:min(760px,100%);height:60px;border-radius:30px;background:#fff;box-shadow:0 8px 30px rgba(20,10,40,.14);padding:0 7px 0 22px;color:#1C1A22}
 .nsearch::before{content:"";position:absolute;inset:-14px -26px;border-radius:60px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#FF7A45 0%,#E2457E 30%,rgb(var(--acc-rgb)) 62%,#6A5BFF 100%);filter:blur(30px);opacity:.75;animation:nglow 7s ease-in-out infinite alternate}
 body[data-theme=koyu] .nsearch::before{opacity:.9}
@@ -225,8 +211,8 @@ body[data-theme=koyu] .nsearch::before{opacity:.9}
 .npins{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:40px;max-width:min(760px,100%)}
 .npin{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:96px;padding:10px 4px 8px;border-radius:16px;color:var(--nfg);font-size:12.5px}
 .npin:hover{background:var(--nglass2)}
-.npin .pico{width:56px;height:56px;border-radius:18px;background:var(--nglass);box-shadow:none;display:grid;place-items:center;overflow:hidden}
-.npin .pico svg{width:34px;height:34px}.npin .pico img{width:30px;height:30px}.npin .pico .plet{font-size:22px;font-weight:600}
+.npin .pico{width:56px;height:56px;border-radius:18px;background:var(--nglass);box-shadow:0 1px 3px rgba(20,10,40,.08);display:grid;place-items:center;overflow:hidden}
+.npin .pico svg{width:34px;height:34px}.npin .pico img{width:30px;height:30px}body[data-theme=koyu] .npin .pico img{width:34px;height:34px;padding:4px;border-radius:10px;background:#fff}.npin .pico .plet{font-size:22px;font-weight:600}
 .npin .pname{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .npin .ped{position:absolute;top:2px;width:24px;height:24px;border-radius:50%;display:none;place-items:center;background:var(--w-card);color:var(--w-fg);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .npin .ped svg{width:13px;height:13px}.npin .ped.e{left:6px}.npin .ped.d{right:6px}.npin:hover .ped{display:grid}
@@ -1971,8 +1957,8 @@ function makeBrowser(el){
     const ico=x=>{if(x.i&&NPIN_ICO[x.i])return NPIN_ICO[x.i];if(x.i&&I[x.i])return I[x.i];const f=favOf(x.u)||`https://${hostOf(x.u)}/favicon.ico`;
       return `<img src="${esc(f)}" alt="" onerror="this.outerHTML='<span class=plet>${letter(x.u)}</span>'">`};
     const pins=npinsGet().map((x,k)=>`<div class="npin" role="button" tabindex="0" data-go="${esc(x.u)}" title="${esc(hostOf(x.u))}"><span class="pico">${ico(x)}</span><span class="pname notr">${esc(x.n)}</span><button class="ped e" data-pe="${k}" aria-label="Düzenle" title="Düzenle">${BI.pencil}</button><button class="ped d" data-pd="${k}" aria-label="Kaldır" title="Kaldır">${BI.close}</button></div>`).join('');
-    return `<div class="ntp"><div class="nbg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="nhead"><span class="logo"></span><b class="notr">Hama OS</b></div>
+    return `<div class="ntp">
+      <div class="nhead" aria-label="Hama OS"><span class="logo"></span></div>
       <form class="nsearch">${BI.search}<input placeholder="Yandex'te ara ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
       <div class="npins">${pins}${npinsGet().length<12?`<button class="npin add" data-padd="1"><span class="pico">${BI.plus}</span><span class="pname">Site ekle</span></button>`:''}</div>
       ${bm.length?`<div class="nbm">${bm.slice(0,8).map(x=>`<button data-go="${esc(x.u)}" title="${esc(x.u)}">${favOf(x.u)?`<img src="${esc(favOf(x.u))}" alt="" onerror="this.remove()">`:''}<span class="notr">${esc(x.t||hostOf(x.u))}</span></button>`).join('')}</div>`:''}</div>`};
