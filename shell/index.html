@@ -181,14 +181,14 @@ input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;back
 .tab:not(.on)+.tab:not(.on)::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:1px;background:rgba(var(--acc-rgb),.25)}
 .tab img,.tab .tdot svg{width:16px;height:16px;flex:none;border-radius:3px}.tab .tdot{display:flex;color:var(--ink-2)}
 .tab .ttl{flex:1;min-width:0;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tab:not(.on) .ttl{opacity:.78}
-.tab .tx{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--ink-2);opacity:.75}.tab .tx:hover{background:rgba(var(--acc-rgb),.16);opacity:1}.tab .tx svg{width:13px;height:13px}
+.tab .tx{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--ink-2);opacity:.75}.tab .tx:hover{background:rgba(var(--acc-rgb),.16);opacity:1}.tab .tx svg{width:15px;height:15px}
 .tspin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(var(--acc-rgb),.25);border-top-color:var(--btn);animation:spin .8s linear infinite;flex:none}
 .tnew{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--ink);margin:0 0 2px 2px;flex:none}.tnew:hover{background:rgba(var(--acc-rgb),.12)}.tnew svg{width:18px;height:18px}
 .bbar{display:flex;align-items:center;gap:2px;padding:6px 8px 8px;background:var(--w-bg);flex:none}
-.bb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--w-ic);flex:none}.bb:hover:not(:disabled){background:var(--w-field)}.bb:disabled{opacity:.3}.bb svg{width:19px;height:19px}.bb.on{color:#E3A33A}
+.bb.on svg path{fill:currentColor}.bb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--w-ic);flex:none}.bb:hover:not(:disabled){background:var(--w-field)}.bb:disabled{opacity:.3}.bb svg{width:20px;height:20px}.bb.on{color:#E3A33A}
 .bwrap .addr{flex:1;position:relative;padding:0;border:0;display:flex;align-items:center;margin:0 6px;height:36px;border-radius:18px;background:var(--w-field)}
 .bwrap .addr:focus-within{background:var(--w-card);box-shadow:0 0 0 2px var(--btn)}
-.bsec{width:34px;display:grid;place-items:center;color:var(--ink-2);flex:none}.bsec svg{width:15px;height:15px}
+.bsec{width:34px;display:grid;place-items:center;color:var(--ink-2);flex:none}.bsec svg{width:16px;height:16px}
 .bwrap .burl{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 14px 0 0;font:13.5px var(--font);color:var(--w-fg);outline:none}
 .bsug{position:absolute;left:0;right:0;top:42px;background:var(--w-card);border-radius:12px;box-shadow:var(--shadow);padding:6px;z-index:5}.sg{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:8px;text-align:left;font-size:13px;color:var(--w-fg)}.sg:hover{background:var(--w-field)}.sg svg{width:16px;height:16px;flex:none;color:var(--ink-2)}.sg span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sg small{color:var(--ink-2);font-size:12px;flex:none}
 .bfind{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--w-bg);border-top:1px solid var(--w-line)}.bfind input{width:240px;height:30px;border-radius:15px;border:1px solid var(--w-line);background:var(--w-card);color:var(--w-fg);padding:0 12px;font:13px var(--font);outline:none}.fcnt{font-size:12.5px;color:var(--ink-2);min-width:44px}
@@ -212,21 +212,25 @@ body[data-theme=koyu] .nbg i{opacity:1;width:72%}body[data-theme=koyu] .nbg i:nt
 @keyframes nb3{to{transform:translate(24%,-16%) scale(1.2)}}@keyframes nb4{to{transform:translate(-14%,-24%) scale(1.1)}}
 .bpane:not(.on) .nbg i,.win.min .nbg i{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.nbg i{animation:none}}
-.nhead{display:flex;align-items:center;gap:16px;margin-bottom:30px;color:var(--nlogo)}.nhead .logo{width:68px;height:68px}
-.nhead b{font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:1}
-.nsearch{display:flex;align-items:center;gap:6px;width:min(680px,100%);height:56px;border-radius:28px;background:var(--nglass);box-shadow:0 0 0 1px var(--nline),0 10px 40px rgba(0,0,0,.12);padding:0 6px 0 20px;color:var(--nfg)}
-.nsearch:focus-within{box-shadow:0 0 0 2px var(--btn),0 10px 40px rgba(0,0,0,.16)}.nsearch>svg{width:20px;height:20px;flex:none;opacity:.75}
-.nsearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:16px var(--font);color:var(--nfg);outline:none;padding-left:6px}.nsearch input::placeholder{color:var(--nfg2)}
-.nsearch .sbtn{border-radius:22px;padding:0 22px;height:44px}
-.npins{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:34px;max-width:min(760px,100%)}
+.nhead{display:flex;align-items:center;gap:14px;margin-bottom:34px;color:var(--nlogo)}.nhead .logo{width:58px;height:58px}
+.nhead b{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.nsearch{position:relative;display:flex;align-items:center;gap:8px;width:min(760px,100%);height:60px;border-radius:30px;background:#fff;box-shadow:0 8px 30px rgba(20,10,40,.14);padding:0 7px 0 22px;color:#1C1A22}
+.nsearch::before{content:"";position:absolute;inset:-14px -26px;border-radius:60px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#FF7A45 0%,#E2457E 30%,rgb(var(--acc-rgb)) 62%,#6A5BFF 100%);filter:blur(30px);opacity:.75;animation:nglow 7s ease-in-out infinite alternate}
+body[data-theme=koyu] .nsearch::before{opacity:.9}
+@keyframes nglow{from{transform:scale(.97,.9)}to{transform:scale(1.03,1.08)}}
+.bpane:not(.on) .nsearch::before,.win.min .nsearch::before{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.nsearch::before{animation:none}}
+.nsearch:focus-within{box-shadow:0 8px 30px rgba(20,10,40,.18)}.nsearch>svg{width:22px;height:22px;flex:none;color:#55505E}
+.nsearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:17px var(--font);color:#1C1A22;outline:none;padding-left:6px;color-scheme:light}.nsearch input::placeholder{color:#A19DA8}
+.nsearch .sbtn{border-radius:23px;padding:0 22px;height:46px;background:#fff;color:#1C1A22;box-shadow:0 0 0 1px #E6E3EA;font-size:15px}.nsearch .sbtn:hover{background:#F4F2F6}
+.npins{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:40px;max-width:min(760px,100%)}
 .npin{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:96px;padding:10px 4px 8px;border-radius:16px;color:var(--nfg);font-size:12.5px}
 .npin:hover{background:var(--nglass2)}
-.npin .pico{width:56px;height:56px;border-radius:16px;background:var(--nglass);box-shadow:0 0 0 1px var(--nline);display:grid;place-items:center;overflow:hidden}
+.npin .pico{width:56px;height:56px;border-radius:18px;background:var(--nglass);box-shadow:none;display:grid;place-items:center;overflow:hidden}
 .npin .pico svg{width:34px;height:34px}.npin .pico img{width:30px;height:30px}.npin .pico .plet{font-size:22px;font-weight:600}
 .npin .pname{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .npin .ped{position:absolute;top:2px;width:24px;height:24px;border-radius:50%;display:none;place-items:center;background:var(--w-card);color:var(--w-fg);box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .npin .ped svg{width:13px;height:13px}.npin .ped.e{left:6px}.npin .ped.d{right:6px}.npin:hover .ped{display:grid}
-.npin.add .pico{background:transparent;box-shadow:0 0 0 1.5px var(--nline) inset}.npin.add .pico svg{width:26px;height:26px}
+.npin.add .pico{background:transparent;box-shadow:0 0 0 1.5px var(--nline) inset}.npin.add .pico svg{width:24px;height:24px}
 .nbm{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 24px}
 .nbm button{display:flex;align-items:center;gap:7px;height:30px;max-width:200px;padding:0 12px;border-radius:15px;background:var(--nglass2);color:var(--nfg);font-size:12.5px}.nbm button:hover{background:var(--nglass)}
 .nbm button img{width:14px;height:14px}.nbm button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1007,10 +1011,10 @@ const APPS={
   instagram:{n:'Instagram',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('instagram','instagram.com')},
   acetalk:{n:'AceTalk',max:1,w:H?480:440,h:H?720:360,flush:1,body:webApp('acetalk','acetalk.app')},
   discord:{n:'Discord',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('discord','discord.com/app')},
-  browser:{n:'Tarayıcı',max:1,w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><div class="btabs"><div class="tlist" role="tablist"></div><button class="tnew" title="Yeni sekme (Ctrl+T)" aria-label="Yeni sekme">${I.plus}</button></div>
-    <div class="bbar"><button class="bb" data-b="back" title="Geri (Alt+←)" aria-label="Geri">${I.back}</button><button class="bb" data-b="fwd" title="İleri (Alt+→)" aria-label="İleri">${I.fwd}</button><button class="bb" data-b="reload" title="Yenile (F5)" aria-label="Yenile">${I.reload}</button>
-    <form class="addr"><span class="bsec" aria-hidden="true"></span><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><div class="bsug" hidden></div></form><button class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${I.star}</button></div>
-    <div class="bfind" hidden><input aria-label="Sayfada bul" placeholder="Sayfada bul"><span class="fcnt"></span><button class="bb" data-b="fprev" aria-label="Önceki">${I.up}</button><button class="bb" data-b="fnext" aria-label="Sonraki">${I.down2}</button><button class="bb" data-b="fclose" aria-label="Kapat">${I.close}</button></div>
+  browser:{n:'Tarayıcı',max:1,w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><div class="btabs"><div class="tlist" role="tablist"></div><button class="tnew" title="Yeni sekme (Ctrl+T)" aria-label="Yeni sekme">${BI.plus}</button></div>
+    <div class="bbar"><button class="bb" data-b="back" title="Geri (Alt+←)" aria-label="Geri">${BI.back}</button><button class="bb" data-b="fwd" title="İleri (Alt+→)" aria-label="İleri">${BI.fwd}</button><button class="bb" data-b="reload" title="Yenile (F5)" aria-label="Yenile">${BI.reload}</button>
+    <form class="addr"><span class="bsec" aria-hidden="true"></span><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><div class="bsug" hidden></div></form><button class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${BI.star}</button></div>
+    <div class="bfind" hidden><input aria-label="Sayfada bul" placeholder="Sayfada bul"><span class="fcnt"></span><button class="bb" data-b="fprev" aria-label="Önceki">${BI.up}</button><button class="bb" data-b="fnext" aria-label="Sonraki">${BI.down}</button><button class="bb" data-b="fclose" aria-label="Kapat">${BI.close}</button></div>
     <div class="bview"><div class="bprog"></div></div></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
     <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="Yandex'te ara" autocomplete="off"><a id="bgo" href="https://yandex.com.tr" target="_blank" rel="noopener">Ara</a></label>
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
@@ -1937,6 +1941,15 @@ function wvError(w,host){
 /* ---------- Tarayıcı ---------- */
 let BROWSER=null;
 const HKEY='hama:hist';
+const BL='fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+const BI={back:S('<path d="M19 12H5M11 18l-6-6 6-6"/>',BL),fwd:S('<path d="M5 12h14M13 6l6 6-6 6"/>',BL),
+  reload:S('<path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5"/><path d="M20 4v4.5h-4.5"/>',BL),stop:S('<path d="M17 7 7 17M7 7l10 10"/>',BL),
+  star:S('<path d="m12 3.6 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62 6.9 19.3l.97-5.68L3.75 9.6l5.7-.83z"/>',BL),
+  lock:S('<rect x="5.5" y="10.5" width="13" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',BL),
+  info:S('<circle cx="12" cy="12" r="8.5"/><path d="M12 16v-4.5M12 8h.01"/>',BL),search:S('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',BL),
+  plus:S('<path d="M12 5v14M5 12h14"/>',BL),close:S('<path d="M17 7 7 17M7 7l10 10"/>',BL),
+  globe:S('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5M12 3.5C9.7 5.9 8.6 8.7 8.6 12s1.1 6.1 3.4 8.5"/>',BL),
+  up:S('<path d="m6 15 6-6 6 6"/>',BL),down:S('<path d="m6 9 6 6 6-6"/>',BL),pencil:S('<path d="M15.5 5.5l3 3M4 20l1-4.2L16.6 4.2a2.1 2.1 0 0 1 3 3L8 18.9z"/>',BL)};
 const NPINS0=[{n:'Wikipedia',u:'https://tr.wikipedia.org',i:'wiki'},{n:'Reddit',u:'https://www.reddit.com',i:'reddit'},{n:'AceTalk',u:'https://acetalk.app',i:'acetalk'},{n:'YouTube',u:'https://www.youtube.com',i:'youtube'},{n:'Discord',u:'https://discord.com/app',i:'discord'}];
 const NPIN_ICO={wiki:S('<rect width="24" height="24" rx="5.5" fill="#fff"/><text x="12" y="17.2" text-anchor="middle" font-family="Liberation Serif,Times New Roman,serif" font-size="15" fill="#111">W</text>'),
   reddit:S('<circle cx="12" cy="12" r="12" fill="#FF4500"/><ellipse cx="12" cy="14" rx="6.6" ry="4.4" fill="#fff"/><circle cx="17.6" cy="10.4" r="1.6" fill="#fff"/><circle cx="6.4" cy="10.4" r="1.6" fill="#fff"/><path d="M12 9.6l1.2-4.4 3.2.8" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/><circle cx="16.8" cy="6.1" r="1.2" fill="#fff"/><circle cx="9.6" cy="13.4" r="1.1" fill="#FF4500"/><circle cx="14.4" cy="13.4" r="1.1" fill="#FF4500"/><path d="M9.7 15.9c1.3.9 3.3.9 4.6 0" fill="none" stroke="#FF4500" stroke-width=".9" stroke-linecap="round"/>'),
@@ -1957,16 +1970,16 @@ function makeBrowser(el){
     const letter=u=>esc((hostOf(u)||'?').charAt(0).toUpperCase());
     const ico=x=>{if(x.i&&NPIN_ICO[x.i])return NPIN_ICO[x.i];if(x.i&&I[x.i])return I[x.i];const f=favOf(x.u)||`https://${hostOf(x.u)}/favicon.ico`;
       return `<img src="${esc(f)}" alt="" onerror="this.outerHTML='<span class=plet>${letter(x.u)}</span>'">`};
-    const pins=npinsGet().map((x,k)=>`<div class="npin" role="button" tabindex="0" data-go="${esc(x.u)}" title="${esc(hostOf(x.u))}"><span class="pico">${ico(x)}</span><span class="pname notr">${esc(x.n)}</span><button class="ped e" data-pe="${k}" aria-label="Düzenle" title="Düzenle">${I.pencil}</button><button class="ped d" data-pd="${k}" aria-label="Kaldır" title="Kaldır">${I.close}</button></div>`).join('');
+    const pins=npinsGet().map((x,k)=>`<div class="npin" role="button" tabindex="0" data-go="${esc(x.u)}" title="${esc(hostOf(x.u))}"><span class="pico">${ico(x)}</span><span class="pname notr">${esc(x.n)}</span><button class="ped e" data-pe="${k}" aria-label="Düzenle" title="Düzenle">${BI.pencil}</button><button class="ped d" data-pd="${k}" aria-label="Kaldır" title="Kaldır">${BI.close}</button></div>`).join('');
     return `<div class="ntp"><div class="nbg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="nhead"><span class="logo"></span><b class="notr">Hama OS</b></div>
-      <form class="nsearch">${I.search}<input placeholder="Yandex'te ara ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
-      <div class="npins">${pins}${npinsGet().length<12?`<button class="npin add" data-padd="1"><span class="pico">${I.plus}</span><span class="pname">Site ekle</span></button>`:''}</div>
+      <form class="nsearch">${BI.search}<input placeholder="Yandex'te ara ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
+      <div class="npins">${pins}${npinsGet().length<12?`<button class="npin add" data-padd="1"><span class="pico">${BI.plus}</span><span class="pname">Site ekle</span></button>`:''}</div>
       ${bm.length?`<div class="nbm">${bm.slice(0,8).map(x=>`<button data-go="${esc(x.u)}" title="${esc(x.u)}">${favOf(x.u)?`<img src="${esc(favOf(x.u))}" alt="" onerror="this.remove()">`:''}<span class="notr">${esc(x.t||hostOf(x.u))}</span></button>`).join('')}</div>`:''}</div>`};
-  function drawTabs(){tl.innerHTML=tabs.map(t=>`<div class="tab ${t.id===cur?'on':''}" role="tab" data-t="${t.id}" title="${esc(t.title||'')}">${t.loading?'<span class="tspin"></span>':t.fav?`<img src="${esc(t.fav)}" alt="" onerror="this.remove()">`:`<span class="tdot">${I.browser}</span>`}${t.title?`<span class="ttl notr">${esc(t.title)}</span>`:'<span class="ttl">Yeni sekme</span>'}<button class="tx" data-x="${t.id}" aria-label="Sekmeyi kapat">${I.close}</button></div>`).join('')}
+  function drawTabs(){tl.innerHTML=tabs.map(t=>`<div class="tab ${t.id===cur?'on':''}" role="tab" data-t="${t.id}" title="${esc(t.title||'')}">${t.loading?'<span class="tspin"></span>':t.fav?`<img src="${esc(t.fav)}" alt="" onerror="this.remove()">`:`<span class="tdot">${BI.globe}</span>`}${t.title?`<span class="ttl notr">${esc(t.title)}</span>`:'<span class="ttl">Yeni sekme</span>'}<button class="tx" data-x="${t.id}" aria-label="Sekmeyi kapat">${BI.close}</button></div>`).join('')}
   function sync(){const t=T();if(!t)return;tabs.forEach(x=>x.box.classList.toggle('on',x===t));if(document.activeElement!==url)url.value=t.url||'';
     const can=k=>{try{return t.wv&&t.wv[k]()}catch{return false}};el.querySelector('[data-b=back]').disabled=!can('canGoBack');el.querySelector('[data-b=fwd]').disabled=!can('canGoForward');
-    el.querySelector('[data-b=reload]').innerHTML=t.loading?I.close:I.reload;el.querySelector('.bsec').innerHTML=!t.url?I.search:/^https:/.test(t.url)?I.lock:I.info;el.querySelector('.bprog').classList.toggle('on',!!t.loading);el.querySelector('[data-b=star]').classList.toggle('on',!!(st.bm||[]).find(b=>b.u===t.url));drawTabs();
+    el.querySelector('[data-b=reload]').innerHTML=t.loading?BI.stop:BI.reload;el.querySelector('.bsec').innerHTML=!t.url?BI.search:/^https:/.test(t.url)?BI.lock:BI.info;el.querySelector('.bprog').classList.toggle('on',!!t.loading);el.querySelector('[data-b=star]').classList.toggle('on',!!(st.bm||[]).find(b=>b.u===t.url));drawTabs();
     const wt=wins.browser&&wins.browser.querySelector('.wt .n');if(wt)wt.textContent=t.title?`${t.title} – Tarayıcı`:'Tarayıcı'}
   function makeWv(t,u){const w=document.createElement('webview');w.setAttribute('partition','persist:web');w.setAttribute('allowpopups','');w.src=u;t.wv=w;t.box.innerHTML='';t.box.appendChild(w);
     wvError(w,t.box);w.addEventListener('did-attach',()=>H.browserTab(wcid(t),true));
@@ -2005,7 +2018,7 @@ function makeBrowser(el){
   // Adres çubuğu ve öneriler
   const showSug=()=>{const q=url.value.trim().toLocaleLowerCase('tr');if(!q){sug.hidden=true;return}
     const L=[...(st.bm||[]),...histGet()].filter((x,i,a)=>a.findIndex(y=>y.u===x.u)===i&&(x.u.toLowerCase().includes(q)||(x.t||'').toLocaleLowerCase('tr').includes(q))).slice(0,6);
-    sug.innerHTML=`<button type="button" class="sg" data-go="${esc(toUrl(url.value))}">${I.search}<span class="notr">${esc(url.value.trim())}</span><small>${/^https:\/\/yandex/.test(toUrl(url.value))?'Yandex araması':'Siteye git'}</small></button>`+L.map(x=>`<button type="button" class="sg" data-go="${esc(x.u)}">${I.browser}<span class="notr">${esc(x.t||x.u)}</span><small class="notr">${esc(hostOf(x.u))}</small></button>`).join('');sug.hidden=false};
+    sug.innerHTML=`<button type="button" class="sg" data-go="${esc(toUrl(url.value))}">${BI.search}<span class="notr">${esc(url.value.trim())}</span><small>${/^https:\/\/yandex/.test(toUrl(url.value))?'Yandex araması':'Siteye git'}</small></button>`+L.map(x=>`<button type="button" class="sg" data-go="${esc(x.u)}">${BI.globe}<span class="notr">${esc(x.t||x.u)}</span><small class="notr">${esc(hostOf(x.u))}</small></button>`).join('');sug.hidden=false};
   url.addEventListener('input',showSug);url.addEventListener('focus',()=>url.select());url.addEventListener('blur',()=>setTimeout(()=>{sug.hidden=true;sync()},150));
   url.addEventListener('keydown',e=>{if(e.key==='Escape'){sug.hidden=true;url.value=(T()||{}).url||'';url.blur()}});
   sug.addEventListener('mousedown',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();sug.hidden=true;go(T(),b.dataset.go)}});
