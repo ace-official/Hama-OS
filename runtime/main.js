@@ -79,6 +79,13 @@ app.on('web-contents-created', (_e, wc) => {
     }
     if (!/^https:\/\//.test(params.src || '')) e.preventDefault();
   });
+  // PDF görüntüleyicinin iç sayfası (yazdır önizlemesi): Esc kabuğa gitsin, yazdır penceresi kapansın
+  if (wc.getType() === 'remote') {
+    wc.on('before-input-event', (e, i) => {
+      if (!win || i.type !== 'keyDown' || i.key !== 'Escape' || wc.session !== session.fromPartition('pdfview')) return;
+      win.webContents.send('hama:guest-key', wc.id, { type: 'keyDown', key: 'Escape', code: 'Escape', control: false, alt: false, shift: false, meta: false, browser: false, print: false });
+    });
+  }
   if (wc.getType() === 'webview') {
     // Yeni pencere isteyen linkler kabuğa iletilir: tarayıcıda yeni sekme, web uygulamasında
     // aynı site / giriş sayfasıysa aynı pencere, değilse tarayıcıda yeni sekme.
@@ -99,10 +106,14 @@ app.on('web-contents-created', (_e, wc) => {
       const browser = browserTabs.has(wc.id) && i.type === 'keyDown' && (
         (i.control && (['t', 'w', 'l', 'r', 'f', 'd', 'Tab', 'PageUp', 'PageDown', '+', '=', '-', '0'].includes(lower) || /^[1-9]$/.test(k))) ||
         (i.alt && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home')) || k === 'F5' || k === 'F6' || (k === 'Escape' && findOpen.has(wc.id)));
-      if (!hama && !browser) return;
+      // Ctrl+P: sayfayı Hama'nın yazdır penceresiyle yazdır (tarayıcı ve web uygulamaları)
+      const print = i.type === 'keyDown' && i.control && !i.alt && !i.meta && lower === 'p';
+      // Yazdır önizlemesinde (PDF) Esc pencereyi kapatsın
+      const pdfEsc = k === 'Escape' && i.type === 'keyDown' && wc.session === session.fromPartition('pdfview');
+      if (!hama && !browser && !print && !pdfEsc) return;
       if (i.type === 'keyUp' && k !== 'Meta') return;
       e.preventDefault();
-      win.webContents.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser });
+      win.webContents.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser, print });
     });
     // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
     wc.on('context-menu', (_e, p) => {
@@ -235,6 +246,60 @@ handle('hama:htmlToPdf', async (html, p) => {
     return true;
   } catch { return false; } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
 });
+// Yazdırma: önce PDF hazırlanır (önizleme bununla gösterilir), sonra CUPS'a (lp) gönderilir.
+// Kaynak: kabuğun verdiği HTML (Ofis) ya da kabuğun içindeki bir web sayfası (tarayıcı sekmesi, web uygulaması).
+const PRINT_DIR = path.join(require('os').homedir(), '.cache', 'hama', 'print');
+const printTmp = () => {
+  fs.mkdirSync(PRINT_DIR, { recursive: true, mode: 0o700 });
+  try { for (const f of fs.readdirSync(PRINT_DIR)) { const q = path.join(PRINT_DIR, f); if (Date.now() - fs.statSync(q).mtimeMs > 3600e3) fs.rmSync(q, { force: true }); } } catch { /* */ }
+  return path.join(PRINT_DIR, `yazdir-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`);
+};
+const inPrintDir = (f) => typeof f === 'string' && path.dirname(path.resolve(f)) === PRINT_DIR && /^yazdir-[\w-]+\.pdf$/.test(path.basename(f));
+const pdfPages = (buf) => { const m = buf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g); return m ? m.length : 0; };
+handle('hama:printPrep', async (src, o = {}) => {
+  if (!src) return null;
+  const paper = ['A4', 'Letter', 'A5', 'Legal'].includes(o.paper) ? o.paper : 'A4';
+  const ranges = typeof o.pages === 'string' && /^[\d,\-\s]{1,200}$/.test(o.pages) ? { pageRanges: o.pages.replace(/\s+/g, '') } : {};
+  let pdf;
+  try {
+    if (typeof src.html === 'string') {
+      if (src.html.length > 60e6) return null;
+      const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } });
+      const tmp = path.join(require('os').tmpdir(), `hama-print-${process.pid}-${Date.now()}.html`);
+      try {
+        fs.writeFileSync(tmp, src.html, { mode: 0o600 });
+        await w.loadFile(tmp);
+        pdf = await w.webContents.printToPDF({ pageSize: paper, landscape: !!o.landscape, printBackground: true, preferCSSPageSize: !!src.cssPage, margins: { marginType: 'none' }, ...ranges });
+      } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+    } else if (src.wc) {
+      const g = webContents.fromId(+src.wc);
+      // Sadece kabuğun içindeki web sayfaları
+      if (!g || g.isDestroyed() || g.getType() !== 'webview' || !win || g.hostWebContents !== win.webContents) return null;
+      pdf = await g.printToPDF({ ...ranges, pageSize: paper, landscape: !!o.landscape, printBackground: !!o.background, margins: { marginType: 'default' }, scale: Math.max(0.3, Math.min(2, (+o.scale || 100) / 100)), displayHeaderFooter: !!o.headers,
+        headerTemplate: '<div style="font-size:8px;width:100%;padding:0 10mm;display:flex;justify-content:space-between;color:#555"><span class="date"></span><span class="title"></span></div>',
+        footerTemplate: '<div style="font-size:8px;width:100%;padding:0 10mm;display:flex;justify-content:space-between;color:#555"><span class="url"></span><span><span class="pageNumber"></span>/<span class="totalPages"></span></span></div>' });
+    } else return null;
+  } catch { return null; }
+  const f = printTmp();
+  fs.writeFileSync(f, pdf, { mode: 0o600 });
+  return { path: f, pages: pdfPages(pdf) };
+});
+handle('hama:printSend', async (f, printer, o = {}) => {
+  if (!inPrintDir(f) || !fs.existsSync(f)) return { ok: false, err: 'file' };
+  return sys.printFile(f, printer, o || {});
+});
+// "PDF olarak kaydet": hazırlanan dosya ev klasörüne kopyalanır
+handle('hama:printSave', async (f, dest) => {
+  const d = sys.inHome(dest);
+  if (!inPrintDir(f) || !d || !/\.pdf$/i.test(d)) return false;
+  try { fs.copyFileSync(f, d); return true; } catch { return false; }
+});
+handle('hama:printPreview', (f) => (inPrintDir(f) && fs.existsSync(f) ? sys.pdfPreview(f) : null));
+handle('hama:printers', () => sys.printers());
+handle('hama:printerDiscover', () => sys.printerDiscover());
+handle('hama:printerAdd', (o) => sys.printerAdd(o));
+handle('hama:printerOp', (op, n) => sys.printerOp(op, n));
+handle('hama:printCancel', (id) => sys.printCancel(id));
 handle('hama:openOffice', (p) => sys.openWithOffice(p));
 handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));

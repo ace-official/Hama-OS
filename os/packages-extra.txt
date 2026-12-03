@@ -1,0 +1,12 @@
+# Sonradan eklenen sistem paketleri. ISO derlemesi bunları da kurar;
+# hama-update, kurulu sistemlerde eksik olanları güncelleme sırasında kurar.
+# Yazdırma (0.8.1): CUPS, ağdaki ve USB'deki yazıcıları bulma, sürücüsüz (IPP Everywhere) yazdırma ve yaygın sürücüler
+cups
+cups-client
+cups-filters
+avahi-daemon
+libnss-mdns
+ipp-usb
+printer-driver-gutenprint
+printer-driver-hpcups
+printer-driver-brlaser

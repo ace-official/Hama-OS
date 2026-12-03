@@ -1,0 +1,21 @@
+#!/bin/bash
+# Yazdırma ayarı (root). ISO derlemesi ve hama-update çalıştırır.
+# Masaüstü kullanıcısı (sudo grubunda) yazıcı ekleyip kaldırabilsin: CUPS yönetici gruplarına sudo eklenir,
+# kullanıcı lpadmin grubuna da alınır. CUPS ve Avahi (ağdaki yazıcıları bulma) açılışta başlar.
+set -u
+[ -x /usr/sbin/cupsd ] || exit 0
+F=/etc/cups/cups-files.conf
+if [ -f "$F" ]; then
+  if grep -qE '^\s*SystemGroup\s' "$F"; then
+    grep -qE '^\s*SystemGroup\s.*\bsudo\b' "$F" || sed -i -E 's/^(\s*SystemGroup\s.*)$/\1 sudo/' "$F"
+  else
+    echo 'SystemGroup lpadmin sudo root' >> "$F"
+  fi
+fi
+id hama >/dev/null 2>&1 && usermod -aG lpadmin hama 2>/dev/null
+for s in cups.service cups.socket avahi-daemon.service ipp-usb.service; do systemctl enable "$s" >/dev/null 2>&1 || true; done
+if [ "${1:-}" = "--restart" ]; then
+  systemctl restart cups.service 2>/dev/null || true
+  systemctl start avahi-daemon.service 2>/dev/null || true
+fi
+exit 0

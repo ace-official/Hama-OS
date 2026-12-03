@@ -67,3 +67,10 @@ const filePatch = `(() => {
 })();`;
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(filePatch) });
 else webFrame.executeJavaScript(filePatch);
+
+// Sitenin yazdır komutu (window.print) Hama'nın yazdır penceresini açar
+let lastPrint = 0;
+contextBridge.exposeInMainWorld('__hamaPrint', () => { const n = Date.now(); if (n - lastPrint < 1500) return; lastPrint = n; ipcRenderer.sendToHost('print'); });
+const printPatch = `(() => { const p = window.__hamaPrint; window.print = function () { p(); }; })();`;
+if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(printPatch) });
+else webFrame.executeJavaScript(printPatch);

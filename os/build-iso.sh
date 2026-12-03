@@ -49,7 +49,7 @@ printf '#!/bin/sh\nexit 101\n' > "$CHROOT/usr/sbin/policy-rc.d"; chmod +x "$CHRO
 
 # 2) Paketler
 log "Paketler kuruluyor"
-PKGS=$(grep -v '^\s*#' "$ROOT_DIR/os/packages.txt" | xargs)
+PKGS=$(cat "$ROOT_DIR/os/packages.txt" "$ROOT_DIR/os/packages-extra.txt" 2>/dev/null | grep -v '^\s*#' | xargs)
 in_chroot apt-get update -q
 in_chroot apt-get install -y -q --no-install-recommends $PKGS
 # Artık kullanılmayan paketler (önceki derlemelerden kalmış olabilir): LibreOffice yerine Hama Ofis
@@ -98,6 +98,7 @@ cp -a "$ROOT_DIR/os/rootfs/." "$CHROOT/"
 chmod 755 "$CHROOT/usr/local/bin/hama-session" "$CHROOT"/usr/local/sbin/hama-*
 chmod 640 "$CHROOT/etc/hama/update.conf"; in_chroot chgrp sudo /etc/hama/update.conf
 in_chroot systemctl enable hama-live-password.service
+in_chroot /usr/local/sbin/hama-printing-setup
 mkdir -p "$CHROOT/opt/hama"
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"

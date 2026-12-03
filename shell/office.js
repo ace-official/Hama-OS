@@ -174,7 +174,7 @@
     const I = UI.I;
     const tb = (k, ic, t) => `<button class="ob" data-c="${k}" title="${t}" aria-label="${t}">${ic}</button>`;
     el.innerHTML = `<div class="office"><div class="otool">
-      ${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}${tb('pdf', I.ofPdf, 'PDF olarak dışa aktar')}<span class="osep"></span>
+      ${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}${tb('pdf', I.ofPdf, 'PDF olarak dışa aktar')}${tb('print', I.ofPrint, 'Yazdır (Ctrl+P)')}<span class="osep"></span>
       ${tb('undo', I.ofUndo, 'Geri al (Ctrl+Z)')}${tb('redo', I.ofRedo, 'Yinele (Ctrl+Y)')}<span class="osep"></span>
       <select class="osel" data-s="block" title="Paragraf biçimi" aria-label="Paragraf biçimi"><option value="p">Normal metin</option><option value="h1">Başlık 1</option><option value="h2">Başlık 2</option><option value="h3">Başlık 3</option><option value="blockquote">Alıntı</option><option value="pre">Kod</option></select>
       <select class="osel notr" data-s="font" title="Yazı tipi" aria-label="Yazı tipi">${FONTS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
@@ -237,6 +237,11 @@
       if (!r) return;
       if (await UI.H.htmlToPdf(pageHtml(base(r.path), sanitize(page.innerHTML)), r.path)) UI.hint(UI.t('PDF kaydedildi')); else UI.errBox(UI.t('PDF oluşturulamadı'), UI.t('Tekrar dene.'));
     }
+    // Yazdır: sayfa boyutu ve yönü yazdır penceresinden gelir
+    function print() {
+      const t = path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız belge');
+      UI.print(t, (o) => ({ html: pageHtml(t, sanitize(page.innerHTML), `@page{size:${o.paper} ${o.landscape ? 'landscape' : 'portrait'};margin:20mm}`), cssPage: true }));
+    }
     async function insertImage() {
       const ps = await UI.pickFiles({ accept: 'image/*' }, UI.t('Belge')); if (!ps || !ps[0]) return;
       const src = await UI.H.fsRead(ps[0], 'image'); if (!src) { UI.errBox(UI.t('Resim eklenemedi'), UI.t('Resim çok büyük ya da okunamadı.')); return; }
@@ -256,7 +261,7 @@
     const CMD = {
       new: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Yeni belgeye geçilsin mi? Değişiklikler kaybolur.')))) return; page.innerHTML = '<p><br></p>'; path = null; mark(false); words(); focus(); },
       open: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Başka belge açılsın mı? Değişiklikler kaybolur.')))) return; const ps = await UI.pickFiles({ accept: '.docx,.html,.htm,.txt,.md' }, UI.t('Belge')); if (ps && ps[0]) load(ps[0]); },
-      save: () => save(false), saveas: () => save(true), pdf, image: insertImage, table: insertTable, link: insertLink, hr: () => exec('insertHorizontalRule'),
+      save: () => save(false), saveas: () => save(true), pdf, print, image: insertImage, table: insertTable, link: insertLink, hr: () => exec('insertHorizontalRule'),
     };
     el.querySelector('.otool').addEventListener('mousedown', (e) => { if (e.target.closest('.ob:not(.oc)')) e.preventDefault(); });
     el.querySelector('.otool').addEventListener('click', (e) => {
@@ -287,7 +292,7 @@
     document.addEventListener('selectionchange', syncTools);
     el.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
-      const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new, p: pdf, y: () => exec('redo') }[k];
+      const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new, p: print, y: () => exec('redo') }[k];
       if (m) { e.preventDefault(); e.stopPropagation(); m(); }
     });
     page.addEventListener('paste', (e) => {
@@ -436,12 +441,45 @@
       return String(v);
     };
   }
+  function sheetHtml(title, data, o) {
+    const X = window.XLSX, parts = [];
+    for (const sd of data || []) {
+      const rows = sd.rows || {}, styles = sd.styles || [], cols = sd.cols || {};
+      let maxR = -1, maxC = -1;
+      for (const [r, row] of Object.entries(rows)) { if (r === 'len' || !row || !row.cells) continue;
+        for (const [c, cell] of Object.entries(row.cells)) if (cell && cell.text !== undefined && cell.text !== null && cell.text !== '') { maxR = Math.max(maxR, +r); maxC = Math.max(maxC, +c); } }
+      if (maxR < 0) continue;
+      const span = {}, skip = new Set();
+      for (const m of sd.merges || []) { try { const d = X.utils.decode_range(m); span[`${d.s.r}:${d.s.c}`] = [d.e.r - d.s.r + 1, d.e.c - d.s.c + 1];
+        for (let r = d.s.r; r <= d.e.r; r++) for (let c = d.s.c; c <= d.e.c; c++) if (r !== d.s.r || c !== d.s.c) skip.add(`${r}:${c}`); } catch { /* */ } }
+      const val = (r, c) => { const cl = (rows[r] || {}).cells; const t = cl && cl[c] && cl[c].text; if (t === undefined || t === null) return '';
+        const s = String(t); return s.startsWith('=') && s.length > 1 && window.HAMA_FORMULA ? window.HAMA_FORMULA(s, (cc, rr) => { const q = (rows[rr] || {}).cells; return (q && q[cc] && q[cc].text) || ''; }) : s; };
+      let h = '<table><colgroup>';
+      for (let c = 0; c <= maxC; c++) h += `<col style="width:${Math.round(((cols[c] && cols[c].width) || 100) * 0.75)}pt">`;
+      h += '</colgroup>';
+      for (let r = 0; r <= maxR; r++) {
+        h += '<tr>';
+        for (let c = 0; c <= maxC; c++) {
+          if (skip.has(`${r}:${c}`)) continue;
+          const cl = ((rows[r] || {}).cells || {})[c] || {}, st = styles[cl.style] || {}, v = String(val(r, c)), sp = span[`${r}:${c}`];
+          const num = v !== '' && /^-?\d+([.,]\d+)?$/.test(v.trim());
+          const css = [st.font && st.font.bold ? 'font-weight:bold' : '', st.font && st.font.italic ? 'font-style:italic' : '', st.underline ? 'text-decoration:underline' : '', st.strike ? 'text-decoration:line-through' : '',
+            st.color ? `color:${st.color}` : '', st.bgcolor ? `background:${st.bgcolor}` : '', `text-align:${st.align || (num ? 'right' : 'left')}`, st.textwrap ? 'white-space:normal' : ''].filter(Boolean).join(';');
+          h += `<td${sp ? ` rowspan="${sp[0]}" colspan="${sp[1]}"` : ''} style="${esc(css)}">${esc(v)}</td>`;
+        }
+        h += '</tr>';
+      }
+      parts.push(`${(data.length > 1) ? `<h3>${esc(sd.name || '')}</h3>` : ''}${h}</table>`);
+    }
+    return pageHtml(title, parts.join('<div style="break-after:page"></div>') || '<p></p>',
+      `@page{size:${o.paper} ${o.landscape ? 'landscape' : 'portrait'};margin:12mm}body{font-size:9.5pt}table{width:auto;table-layout:fixed;border-collapse:collapse}td{border:1px solid #bbb;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h3{font-size:11pt;margin:0 0 6px}`);
+  }
   async function sheets(el, UI, file) {
     const I = UI.I;
     await Promise.all([loadLib('xlsx.full.min.js'), loadLib('xspreadsheet.js'), loadLib('formula-parser.min.js')]); loadCss('xspreadsheet.css');
     if (!window.HAMA_FORMULA) window.HAMA_FORMULA = formulaEngine();
     const tb = (k, ic, t) => `<button class="ob" data-c="${k}" title="${t}" aria-label="${t}">${ic}</button>`;
-    el.innerHTML = `<div class="office"><div class="otool">${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}
+    el.innerHTML = `<div class="office"><div class="otool">${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}${tb('print', I.ofPrint, 'Yazdır (Ctrl+P)')}
       <span class="ohelp">Formüller = ile başlar, örnek: =SUM(A1:A5)</span></div><div class="xsbox notr"></div><div class="ostatus"><span class="ofile notr"></span><span class="odirty"></span></div></div>`;
     const box = el.querySelector('.xsbox'), fileEl = el.querySelector('.ofile'), dirtyEl = el.querySelector('.odirty');
     let path = null, dirty = false, xs = null, ready = false;
@@ -490,12 +528,17 @@
     const CMD = {
       new: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Yeni tabloya geçilsin mi? Değişiklikler kaybolur.')))) return; make(); path = null; mark(false); },
       open: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Başka tablo açılsın mı? Değişiklikler kaybolur.')))) return; const ps = await UI.pickFiles({ accept: '.xlsx,.xls,.ods,.csv' }, UI.t('Tablo')); if (ps && ps[0]) load(ps[0]); },
-      save: () => save(false), saveas: () => save(true),
+      save: () => save(false), saveas: () => save(true), print,
     };
+    // Yazdır: dolu hücreler tablo olarak (formüllerin sonucuyla), her sayfa yeni kağıtta
+    function print() {
+      const t = path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız tablo');
+      UI.print(t, (o) => ({ html: sheetHtml(t, xs.getData(), o), cssPage: true }));
+    }
     el.querySelector('.otool').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b && CMD[b.dataset.c]) CMD[b.dataset.c](); });
     el.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
-      const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new }[k];
+      const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new, p: print }[k];
       if (m) { e.preventDefault(); e.stopPropagation(); m(); }
     }, true);
     UI.beforeClose(async () => !dirty || UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Tablo kaydedilmeden kapatılsın mı?')));
@@ -697,7 +740,7 @@
     const I = UI.I; LNG = UI.lang === 'en' ? 'en' : 'tr';
     const tb = (k, ic, t) => `<button class="ob" data-c="${k}" title="${t}" aria-label="${t}">${ic}</button>`;
     el.innerHTML = `<div class="office"><div class="otool">
-      ${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}${tb('pdf', I.ofPdf, 'PDF olarak dışa aktar')}<span class="osep"></span>
+      ${tb('new', I.ofNew, 'Yeni (Ctrl+N)')}${tb('open', I.ofOpen, 'Aç (Ctrl+O)')}${tb('save', I.ofSave, 'Kaydet (Ctrl+S)')}${tb('saveas', I.ofSaveAs, 'Farklı kaydet')}${tb('pdf', I.ofPdf, 'PDF olarak dışa aktar')}${tb('print', I.ofPrint, 'Yazdır (Ctrl+P)')}<span class="osep"></span>
       ${tb('undo', I.ofUndo, 'Geri al (Ctrl+Z)')}${tb('redo', I.ofRedo, 'Yinele (Ctrl+Y)')}<span class="osep"></span>
       ${tb('addtext', I.ofText, 'Metin kutusu')}${tb('addimg', I.ofImg, 'Resim ekle')}${tb('addrect', I.ofRect, 'Dikdörtgen')}${tb('addell', I.ofEll, 'Elips')}<span class="osep"></span>
       ${tb('bold', I.ofB, 'Kalın')}${tb('italic', I.ofI, 'İtalik')}${tb('underline', I.ofU, 'Altı çizili')}${tb('smaller', I.ofSmaller, 'Yazıyı küçült')}${tb('bigger', I.ofBigger, 'Yazıyı büyüt')}
@@ -776,7 +819,7 @@
     const CMD = {
       new: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Yeni sunuma geçilsin mi? Değişiklikler kaybolur.')))) return; path = null; fresh(newDeck()); },
       open: async () => { if (dirty && !(await UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Başka sunum açılsın mı? Değişiklikler kaybolur.')))) return; const ps = await UI.pickFiles({ accept: '.pptx' }, UI.t('Sunum')); if (ps && ps[0]) load(ps[0]); },
-      save: () => save(false), saveas: () => save(true), pdf,
+      save: () => save(false), saveas: () => save(true), pdf, print,
       undo: () => { saveEdit(); if (hi > 0) restore(--hi); }, redo: () => { if (hi < hist.length - 1) restore(++hi); },
       addtext: () => add({ t: 'text', x: deck.w / 2 - 200, y: deck.h / 2 - 40, w: 400, h: 80, html: (DEF[LNG] || DEF.tr)[5], fs: 28 }),
       addimg: addImage, addrect: () => add({ t: 'rect', x: deck.w / 2 - 120, y: deck.h / 2 - 70, w: 240, h: 140, fill: '#5A4672' }),
@@ -815,7 +858,7 @@
     el.addEventListener('keydown', (e) => {
       const k = e.key;
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-        const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new, z: CMD.undo, y: CMD.redo, d: () => { if (sel && !editing) { const it = clone(item(sel)); it.x += 20; it.y += 20; add(it); } } }[k.toLowerCase()];
+        const m = { s: () => save(e.shiftKey), o: CMD.open, n: CMD.new, p: print, z: CMD.undo, y: CMD.redo, d: () => { if (sel && !editing) { const it = clone(item(sel)); it.x += 20; it.y += 20; add(it); } } }[k.toLowerCase()];
         if (m && !(editing && 'zy'.includes(k.toLowerCase()))) { e.preventDefault(); e.stopPropagation(); m(); }
         return;
       }
@@ -855,11 +898,15 @@
     async function pdf() {
       saveEdit();
       const r = await UI.pickSave({ name: path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız sunum'), kind: 'documents', formats: [['pdf', 'PDF (.pdf)']] }); if (!r) return;
+      if (await UI.H.htmlToPdf(deckHtml(), r.path)) UI.hint(UI.t('PDF kaydedildi')); else UI.errBox(UI.t('PDF oluşturulamadı'), UI.t('Tekrar dene.'));
+    }
+    function print() { saveEdit(); UI.print(path ? base(path).replace(/\.[^.]+$/, '') : UI.t('Adsız sunum'), () => ({ html: deckHtml(), cssPage: true }), { fixed: true }); }
+    function deckHtml() {
       const pages = deck.slides.map((sl) => `<div class="pg" style="background:${slideBg(sl, deck)}">${slideHtml(sl, deck)}</div>`).join('');
       const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${deck.w}px ${deck.h}px;margin:0}body{margin:0;font-family:"Liberation Sans",Arial,sans-serif}
         .pg{position:relative;width:${deck.w}px;height:${deck.h}px;overflow:hidden;page-break-after:always;break-after:page}.sit{position:absolute}.sit img,.shp{width:100%;height:100%;display:block}.sit img{object-fit:contain}
         .stx{width:100%;height:100%;overflow:hidden;line-height:1.25;padding:4px;box-sizing:border-box;word-wrap:break-word}.stx ul{margin:0;padding-left:1.2em}.stx table{border-collapse:collapse;width:100%}.stx td{border:1px solid #999;padding:2px 4px}</style></head><body>${pages}</body></html>`;
-      if (await UI.H.htmlToPdf(html, r.path)) UI.hint(UI.t('PDF kaydedildi')); else UI.errBox(UI.t('PDF oluşturulamadı'), UI.t('Tekrar dene.'));
+      return html;
     }
     new ResizeObserver(layoutStage).observe(work);
     UI.beforeClose(async () => { saveEdit(); return !dirty || UI.confirm(UI.t('Kaydedilmemiş değişiklikler var'), UI.t('Sunum kaydedilmeden kapatılsın mı?')); });

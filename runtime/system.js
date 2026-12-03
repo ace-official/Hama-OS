@@ -767,5 +767,160 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
-module.exports = { inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+// ---------------- Yazdırma (CUPS) ----------------
+// Bütün işler lp/lpstat/lpadmin ile, argümanlar dizi olarak (kabuk yok). Yazıcı adları sıkı denetlenir.
+const runE = (cmd, args, timeout = 8000) => new Promise((resolve) => {
+  execFile(cmd, args, { timeout, env: CMD_ENV }, (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout || ''), err: String(stderr || (err && err.message) || '') }));
+});
+const PNAME = /^[A-Za-z0-9][\w.@-]{0,126}$/;
+const hasCups = () => fs.existsSync('/usr/bin/lp') && fs.existsSync('/usr/bin/lpstat');
+// Bizim gönderdiğimiz işlerin adları (lpstat iş adını göstermiyor); yeniden başlatınca da kalsın
+const JOBS_FILE = path.join(os.homedir(), '.cache', 'hama', 'printjobs.json');
+const jobTitles = new Map();
+try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(JOBS_FILE, 'utf8')))) jobTitles.set(k, String(v)); } catch { /* ilk kullanım */ }
+const saveTitles = () => { try { fs.mkdirSync(path.dirname(JOBS_FILE), { recursive: true }); fs.writeFileSync(JOBS_FILE, JSON.stringify(Object.fromEntries(jobTitles))); } catch { /* */ } };
+function parseJobs(o, done) {
+  const jobs = [];
+  for (const l of (o || '').split('\n')) {
+    const m = l.match(/^(\S+)-(\d+)\s+(\S+)\s+(\d+)\s+(.+)$/);
+    if (!m) continue;
+    const id = `${m[1]}-${m[2]}`;
+    jobs.push({ id, printer: m[1], user: m[3], size: +m[4], date: m[5].trim(), title: jobTitles.get(id) || '', done });
+  }
+  return jobs;
+}
+async function printers() {
+  if (!hasCups()) return { cups: false, running: false, list: [], jobs: [] };
+  const r = await runE('lpstat', ['-r']);
+  if (!/scheduler is running/.test(r.out)) return { cups: true, running: false, list: [], jobs: [] };
+  const [pl, dl, vl, al, el, jo, jd] = await Promise.all([
+    runE('lpstat', ['-l', '-p']), runE('lpstat', ['-d']), runE('lpstat', ['-v']), runE('lpstat', ['-a']),
+    runE('lpstat', ['-e'], 6000), runE('lpstat', ['-o']), runE('lpstat', ['-W', 'completed', '-o'])]);
+  const list = [], by = {};
+  let cur = null;
+  for (const l of pl.out.split('\n')) {
+    const m = l.match(/^printer (\S+) (?:is (idle)|(now printing) (\S+)|(disabled))/);
+    if (m) {
+      cur = { name: m[1], state: m[2] ? 'idle' : m[3] ? 'printing' : 'stopped', job: m[4] ? m[4].replace(/\.$/, '') : '', desc: '', location: '', uri: '', msg: '', accepting: true, isDefault: false, temp: false };
+      list.push(cur); by[cur.name] = cur; continue;
+    }
+    if (!cur) continue;
+    const d = l.match(/^\s+Description: (.*)$/); if (d) { cur.desc = d[1].trim(); continue; }
+    const lo = l.match(/^\s+Location: (.*)$/); if (lo) { cur.location = lo[1].trim(); continue; }
+    // Yazıcı satırından hemen sonraki girintili satır, varsa durum iletisidir
+    if (/^\t[^\t]/.test(l) && !/:\s/.test(l) && !/^\s*Paused\s*$/i.test(l) && !cur.msg && !/^\t(Form mounted|Content types|Printer types|Alerts|Connection|Interface|On fault|After fault|Users allowed|Forms allowed|Banner|Charset|Default)/.test(l)) cur.msg = l.trim();
+  }
+  for (const l of vl.out.split('\n')) { const m = l.match(/^device for (\S+): (.*)$/); if (m && by[m[1]]) by[m[1]].uri = m[2].trim(); }
+  for (const l of al.out.split('\n')) { const m = l.match(/^(\S+) not accepting/); if (m && by[m[1]]) by[m[1]].accepting = false; }
+  // Ağda bulunan ve kurulmadan kullanılabilen (IPP Everywhere) yazıcılar
+  for (const n of el.out.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    if (by[n] || !PNAME.test(n)) continue;
+    const t = { name: n, state: 'idle', job: '', desc: n.replace(/_/g, ' '), location: '', uri: '', msg: '', accepting: true, isDefault: false, temp: true };
+    list.push(t); by[n] = t;
+  }
+  const dm = dl.out.match(/destination: (\S+)/);
+  if (dm && by[dm[1]]) by[dm[1]].isDefault = true;
+  const num = (j) => +j.id.slice(j.id.lastIndexOf('-') + 1);
+  const jobs = parseJobs(jo.out, false).sort((a, b) => num(a) - num(b)).concat(parseJobs(jd.out, true).sort((a, b) => num(b) - num(a)).slice(0, 15));
+  return { cups: true, running: true, admin: await isPrintAdmin(), list, jobs };
+}
+async function isPrintAdmin() {
+  try {
+    const conf = fs.readFileSync('/etc/cups/cups-files.conf', 'utf8');
+    const m = conf.match(/^\s*SystemGroup\s+(.+)$/m);
+    const groups = m ? m[1].trim().split(/\s+/) : ['lpadmin'];
+    const mine = String(await run('id', ['-Gn']) || '').trim().split(/\s+/);
+    return process.getuid && process.getuid() === 0 ? true : groups.some((g) => mine.includes(g));
+  } catch { return false; }
+}
+// Yeni yazıcı arama: USB ve ağdaki (DNS-SD) yazıcılar
+async function printerDiscover() {
+  if (!hasCups()) return [];
+  const r = await runE('lpinfo', ['-l', '--timeout', '6', '-v'], 20000);
+  const out = [], seen = new Set();
+  let cur = null;
+  const push = () => { if (cur && cur.uri && /^(usb|dnssd|ipps?|socket|lpd|hp|implicitclass):\/\/./.test(cur.uri) && !seen.has(cur.uri)) { seen.add(cur.uri); out.push(cur); } };
+  for (const l of r.out.split('\n')) {
+    const d = l.match(/^Device: uri = (.*)$/); if (d) { push(); cur = { uri: d[1].trim(), info: '', model: '', cls: '', location: '' }; continue; }
+    if (!cur) continue;
+    const k = l.match(/^\s+(class|info|make-and-model|location) = (.*)$/);
+    if (k) { const v = k[2].trim(); if (k[1] === 'class') cur.cls = v; else if (k[1] === 'info') cur.info = v; else if (k[1] === 'make-and-model') cur.model = v === 'Unknown' ? '' : v; else cur.location = v; }
+  }
+  push();
+  // Aynı yazıcının IPP üzerinden ve eski yoldan iki kaydı varsa driverless (dnssd/ipp) olan kalsın
+  return out.filter((x) => !(x.cls === 'network' && /^(lpd|socket):/.test(x.uri) && out.some((y) => y !== x && /^(dnssd|ipps?):/.test(y.uri) && y.info === x.info)));
+}
+const safeName = (s) => (String(s || 'Yazici').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/İ/g, 'I').replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^[^A-Za-z0-9]+|_+$/g, '') || 'Yazici').slice(0, 60);
+async function printerAdd(o) {
+  if (!hasCups() || !o) return { ok: false, err: 'cups' };
+  let uri = String(o.uri || '').trim();
+  // Elle adres: IP ya da ad yazıldıysa IPP Everywhere adresi
+  if (/^[A-Za-z0-9.:\-[\]]+$/.test(uri) && !/:\/\//.test(uri)) uri = `ipp://${uri}/ipp/print`;
+  if (!/^(usb|dnssd|ipps?|socket|lpd|hp):\/\/[^\s]+$/.test(uri) || uri.length > 600) return { ok: false, err: 'uri' };
+  const desc = String(o.info || o.model || '').slice(0, 120) || uri.replace(/^\w+:\/\//, '').split(/[/?]/)[0];
+  const cur = await printers();
+  let name = safeName(o.name || desc), i = 2;
+  while (cur.list.some((p) => p.name.toLowerCase() === name.toLowerCase() && !p.temp)) name = `${safeName(o.name || desc)}_${i++}`;
+  const base = ['-p', name, '-E', '-v', uri, '-D', desc];
+  if (o.location) base.push('-L', String(o.location).slice(0, 120));
+  // Önce sürücüsüz (IPP Everywhere), olmazsa modele uyan sürücü
+  let r = await runE('lpadmin', [...base, '-m', 'everywhere'], 60000);
+  if (!r.ok && o.model) {
+    const m = await runE('lpinfo', ['--make-and-model', String(o.model).slice(0, 120), '-m'], 20000);
+    const ppd = (m.out.split('\n').map((x) => x.split(' ')[0]).find((x) => x && !/^everywhere$/.test(x)));
+    if (ppd) r = await runE('lpadmin', [...base, '-m', ppd], 60000);
+  }
+  if (!r.ok) return { ok: false, err: /Forbidden|not authorized|Unauthorized/i.test(r.err) ? 'perm' : /Unable to|connect|resolve/i.test(r.err) ? 'conn' : 'fail', detail: r.err.slice(0, 300) };
+  await runE('cupsenable', [name]); await runE('cupsaccept', [name]);
+  const anyDefault = cur.list.some((p) => p.isDefault);
+  if (!anyDefault) await runE('lpadmin', ['-d', name]);
+  return { ok: true, name };
+}
+async function printerOp(op, name) {
+  if (!hasCups() || !PNAME.test(String(name || ''))) return { ok: false, err: 'arg' };
+  let r;
+  if (op === 'default') { r = await runE('lpadmin', ['-d', name]); if (!r.ok) r = await runE('lpoptions', ['-d', name]); }
+  else if (op === 'remove') r = await runE('lpadmin', ['-x', name]);
+  else if (op === 'pause') r = await runE('cupsdisable', [name]);
+  else if (op === 'resume') { r = await runE('cupsenable', [name]); await runE('cupsaccept', [name]); }
+  else if (op === 'clear') r = await runE('cancel', ['-a', name]);
+  else return { ok: false, err: 'op' };
+  return { ok: r.ok, err: r.ok ? '' : (/Forbidden|not authorized|Unauthorized/i.test(r.err) ? 'perm' : 'fail') };
+}
+async function printCancel(id) {
+  if (!/^[A-Za-z0-9][\w.@-]*-\d+$/.test(String(id || ''))) return false;
+  return (await runE('cancel', [id])).ok;
+}
+// Hazır PDF dosyasını yazıcıya gönder
+async function printFile(file, name, o = {}) {
+  if (!hasCups()) return { ok: false, err: 'cups' };
+  if (!PNAME.test(String(name || ''))) return { ok: false, err: 'arg' };
+  const a = ['-d', name, '-t', String(o.title || 'Belge').replace(/[\x00-\x1f]/g, ' ').slice(0, 120)];
+  const n = Math.max(1, Math.min(99, parseInt(o.copies, 10) || 1));
+  if (n > 1) a.push('-n', String(n), '-o', 'collate=true');
+  if (o.pages && /^\s*\d+(\s*-\s*\d*)?(\s*,\s*\d+(\s*-\s*\d*)?)*\s*$/.test(o.pages)) a.push('-o', 'page-ranges=' + o.pages.replace(/\s+/g, ''));
+  const sides = { long: 'two-sided-long-edge', short: 'two-sided-short-edge', one: 'one-sided' }[o.duplex];
+  if (sides) a.push('-o', 'sides=' + sides);
+  if (o.color === false) a.push('-o', 'print-color-mode=monochrome', '-o', 'ColorModel=Gray');
+  if (o.paper === 'A4' || o.paper === 'Letter' || o.paper === 'A5' || o.paper === 'Legal') a.push('-o', 'media=' + o.paper);
+  a.push('--', file);
+  const r = await runE('lp', a, 30000);
+  if (!r.ok) return { ok: false, err: /not accepting/i.test(r.err) ? 'paused' : /does not exist|not found/i.test(r.err) ? 'missing' : 'fail', detail: r.err.slice(0, 300) };
+  const m = r.out.match(/request id is (\S+)/);
+  if (m) { jobTitles.set(m[1], o.title || ''); while (jobTitles.size > 200) jobTitles.delete(jobTitles.keys().next().value); saveTitles(); }
+  return { ok: true, job: m ? m[1] : '' };
+}
+
+// Yazdır önizlemesi: PDF sayfaları küçük resim olarak (poppler, cups-filters ile gelir)
+async function pdfPreview(file, max = 40, width = 1000) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hama-prv-'));
+  try {
+    const r = await runE('pdftoppm', ['-jpeg', '-jpegopt', 'quality=82', '-l', String(max), '-scale-to-x', String(width), '-scale-to-y', '-1', '--', file, path.join(dir, 's')], 45000);
+    if (!r.ok) return null;
+    const out = fs.readdirSync(dir).filter((f) => /^s-\d+\.jpg$/.test(f)).sort((a, b) => parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10));
+    return out.map((f) => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(dir, f)).toString('base64'));
+  } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+module.exports = { printers, pdfPreview, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 svg{display:block}
 
-#desk{position:fixed;inset:0;background:#1a1230;overflow:hidden}
+#desk{position:fixed;inset:0;background:#1a1230;overflow:hidden;overflow:clip}
 .wall,.lwall,.wp{background:var(--wall) center/cover no-repeat,var(--bg)}
 .wall{position:absolute;inset:0}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-12deg) scale(.7)}}
@@ -844,6 +844,34 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
   .win{left:8px!important;right:8px;top:8px!important;width:auto!important;height:calc(100% - 80px)!important;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Yazdırma: yazdır penceresi ve Yazıcılar uygulaması */
+#prdlg{position:fixed;inset:0;z-index:9600;background:rgba(10,6,20,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+#prdlg .prbox{width:min(960px,96vw);height:min(640px,92vh);background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);display:flex;overflow:hidden}
+#prdlg .prv{flex:1;min-width:0;background:var(--panel-2);position:relative;display:flex}#prdlg .prv webview{flex:1;display:flex;border:0}
+#prdlg .prpages{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:16px}#prdlg .prpages img{display:block;max-width:100%;width:520px;height:auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.28);border-radius:2px}#prdlg .prmore{font-size:12.5px;color:var(--ink-2)}
+#prdlg .prwait{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2);font-size:13px;pointer-events:none}
+#prdlg .prs{width:300px;flex:none;display:flex;flex-direction:column;min-height:0}
+#prdlg .prh{display:flex;align-items:baseline;gap:10px;padding:16px 18px 8px}#prdlg .prh b{font-size:15px;font-weight:500}#prdlg .prh small{font-size:12.5px;color:var(--ink-2)}
+#prdlg .prf{flex:1;overflow:auto;padding:4px 18px 12px;display:flex;flex-direction:column;gap:13px}
+#prdlg .pr{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2)}#prdlg .pr>.tin{width:100%}#prdlg .pr .seg{align-self:flex-start}
+#prdlg .prst{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}#prdlg .prst .sbtn{padding:4px 10px;font-size:12px}
+#prdlg .prrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+#prdlg .prfoot{display:flex;gap:10px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--panel-2)}
+#prdlg [hidden]{display:none!important}
+.prapp{display:flex;flex-direction:column;height:100%}.prtop{display:flex;align-items:center;gap:8px;padding:14px 18px 10px}.prtop b{font-size:16px;font-weight:500;margin-right:auto}
+.prbody{flex:1;overflow:auto;padding:0 18px 18px}
+.prc{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:calc(var(--r) - 4px);border:1px solid var(--panel-2);margin-bottom:8px}
+.pri{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#5B6B8C;color:#fff;flex:none}.pri svg{width:22px;height:22px}
+.prn{flex:1;min-width:0}.prn b{font-weight:500;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.prn small{display:block;color:var(--ink-2);font-size:12px;margin-top:3px}
+.prtag{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--btn);color:var(--btn-fg);font-weight:500}
+.prdot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#2B9A66;margin-right:5px;vertical-align:1px}.prdot.stopped{background:#C98A1A}.prdot.printing{background:var(--btn)}
+.practs{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.practs .sbtn{padding:5px 11px;font-size:12.5px}
+.prsec{font-size:12.5px;color:var(--ink-2);margin:18px 0 6px;font-weight:500}
+.prj{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--panel-2);font-size:13px}.prj>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prj small{color:var(--ink-2);flex:none}.prj .sbtn{padding:4px 10px;font-size:12px}
+.prempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:42px 20px;color:var(--ink-2);font-size:13px}.prempty svg{width:46px;height:46px;opacity:.45}.prempty b{color:var(--ink);font-weight:500;font-size:15px}
+.prfind{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--panel-2)}.prfind .prn small{margin-top:2px}.prfind .sbtn{padding:5px 12px;font-size:12.5px}
+.prman{display:flex;gap:8px;margin-top:8px}.prman .tin{flex:1;min-width:0}
+.prspin{width:16px;height:16px;border-radius:50%;border:2px solid var(--panel-2);border-top-color:var(--btn);animation:prsp 0.8s linear infinite;display:inline-block;vertical-align:-3px;margin-right:8px}@keyframes prsp{to{transform:rotate(360deg)}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#FDF497"/><stop offset=".05" stop-color="#FDF497"/><stop offset=".45" stop-color="#FD5949"/><stop offset=".6" stop-color="#D6249F"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs></svg>
@@ -988,6 +1016,8 @@ const I={
   notes:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>',F),
   term:S('<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z"/>',F),
   camera:S('<circle cx="12" cy="12" r="3.2"/><path d="M9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>',F),
+  printers:S('<path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/>',F),
+  ofPrint:S('<path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/>',F),
   store:S('<path d="M18 6h-2a4 4 0 0 0-8 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6-2a2 2 0 0 1 2 2h-4a2 2 0 0 1 2-2z"/>',F),
   mail:S('<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>',F),
   disk:S('<path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.5 7.5 0 0 0-6.65 4.04A6 6 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/>',F),
@@ -1058,7 +1088,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const WEBHOST={};
 const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
@@ -1072,7 +1102,7 @@ const APPS={
   discord:{n:'Discord',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('discord','discord.com/app')},
   browser:{n:'Tarayıcı',max:1,w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><div class="btabs"><div class="tlist" role="tablist"></div><button class="tnew" title="Yeni sekme (Ctrl+T)" aria-label="Yeni sekme">${BI.plus}</button></div>
     <div class="bbar"><button class="bb" data-b="back" title="Geri (Alt+←)" aria-label="Geri">${BI.back}</button><button class="bb" data-b="fwd" title="İleri (Alt+→)" aria-label="İleri">${BI.fwd}</button><button class="bb" data-b="reload" title="Yenile (F5)" aria-label="Yenile">${BI.reload}</button>
-    <form class="addr"><button type="button" class="bsec" aria-label="Site bilgileri" title="Site bilgileri ve izinler"></button><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><div class="bsug" hidden></div></form><button class="bb" data-b="app" title="Uygulama olarak yükle" aria-label="Uygulama olarak yükle" hidden>${BI.app}</button><button class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${BI.star}</button></div>
+    <form class="addr"><button type="button" class="bsec" aria-label="Site bilgileri" title="Site bilgileri ve izinler"></button><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><div class="bsug" hidden></div></form><button class="bb" data-b="app" title="Uygulama olarak yükle" aria-label="Uygulama olarak yükle" hidden>${BI.app}</button><button class="bb" data-b="print" title="Yazdır (Ctrl+P)" aria-label="Yazdır">${BI.print}</button><button class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${BI.star}</button></div>
     <div class="bfind" hidden><input aria-label="Sayfada bul" placeholder="Sayfada bul"><span class="fcnt"></span><button class="bb" data-b="fprev" aria-label="Önceki">${BI.up}</button><button class="bb" data-b="fnext" aria-label="Sonraki">${BI.down}</button><button class="bb" data-b="fclose" aria-label="Kapat">${BI.close}</button></div>
     <div class="bview"><div class="bprog"></div></div></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
     <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="Yandex'te ara" autocomplete="off"><a id="bgo" href="https://yandex.com.tr" target="_blank" rel="noopener">Ara</a></label>
@@ -1086,6 +1116,8 @@ const APPS={
       el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s="inp"]');if(b)inpLoad(el)});
       el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
       el.dataset.sec='acc';renderSettings(el)}},
+  printers:{n:'Yazıcılar',w:640,h:520,flush:1,body:()=>H?`<div class="prapp"><div class="prtop"><b>Yazıcılar</b><button class="sbtn ghost" data-pa="refresh">Yenile</button><button class="sbtn" data-pa="add">Yazıcı ekle</button></div><div class="prbody"><div class="prempty"><span class="prspin"></span></div></div></div>`:`<div class="splash">${ICO('printers')}<b>Yazıcılar</b><p>Yazıcılar, Hama OS kurulu bilgisayarda çalışır.</p></div>`,
+    init(el){if(H)printersInit(el)}},
   calc:{n:'Hesap Makinesi',w:320,h:470,flush:1,body:()=>`<div class="calc"><div class="cdisp"><div class="cexp" id="ce"></div><div class="cval" id="cv">0</div></div><div class="keys">${[['C','op'],['⌫','op'],['%','op'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0','zero'],[','],['=','eq']].map(([k,c])=>`<button class="${c||''}" data-k="${k}">${k}</button>`).join('')}</div></div>`,
     init(el){let e='',last='';const ops='+−×÷';
       const ev=x=>{const j=x.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.').replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');if(!/^[\d.+\-*/() ]+$/.test(j))return NaN;try{const r=Function('return ('+j+')')();return Math.round(r*1e10)/1e10}catch{return NaN}};
@@ -1602,7 +1634,7 @@ async function updApply(){
     if(s.state==='error'){clearInterval(t);st.upd={state:'error',msg:s.step};errBox('Güncelleme yapılamadı',s.step||'Bilinmeyen hata')}
     syncSettings()},1000);
 }
-const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','camera','notes','sysmon','install'];
+const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','camera','notes','sysmon','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -1624,7 +1656,7 @@ let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};K
 const LANG=()=>st.lang||st.sysLang||(H?'en':'tr');
 const LOC=()=>LANG()==='en'?'en-GB':'tr-TR';
 let curLang='tr';
-const EN={
+const EN={'Yazıcılar':'Printers','Yazdır':'Print','Yazdır…':'Print…','Yazdır (Ctrl+P)':'Print (Ctrl+P)','Yazıcı':'Printer','Kopya':'Copies','Sayfalar':'Pages','Seçili sayfalar':'Custom pages','Örnek: 1-3, 5':'Example: 1-3, 5','Yön':'Orientation','Dikey':'Portrait','Yatay':'Landscape','Kağıt boyutu':'Paper size','Renkli':'Color','Siyah beyaz':'Black and white','İki taraflı':'Two-sided','Uzun kenardan çevir':'Flip on long edge','Kısa kenardan çevir':'Flip on short edge','Arka plan renkleri ve resimleri':'Background colors and images','Üst ve alt bilgi':'Headers and footers','Önizleme hazırlanıyor…':'Preparing preview…','Önizleme oluşturulamadı':'Couldn\'t create preview','PDF olarak kaydet':'Save as PDF','Ağda bulundu':'Found on network','Yazdırıyor':'Printing','Duraklatıldı':'Paused','İş almıyor':'Not accepting jobs','Hazır':'Ready','Yazdırma sistemi kurulu değil. Hama OS\'u güncelle.':'Printing isn\'t installed. Update Hama OS.','Yazdırma servisi çalışmıyor.':'Printing service isn\'t running.','Yazıcı bulunamadı.':'No printer found.','Yazıcı ekle':'Add printer','Yazdırma sistemi kurulu değil':'Printing isn\'t installed','Ayarlar > Güncellemeler\'den Hama OS\'u güncelle, sonra yeniden başlat.':'Update Hama OS in Settings > Updates, then restart.','Yazıcı duraklatıldı':'Printer is paused','Yazıcılar uygulamasından yazıcıyı sürdür.':'Resume the printer in the Printers app.','Yazıcı bulunamadı':'Printer not found','Yazıcı kapalı ya da kaldırılmış olabilir.':'The printer may be off or removed.','Yazdırılamadı':'Couldn\'t print','Belge hazırlanamadı. Tekrar dene.':'Couldn\'t prepare the document. Try again.','Yazıcıya gönderilemedi. Yazıcının açık ve bağlı olduğundan emin ol.':'Couldn\'t send to the printer. Make sure it\'s on and connected.','Yazıcı adı geçersiz.':'Invalid printer name.','İzin yok':'Not allowed','Yazıcı ayarlarını değiştirmek için bilgisayarı yeniden başlat, sonra tekrar dene.':'Restart the computer to change printer settings, then try again.','Yazıcıya bağlanılamadı':'Couldn\'t connect to the printer','Yazıcının açık ve aynı ağda olduğundan emin ol.':'Make sure the printer is on and on the same network.','Yazıcının IP adresini yaz. Örnek: 192.168.1.20':'Enter the printer\'s IP address. Example: 192.168.1.20','Sayfa aralığı geçersiz':'Invalid page range','PDF kaydedilemedi':'Couldn\'t save PDF','Bu klasöre yazılamıyor.':'Can\'t write to this folder.','Önizlemede yazdırma yok':'No printing in preview','Yazdırma, Hama OS kurulu bilgisayarda çalışır.':'Printing works on a computer with Hama OS installed.','Test sayfası':'Test page','Bu sayfayı görüyorsan yazıcın çalışıyor. Renkler ve gri tonlar aşağıda düzgün görünmeli.':'If you can see this page, your printer works. The colors and grays below should look even.','Yazdırılıyor':'Printing','Sırada':'Queued','İptal':'Cancel','Yazdırma servisi çalışmıyor':'Printing service isn\'t running','Bilgisayarı yeniden başlatıp tekrar dene.':'Restart the computer and try again.','Varsayılan':'Default','Varsayılan yap':'Make default','Sürdür':'Resume','Duraklat':'Pause','Henüz yazıcı yok':'No printers yet','Yazıcını aç; aynı Wi-Fi ağına bağla ya da USB kablosuyla tak. Sonra Yazıcı ekle\'ye bas.':'Turn on your printer and connect it to the same Wi-Fi or plug it in with USB. Then press Add printer.','Yazdırma işleri':'Print jobs','Bulunan yazıcılar':'Printers found','Yazıcılar aranıyor…':'Looking for printers…','Listede yoksa adresiyle ekle':'Not listed? Add by address','USB ile bağlı':'Connected with USB','Ağda':'On network','Yazıcı bulunamadı. Yazıcının açık ve aynı ağda olduğundan emin ol.':'No printers found. Make sure the printer is on and on the same network.','Tekrar ara':'Search again','Ekleniyor…':'Adding…','İptal edilemedi':'Couldn\'t cancel','Bu iş başka bir kullanıcıya ait olabilir.':'This job may belong to another user.','Yazıcı kaldırılsın mı?':'Remove printer?','Test sayfası gönderildi':'Test page sent','Yazıcılar, Hama OS kurulu bilgisayarda çalışır.':'Printers works on a computer with Hama OS installed.','Yazıcı eklendi':'Printer added',
 'Site bilgileri':'Site info','Site bilgileri ve izinler':'Site info and permissions','Engelle':'Block','İzin ver':'Allow','Sor':'Ask','Şimdilik kapat':'Dismiss for now','Kamera':'Camera','Mikrofon':'Microphone','Bildirimler':'Notifications','Bağlantı güvenli':'Connection is secure','Bağlantı güvenli değil':'Connection is not secure','Değişiklik sayfa yenilenince geçerli olur.':'Changes apply after reloading the page.','Yenile':'Reload','Pil':'Battery','Pil azalıyor':'Battery getting low','Pil az':'Battery low','Pil çok az':'Battery very low','Pil bitiyor':'Battery almost empty',
 'Fare ve touchpad':'Mouse and touchpad','Touchpad ve fare':'Touchpad & mouse','Fare':'Mouse','Touchpad':'Touchpad','Hafif dokunarak tıkla':'Tap to click','Basmadan, dokununca tıklar':'Tap the touchpad instead of pressing it','Doğal kaydırma':'Natural scrolling','Sayfa parmağınla aynı yöne kayar':'Content moves in the direction of your fingers','İki parmakla sağ tık':'Two-finger right click','İki parmakla basınca sağ tık olur':'Press with two fingers to right click','Yazarken kapat':'Disable while typing','Yazarken yanlışlıkla dokunmayı yok sayar':'Ignores accidental touches while you type','İmleç hızı':'Pointer speed','Yavaş':'Slow','Hızlı':'Fast','Sol elle kullanım':'Left-handed','Sol ve sağ tuşların yeri değişir':'Swaps the left and right buttons','Touchpad bulunamadı':'No touchpad found','Takılı fare yok':'No mouse connected','Yeniden başlatma gerekli':'Restart needed','Bu ayarlar Hama OS yeniden başlatılınca çalışmaya başlar.':'These settings start working after Hama OS restarts.','Ayar kaydedilemedi':'Couldn\'t save the setting','Fare ve touchpad ayarı yazılamadı.':'Couldn\'t write the mouse and touchpad setting.',
 'Kamera':'Camera','Fotoğraf':'Photo','Video':'Video','Çek':'Capture','Çek (Boşluk)':'Capture (Space)','Aynala':'Mirror','Kamerayı değiştir':'Switch camera','Son çekilen':'Last capture','Kamera kullanılamıyor.':'Camera unavailable.','Kameraya erişim izni yok.':'No permission to use the camera.','Kamera bulunamadı.':'No camera found.','Kamera açılamadı. Başka bir uygulama kullanıyor olabilir.':'Couldn\'t open the camera. Another app may be using it.','Fotoğraf kaydedilemedi':'Couldn\'t save the photo','Resimler klasörüne yazılamadı.':'Couldn\'t write to the Pictures folder.','Video kaydedilemedi':'Couldn\'t save the video','Videolar klasörüne yazılamadı.':'Couldn\'t write to the Videos folder.',
@@ -1678,7 +1710,7 @@ const EN={
 'Gece':'Night',
 'Kurulum isteği bulunamadı':'Installation request not found','Kurulum dosyası bulunamadı':'Installation file not found','Bölüm biçimlendirilemedi':'Couldn\'t format the partition','Dosyalar kopyalanamadı':'Couldn\'t copy the files','Açılış yöneticisi kurulamadı':'Couldn\'t install the boot manager','Kurulum sadece canlı USB\'den yapılabilir':'Installation only works from the live USB','Canlı USB\'nin kendisine kurulamaz':'Can\'t install onto the live USB itself',
 };
-const ENRX=[
+const ENRX=[[/^(.+) yazıcısına gönderildi$/,'Sent to $1'],[/^(\d+) sayfa$/,'$1 pages'],
 [/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^Otomatik \(%(\d+)\)$/,'Automatic ($1%)'],[/^(\d+) sözcük$/,'$1 words'],[/^(.+) değiştirilsin mi\?$/,'Replace $1?'],[/^(.+) – Belge$/,'$1 – Document'],[/^(.+) – Tablo$/,'$1 – Spreadsheet'],[/^(.+) – Sunum$/,'$1 – Presentation'],[/^Slayt (\d+) \/ (\d+)$/,'Slide $1 / $2'],[/^Slayt (\d+)$/,'Slide $1'],[/^Yandex'te ara: “(.*)”$/,'Search Yandex for “$1”'],[/^(.+) – Tarayıcı$/,'$1 – Browser'],[/^(.+) yüklendi$/,'$1 installed'],[/^(.+) kaldırıldı$/,'$1 removed'],[/^(.+) eklendi$/,'$1 added'],[/^(\d+) dosya seçildi$/,'$1 files selected'],[/^%(\d+)$/,'$1%'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
 [/^(.+) ağına bağlanılamadı\. Şifreyi kontrol edip tekrar dene\.$/,'Couldn\'t connect to $1. Check the password and try again.'],
 [/^Yeni sürüm var: (.+)$/,'New version available: $1'],[/^Güncelleme var: (.+)$/,'Update available: $1'],[/^(.+) kuruldu\. Uygulamak için masaüstünü yeniden başlat\.$/,'$1 installed. Restart the desktop to apply it.'],
@@ -2045,6 +2077,8 @@ $('#quick').addEventListener('input',e=>{
   if(e.target.id==='qKbd'){st.kbd=+e.target.value;e.target.style.setProperty('--v',st.kbd+'%');sysSet('kbd',st.kbd)}
   if(e.target.id==='qBri'){setBri(+e.target.value);setTimeout(syncSettings);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}
 });
+// Masaüstü kutusu hiçbir zaman kaymasın (odak bir öğeyi görünür yapmak için kaydırabiliyordu; pencereler yana kayıyordu)
+{const d=$('#desk');if(d)d.addEventListener('scroll',()=>{if(d.scrollLeft||d.scrollTop){d.scrollLeft=0;d.scrollTop=0}})}
 function applyNight(){$('#desk').style.filter=(H?'':`brightness(${.45+st.bri/100*.55})`)+(st.night?' sepia(.35) saturate(1.1)':'')||'none'}
 
 /* ---------- Ses ---------- */
@@ -2113,6 +2147,7 @@ function openApp(id){
   d.insertBefore(el,$('.bar'));wins[id]=el;A.init&&A.init(el);
   el.querySelectorAll('webview').forEach(wv=>{if(wv.parentElement)wvError(wv,wv.parentElement)});
   el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{
+    if(ev.channel==='print'){printGuest(wv.getWebContentsId());return}
     if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
     if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b))}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
   el.style.willChange='transform';void el.offsetWidth;wanim(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
@@ -2278,7 +2313,7 @@ function wvError(w,host){
 let BROWSER=null;
 const HKEY='hama:hist';
 const BL='fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
-const BI={cam:`<svg viewBox="0 0 24 24" ${'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"'}><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>`,mic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`,bell:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>`,back:S('<path d="M19 12H5M11 18l-6-6 6-6"/>',BL),fwd:S('<path d="M5 12h14M13 6l6 6-6 6"/>',BL),
+const BI={print:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></svg>`,cam:`<svg viewBox="0 0 24 24" ${'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"'}><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>`,mic:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`,bell:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>`,back:S('<path d="M19 12H5M11 18l-6-6 6-6"/>',BL),fwd:S('<path d="M5 12h14M13 6l6 6-6 6"/>',BL),
   reload:S('<path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5"/><path d="M20 4v4.5h-4.5"/>',BL),stop:S('<path d="M17 7 7 17M7 7l10 10"/>',BL),
   star:S('<path d="m12 3.6 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62 6.9 19.3l.97-5.68L3.75 9.6l5.7-.83z"/>',BL),
   lock:S('<rect x="5.5" y="10.5" width="13" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',BL),
@@ -2328,7 +2363,7 @@ function makeBrowser(el){
     const nav=e=>{if(!e.isMainFrame&&e.isMainFrame!==undefined)return;t.url=e.url;histAdd(t.url,t.title);if(t.id===cur)sync()};
     w.addEventListener('did-navigate',nav);w.addEventListener('did-navigate-in-page',nav);
     w.addEventListener('found-in-page',e=>{const r=e.result;fb.querySelector('.fcnt').textContent=r.matches?`${r.activeMatchOrdinal}/${r.matches}`:'0/0'});
-    w.addEventListener('ipc-message',ev=>{if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){notify('browser',String(ti||hostOf(t.url)),String(b||''));$('#toast').dataset.tab=t.id}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
+    w.addEventListener('ipc-message',ev=>{if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){notify('browser',String(ti||hostOf(t.url)),String(b||''));$('#toast').dataset.tab=t.id}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
   function add(u,{bg=false}={}){const t={id:++seq,url:u||'',title:'',fav:'',loading:false,wv:null,box:document.createElement('div')};t.box.className='bpane';view.appendChild(t.box);tabs.push(t);
     if(u)makeWv(t,u);else{t.box.innerHTML=ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
@@ -2380,7 +2415,7 @@ function makeBrowser(el){
   tl.addEventListener('pointerup',endDrag);tl.addEventListener('pointercancel',endDrag);
   tl.addEventListener('auxclick',e=>{const t=e.target.closest('[data-t]');if(t&&e.button===1)close(+t.dataset.t)});
   el.querySelector('.bbar').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const t=T();if(!t)return;const k=b.dataset.b;
-    if(k==='back'&&t.wv)t.wv.goBack();if(k==='fwd'&&t.wv)t.wv.goForward();if(k==='reload'&&t.wv)t.loading?t.wv.stop():t.wv.reload();if(k==='star')star();if(k==='app')appAction()});
+    if(k==='back'&&t.wv)t.wv.goBack();if(k==='fwd'&&t.wv)t.wv.goForward();if(k==='reload'&&t.wv)t.loading?t.wv.stop():t.wv.reload();if(k==='star')star();if(k==='app')appAction();if(k==='print'&&t.wv)printGuest(wcid(t))});
   fb.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const t=T();const k=b.dataset.b;if(k==='fclose')closeFind();if((k==='fnext'||k==='fprev')&&t&&t.wv&&fi.value)t.wv.findInPage(fi.value,{forward:k==='fnext',findNext:true})});
   // Kısayollar (pencere odaktayken ya da sayfanın içinden iletilince)
   function key(e){const k=e.key.length===1?e.key.toLowerCase():e.key,t=T();
@@ -2389,6 +2424,7 @@ function makeBrowser(el){
     if(e.ctrlKey&&(k==='Tab'||k==='PageDown'||k==='PageUp')){const i=tabs.indexOf(t),d=(k==='PageUp'||(k==='Tab'&&e.shiftKey))?-1:1;select(tabs[(i+d+tabs.length)%tabs.length].id);return true}
     if(e.ctrlKey&&/^[1-9]$/.test(k)){const x=k==='9'?tabs[tabs.length-1]:tabs[+k-1];if(x)select(x.id);return true}
     if((e.ctrlKey&&k==='r')||k==='F5'){if(t&&t.wv)t.wv.reload();return true}
+    if(e.ctrlKey&&k==='p'){if(t&&t.wv)printGuest(wcid(t));return true}
     if(e.ctrlKey&&k==='f'){openFind();return true}if(e.ctrlKey&&k==='d'){star();return true}
     if(e.altKey&&k==='ArrowLeft'){if(t&&t.wv&&t.wv.canGoBack())t.wv.goBack();return true}if(e.altKey&&k==='ArrowRight'){if(t&&t.wv&&t.wv.canGoForward())t.wv.goForward();return true}
     if(k==='Escape'&&!fb.hidden){closeFind();return true}
@@ -2428,15 +2464,158 @@ if(H&&H.onOpenUrl)H.onOpenUrl((id,u,disp)=>{
   let same=false;try{const a=new URL(w.getURL()).hostname.split('.').slice(-2).join('.'),b=new URL(u).hostname;same=b===a||b.endsWith('.'+a)||AUTH.test(b)}catch{}
   if(same)w.loadURL(u);else openInBrowser(u)});
 const gKeyFake=k=>({key:k.key,code:k.code,ctrlKey:!!k.control,altKey:!!k.alt,shiftKey:!!k.shift,metaKey:!!k.meta,repeat:false,target:document.body,preventDefault(){},stopPropagation(){},stopImmediatePropagation(){}});
-if(H&&H.onGuestKey)H.onGuestKey((id,k)=>{const e=gKeyFake(k);if(k.browser&&BROWSER&&BROWSER.owns(id)&&BROWSER.key(e))return;if(k.type==='keyUp')gKeyUp(e);else gKeyDown(e)});
+if(H&&H.onGuestKey)H.onGuestKey((id,k)=>{if(k.print){if(!$('#prdlg'))printGuest(id);return}const pd=$('#prdlg');if(pd&&k.key==='Escape'){if(k.type==='keyDown'&&!$('#picker')&&!$('#modal').classList.contains('show')&&pd._close)pd._close();return}const e=gKeyFake(k);if(k.browser&&BROWSER&&BROWSER.owns(id)&&BROWSER.key(e))return;if(k.type==='keyUp')gKeyUp(e);else gKeyDown(e)});
 if(H&&H.onGuestCtx)H.onGuestCtx((id,p)=>{const w=findWv(id);if(!w)return;const x=p.x,y=p.y,items=[];
   const copyText=t=>{navigator.clipboard.writeText(t).catch(()=>{})};
   if(p.link){items.push(['Bağlantıyı yeni sekmede aç',()=>openInBrowser(p.link,true)],['Bağlantı adresini kopyala',()=>copyText(p.link)])}
   if(p.media==='image'&&p.src){items.push(['Resmi yeni sekmede aç',()=>openInBrowser(p.src,true)],['Resmi kaydet',()=>w.downloadURL(p.src)],['Resim adresini kopyala',()=>copyText(p.src)])}
   if(p.edit){if(p.canCut)items.push(['Kes',()=>w.cut()]);if(p.canCopy)items.push(['Kopyala',()=>w.copy()]);if(p.canPaste)items.push(['Yapıştır',()=>w.paste()]);items.push(['Tümünü seç',()=>w.selectAll()])}
   else if(p.sel){items.push(['Kopyala',()=>w.copy()],[`Yandex'te ara: “${p.sel.slice(0,24)}${p.sel.length>24?'…':''}”`,()=>openInBrowser(toUrl(p.sel))])}
-  if(!items.length||(!p.edit&&!p.sel&&!p.link)){if(p.back)items.push(['Geri',()=>w.goBack()]);if(p.fwd)items.push(['İleri',()=>w.goForward()]);items.push(['Yenile',()=>w.reload()])}
+  if(!items.length||(!p.edit&&!p.sel&&!p.link)){if(p.back)items.push(['Geri',()=>w.goBack()]);if(p.fwd)items.push(['İleri',()=>w.goForward()]);items.push(['Yenile',()=>w.reload()],['Yazdır…',()=>printGuest(id)])}
   ctxMenu(x,y,items)});
+/* ---------- Yazdırma ---------- */
+const PRN_ERR={cups:['Yazdırma sistemi kurulu değil','Ayarlar > Güncellemeler\'den Hama OS\'u güncelle, sonra yeniden başlat.'],paused:['Yazıcı duraklatıldı','Yazıcılar uygulamasından yazıcıyı sürdür.'],missing:['Yazıcı bulunamadı','Yazıcı kapalı ya da kaldırılmış olabilir.'],
+  file:['Yazdırılamadı','Belge hazırlanamadı. Tekrar dene.'],fail:['Yazdırılamadı','Yazıcıya gönderilemedi. Yazıcının açık ve bağlı olduğundan emin ol.'],arg:['Yazdırılamadı','Yazıcı adı geçersiz.'],
+  perm:['İzin yok','Yazıcı ayarlarını değiştirmek için bilgisayarı yeniden başlat, sonra tekrar dene.'],conn:['Yazıcıya bağlanılamadı','Yazıcının açık ve aynı ağda olduğundan emin ol.'],uri:['Adres geçersiz','Yazıcının IP adresini yaz. Örnek: 192.168.1.20']};
+const prnErr=(r,def='fail')=>{const [t,m]=PRN_ERR[(r&&r.err)||def]||PRN_ERR[def];errBox(t,m)};
+const prnName=p=>p.desc||p.name.replace(/_/g,' ');
+const prnState=p=>p.temp?'Ağda bulundu':p.state==='printing'?'Yazdırıyor':p.state==='stopped'?'Duraklatıldı':!p.accepting?'İş almıyor':'Hazır';
+const RANGE_RX=/^\s*\d+(\s*-\s*\d+)?(\s*,\s*\d+(\s*-\s*\d+)?)*\s*$/;
+function rangeOk(v,max){if(!RANGE_RX.test(v))return false;return v.split(',').every(x=>{const [a,b]=x.split('-').map(n=>+n.trim());return a>=1&&(!max||a<=max)&&(b===undefined||(b>=a&&(!max||b<=max)))})}
+// Sayfa yazdırma: tarayıcı sekmesi ya da web uygulaması
+function printGuest(id){const w=findWv(id);if(!w)return;let title='';try{title=w.getTitle()}catch{}
+  const wn=w.closest('.win'),app=wn&&Object.keys(wins).find(k=>wins[k]===wn);
+  printDialog({title:title||(app&&APPS[app]?APPS[app].n:'Sayfa'),web:true,src:()=>({wc:id})})}
+// Yazdır penceresi. o.src(seçenekler) → {html,cssPage} ya da {wc}; önce PDF hazırlanır, önizleme onu gösterir.
+async function printDialog(o){
+  if(!H)return errBox('Önizlemede yazdırma yok','Yazdırma, Hama OS kurulu bilgisayarda çalışır.',{info:1});
+  if($('#prdlg'))return;hideAll();
+  const web=!!o.web,fixed=!!o.fixed,opt={paper:'A4',landscape:false,scale:100,background:false,headers:false};
+  const ov=document.createElement('div');ov.id='prdlg';
+  ov.innerHTML=`<div class="prbox" role="dialog" aria-label="Yazdır"><div class="prv"><div class="prwait">Önizleme hazırlanıyor…</div></div>
+    <div class="prs"><div class="prh"><b>Yazdır</b><small class="prpg"></small></div><div class="prf">
+    <div class="pr"><span>Yazıcı</span><select class="tin notr" data-p="dev"><option value="">…</option></select><div class="prst"></div></div>
+    <label class="pr pn"><span>Kopya</span><input class="tin" type="number" min="1" max="99" value="1" data-p="copies"></label>
+    <div class="pr"><span>Sayfalar</span><span class="seg" data-g="pages"><button class="on" data-v="all">Tümü</button><button data-v="some">Seçili sayfalar</button></span><input class="tin" data-p="range" placeholder="Örnek: 1-3, 5" hidden></div>
+    ${fixed?'':`<div class="pr"><span>Yön</span><span class="seg" data-g="orient"><button class="on" data-v="p">Dikey</button><button data-v="l">Yatay</button></span></div>
+    <label class="pr"><span>Kağıt boyutu</span><select class="tin" data-p="paper">${['A4','A5','Letter','Legal'].map(x=>`<option value="${x}" class="notr">${x}</option>`).join('')}</select></label>`}
+    <div class="pr pn"><span>Renk</span><span class="seg" data-g="color"><button class="on" data-v="c">Renkli</button><button data-v="g">Siyah beyaz</button></span></div>
+    <label class="pr pn"><span>İki taraflı</span><select class="tin" data-p="duplex"><option value="one">Kapalı</option><option value="long">Uzun kenardan çevir</option><option value="short">Kısa kenardan çevir</option></select></label>
+    ${web?`<label class="pr"><span>Ölçek</span><select class="tin" data-p="scale">${[100,90,80,70,50].map(x=>`<option value="${x}">%${x}</option>`).join('')}</select></label>
+    <div class="prrow"><span>Arka plan renkleri ve resimleri</span><button class="sw" data-t="background" aria-pressed="false" aria-label="Arka plan"></button></div>
+    <div class="prrow"><span>Üst ve alt bilgi</span><button class="sw" data-t="headers" aria-pressed="false" aria-label="Üst ve alt bilgi"></button></div>`:''}
+    </div><div class="prfoot"><button class="sbtn ghost" data-x>Vazgeç</button><button class="sbtn" data-ok disabled>Yazdır</button></div></div></div>`;
+  document.body.appendChild(ov);
+  const q=s=>ov.querySelector(s),prv=q('.prv'),wait=q('.prwait'),dev=q('[data-p=dev]'),okB=q('[data-ok]'),rng=q('[data-p=range]'),stx=q('.prst');
+  let cur=null,seq=0,some=false,gray=false,list=[],tmr=0;
+  const close=()=>{seq++;clearTimeout(tmr);clearInterval(fw);document.removeEventListener('keydown',esc0,true);ov.remove()};
+  // PDF önizlemesi tıklanınca odağı alır; odak pencereye geri dönsün (Esc ve kısayollar çalışsın)
+  const fw=setInterval(()=>{const a=document.activeElement;if(a&&a.tagName==='WEBVIEW'&&ov.contains(a)&&!$('#picker'))try{(dev.offsetParent?dev:okB).focus()}catch{}},250);
+  const esc0=e=>{if(e.key==='Escape'&&!$('#picker')&&!$('#modal').classList.contains('show')){e.preventDefault();e.stopImmediatePropagation();close()}};
+  document.addEventListener('keydown',esc0,true);ov._close=close;setTimeout(()=>{try{dev.focus()}catch{}},30);
+  async function prep(){const my=++seq;okB.disabled=true;wait.hidden=false;wait.textContent=trUI('Önizleme hazırlanıyor…');
+    let r=null;try{r=await H.printPrep(await o.src(opt),{...opt})}catch{}
+    if(my!==seq||!ov.isConnected)return;
+    if(!r){wait.textContent=trUI('Önizleme oluşturulamadı');cur=null;return}
+    cur=r;q('.prpg').textContent=r.pages?(LANG()==='en'?`${r.pages} page${r.pages>1?'s':''}`:`${r.pages} sayfa`):'';
+    // Önce sayfa resimleri (pdftoppm); olmazsa Chromium'un PDF görüntüleyicisi
+    let imgs=null;try{imgs=await H.printPreview(r.path)}catch{}
+    if(my!==seq||!ov.isConnected)return;
+    if(imgs&&imgs.length){const box=document.createElement('div');box.className='prpages';
+      box.innerHTML=imgs.map((u,i)=>`<img src="${u}" alt="${i+1}" draggable="false">`).join('')+(r.pages>imgs.length?`<div class="prmore">${esc(LANG()==='en'?`+${r.pages-imgs.length} more pages`:`+${r.pages-imgs.length} sayfa daha`)}</div>`:'');
+      const keep=prv.querySelector('.prpages');if(keep)box.scrollTop=keep.scrollTop;prv.querySelectorAll('.prpages,webview').forEach(x=>x.remove());prv.appendChild(box);if(keep)box.scrollTop=keep.scrollTop;wait.hidden=true;sync();return}
+    const old=prv.querySelector('webview,.prpages');const wv=document.createElement('webview');wv.setAttribute('partition','pdfview');wv.setAttribute('plugins','');
+    wv.setAttribute('src','file://'+encodeURI(r.path)+'#toolbar=0&navpanes=0&view=FitH');
+    // Önizleme odağı almasın (Esc ve kısayollar pencerede kalsın); fareyle kaydırma yine çalışır
+    const back=()=>{if(ov.isConnected&&document.activeElement===wv)setTimeout(()=>{try{(dev.offsetParent?dev:okB).focus()}catch{}},0)};wv.addEventListener('focus',back);
+    wv.addEventListener('did-stop-loading',()=>{if(my===seq){wait.hidden=true;if(old)old.remove();back();setTimeout(back,300)}},{once:true});
+    prv.appendChild(wv);sync()}
+  const later=()=>{clearTimeout(tmr);tmr=setTimeout(prep,220)};
+  function sync(){const pdf=dev.value==='__pdf';ov.querySelectorAll('.pn').forEach(x=>x.hidden=pdf);okB.textContent=trUI(pdf?'Kaydet':'Yazdır');
+    okB.disabled=!cur||!dev.value;
+    const p=list.find(x=>x.name===dev.value);
+    if(pdf)stx.textContent='';else if(p)stx.innerHTML=`<span><i class="prdot ${p.temp?'':p.state}"></i>${esc(trUI(prnState(p)))}${p.msg&&p.state==='stopped'?' · '+esc(p.msg):''}</span>`;}
+  function fill(r){list=(r&&r.list)||[];
+    const ds=[...list].sort((a,b)=>(b.isDefault-a.isDefault)||(a.temp-b.temp)||prnName(a).localeCompare(prnName(b),LOC()));
+    dev.innerHTML=ds.map(p=>`<option value="${esc(p.name)}">${esc(prnName(p))}${p.isDefault?' ★':''}</option>`).join('')+`<option value="__pdf">${esc(trUI('PDF olarak kaydet'))}</option>`;
+    const pick=(st.lastPrinter&&list.some(p=>p.name===st.lastPrinter)&&st.lastPrinter)||(ds[0]&&ds[0].name)||'__pdf';dev.value=pick;sync();
+    if(!list.length){stx.innerHTML=`<span>${esc(trUI(!r||!r.cups?'Yazdırma sistemi kurulu değil. Hama OS\'u güncelle.':!r.running?'Yazdırma servisi çalışmıyor.':'Yazıcı bulunamadı.'))}</span>${r&&r.cups&&r.running?`<button class="sbtn ghost" data-addp>${esc(trUI('Yazıcı ekle'))}</button>`:''}`}}
+  H.printers().then(fill).catch(()=>fill(null));
+  ov.addEventListener('click',async e=>{const t=e.target;
+    if(t===ov||t.closest('[data-x]'))return close();
+    if(t.closest('[data-addp]')){close();openApp('printers');return}
+    const sb=t.closest('.seg button');if(sb){const g=sb.parentElement.dataset.g;sb.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sb));
+      if(g==='pages'){some=sb.dataset.v==='some';rng.hidden=!some;if(some)rng.focus()}
+      if(g==='orient'){opt.landscape=sb.dataset.v==='l';later()}
+      if(g==='color')gray=sb.dataset.v==='g';return}
+    const sw=t.closest('.sw[data-t]');if(sw){const v=sw.getAttribute('aria-pressed')!=='true';sw.setAttribute('aria-pressed',v);opt[sw.dataset.t]=v;later();return}
+    if(t.closest('[data-ok]'))go()});
+  ov.addEventListener('change',e=>{const k=e.target.dataset.p;if(k==='dev')sync();if(k==='paper'){opt.paper=e.target.value;later()}if(k==='scale'){opt.scale=+e.target.value;later()}});
+  async function go(){if(!cur||okB.disabled)return;const d=dev.value;let file=cur.path;
+    if(some){const v=rng.value.trim();if(!rangeOk(v,cur.pages))return errBox('Sayfa aralığı geçersiz',LANG()==='en'?`Enter pages between 1 and ${cur.pages}. Example: 1-3, 5`:`1 ile ${cur.pages} arasında sayfa yaz. Örnek: 1-3, 5`);
+      okB.disabled=true;let r=null;try{r=await H.printPrep(await o.src(opt),{...opt,pages:v})}catch{}okB.disabled=false;if(!r)return prnErr(null,'file');file=r.path}
+    if(d==='__pdf'){const r=await pickSave({name:String(o.title||'Belge').replace(/[\/\\:*?"<>|]+/g,' ').slice(0,80),kind:'documents',formats:[['pdf','PDF (.pdf)']]});if(!r)return;
+      if(await H.printSave(file,r.path)){close();hint('PDF kaydedildi')}else errBox('PDF kaydedilemedi','Bu klasöre yazılamıyor.');return}
+    okB.disabled=true;const n=Math.max(1,Math.min(99,parseInt(q('[data-p=copies]').value,10)||1));
+    const res=await H.printSend(file,d,{title:o.title||'Belge',copies:n,duplex:q('[data-p=duplex]').value,color:!gray,paper:opt.paper}).catch(()=>null);
+    if(res&&res.ok){st.lastPrinter=d;save();close();const p=list.find(x=>x.name===d);hint(LANG()==='en'?`Sent to ${p?prnName(p):d}`:`${p?prnName(p):d} yazıcısına gönderildi`)}
+    else{okB.disabled=false;prnErr(res)}}
+  rng.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
+  prep()}
+const trUI=x=>LANG()==='en'?(trText(x)??x):x;
+// Test sayfası
+const testPageHtml=name=>`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:16mm}body{font-family:"Liberation Sans",Arial,sans-serif;color:#111;margin:0}
+  .fr{border:1.5px solid #111;border-radius:6px;padding:14mm;height:240mm;box-sizing:border-box;display:flex;flex-direction:column;gap:9mm}h1{margin:0;font-size:26pt;font-weight:600}p{margin:0;font-size:11pt;line-height:1.5}
+  .bars{display:flex;height:16mm;border-radius:4px;overflow:hidden}.bars i{flex:1}.g i{flex:1}small{color:#555}</style></head><body><div class="fr">
+  <h1>Hama OS</h1><p><b>${esc(trUI('Test sayfası'))}</b><br>${esc(name)}<br><small>${esc(new Date().toLocaleString(LOC()))}</small></p>
+  <p>${esc(trUI('Bu sayfayı görüyorsan yazıcın çalışıyor. Renkler ve gri tonlar aşağıda düzgün görünmeli.'))}</p>
+  <div class="bars">${['#00AEEF','#EC008C','#FFF200','#111','#E53935','#43A047','#1E88E5'].map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+  <div class="bars g">${Array.from({length:11},(_,i)=>`<i style="background:hsl(0 0% ${i*10}%)"></i>`).join('')}</div>
+  <p style="font-size:8pt">ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ abcçdefgğhıijklmnoöprsştuüvyz 0123456789</p><p style="font-size:14pt">ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ</p></div></body></html>`;
+// Yazıcılar uygulaması
+function printersInit(el){const body=el.querySelector('.prbody');let data=null,view='list',last='',busy=new Set(),timer=0;
+  const empty=(t,m,btn='')=>`<div class="prempty">${I.printers}<b>${esc(t)}</b><span>${esc(m)}</span>${btn}</div>`;
+  const jobRow=(j)=>{const p=(data.list||[]).find(x=>x.name===j.printer);const now=p&&p.job===j.id;
+    return `<div class="prj"><span>${esc(j.title||j.id)}</span><small>${esc(p?prnName(p):j.printer)}</small><small>${esc(trUI(j.done?'Bitti':now?'Yazdırılıyor':'Sırada'))}</small>${j.done?'':`<button class="sbtn ghost" data-cj="${esc(j.id)}">${esc(trUI('İptal'))}</button>`}</div>`};
+  function draw(){if(view!=='list')return;const r=data;
+    if(!r){body.innerHTML='<div class="prempty"><span class="prspin"></span></div>';return}
+    if(!r.cups){body.innerHTML=empty('Yazdırma sistemi kurulu değil','Ayarlar > Güncellemeler\'den Hama OS\'u güncelle, sonra yeniden başlat.');return}
+    if(!r.running){body.innerHTML=empty('Yazdırma servisi çalışmıyor','Bilgisayarı yeniden başlatıp tekrar dene.',`<button class="sbtn ghost" data-pa="refresh">${esc(trUI('Tekrar dene'))}</button>`);return}
+    const ps=[...r.list].sort((a,b)=>(b.isDefault-a.isDefault)||(a.temp-b.temp)||prnName(a).localeCompare(prnName(b),LOC()));
+    const card=p=>`<div class="prc" data-n="${esc(p.name)}"><span class="pri">${I.printers}</span><div class="prn"><b class="notr">${esc(prnName(p))}${p.isDefault?`<span class="prtag">${esc(trUI('Varsayılan'))}</span>`:''}</b>
+      <small><i class="prdot ${p.temp?'':p.state}"></i>${esc(trUI(prnState(p)))}${p.msg&&p.state==='stopped'?' · <span class="notr">'+esc(p.msg)+'</span>':''}${p.location?' · <span class="notr">'+esc(p.location)+'</span>':''}</small>
+      <div class="practs">${p.isDefault?'':`<button class="sbtn ghost" data-po="default">${esc(trUI('Varsayılan yap'))}</button>`}<button class="sbtn ghost" data-po="test">${esc(trUI('Test sayfası'))}</button>
+      ${p.temp?'':`${p.state==='stopped'?`<button class="sbtn ghost" data-po="resume">${esc(trUI('Sürdür'))}</button>`:`<button class="sbtn ghost" data-po="pause">${esc(trUI('Duraklat'))}</button>`}<button class="sbtn ghost" data-po="remove">${esc(trUI('Kaldır'))}</button>`}</div></div></div>`;
+    const jobs=(r.jobs||[]).filter(j=>!j.done),done=(r.jobs||[]).filter(j=>j.done).slice(0,8);
+    body.innerHTML=(ps.length?ps.map(card).join(''):empty('Henüz yazıcı yok','Yazıcını aç; aynı Wi-Fi ağına bağla ya da USB kablosuyla tak. Sonra Yazıcı ekle\'ye bas.',`<button class="sbtn" data-pa="add">${esc(trUI('Yazıcı ekle'))}</button>`))
+      +(jobs.length||done.length?`<div class="prsec">${esc(trUI('Yazdırma işleri'))}</div>${jobs.map(jobRow).join('')}${done.map(jobRow).join('')}`:'')}
+  async function load(force){if(!el.isConnected){clearInterval(timer);return}let r=null;try{r=await H.printers()}catch{}
+    const k=JSON.stringify(r);if(!force&&k===last)return;last=k;data=r||{cups:false,list:[],jobs:[]};draw()}
+  async function addView(){view='add';body.innerHTML=`<div class="prsec" style="margin-top:4px"><button class="sbtn ghost" data-pa="back">← ${esc(trUI('Geri'))}</button></div>
+      <div class="prsec">${esc(trUI('Bulunan yazıcılar'))}</div><div class="prfl"><div class="prempty" style="padding:18px"><span><span class="prspin"></span>${esc(trUI('Yazıcılar aranıyor…'))}</span></div></div>
+      <div class="prsec">${esc(trUI('Listede yoksa adresiyle ekle'))}</div><div class="prman"><input class="tin notr" data-ip placeholder="192.168.1.20" spellcheck="false" autocomplete="off"><button class="sbtn" data-pa="manual">${esc(trUI('Ekle'))}</button></div>`;
+    const fl=body.querySelector('.prfl');let found=[];try{found=await H.printerDiscover()}catch{}
+    if(view!=='add'||!fl.isConnected)return;
+    const have=new Set(((data&&data.list)||[]).map(p=>p.uri).filter(Boolean));found=found.filter(d=>!have.has(d.uri));body._found=found;
+    fl.innerHTML=found.length?found.map((d,i)=>`<div class="prfind"><span class="pri">${I.printers}</span><div class="prn"><b class="notr">${esc(d.info||d.model||d.uri)}</b><small>${esc(trUI(/^usb:/.test(d.uri)?'USB ile bağlı':'Ağda'))}${d.model&&d.model!==d.info?' · <span class="notr">'+esc(d.model)+'</span>':''}</small></div><button class="sbtn" data-fi="${i}">${esc(trUI('Ekle'))}</button></div>`).join('')
+      :`<div class="prempty" style="padding:18px"><span>${esc(trUI('Yazıcı bulunamadı. Yazıcının açık ve aynı ağda olduğundan emin ol.'))}</span><button class="sbtn ghost" data-pa="add">${esc(trUI('Tekrar ara'))}</button></div>`}
+  async function doAdd(o,btn){if(btn){btn.disabled=true;btn.textContent=trUI('Ekleniyor…')}
+    const r=await H.printerAdd(o).catch(()=>null);
+    if(r&&r.ok){hint(LANG()==='en'?'Printer added':'Yazıcı eklendi');view='list';await load(true)}else{if(btn){btn.disabled=false;btn.textContent=trUI('Ekle')}prnErr(r)}}
+  async function testPage(name){const p=((data&&data.list)||[]).find(x=>x.name===name);const r=await H.printPrep({html:testPageHtml(p?prnName(p):name),cssPage:true},{}).catch(()=>null);if(!r)return prnErr(null,'file');
+    const s=await H.printSend(r.path,name,{title:trUI('Test sayfası')}).catch(()=>null);if(s&&s.ok){hint(trUI('Test sayfası gönderildi'));load(true)}else prnErr(s)}
+  el.addEventListener('click',async e=>{const t=e.target;const a=t.closest('[data-pa]');
+    if(a){const k=a.dataset.pa;if(k==='refresh'){view='list';last='';data=null;draw();load(true)}if(k==='add')addView();if(k==='back'){view='list';draw()}
+      if(k==='manual'){const v=body.querySelector('[data-ip]').value.trim();if(!v)return;doAdd({uri:v,info:v},a)}return}
+    const fi=t.closest('[data-fi]');if(fi){const d=(body._found||[])[+fi.dataset.fi];if(d)doAdd(d,fi);return}
+    const cj=t.closest('[data-cj]');if(cj){cj.disabled=true;if(!await H.printCancel(cj.dataset.cj))errBox('İptal edilemedi','Bu iş başka bir kullanıcıya ait olabilir.');load(true);return}
+    const po=t.closest('[data-po]');if(po){const n=po.closest('.prc').dataset.n,op=po.dataset.po,p=(data.list||[]).find(x=>x.name===n);if(!p||busy.has(n))return;
+      if(op==='test')return testPage(n);
+      if(op==='remove'&&!await confirmBox('Yazıcı kaldırılsın mı?',LANG()==='en'?`${prnName(p)} will be removed from this computer.`:`${prnName(p)} bu bilgisayardan kaldırılacak.`,'Kaldır'))return;
+      busy.add(n);po.disabled=true;const r=await H.printerOp(op,n).catch(()=>null);busy.delete(n);
+      if(!r||!r.ok)prnErr(r);await load(true)}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-ip]')){e.preventDefault();const b=body.querySelector('[data-pa=manual]');if(b)b.click()}});
+  draw();load(true);timer=setInterval(()=>{if(view==='list')load(false)},3000)}
 /* ---------- Ekran çözünürlüğü (gerçek piksel) ---------- */
 let DISP=null;
 const resText=()=>{const d=DISP||{w:Math.round(screen.width*devicePixelRatio),h:Math.round(screen.height*devicePixelRatio),hz:0};const k=st.scale&&st.scale.cur&&+st.scale.cur!==1?` · %${Math.round(st.scale.cur*100)} ${LANG()==="en"?"scale":"ölçek"}`:'';return `${d.w} × ${d.h}${d.hz?` · ${d.hz} Hz`:''}${k}`};
@@ -2539,7 +2718,7 @@ const officeLib=()=>officeP||(officeP=new Promise((ok,no)=>{const sc=document.cr
 async function officeOpen(kind,appId,host,file){try{await officeLib()}catch{errBox('Ofis açılamadı','Hama Ofis dosyaları bulunamadı.');return}
   const win=host.closest('.win'),APPN=APPS[appId].n;
   const UI={H,I,lang:LANG(),ctxMenu,t:x=>LANG()==='en'?(trText(x)??x):x,pickFiles,pickSave,errBox,hint,confirm:confirmBox,ask:askBox,openUrl:u=>openInBrowser(u),
-    setTitle:t=>{const n=win&&win.querySelector('.wt .n');if(n)n.textContent=`${t} – ${APPN}`},beforeClose:fn=>{if(win)win._beforeClose=fn}};
+    print:(t,src,o={})=>printDialog({title:t,src,fixed:!!o.fixed}),setTitle:t=>{const n=win&&win.querySelector('.wt .n');if(n)n.textContent=`${t} – ${APPN}`},beforeClose:fn=>{if(win)win._beforeClose=fn}};
   window.HamaOffice[kind](host,UI,file)}
 /* ---------- Ekran görüntüsü ---------- */
 let lastDomPrint=0,lastShot=0;

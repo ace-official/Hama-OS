@@ -49,6 +49,28 @@ cp -a "$HAMA/shell" "$HAMA/runtime" "$HAMA/VERSION" "$HAMA/prev/" || fail "Yedek
 tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/sbin etc/systemd/system/hama-*.service \
   etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh 2>/dev/null || true
 
+# Yeni sürümün istediği sistem paketleri (packages-extra.txt'de olup kurulu olmayanlar).
+# İnternet ya da paket sunucusu sorunu güncellemeyi durdurmaz; eksik kalan paket bir sonraki güncellemede yeniden denenir.
+if [ -f "$W/x/os/packages-extra.txt" ]; then
+  MISSING=()
+  for p in $(grep -v '^\s*#' "$W/x/os/packages-extra.txt" | xargs); do
+    [[ $p =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || continue
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || MISSING+=("$p")
+  done
+  if [ ${#MISSING[@]} -gt 0 ]; then
+    status running "Sistem paketleri kuruluyor" 70
+    echo "Eksik paketler: ${MISSING[*]}"
+    export DEBIAN_FRONTEND=noninteractive
+    APT=(-y -q --no-install-recommends -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef)
+    timeout 600 apt-get update -q || echo "apt-get update olmadı"
+    if ! timeout 1800 apt-get install "${APT[@]}" "${MISSING[@]}"; then
+      # Biri bulunamadıysa diğerleri yine kurulsun
+      for p in "${MISSING[@]}"; do timeout 600 apt-get install "${APT[@]}" "$p" || echo "kurulamadı: $p"; done
+    fi
+    apt-get clean || true
+  fi
+fi
+
 status running "Kuruluyor" 80
 rm -rf "$HAMA/shell.new"; cp -a "$W/x/shell" "$HAMA/shell.new" && rm -rf "$HAMA/shell" && mv "$HAMA/shell.new" "$HAMA/shell" || fail "Kabuk kurulamadı"
 for f in main.js preload.js webview-preload.js system.js package.json; do [ -f "$W/x/runtime/$f" ] && install -m 644 "$W/x/runtime/$f" "$HAMA/runtime/$f"; done
@@ -56,6 +78,7 @@ for f in main.js preload.js webview-preload.js system.js package.json; do [ -f "
 tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
 systemctl daemon-reload
+[ -x /usr/local/sbin/hama-printing-setup ] && /usr/local/sbin/hama-printing-setup --restart
 # 0.5.x: systemd-resolved yoksa DNS çalışmıyordu; NetworkManager resolv.conf'u kendisi yazsın
 if [ ! -x /usr/lib/systemd/systemd-resolved ]; then
   printf '[main]\ndns=default\nrc-manager=file\n' > /etc/NetworkManager/conf.d/90-hama-dns.conf
