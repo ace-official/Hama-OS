@@ -107,7 +107,9 @@ app.on('web-contents-created', (_e, wc) => {
     // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
     wc.on('context-menu', (_e, p) => {
       if (!win) return;
-      win.webContents.send('hama:guest-ctx', wc.id, { x: p.x, y: p.y, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
+      // p.x/p.y pencereye göre DIP; kabuk CSS pikseline çevir (kabuk SCALE ile yakınlaştırılmış)
+      const zf = win.webContents.getZoomFactor() || 1;
+      win.webContents.send('hama:guest-ctx', wc.id, { x: p.x / zf, y: p.y / zf, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
         edit: p.isEditable, canCut: p.editFlags.canCut, canCopy: p.editFlags.canCopy, canPaste: p.editFlags.canPaste,
         back: wc.navigationHistory.canGoBack(), fwd: wc.navigationHistory.canGoForward() });
     });
