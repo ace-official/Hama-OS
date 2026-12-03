@@ -176,7 +176,8 @@ input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;back
 #picker .psave .tin[data-name]{flex:1;min-width:120px}#picker .psave select{width:auto}#picker .frow.dim{opacity:.55}.mask{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;font-size:13px}.mask .tin{width:100%}
 .wbrowser .wt{padding:0 6px 0 6px;gap:4px}.wbrowser .wt>svg:first-child,.wbrowser .wt>.n{display:none}
 .btabs{display:flex;align-items:flex-end;gap:2px;flex:1;min-width:0;height:100%;padding-top:7px}.tlist{display:flex;gap:2px;min-width:0;flex:0 1 auto;overflow:hidden;height:100%;align-items:flex-end}
-.tab{position:relative;display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 12px;border-radius:9px 9px 0 0;color:var(--w-fg);font-size:12.5px;min-width:56px;max-width:230px;flex:1 1 190px;cursor:default}
+.tab{position:relative;display:flex;align-items:center;gap:8px;height:34px;padding:0 6px 0 12px;border-radius:9px 9px 0 0;color:var(--w-fg);font-size:12.5px;width:240px;min-width:36px;max-width:240px;flex:0 1 240px;cursor:default;container-type:inline-size;transition:width .15s}
+@container (max-width:96px){.tab:not(.on) .tx{display:none}}@container (max-width:68px){.tab .ttl{display:none}.tab.on>:not(.tx){display:none}.tab.on .tx{margin:0 auto 0 -6px}}
 .tab:not(.on):hover{background:rgba(var(--acc-rgb),.09)}.tab.on{background:var(--w-bg);box-shadow:0 -1px 3px rgba(20,10,40,.08)}
 .tab:not(.on)+.tab:not(.on)::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:1px;background:rgba(var(--acc-rgb),.25)}
 .tab img,.tab .tdot svg{width:16px;height:16px;flex:none;border-radius:3px}.tab .tdot{display:flex;color:var(--ink-2)}
