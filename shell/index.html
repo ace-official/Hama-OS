@@ -106,7 +106,7 @@ svg{display:block}
 .fhead{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:500;font-size:15px}.fname{flex:1;min-width:0;border:0;background:transparent;font:500 15px var(--font);color:var(--ink);padding:4px 6px;border-radius:6px;outline:none}.fname:hover,.fname:focus{background:rgba(var(--acc-rgb),.1)}
 .fhint{margin-top:12px;font-size:12px;color:var(--ink-2);text-align:center}
 body.dnd,body.dnd *{cursor:grabbing!important}#dghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(1.05);opacity:.9}#dghost .ico,#dghost svg,#dghost .dfold{width:52px;height:52px}
-.dsrc{opacity:.35}.dt-merge .ico{box-shadow:0 0 0 3px var(--btn);transform:scale(1.08)}.dt-before{box-shadow:-3px 0 0 var(--btn)}.dt-after{box-shadow:3px 0 0 var(--btn)}.dt-out{background:var(--btn)!important;color:var(--btn-fg)!important}
+.dsrc{opacity:.35}#pins .ti.dsrc{opacity:0}body.dnd #pins .ti{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .15s}.dt-merge .ico{box-shadow:0 0 0 3px var(--btn);transform:scale(1.08)}.dt-before>*,.dt-after>*{transition:transform .2s cubic-bezier(.2,.8,.2,1)}.dt-before>*{transform:translateX(12px)}.dt-after>*{transform:translateX(-12px)}.dt-out{background:var(--btn)!important;color:var(--btn-fg)!important}
 .tfold .dfold{width:var(--tis);height:var(--tis);border-radius:6px;background:var(--panel-2);display:grid;grid-template-columns:1fr 1fr;gap:1px;padding:2px;box-sizing:border-box}.tfold .dfold>span{width:100%;height:100%;border-radius:3px;display:grid;place-items:center;overflow:hidden}.tfold .dfold svg{width:100%;height:100%}
 .fpop{position:fixed;z-index:6000;background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;width:min(320px,90vw)}.fpop .grid{grid-template-columns:repeat(3,1fr)}.fpt{font-weight:500;margin:0 0 10px 4px}
 .fhead button{width:32px;height:32px;border-radius:6px;display:grid;place-items:center}
@@ -198,7 +198,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;back
 .bwrap .burl{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0 14px 0 0;font:13.5px var(--font);color:var(--w-fg);outline:none}
 .bsug{position:absolute;left:0;right:0;top:42px;background:var(--w-card);border-radius:12px;box-shadow:var(--shadow);padding:6px;z-index:5}.sg{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:8px;text-align:left;font-size:13px;color:var(--w-fg)}.sg:hover{background:var(--w-field)}.sg svg{width:16px;height:16px;flex:none;color:var(--ink-2)}.sg span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sg small{color:var(--ink-2);font-size:12px;flex:none}
 .bfind{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--w-bg);border-top:1px solid var(--w-line)}.bfind input{width:240px;height:30px;border-radius:15px;border:1px solid var(--w-line);background:var(--w-card);color:var(--w-fg);padding:0 12px;font:13px var(--font);outline:none}.fcnt{font-size:12.5px;color:var(--ink-2);min-width:44px}
-.bview{flex:1;position:relative;min-height:0;background:var(--w-bg);border-top:1px solid var(--w-line)}.bpane{position:absolute;inset:0;visibility:hidden}.bpane.on{visibility:visible}.bpane webview{width:100%;height:100%;display:flex;background:#fff}
+.bview{flex:1;position:relative;min-height:0;background:var(--w-bg);border-top:1px solid var(--w-line)}.bpane{position:absolute;inset:0;visibility:hidden}.bpane.on{visibility:visible}.win.min .bpane.on{visibility:hidden;transition:visibility 0s .2s}.bpane webview{width:100%;height:100%;display:flex;background:#fff}
 .wb{position:relative}.wverr{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:var(--w-bg);color:var(--w-fg)}.wvbox{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:420px;text-align:center;padding:20px}.wvbox svg{width:44px;height:44px;color:var(--ink-2)}.wvbox b{font-size:17px;font-weight:500}.wvbox p{margin:0;color:var(--ink-2);font-size:14px}.wvbox small{font-size:11.5px;color:var(--ink-2);opacity:.75}
 .bprog{position:absolute;left:0;top:-1px;height:2px;width:30%;background:var(--btn);z-index:3;opacity:0;transform:translateX(-100%);transition:opacity .3s;pointer-events:none}.bprog.on{opacity:1;animation:bprog 1.3s ease-in-out infinite}@keyframes bprog{to{transform:translateX(340%)}}
 .bview{overflow:hidden}
@@ -299,6 +299,7 @@ body.bar-top #shotBar{bottom:28px}
 .side button:hover{background:rgba(var(--acc-rgb),.08)}
 .side button.on{background:rgba(var(--acc-rgb),.16);color:var(--ink);font-weight:500}
 .side svg{width:18px;height:18px;color:var(--ink-2);flex:none}
+.fdrv:empty{display:none}.fdh{font-size:11.5px;color:var(--w-fg);opacity:.55;padding:12px 10px 4px;letter-spacing:.02em}.fdrv button{width:100%}.fdrv button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fej{display:grid;place-items:center;width:24px;height:24px;margin:-4px -6px -4px 0;border-radius:5px;flex:none}.fej:hover{background:rgba(var(--acc-rgb),.18)}.fej svg{width:15px;height:15px}.fdrv button.busy{opacity:.55;pointer-events:none}
 .main{flex:1;min-width:0;overflow:auto;padding:16px 20px}
 .mh{font-size:18px;font-weight:500;color:var(--ink);margin:2px 0 12px}
 .rowi{display:grid;grid-template-columns:28px minmax(0,1fr) 76px 92px;align-items:center;gap:10px;padding:7px 6px;border-radius:6px;font-size:13.5px}
@@ -704,7 +705,7 @@ dl.sum dd.bad{color:#A3364F;font-weight:500}
 .flist{flex:1;overflow:auto;padding:4px 8px}
 .frow{display:grid;grid-template-columns:28px minmax(0,1fr) 80px 110px;gap:10px;align-items:center;padding:6px 8px;border-radius:6px;font-size:13.5px;cursor:default;outline:none}
 .frow:hover{background:var(--w-field)}
-.frow:focus{background:#DDE3EA}
+.frow:focus{background:rgba(var(--acc-rgb),.16)}
 .frow.h{font-size:12px;color:#8A8399;padding:6px 16px 2px;border-bottom:0}
 .frow.h:hover{background:none}
 .frow>span:nth-child(3),.frow>span:nth-child(4){color:#7A7290;font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
@@ -988,6 +989,8 @@ const I={
   writer:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15zm0 3h5v1.5H8V18zm5-9V3.5L18.5 9H13z"/>',F),
   calcdoc:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 11h3.5v2.5H8V11zm4.5 0H16v2.5h-3.5V11zM8 14.5h3.5V17H8v-2.5zm4.5 0H16V17h-3.5v-2.5zM13 9V3.5L18.5 9H13z"/>',F),
   impress:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM7.5 11h9v6h-9v-6zm3 7h3v1h-3v-1zM13 9V3.5L18.5 9H13z"/>',F),
+  usb:S('<path d="M8 2h8v6h1a1 1 0 0 1 1 1v9a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h1V2zm2 2v4h4V4h-4zm0 1h1v2h-1zm3 0h1v2h-1z"/>',F),
+  eject:S('<path d="M12 5 4.5 15h15L12 5zM5 17h14v2.5H5z"/>',F),
   folder2:S('<path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>',F),
   keyb:S('<path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/>',F),
   globe:S('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14A8.2 8.2 0 0 1 4 12c0-.69.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.08 16zm2.95-8H5.08a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/>',F),
@@ -1168,11 +1171,24 @@ function storeInit(el){let cat='Tümü';const CATS=['Tümü','Yüklü','Sosyal',
   ;draw()}
 async function filesInit(el){const D=await H.userDirs();
   const side=[['home','Ev',I.user],['desktop','Masaüstü',I.monitor],['documents','Belgeler',I.doc],['download','İndirilenler',I.down],['pictures','Resimler',I.photos],['music','Müzik',I.music],['videos','Videolar',I.play],['trash','Çöp',I.zip]];
-  el.querySelector('#fsd').innerHTML=side.map(([k,n,ic])=>`<button data-p="${esc(D[k])}">${ic}${n}</button>`).join('');
+  const fsd=el.querySelector('#fsd');fsd.innerHTML=side.map(([k,n,ic])=>`<button data-p="${esc(D[k])}">${ic}${n}</button>`).join('')+'<div class="fdrv"></div>';
   let cwd=APPS.files._open||D.home;APPS.files._open=null;
   const list=el.querySelector('#fList');
-  const load=async()=>{const r=await H.fsList(cwd);el.querySelectorAll('#fsd button').forEach(b=>b.classList.toggle('on',b.dataset.p===cwd));
-    el.querySelector('#fPath').textContent=cwd===D.home?'~':cwd.replace(D.home,'~');el.querySelector('#fEmpty').hidden=cwd!==D.trash;el.querySelector('#fNew').hidden=cwd===D.trash;
+  // USB bellekler: takılınca kenar çubuğunda görünür, tıklayınca bağlanır
+  let drv=[],drvKey='';const driveOf=p=>drv.find(d=>d.mount&&(p===d.mount||p.startsWith(d.mount+'/')));
+  const markSide=()=>fsd.querySelectorAll('button[data-p],button[data-dev]').forEach(b=>{const d=b.dataset.dev&&drv.find(x=>x.dev===b.dataset.dev);b.classList.toggle('on',d?driveOf(cwd)===d:b.dataset.p===cwd)});
+  const drawDrives=()=>{const box=fsd.querySelector('.fdrv');box.innerHTML=drv.length?`<div class="fdh">USB</div>`+drv.map(d=>`<button data-dev="${esc(d.dev)}" title="${esc(d.label)} · ${fsize(d.size)}">${I.usb}<span class="notr">${esc(d.label)}</span>${d.mount?`<i class="fej" data-ej="${esc(d.dev)}" title="Çıkar" aria-label="Çıkar">${I.eject}</i>`:''}</button>`).join(''):'';markSide()};
+  const pollDrives=async()=>{if(!el.isConnected){clearInterval(dt);return}const r=await H.drives().catch(()=>null);if(!r)return;const k=JSON.stringify(r);if(k===drvKey)return;drvKey=k;drv=r;drawDrives();
+    if(cwd.startsWith('/media/')&&!driveOf(cwd)){cwd=D.home;load()}};
+  const dt=setInterval(pollDrives,2500);pollDrives();
+  fsd.addEventListener('click',async e=>{const ej=e.target.closest('[data-ej]');const b=e.target.closest('[data-dev]');if(!b)return;e.stopPropagation();const d=drv.find(x=>x.dev===b.dataset.dev);if(!d)return;
+    if(ej){const was=driveOf(cwd)===d;if(was){cwd=D.home;await load()}b.classList.add('busy');const r=await H.driveOp('umount',d.dev).catch(()=>null);b.classList.remove('busy');
+      if(r&&r.ok){hint(`${d.label} çıkarılabilir`);drvKey='';pollDrives()}else{errBox('Çıkarılamadı','Bellekteki bir dosya hâlâ açık olabilir. Açık dosyaları kapatıp tekrar dene.');if(was){cwd=d.mount;load()}}return}
+    if(d.mount){cwd=d.mount;load();return}
+    b.classList.add('busy');const r=await H.driveOp('mount',d.dev).catch(()=>null);b.classList.remove('busy');
+    if(r&&r.ok){drvKey='';await pollDrives();cwd=r.mount;load()}else errBox('Açılamadı','Bu bellek okunamadı. Çıkarıp yeniden takmayı dene.')});
+  const load=async()=>{const r=await H.fsList(cwd);markSide();const dv=driveOf(cwd);
+    el.querySelector('#fPath').textContent=dv?dv.label+cwd.slice(dv.mount.length):cwd===D.home?'~':cwd.replace(D.home,'~');el.querySelector('#fEmpty').hidden=cwd!==D.trash;el.querySelector('#fNew').hidden=cwd===D.trash;
     if(r.error){list.innerHTML=`<div class="empty">${esc(r.error)}</div>`;return}
     if(!r.items.length){list.innerHTML='<div class="empty">Bu klasör boş.</div>';return}
     list.innerHTML=r.items.map(f=>{const [ic,col]=f.dir?['folder2','#E3A33A']:FICON(f.name);
@@ -1193,7 +1209,7 @@ async function filesInit(el){const D=await H.userDirs();
     menu.onclick=ev=>{const b=ev.target.closest('[data-op]');if(b)menuDo(b.dataset.op,r)};el.appendChild(menu)};
   el.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target))closeMenu()});
   el.querySelector('#fsd').onclick=e=>{const b=e.target.closest('[data-p]');if(b){cwd=b.dataset.p;load()}};
-  el.querySelector('#fUp').onclick=()=>{if(cwd!==D.home&&cwd.startsWith(D.home)){cwd=pdir(cwd);load()}};
+  el.querySelector('#fUp').onclick=()=>{const dv=driveOf(cwd);if(dv?cwd!==dv.mount:(cwd!==D.home&&cwd.startsWith(D.home))){cwd=pdir(cwd);load()}};
   el.querySelector('#fEmpty').onclick=async()=>{await H.fsOp('emptytrash','~');load()};
   el.querySelector('#fNew').onclick=()=>{const row=document.createElement('div');row.className='frow';row.innerHTML=`<span class="fic" style="color:#E3A33A">${I.folder2}</span><span class="fn"><input class="tin" placeholder="Yeni klasör" style="width:100%"></span><span></span><span></span>`;
     list.prepend(row);const i=row.querySelector('input');i.focus();
@@ -1681,14 +1697,26 @@ document.addEventListener('pointermove',e=>{if(!dnd)return;
   document.querySelectorAll('.dt-merge,.dt-before,.dt-after,.dt-out').forEach(x=>x.classList.remove('dt-merge','dt-before','dt-after','dt-out'));
   dnd.target=null;const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;
   const back=el.closest('#lbody [data-back]');if(back&&dnd.from==='folder'){back.classList.add('dt-out');dnd.target={out:1};return}
-  const ti=el.closest('#pins .ti[data-app]');const pinsBox=el.closest('#pins');
-  if(ti&&ti.dataset.app!==dnd.id){const r=ti.getBoundingClientRect(),side=e.clientX<r.left+r.width/2?'before':'after';ti.classList.add('dt-'+side);dnd.target={dock:ti.dataset.app,side};return}
-  if(pinsBox&&!ti){dnd.target={dock:null};pinsBox.classList.add('dt-after');return}
+  if(el.closest('#pins')||(dnd.from==='dock'&&el.closest('nav.bar'))){dockShift(e.clientX);return}
+  dockShift(null);
   const ap=el.closest('#lbody .app[data-open],#lbody .app[data-folder]');
   if(ap&&dnd.from!=='dock'&&(ap.dataset.open||ap.dataset.folder)!==dnd.id){const r=ap.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
     const tid=ap.dataset.open||ap.dataset.folder,canMerge=dnd.kind==='app'&&dnd.from==='launcher'&&x>.25&&x<.75;
     const mode=canMerge?'merge':x<.5?'before':'after';ap.classList.add('dt-'+mode);dnd.target={app:tid,mode};}},true);
+// Rafta sürüklerken ikonlar kayarak yer açar (çizgi yerine)
+function dockShift(x){const items=[...$('#pins').querySelectorAll('.ti[data-app]')];
+  if(x==null){items.forEach(t=>t.style.transform='');if(dnd)dnd.slots=null;return}
+  if(!dnd.slots)dnd.slots=items.map(t=>{const r=t.getBoundingClientRect();return {t,id:t.dataset.app,c:r.left+r.width/2}});
+  const S=dnd.slots;if(!S.length){dnd.target={dock:null};return}
+  const w=S.length>1?S[1].c-S[0].c:S[0].t.offsetWidth+4,src=S.find(o=>o.id===dnd.id),rest=S.filter(o=>o!==src);
+  let k=rest.findIndex(o=>x<o.c);if(k<0)k=rest.length;
+  dnd.target={dock:rest[k]?rest[k].id:null,side:'before'};
+  if(src){const order=rest.slice();order.splice(k,0,src);order.forEach((o,i)=>{const d=(i-S.indexOf(o))*w;o.t.style.transform=d?`translateX(${d}px)`:''})}
+  else S.forEach((o,i)=>{o.t.style.transform=i>=k?`translateX(${w}px)`:''})}
 document.addEventListener('pointerup',e=>{if(!dnd)return;const d=dnd;dnd=null;if(!d.on)return;dndAt=Date.now();
+  {const T=d.target,its=[...$('#pins').querySelectorAll('.ti[data-app]')];
+   if(T&&'dock' in T){its.forEach(t=>{t.style.transition='none';t.style.transform=''})}else its.forEach(t=>t.style.transform='');
+   requestAnimationFrame(()=>its.forEach(t=>t.style.transition=''))}
   $('#dghost')&&$('#dghost').remove();document.body.classList.remove('dnd');document.querySelectorAll('.dsrc,.dt-merge,.dt-before,.dt-after,.dt-out').forEach(x=>x.classList.remove('dsrc','dt-merge','dt-before','dt-after','dt-out'));
   const T=d.target;if(!T)return;
   if('dock' in T){const P=(st.pins||PINS0).filter(x=>x!==d.id);let i=T.dock?P.indexOf(T.dock):P.length;if(T.dock&&T.side==='after')i++;if(i<0)i=P.length;P.splice(i,0,d.id);st.pins=P;save();renderPins();kick($(`#pins [data-app="${d.id}"]`),'tapup');return}
@@ -2142,6 +2170,8 @@ let pickDir=null;
 const EXT_MIME={image:'png jpg jpeg gif webp svg bmp heic avif',video:'mp4 webm mov mkv avi',audio:'mp3 ogg wav m4a flac aac',text:'txt md csv'};
 function acceptMatcher(acc){const parts=String(acc||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);if(!parts.length)return null;
   return n=>{const e=(n.split('.').pop()||'').toLowerCase();return parts.some(a=>a.startsWith('.')?'.'+e===a:a.endsWith('/*')?(EXT_MIME[a.slice(0,-2)]||'').split(' ').includes(e):a==='application/pdf'?e==='pdf':false)}}
+// Seçme/kaydetme pencerelerinde takılı USB bellekler
+function sideDrives(box){H.drives().then(ds=>{(ds||[]).filter(d=>d.mount).forEach(d=>box.insertAdjacentHTML('beforeend',`<button data-p="${esc(d.mount)}" class="notr">${I.usb}${esc(d.label)}</button>`))}).catch(()=>{})}
 async function pickFiles(o,who){if(!H)return null;if($('#picker'))return null;const D=await H.userDirs();
   const match=acceptMatcher(o.accept);let all=!match,sel=new Set(),cwd=pickDir||(/image/.test(o.accept||'')?D.pictures:D.home);
   const side=[['home','Ev',I.user],['desktop','Masaüstü',I.monitor],['documents','Belgeler',I.doc],['download','İndirilenler',I.down],['pictures','Resimler',I.photos],['music','Müzik',I.music],['videos','Videolar',I.play]];
@@ -2151,7 +2181,7 @@ async function pickFiles(o,who){if(!H)return null;if($('#picker'))return null;co
     <div class="main fm"><div class="fbar"><button class="sq" data-up aria-label="Üst klasör" title="Üst klasör">${I.back}</button><span class="fpath"></span></div>
     <div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div><div class="flist"></div></div></div>
     <div class="pfoot">${match?'<label class="pall"><input type="checkbox"> Tüm dosyaları göster</label>':'<span></span>'}<span class="pcount"></span><button class="sbtn ghost" data-x>Vazgeç</button><button class="sbtn" data-ok disabled>Seç</button></div></div>`;
-  document.body.appendChild(ov);hideAll();
+  document.body.appendChild(ov);hideAll();sideDrives(ov.querySelector('.side'));
   const list=ov.querySelector('.flist'),okB=ov.querySelector('[data-ok]'),cnt=ov.querySelector('.pcount');
   const upd=()=>{okB.disabled=!sel.size;cnt.textContent=sel.size>1?`${sel.size} dosya seçildi`:'';list.querySelectorAll('.frow').forEach(r=>r.classList.toggle('sel',sel.has(pjoin(cwd,r.dataset.n))))};
   const load=async()=>{const r=await H.fsList(cwd);ov.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.p===cwd));
@@ -2166,7 +2196,7 @@ async function pickFiles(o,who){if(!H)return null;if($('#picker'))return null;co
     const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(null)}if(e.key==='Enter'&&sel.size&&!e.target.closest('.frow[data-d="1"]')){e.preventDefault();e.stopPropagation();end([...sel])}};
     document.addEventListener('keydown',key,true);
     ov.addEventListener('click',e=>{const b=e.target.closest('.side [data-p]');if(b){cwd=b.dataset.p;sel.clear();load();return}
-      if(e.target.closest('[data-up]')){if(cwd!==D.home){cwd=cwd.replace(/\/[^/]+$/,'')||D.home;sel.clear();load()}return}
+      if(e.target.closest('[data-up]')){if(cwd!==D.home&&!/^\/media\/[^/]+\/[^/]+$/.test(cwd)){cwd=cwd.replace(/\/[^/]+$/,'')||D.home;sel.clear();load()}return}
       if(e.target.closest('[data-x]')){end(null);return}if(e.target.closest('[data-ok]')){if(sel.size)end([...sel]);return}
       const r=e.target.closest('.frow:not(.h)');if(!r)return;if(r.dataset.d==='1')return;const pth=pjoin(cwd,r.dataset.n);
       if(o.multiple&&(e.ctrlKey||e.metaKey||sel.size&&e.shiftKey||e.target.closest('.sel'))){sel.has(pth)?sel.delete(pth):sel.add(pth)}else if(o.multiple&&sel.size&&!sel.has(pth)&&!(e.ctrlKey))sel=new Set([pth]);else sel=new Set([pth]);upd()});
@@ -2185,7 +2215,7 @@ async function pickSave(o){if(!H||$('#picker'))return null;const D=await H.userD
     <div class="main fm"><div class="fbar"><button class="sq" data-up aria-label="Üst klasör" title="Üst klasör">${I.back}</button><span class="fpath"></span><button class="sbtn ghost" data-mk>Yeni klasör</button></div>
     <div class="flist"></div></div></div>
     <div class="pfoot psave"><input class="tin notr" data-name value="${esc(o.name||'')}" aria-label="Dosya adı"><select class="tin" data-fmt>${fmts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><button class="sbtn ghost" data-x>Vazgeç</button><button class="sbtn" data-ok>Kaydet</button></div></div>`;
-  document.body.appendChild(ov);hideAll();
+  document.body.appendChild(ov);hideAll();sideDrives(ov.querySelector('.side'));
   const list=ov.querySelector('.flist'),nm=ov.querySelector('[data-name]'),fs=ov.querySelector('[data-fmt]');let names=new Set();
   const load=async()=>{const r=await H.fsList(cwd);ov.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.p===cwd));ov.querySelector('.fpath').textContent=cwd===D.home?'~':cwd.replace(D.home,'~');
     if(r.error){list.innerHTML=`<div class="empty">${esc(r.error)}</div>`;return}names=new Set(r.items.map(f=>f.name));
@@ -2197,7 +2227,7 @@ async function pickSave(o){if(!H||$('#picker'))return null;const D=await H.userD
     const key=e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('show')){e.preventDefault();e.stopPropagation();end(null)}if(e.key==='Enter'&&e.target===nm){e.preventDefault();ok()}};
     document.addEventListener('keydown',key,true);
     ov.addEventListener('click',e=>{const b=e.target.closest('.side [data-p]');if(b){cwd=b.dataset.p;load();return}
-      if(e.target.closest('[data-up]')){if(cwd!==D.home){cwd=cwd.replace(/\/[^/]+$/,'')||D.home;load()}return}
+      if(e.target.closest('[data-up]')){if(cwd!==D.home&&!/^\/media\/[^/]+\/[^/]+$/.test(cwd)){cwd=cwd.replace(/\/[^/]+$/,'')||D.home;load()}return}
       if(e.target.closest('[data-mk]')){askBox('Yeni klasör','Klasör adı','Yeni klasör',async v=>{if(await H.fsOp('mkdir',cwd,v)){cwd=pjoin(cwd,v);load()}else errBox('Klasör oluşturulamadı','Bu adda bir öğe olabilir.')});return}
       if(e.target.closest('[data-x]'))return end(null);if(e.target.closest('[data-ok]'))return ok();
       const r=e.target.closest('.frow');if(r&&r.dataset.d==='0')nm.value=r.dataset.n.replace(/\.[^.]+$/,'')});

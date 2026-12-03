@@ -6,6 +6,13 @@ polkit.addRule(function (action, subject) {
       subject.isInGroup("sudo") && subject.local && subject.active) {
     return polkit.Result.YES;
   }
+  // Dosyalar: USB bellek bağlama/çıkarma (betik sadece çıkarılabilir aygıtları kabul eder)
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      /^hama-(u?mount)@[a-z0-9]+\.service$/.test(action.lookup("unit") || "") &&
+      action.lookup("verb") == "start" &&
+      subject.isInGroup("sudo") && subject.local && subject.active) {
+    return polkit.Result.YES;
+  }
   // Ayarlar > Dil ve klavye: sistem dili ve klavye düzeni
   if ((action.id == "org.freedesktop.locale1.set-locale" || action.id == "org.freedesktop.locale1.set-keyboard" ||
        action.id == "org.freedesktop.timedate1.set-timezone") &&

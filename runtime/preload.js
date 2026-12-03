@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld('hama', {
   report: () => ipcRenderer.invoke('hama:report'),
   userDirs: () => ipcRenderer.invoke('hama:userDirs'),
   fsList: (d) => ipcRenderer.invoke('hama:fsList', String(d)),
+  drives: () => ipcRenderer.invoke('hama:drives'),
+  driveOp: (op, dev) => ipcRenderer.invoke('hama:driveOp', String(op), String(dev)),
   fsOp: (op, a, b) => ipcRenderer.invoke('hama:fsOp', String(op), String(a), String(b || '')),
   fsRead: (p, kind) => ipcRenderer.invoke('hama:fsRead', String(p), String(kind)),
   fsWrite: (p, data) => ipcRenderer.invoke('hama:fsWrite', String(p), data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data) : String(data)),

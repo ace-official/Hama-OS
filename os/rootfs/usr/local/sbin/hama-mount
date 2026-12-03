@@ -1,0 +1,63 @@
+#!/bin/bash
+# Dosyalar > USB bellek ve SD kart bağlama/çıkarma (root).
+# hama-mount@sdb1.service ve hama-umount@sdb1.service başlatır. Sadece çıkarılabilir aygıtlar.
+set -uo pipefail
+export LC_ALL=C
+OP=${1:-}; DEV=${2:-}
+[[ $DEV =~ ^[a-z0-9]+$ ]] || exit 2
+B=/dev/$DEV
+[ -b "$B" ] || exit 2
+
+# Masaüstü kullanıcısı
+U=$(stat -c %U /opt/hama/state 2>/dev/null || true)
+[ -n "$U" ] && [ "$(id -u "$U" 2>/dev/null || echo 0)" -ge 1000 ] || U=$(id -nu 1000 2>/dev/null || true)
+[ -n "$U" ] || exit 3
+UID_=$(id -u "$U"); GID_=$(id -g "$U")
+
+# Aygıtın diski çıkarılabilir olmalı ve sistem bölümü taşımamalı
+DISK=$(lsblk -no PKNAME "$B" 2>/dev/null | head -1); [ -n "$DISK" ] || DISK=$DEV
+TRAN=$(lsblk -dno TRAN "/dev/$DISK" 2>/dev/null | tr -d ' ')
+RM=$(cat "/sys/block/$DISK/removable" 2>/dev/null || echo 0)
+[ "$TRAN" = usb ] || [ "$RM" = 1 ] || [[ $DISK == mmcblk* ]] || exit 4
+while read -r mp; do
+  [ -z "$mp" ] && continue
+  case "$mp" in /media/*) ;; *) exit 4 ;; esac
+done < <(lsblk -lno MOUNTPOINT "/dev/$DISK" 2>/dev/null)
+
+M=/media/$U
+if [ "$OP" = mount ]; then
+  CUR=$(findmnt -rno TARGET --source "$B" 2>/dev/null | head -1)
+  [ -n "$CUR" ] && exit 0
+  FS=$(lsblk -no FSTYPE "$B" | head -1); LABEL=$(lsblk -no LABEL "$B" | head -1)
+  case "$FS" in
+    vfat|exfat) T=$FS; O="nosuid,nodev,uid=$UID_,gid=$GID_,umask=022" ;;
+    ntfs) T=ntfs3; O="nosuid,nodev,uid=$UID_,gid=$GID_,umask=022" ;;
+    ext2|ext3|ext4|btrfs|xfs) T=$FS; O="nosuid,nodev" ;;
+    *) exit 5 ;;
+  esac
+  NAME=$(printf '%s' "${LABEL:-$DEV}" | tr -c 'A-Za-z0-9._ -' '_' | head -c 60)
+  [ -n "${NAME// /}" ] || NAME=$DEV
+  mkdir -p "$M"; chown root:"$GID_" "$M"; chmod 0750 "$M"
+  P="$M/$NAME"; i=1
+  while mountpoint -q "$P" || { [ -e "$P" ] && [ -n "$(ls -A "$P" 2>/dev/null)" ]; }; do P="$M/$NAME-$i"; i=$((i+1)); done
+  mkdir -p "$P"
+  if ! mount -t "$T" -o "$O" "$B" "$P"; then
+    # Windows'ta düzgün kapatılmamış NTFS: salt okunur dene
+    mount -t "$T" -o "$O,ro" "$B" "$P" || { rmdir "$P" 2>/dev/null; exit 6; }
+  fi
+  # Linux dosya sistemlerinde kök klasör root'a aitse kullanıcı yazabilsin
+  case "$FS" in ext*|btrfs|xfs) [ "$(stat -c %u "$P")" = 0 ] && chown "$UID_:$GID_" "$P" ;; esac
+  echo "$(date) $B -> $P" >> /var/log/hama-mount.log
+  exit 0
+fi
+if [ "$OP" = umount ]; then
+  sync
+  while IFS= read -r P; do
+    [ -z "$P" ] && continue
+    case "$P" in /media/*) ;; *) exit 4 ;; esac
+    umount "$P" || exit 7
+    rmdir "$P" 2>/dev/null
+  done < <(findmnt -no TARGET --source "$B" 2>/dev/null)
+  exit 0
+fi
+exit 2

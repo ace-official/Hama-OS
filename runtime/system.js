@@ -518,14 +518,55 @@ async function userDirs() {
   out.trash = path.join(HOME, '.local/share/Trash/files');
   return out;
 }
-// Yol her zaman ev klasörünün içinde kalmalı (sembolik bağlar çözülerek)
+// Yol her zaman ev klasörünün ya da takılı USB belleklerin (/media/<kullanıcı>/...) içinde kalmalı (sembolik bağlar çözülerek)
+const MEDIA = path.join('/media', os.userInfo().username);
 function inHome(p) {
   if (typeof p !== 'string' || !p) return null;
   const abs = path.resolve(HOME, p);
   let real = abs;
   try { real = fs.realpathSync(abs); } catch { try { real = path.join(fs.realpathSync(path.dirname(abs)), path.basename(abs)); } catch { return null; } }
   const home = fs.realpathSync(HOME);
-  return real === home || real.startsWith(home + path.sep) ? real : null;
+  if (real === home || real.startsWith(home + path.sep)) return real;
+  // USB: /media/<kullanıcı>/<bellek>/... (kökün kendisi değil)
+  if (real.startsWith(MEDIA + path.sep) && real.slice(MEDIA.length + 1)) return real;
+  return null;
+}
+// Bir USB belleğin bağlama noktası (yeniden adlandırma ve çöpe atma yapılamaz)
+const isMediaRoot = (f) => path.dirname(f) === MEDIA;
+
+// ---------------- USB bellekler ----------------
+const LIVE_MP = /^\/(cdrom|rofs|isodevice|run\/live|boot|$)/;
+async function drives() {
+  const o = await run('lsblk', ['-J', '-b', '-o', 'NAME,TYPE,TRAN,RM,HOTPLUG,SIZE,LABEL,FSTYPE,MOUNTPOINT,MODEL']);
+  if (!o) return [];
+  let j; try { j = JSON.parse(o); } catch { return []; }
+  const yes = (v) => v === true || v === '1' || v === 1;
+  const out = [];
+  for (const d of j.blockdevices || []) {
+    if (d.type !== 'disk') continue;
+    const removable = d.tran === 'usb' || yes(d.rm) || yes(d.hotplug) || /^mmcblk/.test(d.name);
+    if (!removable) continue;
+    const parts = d.children && d.children.length ? d.children : [d];
+    const all = [d, ...(d.children || [])];
+    // Sistemin kendisinin açıldığı USB (canlı oturum) listelenmez
+    if (all.some((x) => x.mountpoint && (LIVE_MP.test(x.mountpoint) || !x.mountpoint.startsWith('/media/')))) continue;
+    const model = (d.model || '').trim();
+    for (const x of parts) {
+      if (!/^(vfat|exfat|ntfs|ext2|ext3|ext4|btrfs|xfs)$/.test(x.fstype || '')) continue;
+      const size = Number(x.size) || 0;
+      out.push({ dev: x.name, label: (x.label || '').trim() || model || 'USB bellek', size, fstype: x.fstype, mount: x.mountpoint || null, disk: d.name });
+    }
+  }
+  return out;
+}
+async function driveOp(op, dev) {
+  if (!/^(mount|umount)$/.test(op) || typeof dev !== 'string' || !/^[a-z0-9]+$/.test(dev)) return { ok: false };
+  const list = await drives();
+  if (!list.some((x) => x.dev === dev)) return { ok: false };
+  const ok = (await run('systemctl', ['start', `hama-${op}@${dev}.service`], 30000)) !== null;
+  const after = (await drives()).find((x) => x.dev === dev);
+  if (op === 'mount') return after && after.mount ? { ok: true, mount: after.mount } : { ok: false };
+  return { ok: ok && !(after && after.mount) };
 }
 function fsList(dir) {
   const d = inHome(dir);
@@ -544,12 +585,16 @@ const validName = (n) => typeof n === 'string' && n.trim() && n.length <= 200 &&
 function fsOp(op, a, b) {
   try {
     if (op === 'mkdir') { const d = inHome(a); if (!d || !validName(b)) return false; fs.mkdirSync(path.join(d, b.trim())); return true; }
-    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); return true; }
+    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); return true; }
     if (op === 'trash') {
-      const f = inHome(a); if (!f || f === fs.realpathSync(HOME)) return false;
+      const f = inHome(a); if (!f || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false;
       const T = path.join(HOME, '.local/share/Trash'); fs.mkdirSync(path.join(T, 'files'), { recursive: true }); fs.mkdirSync(path.join(T, 'info'), { recursive: true });
       let n = path.basename(f), i = 1; while (fs.existsSync(path.join(T, 'files', n))) n = `${path.basename(f)}.${i++}`;
-      fs.renameSync(f, path.join(T, 'files', n));
+      // USB'den çöpe: farklı disk olduğu için kopyalanıp silinir
+      try { fs.renameSync(f, path.join(T, 'files', n)); } catch (e) {
+        if (e.code !== 'EXDEV') throw e;
+        fs.cpSync(f, path.join(T, 'files', n), { recursive: true }); fs.rmSync(f, { recursive: true, force: true });
+      }
       fs.writeFileSync(path.join(T, 'info', n + '.trashinfo'), `[Trash Info]\nPath=${encodeURI(f)}\nDeletionDate=${new Date().toISOString().slice(0, 19)}\n`);
       return true;
     }
@@ -637,5 +682,5 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
-module.exports = { fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };
