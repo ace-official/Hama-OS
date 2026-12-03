@@ -53,13 +53,14 @@ svg{display:block}
 /* ---------- Raf ---------- */
 .bar{position:absolute;left:0;right:0;bottom:0;color:var(--bar-fg);height:calc(var(--barh) + env(safe-area-inset-bottom,0px));padding:0 max(18px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(18px,env(safe-area-inset-left,0px));background:var(--bar);display:flex;align-items:center;gap:6px;box-shadow:0 -4px 22px rgba(20,10,40,.25);z-index:50}
 .bar .sep{width:3px;height:28px;background:var(--bar-sep);border-radius:2px;margin:0 8px}
-.ti{position:relative;width:var(--ti);height:var(--ti);display:grid;place-items:center;border-radius:8px;color:var(--bar-fg);transition:background .15s}
+.ti{position:relative;width:var(--ti);height:var(--ti);display:grid;place-items:center;border-radius:8px;color:var(--bar-fg)}
 .ti:hover{background:var(--bar-hover)}
 .ti.on{background:var(--bar-hover)}
 .ti svg{width:var(--tis);height:var(--tis)}
-.ti .dot{position:absolute;bottom:-1px;left:50%;width:6px;height:4px;margin-left:-3px;border-radius:2px;background:var(--ink-2);opacity:.75;transform:scaleX(0);transition:transform .5s cubic-bezier(.22,1,.36,1),width .5s cubic-bezier(.22,1,.36,1),margin .5s cubic-bezier(.22,1,.36,1),background .4s,opacity .4s}
-.ti.run .dot{transform:none}
-.ti.run.front .dot{width:18px;margin-left:-9px;background:var(--ink);opacity:1}
+.ti .dot{position:absolute;bottom:-1px;left:50%;width:18px;height:4px;margin-left:-9px;border-radius:2px;background:var(--ink-2);opacity:.75;transform:scaleX(0);transition:transform .5s cubic-bezier(.22,1,.36,1),background-color .4s,opacity .4s}
+/* Sadece transform: genişlik canlandırılınca raf her karede yeniden çiziliyordu */
+.ti.run .dot{transform:scaleX(.34)}
+.ti.run.front .dot{transform:none;background:var(--ink);opacity:1}
 .apps{display:flex;gap:6px;align-items:center;min-width:0;overflow:hidden}
 .spacer{flex:1}
 .tray{display:flex;align-items:center;gap:2px}
@@ -133,13 +134,13 @@ body.dnd,body.dnd *{cursor:grabbing!important}#dghost{position:fixed;z-index:999
 .qbat b{font-weight:500;font-variant-numeric:tabular-nums}
 .qact{display:flex;gap:6px}
 .sq{width:38px;height:38px;border-radius:6px;background:var(--panel-2);display:grid;place-items:center;transition:background .15s}
-.sq:hover{background:#ACB6C1}
+.sq:hover{background:color-mix(in srgb,var(--btn) 18%,var(--panel-2))}body[data-theme=koyu] .sq:hover{background:color-mix(in srgb,var(--btn) 30%,var(--panel-2))}
 .sq svg{width:20px;height:20px}
 .qtog{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .tg{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;line-height:1.2;text-align:center;color:var(--ink)}
 .tgi{width:100%;max-width:60px;aspect-ratio:1/1;border-radius:8px;background:var(--panel-2);display:grid;place-items:center;transition:background .15s,color .15s}
 .tgi svg{width:24px;height:24px}
-.tg:hover .tgi{background:#ACB6C1}
+.tg:hover .tgi{background:color-mix(in srgb,var(--btn) 18%,var(--panel-2))}body[data-theme=koyu] .tg:not(.act):hover .tgi{background:color-mix(in srgb,var(--btn) 30%,var(--panel-2))}
 .tg.act .tgi{background:var(--btn);color:var(--btn-fg)}
 .qsl{display:flex;align-items:center;gap:12px}
 .qsl button,.qsl>span{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;flex:none}
@@ -296,7 +297,7 @@ body.bar-top #shotBar{bottom:28px}
 /* Uygulama içerikleri */
 .wb.flush{padding:0;overflow:hidden}
 .split{display:flex;height:100%}
-.side{width:176px;flex:none;background:var(--w-side);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.side{width:max-content;min-width:176px;max-width:260px;flex:none;background:var(--w-side);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden auto;scrollbar-width:thin}
 .side button{display:flex;align-items:center;gap:10px;padding:8px 10px;white-space:nowrap;border-radius:6px;text-align:left;font-size:13.5px;color:var(--w-fg)}
 .side button:hover{background:rgba(var(--acc-rgb),.08)}
 .side button.on{background:rgba(var(--acc-rgb),.16);color:var(--ink);font-weight:500}
@@ -508,7 +509,9 @@ webview{flex:1;width:100%;height:100%;border:0;display:flex}
 body[data-size=kucuk]{--barh:50px;--ti:38px;--tis:23px}body[data-size=buyuk]{--barh:72px;--ti:54px;--tis:34px}
 /* Tablet modu: parmakla kullanım için her şey büyür (animasyonlu) */
 body.tablet{--barh:80px;--ti:62px;--tis:38px}
-body .wt,body .wt button,body .ico,body .tab,body .bb,body .bwrap .addr,body .tgi,body .side button,body .app,body .ti{transition-property:height,width,min-height,max-width,padding,background,transform,opacity,color;transition-duration:.38s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+body .wt,body .wt button,body .ico,body .tab,body .bb,body .bwrap .addr,body .tgi,body .side button,body .app{transition-property:height,width,min-height,max-width,padding,background,transform,opacity,color;transition-duration:.38s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+/* Raf ikonlarında arka plan geçişi yok: her karede raf duvar kâğıdıyla yeniden çiziliyor, yüksek çözünürlükte kasıyordu */
+body .ti{transition-property:height,width,padding,transform,opacity;transition-duration:.38s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
 body.tablet .wt{height:54px}body.tablet .wt button{width:46px;height:46px;border-radius:10px}body.tablet .wt button svg{width:19px;height:19px}
 body.tablet .ico{width:70px;height:70px}body.tablet .app{font-size:14px;gap:9px}body.tablet #launcher{width:min(600px,100vw - 24px);height:min(720px,100% - 150px)}
 body.tablet #quick{width:min(470px,100vw - 24px);gap:22px}body.tablet .tgi{max-width:72px;border-radius:12px}body.tablet .tgi svg{width:28px;height:28px}body.tablet .tg{font-size:12.5px}
@@ -1073,7 +1076,7 @@ const APPS={
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
     init(el){if(H){BROWSER=makeBrowser(el);return}
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
-  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['inp','mouse','Touchpad ve fare'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
+  settings:{n:'Ayarlar',flush:1,w:820,h:600,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['inp','mouse','Touchpad ve fare'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
       el.querySelector('#sm').addEventListener('click',e=>{const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
       el.querySelector('#sm').addEventListener('input',e=>{const r=e.target.closest('[data-ir]');if(!r||!INP)return;r.style.setProperty('--v',r.value+'%');const v=(+r.value-50)/50;INP.cfg[r.dataset.ir]=v;clearTimeout(inpT);inpT=setTimeout(()=>inpSave({[r.dataset.ir]:v}),150)});
@@ -1611,7 +1614,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','dnd','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
+const SKEY='hama:v1',KEEP=['tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}},250)}
 /* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
