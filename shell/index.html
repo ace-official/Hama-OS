@@ -136,7 +136,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}#dghost{position:fixed;z-index:999
 .sq{width:38px;height:38px;border-radius:6px;background:var(--panel-2);display:grid;place-items:center;transition:background .15s}
 .sq:hover{background:color-mix(in srgb,var(--btn) 18%,var(--panel-2))}body[data-theme=koyu] .sq:hover{background:color-mix(in srgb,var(--btn) 30%,var(--panel-2))}
 .sq svg{width:20px;height:20px}
-.qtog{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.qtog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
 /* Pil tasarrufu: bulanıklık efektleri kapalı, pil göstergesi turuncu */
 body.saver *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.saver #lBat{color:#E8A23A}
@@ -1773,7 +1773,7 @@ function trNode(n){if(curLang!=='en')return;
   for(const a of ['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v)n.setAttribute(a,t)}}
   const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===3)trNode(c);else for(const a of ['placeholder','title','aria-label']){const v=c.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v)c.setAttribute(a,t)}}}}
 const trObs=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else m.addedNodes.forEach(trNode)}});
-function applyLang(){document.documentElement.lang=LANG();trObs.disconnect();
+function applyLang(){$('#quick')._h=null;document.documentElement.lang=LANG();trObs.disconnect();
   if(curLang==='en'){trNode(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
   tick&&tick();renderLauncher&&renderLauncher();if(openPop==='quick')renderQuick();syncSettings()}
 
@@ -2070,7 +2070,7 @@ function renderQuick(){
   if(st.broken){st.broken=false;setTimeout(()=>errBox('Hızlı ayarlar yüklenemedi','Beklenmeyen bir hata oluştu.',{retry:()=>renderQuick()}));}
   const NA={wifi:!st.cap.wifi,bt:!st.cap.bt};
   const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi-Fi kartı bulunamadı':'Bluetooth bulunamadı'}"><span class="tgi">${I[ic]}</span>${n}</button>`:`<button class="tg ${st[k]?'act':''}" data-t="${k}" aria-pressed="${st[k]}"><span class="tgi">${I[ic]}</span>${n}</button>`;
-  q.innerHTML=`
+  const html=`
   <div class="qhead"><span class="qbat ${batText()?'':'na'}" title="${batText()?(st.charging?'Şarj oluyor':''):'Pil bulunamadı'}">${I.batt(st.bat,st.charging)}<b>${batText()||'Pil yok'}</b>${st.charging?'<small style="font-size:12px;opacity:.75">Şarj oluyor</small>':''}</span>
     <span class="qact"><button class="sq" data-act="shot" aria-label="Ekran görüntüsü" title="Ekran görüntüsü">${I.camera}</button><button class="sq" data-act="lock" aria-label="Kilitle" title="Kilitle">${I.lock}</button>
     <button class="sq" data-act="settings" aria-label="Ayarlar" title="Ayarlar">${I.settings}</button>
@@ -2079,6 +2079,8 @@ function renderQuick(){
   <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
   <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>
   <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
+  // Değişiklik yoksa yeniden çizme: her yoklamada baştan çizmek fare üstündeyken titremeye yol açıyordu
+  if(q._h===html&&q.firstElementChild)return;q._h=html;q.innerHTML=html;
 }
 $('#quick').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
