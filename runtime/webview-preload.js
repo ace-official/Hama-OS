@@ -24,6 +24,10 @@ const shim = `(() => {
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(shim) });
 else webFrame.executeJavaScript(shim);
 
+// Sayfaya tıklanınca kabuk açık menüleri (hızlı ayarlar, başlatıcı...) kapatabilsin
+let lastDown = 0;
+window.addEventListener('pointerdown', () => { const n = Date.now(); if (n - lastDown < 150) return; lastDown = n; ipcRenderer.send('hama:guest-down'); }, true);
+
 // Dosya yükleme: sitenin dosya seçicisi yerine Hama'nın kendi seçicisi açılır.
 // Seçilen dosyalar kabuğun verdiği tek kullanımlık izinle okunur ve <input type=file>'a konur.
 const pending = new Map();

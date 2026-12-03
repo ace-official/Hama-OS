@@ -165,6 +165,14 @@ handle('hama:popupBounds', (id, r) => {
   const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
   v.setBounds(b); if (r.focus) v.webContents.focus(); return true;
 });
+handle('hama:display', () => {
+  const { screen } = require('electron'); const d = screen.getPrimaryDisplay();
+  return { w: Math.round(d.size.width * d.scaleFactor), h: Math.round(d.size.height * d.scaleFactor), hz: Math.round(d.displayFrequency || 0) };
+});
+handle('hama:tablet', () => tabletState());
+handle('hama:log', (m) => { diag(String(m).slice(0, 300)); return true; });
+// Bir web sayfasına tıklanınca kabuk açık menüleri kapatır (tıklama kabuğa ulaşmaz)
+ipcMain.on('hama:guest-down', (e) => { if (win && !win.isDestroyed() && e.sender !== win.webContents) win.webContents.send('hama:guest-down'); });
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
 
@@ -314,6 +322,8 @@ function watchInput() {
         if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
+        // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
+        if (type === 5 && code === 1 && win) win.webContents.send('hama:hwkey', value ? 'tablet-on' : 'tablet-off');
         // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
         // (LibreOffice gibi tam ekran programlar açıkken kabuk bu olayları kendisi göremez)
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
@@ -323,6 +333,27 @@ function watchInput() {
   }
 }
 app.on('will-quit', () => { for (const p of watching.values()) p.kill(); });
+// Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
+// Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
+function tabletState() {
+  let devs = [];
+  try {
+    devs = fs.readdirSync('/dev/input').filter((n) => /^event\d+$/.test(n)).filter((n) => {
+      try { const w = fs.readFileSync(`/sys/class/input/${n}/device/capabilities/sw`, 'utf8').trim().split(/\s+/).pop(); return (parseInt(w, 16) & 2) !== 0; } catch { return false; }
+    });
+  } catch { return Promise.resolve(null); }
+  if (!devs.length) return Promise.resolve(null);
+  const py = "import fcntl,sys\nfor p in sys.argv[1:]:\n  try:\n    b=bytearray(8)\n    with open(p,'rb') as f: fcntl.ioctl(f,0x8008451b,b)\n    print(1 if b[0]&2 else 0)\n  except Exception: pass\n";
+  return new Promise((res) => {
+    let out = '';
+    let p;
+    try { p = spawn('python3', ['-c', py, ...devs.map((n) => '/dev/input/' + n)], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { res(null); return; }
+    const t = setTimeout(() => { try { p.kill(); } catch { /* */ } res(null); }, 3000);
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('error', () => { clearTimeout(t); res(null); });
+    p.on('close', () => { clearTimeout(t); const v = out.split('\n').filter(Boolean); res(v.length ? v.includes('1') : null); });
+  });
+}
 
 app.whenReady().then(() => {
   // Ekran kaydı: sadece kabuk kendi penceresini kaydedebilir (web siteleri ayrı oturumda, bu izni alamaz)

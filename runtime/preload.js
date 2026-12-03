@@ -35,6 +35,10 @@ contextBridge.exposeInMainWorld('hama', {
     ipcRenderer.on('hama:popup-gone', (_e, id) => cb('gone', id, null));
   },
   popupBounds: (id, r) => ipcRenderer.invoke('hama:popupBounds', id, r),
+  onGuestDown: (cb) => ipcRenderer.on('hama:guest-down', () => cb()),
+  display: () => ipcRenderer.invoke('hama:display'),
+  tablet: () => ipcRenderer.invoke('hama:tablet'),
+  log: (m) => ipcRenderer.invoke('hama:log', String(m).slice(0, 300)),
   popupClose: (id) => ipcRenderer.invoke('hama:popupClose', id),
   popupShow: (show) => ipcRenderer.invoke('hama:popupShow', show),
   browserTab: (id, on, find) => ipcRenderer.invoke('hama:browserTab', id, on, find),
