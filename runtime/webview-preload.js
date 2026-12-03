@@ -74,3 +74,9 @@ contextBridge.exposeInMainWorld('__hamaPrint', () => { const n = Date.now(); if 
 const printPatch = `(() => { const p = window.__hamaPrint; window.print = function () { p(); }; })();`;
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(printPatch) });
 else webFrame.executeJavaScript(printPatch);
+
+// Sitelerin "Farklı kaydet / Aç" penceresi (File System Access API) Electron'un eski GTK penceresini açıyordu.
+// Bu özellik kapatılır; siteler normal indirme ve dosya seçme yoluna döner (Firefox'taki gibi).
+const fsaPatch = `(() => { for (const k of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) { try { delete window[k]; } catch {} try { delete Window.prototype[k]; } catch {} } })();`;
+if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(fsaPatch) });
+else webFrame.executeJavaScript(fsaPatch);

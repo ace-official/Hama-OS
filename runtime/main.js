@@ -271,6 +271,11 @@ handle('hama:printPrep', async (src, o = {}) => {
         await w.loadFile(tmp);
         pdf = await w.webContents.printToPDF({ pageSize: paper, landscape: !!o.landscape, printBackground: true, preferCSSPageSize: !!src.cssPage, margins: { marginType: 'none' }, ...ranges });
       } finally { w.destroy(); fs.rmSync(tmp, { force: true }); }
+    } else if (typeof src.file === 'string') {
+      // Hazır PDF dosyası (PDF uygulaması)
+      const f = sys.inHome(src.file);
+      if (!f || !/\.pdf$/i.test(f) || fs.statSync(f).size > 200e6) return null;
+      pdf = fs.readFileSync(f); // sayfa aralığı yazıcıya (lp) verilir
     } else if (src.wc) {
       const g = webContents.fromId(+src.wc);
       // Sadece kabuğun içindeki web sayfaları
@@ -542,17 +547,25 @@ app.whenReady().then(() => {
     if (perm === 'notifications') return permGet(o, 'notifications') === 'allow';
     return false;
   });
-  // İndirmeler İndirilenler klasörüne; aynı adlı dosya varsa numara eklenir
-  web.on('will-download', async (_e, item) => {
-    const dirs = await sys.userDirs();
-    fs.mkdirSync(dirs.download, { recursive: true });
-    const base = path.basename(item.getFilename() || 'indirilen').replace(/[\/\0]/g, '_');
+  // İndirmeler İndirilenler klasörüne; aynı adlı dosya varsa numara eklenir.
+  // Kayıt yeri olayın içinde hemen (beklemeden) verilmeli; yoksa Electron kendi (GTK) kaydet penceresini açıyor.
+  let dlDir = path.join(require('os').homedir(), 'İndirilenler');
+  const dlRefresh = () => sys.userDirs().then((d) => { if (d && d.download) dlDir = d.download; }).catch(() => {});
+  dlRefresh();
+  const onDownload = (_e, item) => {
+    try { fs.mkdirSync(dlDir, { recursive: true }); } catch { /* */ }
+    const dir = dlDir;
+    const base = path.basename(item.getFilename() || 'indirilen').replace(/[\/\0]/g, '_') || 'indirilen';
     let name = base, i = 1;
     const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
-    while (fs.existsSync(path.join(dirs.download, name))) name = `${stem} (${i++})${ext}`;
-    item.setSavePath(path.join(dirs.download, name));
-    item.once('done', (_ev, state) => { if (win) win.webContents.send('hama:download', { name, state, dir: dirs.download }); });
-  });
+    while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
+    item.setSavePath(path.join(dir, name));
+    item.once('done', (_ev, state) => { if (win) win.webContents.send('hama:download', { name, state, dir }); });
+    dlRefresh();
+  };
+  // Bütün oturumlar: siteler, web uygulamaları, PDF görüntüleyici, kabuk
+  for (const s of [web, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload);
+  app.on('session-created', (s) => { if (![web, session.defaultSession].includes(s)) s.on('will-download', onDownload); });
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
