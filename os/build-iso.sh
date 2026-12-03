@@ -100,6 +100,7 @@ chmod 640 "$CHROOT/etc/hama/update.conf"; in_chroot chgrp sudo /etc/hama/update.
 in_chroot systemctl enable hama-live-password.service
 in_chroot /usr/local/sbin/hama-printing-setup
 mkdir -p "$CHROOT/opt/hama"
+install -m 644 "$ROOT_DIR/os/packages-extra.txt" "$CHROOT/opt/hama/packages-extra.txt"
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"

@@ -10,3 +10,5 @@ ipp-usb
 printer-driver-gutenprint
 printer-driver-hpcups
 printer-driver-brlaser
+# Epson mürekkep püskürtmeli yazıcılar (ESC/P-R)
+printer-driver-escpr

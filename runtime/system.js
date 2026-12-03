@@ -790,9 +790,10 @@ function parseJobs(o, done) {
   return jobs;
 }
 async function printers() {
-  if (!hasCups()) return { cups: false, running: false, list: [], jobs: [] };
+  const inst = readJson('/run/hama-packages/status.json');
+  if (!hasCups()) return { cups: false, running: false, list: [], jobs: [], inst };
   const r = await runE('lpstat', ['-r']);
-  if (!/scheduler is running/.test(r.out)) return { cups: true, running: false, list: [], jobs: [] };
+  if (!/scheduler is running/.test(r.out)) return { cups: true, running: false, list: [], jobs: [], inst };
   const [pl, dl, vl, al, el, jo, jd] = await Promise.all([
     runE('lpstat', ['-l', '-p']), runE('lpstat', ['-d']), runE('lpstat', ['-v']), runE('lpstat', ['-a']),
     runE('lpstat', ['-e'], 6000), runE('lpstat', ['-o']), runE('lpstat', ['-W', 'completed', '-o'])]);
@@ -870,6 +871,8 @@ async function printerAdd(o) {
     const ppd = (m.out.split('\n').map((x) => x.split(' ')[0]).find((x) => x && !/^everywhere$/.test(x)));
     if (ppd) r = await runE('lpadmin', [...base, '-m', ppd], 60000);
   }
+  // Olmazsa yarım kalan kayıt silinsin (lpadmin hata verse de kuyruğu oluşturmuş olabiliyor)
+  if (!r.ok) await runE('lpadmin', ['-x', name]);
   if (!r.ok) return { ok: false, err: /Forbidden|not authorized|Unauthorized/i.test(r.err) ? 'perm' : /Unable to|connect|resolve/i.test(r.err) ? 'conn' : 'fail', detail: r.err.slice(0, 300) };
   await runE('cupsenable', [name]); await runE('cupsaccept', [name]);
   const anyDefault = cur.list.some((p) => p.isDefault);
@@ -911,6 +914,8 @@ async function printFile(file, name, o = {}) {
   return { ok: true, job: m ? m[1] : '' };
 }
 
+// Yazdırma paketlerini kur (hama-packages.service, polkit ile şifresiz)
+const printingInstall = async () => (await run('systemctl', ['start', '--no-block', 'hama-packages.service'], 10000)) !== null;
 // Yazdır önizlemesi: PDF sayfaları küçük resim olarak (poppler, cups-filters ile gelir)
 async function pdfPreview(file, max = 40, width = 1000) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hama-prv-'));
@@ -922,5 +927,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { printers, pdfPreview, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

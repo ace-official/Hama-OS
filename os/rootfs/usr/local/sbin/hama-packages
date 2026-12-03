@@ -1,0 +1,40 @@
+#!/bin/bash
+# Eksik sistem paketlerini kur (root). Liste: /opt/hama/packages-extra.txt (her güncellemede yenilenir).
+# hama-update ve Yazıcılar uygulamasındaki "Yazdırmayı kur" düğmesi (hama-packages.service) çalıştırır.
+# Durum: /run/hama-packages/status.json
+set -u
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+L=${1:-/opt/hama/packages-extra.txt}
+S=/run/hama-packages; mkdir -p "$S"; chmod 755 "$S"
+st() { printf '{"state":"%s","msg":"%s","time":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
+exec 9>/run/hama-packages.lock
+flock -w 3600 9 || { st error "Başka bir kurulum sürüyor"; exit 1; }
+[ -f "$L" ] || { st error "Paket listesi yok"; exit 1; }
+missing() {
+  M=()
+  for p in $(grep -v '^\s*#' "$L" | xargs); do
+    [[ $p =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || continue
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || M+=("$p")
+  done
+}
+missing
+if [ ${#M[@]} -gt 0 ]; then
+  st running
+  echo "Eksik paketler: ${M[*]}"
+  APT=(-y -q --no-install-recommends -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef)
+  timeout 600 apt-get update -q || echo "apt-get update olmadı"
+  if ! timeout 1800 apt-get install "${APT[@]}" "${M[@]}"; then
+    # Biri bulunamadıysa diğerleri yine kurulsun
+    for p in "${M[@]}"; do timeout 600 apt-get install "${APT[@]}" "$p" || echo "kurulamadı: $p"; done
+  fi
+  apt-get clean || true
+fi
+[ -x /usr/local/sbin/hama-printing-setup ] && /usr/local/sbin/hama-printing-setup --restart
+missing
+if [ ${#M[@]} -gt 0 ]; then
+  # Yazdırma için asıl gereken CUPS; sadece bir sürücü eksikse yine de çalışır
+  if dpkg-query -W -f='${Status}' cups 2>/dev/null | grep -q "ok installed"; then st done "Eksik: ${M[*]}"; exit 0; fi
+  st error "İnternet bağlantını kontrol et"; exit 1
+fi
+st done
+exit 0

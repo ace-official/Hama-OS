@@ -296,6 +296,7 @@ handle('hama:printSave', async (f, dest) => {
 });
 handle('hama:printPreview', (f) => (inPrintDir(f) && fs.existsSync(f) ? sys.pdfPreview(f) : null));
 handle('hama:printers', () => sys.printers());
+handle('hama:printingInstall', () => sys.printingInstall());
 handle('hama:printerDiscover', () => sys.printerDiscover());
 handle('hama:printerAdd', (o) => sys.printerAdd(o));
 handle('hama:printerOp', (op, n) => sys.printerOp(op, n));

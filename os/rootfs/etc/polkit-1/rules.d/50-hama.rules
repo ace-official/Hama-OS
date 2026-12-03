@@ -1,7 +1,7 @@
 // Masaüstü kullanıcısı (sudo grubunda, aktif yerel oturumda) sadece bu Hama OS servislerini şifresiz başlatabilir.
 polkit.addRule(function (action, subject) {
   if (action.id == "org.freedesktop.systemd1.manage-units" &&
-      ["hama-install.service", "hama-update.service", "hama-rollback.service", "hama-passwd.service"].indexOf(action.lookup("unit")) >= 0 &&
+      ["hama-install.service", "hama-update.service", "hama-rollback.service", "hama-passwd.service", "hama-packages.service"].indexOf(action.lookup("unit")) >= 0 &&
       action.lookup("verb") == "start" &&
       subject.isInGroup("sudo") && subject.local && subject.active) {
     return polkit.Result.YES;

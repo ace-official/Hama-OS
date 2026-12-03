@@ -1,0 +1,10 @@
+[Unit]
+Description=Hama OS: eksik sistem paketlerini kur
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+TimeoutStartSec=3600
+ExecStart=/usr/local/sbin/hama-packages

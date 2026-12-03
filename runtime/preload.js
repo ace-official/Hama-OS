@@ -47,6 +47,7 @@ contextBridge.exposeInMainWorld('hama', {
   printSend: (f, p, o) => ipcRenderer.invoke('hama:printSend', f, p, o),
   printSave: (f, d) => ipcRenderer.invoke('hama:printSave', f, d),
   printers: () => ipcRenderer.invoke('hama:printers'),
+  printingInstall: () => ipcRenderer.invoke('hama:printingInstall'),
   printerDiscover: () => ipcRenderer.invoke('hama:printerDiscover'),
   printerAdd: (o) => ipcRenderer.invoke('hama:printerAdd', o),
   printerOp: (op, n) => ipcRenderer.invoke('hama:printerOp', op, n),
