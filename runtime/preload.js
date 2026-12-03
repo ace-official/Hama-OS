@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('hama', {
   popupClose: (id) => ipcRenderer.invoke('hama:popupClose', id),
   popupShow: (show) => ipcRenderer.invoke('hama:popupShow', show),
   browserTab: (id, on, find) => ipcRenderer.invoke('hama:browserTab', id, on, find),
+  captureWin: (r) => ipcRenderer.invoke('hama:captureWin', r),
   onDownload: (cb) => ipcRenderer.on('hama:download', (_e, d) => cb({ name: String(d.name), state: String(d.state), dir: String(d.dir) })),
   setTimezone: (tz) => ipcRenderer.invoke('hama:setTimezone', String(tz)),
   changePassword: (oldPw, newPw) => ipcRenderer.invoke('hama:changePassword', String(oldPw), String(newPw)),

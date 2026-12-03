@@ -807,6 +807,9 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 .win{position:absolute;background:var(--w-bg);border-radius:10px;box-shadow:0 18px 50px rgba(15,5,35,.45);display:flex;flex-direction:column;overflow:hidden;min-width:280px;transition:transform .28s cubic-bezier(.16,1,.3,1),visibility 0s}
 .win.min{visibility:hidden;transform:translate(var(--dx,0),var(--dy,40px)) scale(.08);pointer-events:none;transition:transform .2s cubic-bezier(.5,0,.75,.2),visibility 0s .2s}
 .win.opening{transform:translate(var(--dx,0),var(--dy,40px)) scale(.1);transition:none}
+.wghost{position:absolute;display:block;pointer-events:none;user-select:none;object-fit:fill;will-change:transform,opacity;transform-origin:50% 50%;box-shadow:0 18px 50px rgba(15,5,35,.45)}
+/* Görüntüyle küçültülen pencere: anında gizlenir, ölçeklenmez */
+.win.noanim,.win.noanim .bpane{transition:none!important}.win.min.noanim{transform:none!important}
 .win.closing{opacity:0;transform:scale(.9);transition:opacity .2s,transform .2s ease-in;pointer-events:none;will-change:transform,opacity}
 /* Raf ikonu: Windows benzeri küçültme / geri getirme tepkisi */
 .win.dragging{transition:none}
@@ -2135,8 +2138,39 @@ function toggleMax(id){const el=wins[id];if(!el)return;const sn=el.classList.con
 function toggleFull(id){const el=wins[id];if(!el)return;el.classList.toggle('full')}
 function nextWin(){const ids=Object.keys(wins).sort((a,b)=>(+wins[a].style.zIndex||0)-(+wins[b].style.zIndex||0));if(!ids.length)return;focusWin(ids[0])}
 function wanim(el){el.classList.add('wanim');clearTimeout(el._wa);el._wa=setTimeout(()=>el.classList.remove('wanim'),380)}
-function minimize(id){aim(id);wanim(wins[id]);wins[id].classList.add('min');kickPaint();setTimeout(kickPaint,250);front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown')}
-function focusWin(id){const el=wins[id],was=el.classList.contains('min');if(was){aim(id);wanim(el)}el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup');focusInto(el)}
+// Küçültme/açma: içinde site olan pencerelerde gerçek pencere ölçeklenmez; pencerenin anlık görüntüsü uçar.
+// Canlı pencere ölçeklenince Chromium içindeki siteyi her karede yeni ölçekte yeniden çiziyordu (reddit, instagram gibi
+// ağır sitelerde belirgin kasma). Görüntü alınamazsa eski animasyon kullanılır.
+const liveWv=el=>{const w=el.classList.contains('wbrowser')?el.querySelector('.bpane.on webview'):el.querySelector('webview[src]');return w&&w.offsetWidth?w:null};
+async function winShot(el){if(!H||!H.captureWin||!liveWv(el))return null;const r=el.getBoundingClientRect();
+  const url=await Promise.race([H.captureWin({x:r.left,y:r.top,width:r.width,height:r.height}).catch(()=>null),new Promise(res=>setTimeout(()=>res(null),220))]);
+  return url?{url,r:{left:r.left,top:r.top,width:r.width,height:r.height}}:null}
+async function ghost(el,shot,r){const g=new Image();g.src=shot;g.alt='';g.className='wghost';try{await g.decode()}catch{return null}
+  Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:String((+el.style.zIndex||10)+1),borderRadius:getComputedStyle(el).borderRadius});
+  $('#desk').insertBefore(g,$('.bar'));return g}
+const ghostTo=el=>`translate(${el.style.getPropertyValue('--dx')||'0px'},${el.style.getPropertyValue('--dy')||'40px'}) scale(.08)`;
+// Tıklama tuş bırakılınca sayılır; görüntü tuşa basıldığı an alınmaya başlar, küçültme beklemeden başlar
+function preShot(el){if(!el||el.classList.contains('min')||!liveWv(el))return;el._pre={t:Date.now(),p:winShot(el)}}
+document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .mn');if(mn){preShot(mn.closest('.win'));return}
+  const t=e.target.closest('#pins .ti[data-app]');if(t&&front===t.dataset.app)preShot(wins[t.dataset.app])},true);
+async function minimize(id){const el=wins[id];if(!el||el.classList.contains('min')||el._minP)return;el._wantMin=true;el._minP=true;
+  const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
+  let sh=null,g=null;try{sh=await(pre||winShot(el));if(sh&&el._wantMin)g=await ghost(el,sh.url,sh.r)}finally{el._minP=false}
+  if(!el._wantMin||wins[id]!==el){g&&g.remove();return}
+  aim(id);
+  if(g){el._shot=sh.url;el.classList.add('noanim','min');
+    g.animate([{transform:'none',opacity:1},{transform:ghostTo(el),opacity:.5}],{duration:230,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'}).finished.finally(()=>g.remove())}
+  else{el._shot=null;wanim(el);el.classList.add('min')}
+  kickPaint();setTimeout(kickPaint,250);front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown')}
+async function restoreGhost(el){el._restoring=true;try{
+  const r=el.getBoundingClientRect(),g=await ghost(el,el._shot,{left:r.left,top:r.top,width:r.width,height:r.height});
+  if(!g){el.classList.remove('noanim');wanim(el);el.classList.remove('min');return}
+  await g.animate([{transform:ghostTo(el),opacity:.5},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'}).finished.catch(()=>{});
+  if(!el._wantMin){el.classList.remove('min');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));renderPins();focusInto(el)}
+  // Site gizliyken çizimini bırakmış olabilir; yeniden çizene kadar görüntü üstte kalsın
+  setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},260)}finally{el._restoring=false}}
+function focusWin(id){const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
+  if(was){aim(id);if(el._shot&&el.classList.contains('noanim')){el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');restoreGhost(el);return}el.classList.remove('noanim');wanim(el)}el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup');focusInto(el)}
 function focusInto(el){const a=document.activeElement;if(a&&el.contains(a))return;
   const wv=el.classList.contains('wbrowser')?el.querySelector('.bpane.on webview'):el.querySelector('webview[src]');
   if(wv){try{wv.focus()}catch{}return}if(a&&a.tagName==='WEBVIEW')a.blur()}

@@ -345,6 +345,20 @@ ipcMain.handle('hama:notif-req', async (e) => {
   const ok = await permAsk(wc, o, ['notifications']); const now = permGet(o, 'notifications');
   return ok ? 'granted' : now === 'block' ? 'denied' : 'default';
 });
+// Pencere küçültme/açma animasyonu için pencerenin anlık görüntüsü (kabuk + içindeki site).
+// Canlı pencere ölçeklenince içindeki site her karede yeni ölçekte yeniden çiziliyor ve kasıyordu.
+handle('hama:captureWin', async (r) => {
+  if (!win || !r) return null;
+  const z = win.webContents.getZoomFactor() || 1;
+  const rect = { x: Math.max(0, Math.round(r.x * z)), y: Math.max(0, Math.round(r.y * z)), width: Math.max(1, Math.round(r.width * z)), height: Math.max(1, Math.round(r.height * z)) };
+  try {
+    let img = await win.webContents.capturePage(rect);
+    if (img.isEmpty()) return null;
+    // Animasyonda pencere küçüldüğü için tam çözünürlük gerekmez; kodlama ve aktarım 3-4 kat hızlanır
+    if (z > 1.2) img = img.resize({ width: Math.round(rect.width / z * 1.25), quality: 'good' });
+    return 'data:image/jpeg;base64,' + img.toJPEG(84).toString('base64');
+  } catch { return null; }
+});
 handle('hama:browserTab', (id, on, find) => {
   if (!Number.isInteger(id)) return false;
   if (find !== undefined) { if (find) findOpen.add(id); else findOpen.delete(id); return true; }
