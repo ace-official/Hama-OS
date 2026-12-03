@@ -136,7 +136,10 @@ body.dnd,body.dnd *{cursor:grabbing!important}#dghost{position:fixed;z-index:999
 .sq{width:38px;height:38px;border-radius:6px;background:var(--panel-2);display:grid;place-items:center;transition:background .15s}
 .sq:hover{background:color-mix(in srgb,var(--btn) 18%,var(--panel-2))}body[data-theme=koyu] .sq:hover{background:color-mix(in srgb,var(--btn) 30%,var(--panel-2))}
 .sq svg{width:20px;height:20px}
-.qtog{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.qtog{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+/* Pil tasarrufu: bulanıklık efektleri kapalı, pil göstergesi turuncu */
+body.saver *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.saver #lBat{color:#E8A23A}
 .tg{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;line-height:1.2;text-align:center;color:var(--ink)}
 .tgi{width:100%;max-width:60px;aspect-ratio:1/1;border-radius:8px;background:var(--panel-2);display:grid;place-items:center;transition:background .15s,color .15s}
 .tgi svg{width:24px;height:24px}
@@ -927,7 +930,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
   <div class="pop right top" id="toast" role="alert">
     <div class="nt"><span class="ic-discord"></span>Discord</div>
     <div class="nb"></div>
-    <div class="row"><button class="sbtn" id="tClose">Kapat</button><button class="sbtn" id="tOpen">Aç</button></div>
+    <div class="row" id="tActs"></div>
   </div>
 
   <!-- Raf -->
@@ -953,6 +956,7 @@ const S=(d,extra='')=>`<svg viewBox="0 0 24 24" ${extra}>${d}</svg>`;
 const F='fill="currentColor"', L='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 
 const I={
+  leaf:S('<path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/>',F),
   tablet:S('<path fill-rule="evenodd" d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2zm0 2a.5.5 0 0 0-.5.5v15a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-15A.5.5 0 0 0 17 4H7zm3.5 13h3v1.5h-3z"/>',F),
   pencil:S('<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',F),
   crop:S('<path d="M17 15h2V7a2 2 0 0 0-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10a2 2 0 0 0 2 2h10v4h2v-4h4v-2H7z"/>',F),
@@ -1301,10 +1305,23 @@ if(H&&H.onPermAsk)H.onPermAsk(r=>{if(!r)return;if(r.gone){if(BROWSER)BROWSER.per
 /* ---------- Pil uyarıları: %30, %15, %5, %1 ---------- */
 const BATW=[[30,'Pil azalıyor',''],[15,'Pil az','Şarj aletini tak.'],[5,'Pil çok az','Bilgisayar yakında kapanacak.'],[1,'Pil bitiyor','Açık işlerini kaydet.']];
 let batDone=new Set(),batPrev=null;
-function batWatch(){const b=st.bat;if(b==null)return;if(st.charging){batDone.clear();batPrev=b;return}
+function batWatch(){const b=st.bat;if(b==null)return;if(st.charging){batDone.clear();batPrev=b;if(st.saver&&st.saverAuto)setSaver(false,true);return}
   // Açılışta zaten düşükse, sadece en düşük eşik için bir kez uyarılır
   const hit=BATW.filter(([t])=>b<=t&&!batDone.has(t));if(!hit.length){batPrev=b;return}
-  hit.forEach(([t])=>batDone.add(t));const [t,title,msg]=hit[hit.length-1];batPrev=b;notify('battery',title,`%${Math.max(1,Math.round(b))} kaldı.${msg?' '+msg:''}`,{force:t<=5})}
+  hit.forEach(([t])=>batDone.add(t));const [t,title,msg]=hit[hit.length-1];batPrev=b;// %15 ve altında pil tasarrufu kendiliğinden açılır (şarja takılınca kendiliğinden kapanır)
+  const auto=t<=SAVER_AUTO&&!st.saver;if(auto)setSaver(true,true);
+  notify('battery',title,`%${Math.max(1,Math.round(b))} kaldı.${msg?' '+msg:''}${auto?' '+'Pil tasarrufu açıldı.':''}`,{force:t<=5,
+    acts:auto?[['Tasarrufu kapat',()=>setSaver(false)],['Tamam']]:st.saver?[['Tamam']]:[['Kapat'],['Pil tasarrufunu aç',()=>setSaver(true)]]})}
+/* ---------- Pil tasarrufu ----------
+   Ekranı kısar (%60), animasyonları ve bulanıklık efektlerini kapatır, sistem durumunu daha seyrek yoklar,
+   işlemciyi güç tasarrufu profiline alır (power-profiles-daemon). */
+const SAVER_AUTO=15;
+function setSaver(on,auto=false){on=!!on;if(!!st.saver===on)return;st.saver=on;st.saverAuto=on&&auto;
+  if(on){if(st.bri>60){st.saverBri=st.bri;setBri(60)}}else{if(st.saverBri&&st.bri===60)setBri(st.saverBri);st.saverBri=null}
+  applySaver();save();if(openPop==='quick')renderQuick();syncSettings();if(!auto)hint(on?'Pil tasarrufu açık':'Pil tasarrufu kapalı')}
+var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:5000)}
+function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false||!!st.saver);
+  if(H&&H.saver)H.saver(!!st.saver).catch(()=>{});if(pullT)restartPull()}
 /* ---------- Kamera ---------- */
 function cameraInit(el){
   const v=el.querySelector('video'),msg=el.querySelector('.cammsg'),shut=el.querySelector('.camshut'),thumb=el.querySelector('.camthumb'),recEl=el.querySelector('.camrec');
@@ -1446,6 +1463,7 @@ async function filesInit(el){const D=await H.userDirs();
     menu.onclick=ev=>{const b=ev.target.closest('[data-op]');if(b)menuDo(b.dataset.op,r)};el.appendChild(menu)};
   el.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target))closeMenu()});
   el.querySelector('#fsd').onclick=e=>{const b=e.target.closest('[data-p]');if(b){cwd=b.dataset.p;load()}};
+  el._go=p=>{cwd=p;load()};
   el.querySelector('#fUp').onclick=()=>{const dv=driveOf(cwd);if(dv?cwd!==dv.mount:(cwd!==D.home&&cwd.startsWith(D.home))){cwd=pdir(cwd);load()}};
   el.querySelector('#fEmpty').onclick=async()=>{await H.fsOp('emptytrash','~');load()};
   el.querySelector('#fNew').onclick=()=>{const row=document.createElement('div');row.className='frow';row.innerHTML=`<span class="fic" style="color:#E3A33A">${I.folder2}</span><span class="fn"><input class="tin" placeholder="Yeni klasör" style="width:100%"></span><span></span><span></span>`;
@@ -1625,7 +1643,7 @@ async function updCheck(manual){
   const r=await H.updateCheck().catch(e=>({error:String(e)}));
   st.upd=r.error?{state:'error',msg:r.error}:r.available?{state:'available',latest:r.latest}:{state:'none',latest:r.latest};
   syncSettings();if(openPop==='quick')renderQuick();
-  if(st.upd.state==='available'&&!manual)notify('settings','Hama OS',`Güncelleme var: ${r.latest}. Ayarlar > Güncellemeler`);
+  if(st.upd.state==='available'&&!manual)notify('settings','Hama OS',`Güncelleme var: ${r.latest}`,{acts:[['Sonra'],['Ayrıntılar',openUpdSec],['Şimdi güncelle',()=>{openUpdSec();if(st.upd&&st.upd.state==='available')updApply()}]]});
 }
 async function updApply(){
   st.upd={...st.upd,state:'downloading',percent:0,step:'Başlıyor...'};syncSettings();
@@ -1651,14 +1669,14 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
+const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}},250)}
 /* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
 const LANG=()=>st.lang||st.sysLang||(H?'en':'tr');
 const LOC=()=>LANG()==='en'?'en-GB':'tr-TR';
 let curLang='tr';
-const EN={'Bu PDF şifreli':'This PDF is password protected','PDF açılamadı':'Couldn\'t open PDF','Dosya bozuk olabilir ya da okunamadı.':'The file may be damaged or unreadable.','Sığdır':'Fit','Uzaklaştır (Ctrl+-)':'Zoom out (Ctrl+-)','Yakınlaştır (Ctrl++)':'Zoom in (Ctrl++)','Yazdırmayı kur':'Install printing','Yazdırma kuruluyor':'Installing printing','Yazıcı sistemi ve sürücüler internetten indiriliyor. Bu birkaç dakika sürebilir.':'Downloading the printing system and drivers. This can take a few minutes.','Kurulamadı. İnternete bağlı olduğundan emin ol, sonra tekrar dene.':'Couldn\'t install. Make sure you\'re online, then try again.','Yazıcı kullanmak için önce yazdırma sistemini kur. İnternet bağlantısı gerekir.':'Install the printing system to use a printer. Needs an internet connection.','Kurulum başlatılamadı':'Couldn\'t start the install','Yazıcılar':'Printers','Yazdır':'Print','Yazdır…':'Print…','Yazdır (Ctrl+P)':'Print (Ctrl+P)','Yazıcı':'Printer','Kopya':'Copies','Sayfalar':'Pages','Seçili sayfalar':'Custom pages','Örnek: 1-3, 5':'Example: 1-3, 5','Yön':'Orientation','Dikey':'Portrait','Yatay':'Landscape','Kağıt boyutu':'Paper size','Renkli':'Color','Siyah beyaz':'Black and white','İki taraflı':'Two-sided','Uzun kenardan çevir':'Flip on long edge','Kısa kenardan çevir':'Flip on short edge','Arka plan renkleri ve resimleri':'Background colors and images','Üst ve alt bilgi':'Headers and footers','Önizleme hazırlanıyor…':'Preparing preview…','Önizleme oluşturulamadı':'Couldn\'t create preview','PDF olarak kaydet':'Save as PDF','Ağda bulundu':'Found on network','Yazdırıyor':'Printing','Duraklatıldı':'Paused','İş almıyor':'Not accepting jobs','Hazır':'Ready','Yazdırma sistemi kurulu değil. Hama OS\'u güncelle.':'Printing isn\'t installed. Update Hama OS.','Yazdırma servisi çalışmıyor.':'Printing service isn\'t running.','Yazıcı bulunamadı.':'No printer found.','Yazıcı ekle':'Add printer','Yazdırma sistemi kurulu değil':'Printing isn\'t installed','Ayarlar > Güncellemeler\'den Hama OS\'u güncelle, sonra yeniden başlat.':'Update Hama OS in Settings > Updates, then restart.','Yazıcı duraklatıldı':'Printer is paused','Yazıcılar uygulamasından yazıcıyı sürdür.':'Resume the printer in the Printers app.','Yazıcı bulunamadı':'Printer not found','Yazıcı kapalı ya da kaldırılmış olabilir.':'The printer may be off or removed.','Yazdırılamadı':'Couldn\'t print','Belge hazırlanamadı. Tekrar dene.':'Couldn\'t prepare the document. Try again.','Yazıcıya gönderilemedi. Yazıcının açık ve bağlı olduğundan emin ol.':'Couldn\'t send to the printer. Make sure it\'s on and connected.','Yazıcı adı geçersiz.':'Invalid printer name.','İzin yok':'Not allowed','Yazıcı ayarlarını değiştirmek için bilgisayarı yeniden başlat, sonra tekrar dene.':'Restart the computer to change printer settings, then try again.','Yazıcıya bağlanılamadı':'Couldn\'t connect to the printer','Yazıcının açık ve aynı ağda olduğundan emin ol.':'Make sure the printer is on and on the same network.','Yazıcının IP adresini yaz. Örnek: 192.168.1.20':'Enter the printer\'s IP address. Example: 192.168.1.20','Sayfa aralığı geçersiz':'Invalid page range','PDF kaydedilemedi':'Couldn\'t save PDF','Bu klasöre yazılamıyor.':'Can\'t write to this folder.','Önizlemede yazdırma yok':'No printing in preview','Yazdırma, Hama OS kurulu bilgisayarda çalışır.':'Printing works on a computer with Hama OS installed.','Test sayfası':'Test page','Bu sayfayı görüyorsan yazıcın çalışıyor. Renkler ve gri tonlar aşağıda düzgün görünmeli.':'If you can see this page, your printer works. The colors and grays below should look even.','Yazdırılıyor':'Printing','Sırada':'Queued','İptal':'Cancel','Yazdırma servisi çalışmıyor':'Printing service isn\'t running','Bilgisayarı yeniden başlatıp tekrar dene.':'Restart the computer and try again.','Varsayılan':'Default','Varsayılan yap':'Make default','Sürdür':'Resume','Duraklat':'Pause','Henüz yazıcı yok':'No printers yet','Yazıcını aç; aynı Wi-Fi ağına bağla ya da USB kablosuyla tak. Sonra Yazıcı ekle\'ye bas.':'Turn on your printer and connect it to the same Wi-Fi or plug it in with USB. Then press Add printer.','Yazdırma işleri':'Print jobs','Bulunan yazıcılar':'Printers found','Yazıcılar aranıyor…':'Looking for printers…','Listede yoksa adresiyle ekle':'Not listed? Add by address','USB ile bağlı':'Connected with USB','Ağda':'On network','Yazıcı bulunamadı. Yazıcının açık ve aynı ağda olduğundan emin ol.':'No printers found. Make sure the printer is on and on the same network.','Tekrar ara':'Search again','Ekleniyor…':'Adding…','İptal edilemedi':'Couldn\'t cancel','Bu iş başka bir kullanıcıya ait olabilir.':'This job may belong to another user.','Yazıcı kaldırılsın mı?':'Remove printer?','Test sayfası gönderildi':'Test page sent','Yazıcılar, Hama OS kurulu bilgisayarda çalışır.':'Printers works on a computer with Hama OS installed.','Yazıcı eklendi':'Printer added',
+const EN={'Pil tasarrufu':'Battery saver','Pil tasarrufu açık':'Battery saver on','Pil tasarrufu kapalı':'Battery saver off','Pil tasarrufu açıldı.':'Battery saver turned on.','Pil tasarrufunu aç':'Turn on battery saver','Tasarrufu kapat':'Turn off saver','1 saat sessize al':'Mute for 1 hour','bildirimler 1 saat sessiz':'notifications muted for 1 hour','Sonra':'Later','Ayrıntılar':'Details','Şimdi güncelle':'Update now','Sekmeye git':'Go to tab','Klasörü göster':'Show folder','Görüntüle':'View','İzle':'Watch','Bu PDF şifreli':'This PDF is password protected','PDF açılamadı':'Couldn\'t open PDF','Dosya bozuk olabilir ya da okunamadı.':'The file may be damaged or unreadable.','Sığdır':'Fit','Uzaklaştır (Ctrl+-)':'Zoom out (Ctrl+-)','Yakınlaştır (Ctrl++)':'Zoom in (Ctrl++)','Yazdırmayı kur':'Install printing','Yazdırma kuruluyor':'Installing printing','Yazıcı sistemi ve sürücüler internetten indiriliyor. Bu birkaç dakika sürebilir.':'Downloading the printing system and drivers. This can take a few minutes.','Kurulamadı. İnternete bağlı olduğundan emin ol, sonra tekrar dene.':'Couldn\'t install. Make sure you\'re online, then try again.','Yazıcı kullanmak için önce yazdırma sistemini kur. İnternet bağlantısı gerekir.':'Install the printing system to use a printer. Needs an internet connection.','Kurulum başlatılamadı':'Couldn\'t start the install','Yazıcılar':'Printers','Yazdır':'Print','Yazdır…':'Print…','Yazdır (Ctrl+P)':'Print (Ctrl+P)','Yazıcı':'Printer','Kopya':'Copies','Sayfalar':'Pages','Seçili sayfalar':'Custom pages','Örnek: 1-3, 5':'Example: 1-3, 5','Yön':'Orientation','Dikey':'Portrait','Yatay':'Landscape','Kağıt boyutu':'Paper size','Renkli':'Color','Siyah beyaz':'Black and white','İki taraflı':'Two-sided','Uzun kenardan çevir':'Flip on long edge','Kısa kenardan çevir':'Flip on short edge','Arka plan renkleri ve resimleri':'Background colors and images','Üst ve alt bilgi':'Headers and footers','Önizleme hazırlanıyor…':'Preparing preview…','Önizleme oluşturulamadı':'Couldn\'t create preview','PDF olarak kaydet':'Save as PDF','Ağda bulundu':'Found on network','Yazdırıyor':'Printing','Duraklatıldı':'Paused','İş almıyor':'Not accepting jobs','Hazır':'Ready','Yazdırma sistemi kurulu değil. Hama OS\'u güncelle.':'Printing isn\'t installed. Update Hama OS.','Yazdırma servisi çalışmıyor.':'Printing service isn\'t running.','Yazıcı bulunamadı.':'No printer found.','Yazıcı ekle':'Add printer','Yazdırma sistemi kurulu değil':'Printing isn\'t installed','Ayarlar > Güncellemeler\'den Hama OS\'u güncelle, sonra yeniden başlat.':'Update Hama OS in Settings > Updates, then restart.','Yazıcı duraklatıldı':'Printer is paused','Yazıcılar uygulamasından yazıcıyı sürdür.':'Resume the printer in the Printers app.','Yazıcı bulunamadı':'Printer not found','Yazıcı kapalı ya da kaldırılmış olabilir.':'The printer may be off or removed.','Yazdırılamadı':'Couldn\'t print','Belge hazırlanamadı. Tekrar dene.':'Couldn\'t prepare the document. Try again.','Yazıcıya gönderilemedi. Yazıcının açık ve bağlı olduğundan emin ol.':'Couldn\'t send to the printer. Make sure it\'s on and connected.','Yazıcı adı geçersiz.':'Invalid printer name.','İzin yok':'Not allowed','Yazıcı ayarlarını değiştirmek için bilgisayarı yeniden başlat, sonra tekrar dene.':'Restart the computer to change printer settings, then try again.','Yazıcıya bağlanılamadı':'Couldn\'t connect to the printer','Yazıcının açık ve aynı ağda olduğundan emin ol.':'Make sure the printer is on and on the same network.','Yazıcının IP adresini yaz. Örnek: 192.168.1.20':'Enter the printer\'s IP address. Example: 192.168.1.20','Sayfa aralığı geçersiz':'Invalid page range','PDF kaydedilemedi':'Couldn\'t save PDF','Bu klasöre yazılamıyor.':'Can\'t write to this folder.','Önizlemede yazdırma yok':'No printing in preview','Yazdırma, Hama OS kurulu bilgisayarda çalışır.':'Printing works on a computer with Hama OS installed.','Test sayfası':'Test page','Bu sayfayı görüyorsan yazıcın çalışıyor. Renkler ve gri tonlar aşağıda düzgün görünmeli.':'If you can see this page, your printer works. The colors and grays below should look even.','Yazdırılıyor':'Printing','Sırada':'Queued','İptal':'Cancel','Yazdırma servisi çalışmıyor':'Printing service isn\'t running','Bilgisayarı yeniden başlatıp tekrar dene.':'Restart the computer and try again.','Varsayılan':'Default','Varsayılan yap':'Make default','Sürdür':'Resume','Duraklat':'Pause','Henüz yazıcı yok':'No printers yet','Yazıcını aç; aynı Wi-Fi ağına bağla ya da USB kablosuyla tak. Sonra Yazıcı ekle\'ye bas.':'Turn on your printer and connect it to the same Wi-Fi or plug it in with USB. Then press Add printer.','Yazdırma işleri':'Print jobs','Bulunan yazıcılar':'Printers found','Yazıcılar aranıyor…':'Looking for printers…','Listede yoksa adresiyle ekle':'Not listed? Add by address','USB ile bağlı':'Connected with USB','Ağda':'On network','Yazıcı bulunamadı. Yazıcının açık ve aynı ağda olduğundan emin ol.':'No printers found. Make sure the printer is on and on the same network.','Tekrar ara':'Search again','Ekleniyor…':'Adding…','İptal edilemedi':'Couldn\'t cancel','Bu iş başka bir kullanıcıya ait olabilir.':'This job may belong to another user.','Yazıcı kaldırılsın mı?':'Remove printer?','Test sayfası gönderildi':'Test page sent','Yazıcılar, Hama OS kurulu bilgisayarda çalışır.':'Printers works on a computer with Hama OS installed.','Yazıcı eklendi':'Printer added',
 'Site bilgileri':'Site info','Site bilgileri ve izinler':'Site info and permissions','Engelle':'Block','İzin ver':'Allow','Sor':'Ask','Şimdilik kapat':'Dismiss for now','Kamera':'Camera','Mikrofon':'Microphone','Bildirimler':'Notifications','Bağlantı güvenli':'Connection is secure','Bağlantı güvenli değil':'Connection is not secure','Değişiklik sayfa yenilenince geçerli olur.':'Changes apply after reloading the page.','Yenile':'Reload','Pil':'Battery','Pil azalıyor':'Battery getting low','Pil az':'Battery low','Pil çok az':'Battery very low','Pil bitiyor':'Battery almost empty',
 'Fare ve touchpad':'Mouse and touchpad','Touchpad ve fare':'Touchpad & mouse','Fare':'Mouse','Touchpad':'Touchpad','Hafif dokunarak tıkla':'Tap to click','Basmadan, dokununca tıklar':'Tap the touchpad instead of pressing it','Doğal kaydırma':'Natural scrolling','Sayfa parmağınla aynı yöne kayar':'Content moves in the direction of your fingers','İki parmakla sağ tık':'Two-finger right click','İki parmakla basınca sağ tık olur':'Press with two fingers to right click','Yazarken kapat':'Disable while typing','Yazarken yanlışlıkla dokunmayı yok sayar':'Ignores accidental touches while you type','İmleç hızı':'Pointer speed','Yavaş':'Slow','Hızlı':'Fast','Sol elle kullanım':'Left-handed','Sol ve sağ tuşların yeri değişir':'Swaps the left and right buttons','Touchpad bulunamadı':'No touchpad found','Takılı fare yok':'No mouse connected','Yeniden başlatma gerekli':'Restart needed','Bu ayarlar Hama OS yeniden başlatılınca çalışmaya başlar.':'These settings start working after Hama OS restarts.','Ayar kaydedilemedi':'Couldn\'t save the setting','Fare ve touchpad ayarı yazılamadı.':'Couldn\'t write the mouse and touchpad setting.',
 'Kamera':'Camera','Fotoğraf':'Photo','Video':'Video','Çek':'Capture','Çek (Boşluk)':'Capture (Space)','Aynala':'Mirror','Kamerayı değiştir':'Switch camera','Son çekilen':'Last capture','Kamera kullanılamıyor.':'Camera unavailable.','Kameraya erişim izni yok.':'No permission to use the camera.','Kamera bulunamadı.':'No camera found.','Kamera açılamadı. Başka bir uygulama kullanıyor olabilir.':'Couldn\'t open the camera. Another app may be using it.','Fotoğraf kaydedilemedi':'Couldn\'t save the photo','Resimler klasörüne yazılamadı.':'Couldn\'t write to the Pictures folder.','Video kaydedilemedi':'Couldn\'t save the video','Videolar klasörüne yazılamadı.':'Couldn\'t write to the Videos folder.',
@@ -1740,7 +1758,7 @@ Object.assign(EN,{'Saat dilimi':'Time zone','Disk':'Disk','Nerede yaşıyorsun? 
 'Eşleşmiş':'Paired','Eşleşmemiş':'Not paired','Bağlantıyı kes':'Disconnect','Unut':'Forget','Bekle...':'Please wait...','Bluetooth işlemi olmadı':'Bluetooth action failed','Aygıt bağlanamadı. Eşleştirme modunda olduğundan emin olup tekrar dene.':'The device couldn\'t connect. Make sure it\'s in pairing mode and try again.','İşlem tamamlanamadı.':'The action couldn\'t complete.',
 'Ekranı kilitle':'Lock the screen','Boşta kalınca':'When idle','2 dakika':'2 minutes','5 dakika':'5 minutes','10 dakika':'10 minutes','30 dakika':'30 minutes','Hiçbir zaman':'Never',
 'İndirme tamamlanamadı':'Download failed'});
-ENRX.push([/^(Pil azalıyor|Pil az|Pil çok az|Pil bitiyor): %(\d+) kaldı\.(?: (.+))?$/,(m,a,n,r)=>`${EN[a]}: ${n}% left.${r?' '+({'Şarj aletini tak.':'Plug in the charger.','Bilgisayar yakında kapanacak.':'The computer will turn off soon.','Açık işlerini kaydet.':'Save your work.'})[r]:''}`],[/^(.+) indirildi$/,'$1 downloaded'],[/^İndirilenler: (.+) indirildi$/,'Downloads: $1 downloaded'],[/^Şu an: (.+) · (.+)$/,'Now: $1 · $2']);
+ENRX.push([/^(Pil azalıyor|Pil az|Pil çok az|Pil bitiyor): %(\d+) kaldı\.(?: (.+))?$/,(m,a,n,r)=>{const B={'Şarj aletini tak.':'Plug in the charger.','Bilgisayar yakında kapanacak.':'The computer will turn off soon.','Açık işlerini kaydet.':'Save your work.','Pil tasarrufu açıldı.':'Battery saver turned on.'};return `${EN[a]}: ${n}% left.${r?' '+r.split(/(?<=\.) /).map(x=>B[x]||x).join(' '):''}`}],[/^(.+) indirildi$/,'$1 downloaded'],[/^İndirilenler: (.+) indirildi$/,'Downloads: $1 downloaded'],[/^Şu an: (.+) · (.+)$/,'Now: $1 · $2']);
 Object.assign(EN,{'Rafa sabitle':'Pin to shelf','Raftan kaldır':'Unpin from shelf','Tam ekran':'Full screen','Kısayollar':'Shortcuts',
 'Değiştirmek için satırdaki butona bas, sonra yeni tuş birleşimini bas. Vazgeçmek için Esc.':'Press the button on a row, then press the new key combination. Press Esc to cancel.','Değiştir':'Change','Varsayılana dön':'Reset to defaults','Yeni birleşimi bas...':'Press the new combination...',
 'Başlatıcıyı aç':'Open launcher','Ekranı kilitle':'Lock screen','Pencereyi kapat':'Close window','Pencereyi küçült':'Minimise window','Tam ekran (pencere)':'Maximise window','Tam ekran (raf gizli)':'Full screen (shelf hidden)','Sonraki pencere':'Next window','Sesi aç':'Volume up','Sesi kıs':'Volume down','Boşluk':'Space',
@@ -1768,7 +1786,7 @@ let sysT={},dragging=false;const PEND={};
 document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matches('input[type=range]'))dragging=true},true);
 document.addEventListener('pointerup',()=>{dragging=false},true);
 function sysSet(k,v){if(!H)return;PEND[k]=Date.now();clearTimeout(sysT[k]);sysT[k]=setTimeout(()=>{H.set(k,v).then(()=>setTimeout(pull,600)).catch(()=>{})},150)}
-function toggle(k){st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}if(k==='night')applyNight();if(k==='tablet')applyTablet();
+function toggle(k){if(k==='saver')return setSaver(!st.saver);st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}if(k==='night')applyNight();if(k==='tablet')applyTablet();
   if(k==='air'||k==='wifi'||k==='bt')sysSet(k,st[k]);save();if(openPop==='quick')renderQuick();syncSettings();refreshStatus()}
 function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
@@ -1779,7 +1797,7 @@ function applyWall(){const r=document.documentElement.style;
   const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
-  document.body.dataset.bar=st.barStyle||'acik';document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust')}
+  document.body.dataset.bar=st.barStyle||'acik';document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false||!!st.saver);document.body.classList.toggle('bar-top',st.barPos==='ust')}
 async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','live','cap','online','kbd','sysLang','keyboard','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
@@ -2057,7 +2075,7 @@ function renderQuick(){
     <span class="qact"><button class="sq" data-act="shot" aria-label="Ekran görüntüsü" title="Ekran görüntüsü">${I.camera}</button><button class="sq" data-act="lock" aria-label="Kilitle" title="Kilitle">${I.lock}</button>
     <button class="sq" data-act="settings" aria-label="Ayarlar" title="Ayarlar">${I.settings}</button>
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
-  <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}</div>
+  <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}${tg('saver','leaf','Pil tasarrufu')}</div>
   <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
   <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>
   <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
@@ -2067,7 +2085,7 @@ $('#quick').addEventListener('click',e=>{
   if(t.dataset.t)toggle(t.dataset.t);
   else if(t.dataset.act==='mute'){setVol(st.vol?0:50);renderQuick()}
   else if(t.dataset.act==='settings'){hideAll();openApp('settings')}
-  else if(t.dataset.act==='upd'){hideAll();openApp('settings');wins.settings.dataset.sec='upd';wins.settings.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(wins.settings)}
+  else if(t.dataset.act==='upd'){hideAll();openUpdSec()}
   else if(t.dataset.act==='lock')lockNow();
   else if(t.dataset.act==='shot'){hideAll();setTimeout(()=>shotBar(),200)}
   else if(t.dataset.act==='power'){show('power')}
@@ -2103,14 +2121,26 @@ function renderCenter(){
 }
 $('#clist').addEventListener('click',e=>{const c=e.target.closest('[data-n]');if(!c)return;const n=st.notes[+c.dataset.n];hideAll();if(n.app!=='battery')openApp(n.app)});
 $('#clear').addEventListener('click',()=>{const cs=[...$('#clist').querySelectorAll('.card')];cs.forEach((c,i)=>setTimeout(()=>c.classList.add('out'),i*70));setTimeout(()=>{st.notes=[];renderCenter()},cs.length*70+360)});
+/* Bildirim düğmeleri bildirimin türüne göre değişir: o.acts=[[etiket,işlev],...]. İşlevi olmayan düğme bildirimi
+   kapatır (bildirim merkezinde okunmamış kalır). Verilmezse: Kapat + uygulamayı aç. */
+let toastActs=[];
 function notify(app,from,text,o={}){
   const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});
-  if(st.dnd&&!o.force){st.unread=true;syncBell();return}
-  $('#toast').querySelector('.nt').innerHTML=I[app]+esc(APPS[app].n);$('#toast').querySelector('.nb').textContent=`${from}: ${text}`;$('#toast').dataset.app=app;
-  $('#toast').classList.add('open');kick($('#bBell'),'ring');
+  if(st.dnd&&!o.force||!o.force&&(st.muted||{})[app]>Date.now()){st.unread=true;syncBell();return}
+  const t=$('#toast');t.querySelector('.nt').innerHTML=I[app]+esc(trUI(APPS[app].n));t.querySelector('.nb').textContent=`${from}: ${text}`;t.dataset.app=app;
+  toastActs=o.acts||[['Kapat'],['Aç',()=>openApp(app)]];
+  $('#tActs').innerHTML=toastActs.map(([l],i)=>`<button class="sbtn${i===toastActs.length-1&&toastActs.length>1?'':' ghost'}" data-i="${i}">${esc(trUI(l))}</button>`).join('');
+  clearTimeout(t._hide);if(o.auto)t._hide=setTimeout(()=>{if(t.classList.contains('open')){t.classList.remove('open');st.unread=true;syncBell()}},o.auto);
+  t.classList.add('open');kick($('#bBell'),'ring');
 }
-$('#tClose').addEventListener('click',()=>{$('#toast').classList.remove('open');st.unread=true;syncBell();kick($('#bBell'),'ring')});
-$('#tOpen').addEventListener('click',()=>{$('#toast').classList.remove('open');const a=$('#toast').dataset.app||'discord';if(a==='battery')return;openApp(a);if(a==='browser'&&BROWSER&&$('#toast').dataset.tab)BROWSER.selectTab(+$('#toast').dataset.tab);if(a==='settings'&&wins.settings){wins.settings.dataset.sec='upd';wins.settings.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(wins.settings)}});
+$('#tActs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const a=toastActs[+b.dataset.i];$('#toast').classList.remove('open');clearTimeout($('#toast')._hide);
+  if(a&&a[1])a[1]();else{st.unread=true;syncBell();kick($('#bBell'),'ring')}});
+function openUpdSec(){openApp('settings');const w=wins.settings;if(!w)return;w.dataset.sec='upd';w.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(w)}
+function showFolder(dir){if(wins.files&&wins.files._go){openApp('files');wins.files._go(dir)}else{APPS.files._open=dir;openApp('files')}}
+function muteApp(app,min){st.muted=Object.assign({},st.muted,{[app]:Date.now()+min*60000});save();hint(`${trUI(APPS[app].n)}: ${trUI('bildirimler 1 saat sessiz')}`)}
+/* Mesaj gelen uygulamalar: Sessize al (1 saat) + Aç */
+const msgActs=(app,open)=>[['1 saat sessize al',()=>muteApp(app,60)],['Aç',open||(()=>openApp(app))]];
+
 
 /* ---------- Saat + takvim ---------- */
 function tick(){const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});$('#bClock').textContent=t;$('#lClock').textContent=t;$('#lDate').textContent=n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})}
@@ -2151,7 +2181,7 @@ function openApp(id){
   el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{
     if(ev.channel==='print'){printGuest(wv.getWebContentsId());return}
     if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
-    if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b))}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
+    if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b),{acts:msgActs(id)})}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
   el.style.willChange='transform';void el.offsetWidth;wanim(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
   setTimeout(()=>{el.style.willChange=''},420);
   // Sayfa, pencere açılış animasyonu bittikten sonra yüklenir (animasyon sırasında yeni süreç başlatılmaz)
@@ -2285,7 +2315,7 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
 /* ---------- Başlangıç ---------- */
 registerApps();setVol(st.vol,true,false);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();
 if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo" style="width:92px;height:92px"></span><div class="spin"></div></div>'}
-if(H&&H.onDownload)H.onDownload(d=>{if(d.state==='completed'){APPS.files._open=d.dir;notify('files','İndirilenler',`${d.name} indirildi`)}else if(d.state!=='cancelled')errBox('İndirme tamamlanamadı',d.name)});
+if(H&&H.onDownload)H.onDownload(d=>{if(d.state==='completed'){notify('files','İndirilenler',`${d.name} indirildi`,{auto:8000,acts:[['Klasörü göster',()=>showFolder(d.dir)],['Aç',()=>d.file?openFile(d.file):showFolder(d.dir)]]})}else if(d.state!=='cancelled')errBox('İndirme tamamlanamadı',d.name)});
 if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
@@ -2302,7 +2332,7 @@ function hwKey(k){lastAct=Date.now();
   else if(k==='briup'||k==='bridown'){if(!st.cap.bri)return;setBri(Math.max(10,Math.min(100,(st.bri||50)+(k==='briup'?5:-5))));osd(I.sun,st.bri);syncSettings()}
   else if(/^kbd/.test(k)){if(!st.cap.kbd)return;st.kbd=k==='kbdtoggle'?(st.kbd?0:60):Math.max(0,Math.min(100,(st.kbd||0)+(k==='kbdup'?10:-10)));sysSet('kbd',st.kbd);osd(I.kbdlight,st.kbd)}
   if(openPop==='quick')renderQuick()}
-if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});setInterval(pull,5000);setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+if(H){pull().then(()=>{$('#lock').style.visibility='';if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.saver)applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Web sayfası yüklenemezse ---------- */
 function wvError(w,host){
   const show=(code,desc,url)=>{let o=host.querySelector('.wverr');if(!o){o=document.createElement('div');o.className='wverr';host.appendChild(o)}
@@ -2365,7 +2395,7 @@ function makeBrowser(el){
     const nav=e=>{if(!e.isMainFrame&&e.isMainFrame!==undefined)return;t.url=e.url;histAdd(t.url,t.title);if(t.id===cur)sync()};
     w.addEventListener('did-navigate',nav);w.addEventListener('did-navigate-in-page',nav);
     w.addEventListener('found-in-page',e=>{const r=e.result;fb.querySelector('.fcnt').textContent=r.matches?`${r.activeMatchOrdinal}/${r.matches}`:'0/0'});
-    w.addEventListener('ipc-message',ev=>{if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){notify('browser',String(ti||hostOf(t.url)),String(b||''));$('#toast').dataset.tab=t.id}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
+    w.addEventListener('ipc-message',ev=>{if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){const tid=t.id;notify('browser',String(ti||hostOf(t.url)),String(b||''),{acts:[['Kapat'],['Sekmeye git',()=>{openApp('browser');if(BROWSER)BROWSER.selectTab(tid)}]]})}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
   function add(u,{bg=false}={}){const t={id:++seq,url:u||'',title:'',fav:'',loading:false,wv:null,box:document.createElement('div')};t.box.className='bpane';view.appendChild(t.box);tabs.push(t);
     if(u)makeWv(t,u);else{t.box.innerHTML=ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
@@ -2766,7 +2796,7 @@ async function takeShot(rect){if(Date.now()-lastShot<800)return;lastShot=Date.no
   // Açık bildirim ve gösterge görüntüye girmesin
   const busy=$('#toast').classList.contains('open')||$('#osd').classList.contains('open');$('#toast').classList.remove('open');$('#osd').classList.remove('open');if(busy)await new Promise(r=>setTimeout(r,300));
   try{const r=await H.screenshot(rect||null);$('#flash').classList.add('on');setTimeout(()=>$('#flash').classList.remove('on'),180);
-    APPS.files._open=r.dir;notify('files','Ekran görüntüsü','Resimler > Ekran görüntüleri klasörüne kaydedildi')}
+    notify('files','Ekran görüntüsü','Resimler > Ekran görüntüleri klasörüne kaydedildi',{auto:6000,acts:[['Klasörü göster',()=>showFolder(r.dir)],['Görüntüle',()=>openFile(r.file)]]})}
   catch{errBox('Ekran görüntüsü alınamadı','Tekrar dene.')}}
 function shotArea(){if($('#shotSel'))return;hideAll();const o=document.createElement('div');o.id='shotSel';o.innerHTML='<div class="sbox"></div><div class="shint">Alanı sürükleyerek seç · Esc ile vazgeç</div>';document.body.appendChild(o);
   const box=o.querySelector('.sbox');let x0=0,y0=0,drag=false;
@@ -2799,7 +2829,7 @@ async function startRec(){if(rec)return;if(!H||!navigator.mediaDevices){hint('Ö
 async function stopRec(){if(!rec)return;const r=rec;rec=null;clearInterval(r.tick);const ind=$('#recInd');if(ind)ind.remove();
   try{r.mr.stop()}catch{}r.stream.getTracks().forEach(t=>t.stop());const failed=await r.done;
   if(failed){errBox('Kayıt kaydedilemedi','Videolar klasörüne yazılamadı.');return}
-  APPS.files._open=r.dir;notify('files','Ekran kaydı','Videolar > Ekran kayıtları klasörüne kaydedildi')}
+  notify('files','Ekran kaydı','Videolar > Ekran kayıtları klasörüne kaydedildi',{auto:8000,acts:[['Klasörü göster',()=>showFolder(r.dir)],['İzle',()=>openFile(r.file)]]})}
 /* ---------- Boşta kalınca ---------- */
 let lastAct=Date.now();
 ['pointermove','pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,()=>{lastAct=Date.now();$('#dim').classList.remove('show')},{capture:true,passive:true}));

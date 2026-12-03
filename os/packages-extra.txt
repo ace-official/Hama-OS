@@ -12,3 +12,5 @@ printer-driver-hpcups
 printer-driver-brlaser
 # Epson mürekkep püskürtmeli yazıcılar (ESC/P-R)
 printer-driver-escpr
+# Pil tasarrufu modu: işlemci güç profili
+power-profiles-daemon

@@ -306,6 +306,20 @@ handle('hama:printerDiscover', () => sys.printerDiscover());
 handle('hama:printerAdd', (o) => sys.printerAdd(o));
 handle('hama:printerOp', (op, n) => sys.printerOp(op, n));
 handle('hama:printCancel', (id) => sys.printCancel(id));
+// Pil tasarrufu: power-profiles-daemon varsa işlemciyi güç tasarrufu profiline alır, kapanınca önceki profile döner.
+let saverPrev = null;
+const ppctl = (args) => new Promise((res) => {
+  let out = ''; const p = spawn('powerprofilesctl', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+  p.stdout.on('data', (d) => { out += d; }); p.on('error', () => res(null)); p.on('exit', (c) => res(c === 0 ? out.trim() : null));
+});
+handle('hama:saver', async (on) => {
+  if (on) {
+    const cur = await ppctl(['get']); if (cur == null) return { cpu: false };
+    if (cur !== 'power-saver') saverPrev = cur;
+    return { cpu: (await ppctl(['set', 'power-saver'])) != null };
+  }
+  const ok = (await ppctl(['set', saverPrev || 'balanced'])) != null; saverPrev = null; return { cpu: ok };
+});
 handle('hama:openOffice', (p) => sys.openWithOffice(p));
 handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
@@ -560,7 +574,7 @@ app.whenReady().then(() => {
     const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
     while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
     item.setSavePath(path.join(dir, name));
-    item.once('done', (_ev, state) => { if (win) win.webContents.send('hama:download', { name, state, dir }); });
+    item.once('done', (_ev, state) => { if (win) win.webContents.send('hama:download', { name, state, dir, file: path.join(dir, name) }); });
     dlRefresh();
   };
   // Bütün oturumlar: siteler, web uygulamaları, PDF görüntüleyici, kabuk
