@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('hama', {
   fsList: (d) => ipcRenderer.invoke('hama:fsList', String(d)),
   drives: () => ipcRenderer.invoke('hama:drives'),
   resources: () => ipcRenderer.invoke('hama:resources'),
+  inputGet: () => ipcRenderer.invoke('hama:inputGet'),
+  inputSet: (o) => ipcRenderer.invoke('hama:inputSet', o && typeof o === 'object' ? { ...o } : {}),
   driveOp: (op, dev) => ipcRenderer.invoke('hama:driveOp', String(op), String(dev)),
   fsOp: (op, a, b) => ipcRenderer.invoke('hama:fsOp', String(op), String(a), String(b || '')),
   fsRead: (p, kind) => ipcRenderer.invoke('hama:fsRead', String(p), String(kind)),

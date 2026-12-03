@@ -295,7 +295,7 @@ body.bar-top #shotBar{bottom:28px}
 .wb.flush{padding:0;overflow:hidden}
 .split{display:flex;height:100%}
 .side{width:176px;flex:none;background:var(--w-side);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
-.side button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;text-align:left;font-size:13.5px;color:var(--w-fg)}
+.side button{display:flex;align-items:center;gap:10px;padding:8px 10px;white-space:nowrap;border-radius:6px;text-align:left;font-size:13.5px;color:var(--w-fg)}
 .side button:hover{background:rgba(var(--acc-rgb),.08)}
 .side button.on{background:rgba(var(--acc-rgb),.16);color:var(--ink);font-weight:500}
 .side svg{width:18px;height:18px;color:var(--ink-2);flex:none}
@@ -738,7 +738,7 @@ dl.sum dd.bad{color:#A3364F;font-weight:500}
 .frow.smr{grid-template-columns:28px minmax(0,1fr) 70px 90px 78px}.smr>span:nth-child(3),.smr>span:nth-child(4){text-align:right;font-variant-numeric:tabular-nums;color:inherit;font-size:13px}
 .frow.h.smr{padding:6px 8px 2px}.smlist{flex:1;overflow:auto;min-height:0;margin:0 -8px;padding:0 8px}
 .smi .ico{width:24px;height:24px;border-radius:6px}.smi .ico svg{width:15px;height:15px}.smi .ico .logo{width:15px;height:15px}.smr .sbtn{padding:4px 10px;font-size:12px}
-.ed .note{flex:1;height:auto}.nbar{justify-content:flex-end;gap:10px}.nst{font-size:12.5px;color:var(--w-fg);opacity:.6;margin-right:auto}.nst.dirty{opacity:.85}
+.ed .note{flex:1;height:auto}.nbar{justify-content:flex-end;gap:10px}.irng{gap:10px;align-items:center;width:260px}.irng small{font-size:12px;opacity:.6}.nst{font-size:12.5px;color:var(--w-fg);opacity:.6;margin-right:auto}.nst.dirty{opacity:.85}
 pre.rep{flex:1;margin:0;overflow:auto;padding:14px 16px;background:#1E1927;color:#DCD6E8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;user-select:text}
 .btl .set{margin-bottom:6px;background:var(--panel-3)}
 #dim{position:fixed;inset:0;z-index:7900;background:#000;opacity:0;pointer-events:none;transition:opacity 1.5s}
@@ -1017,6 +1017,7 @@ const I={
   impress:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM7.5 11h9v6h-9v-6zm3 7h3v1h-3v-1zM13 9V3.5L18.5 9H13z"/>',F),
   usb:S('<path d="M8 2h8v6h1a1 1 0 0 1 1 1v9a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h1V2zm2 2v4h4V4h-4zm0 1h1v2h-1zm3 0h1v2h-1z"/>',F),
   eject:S('<path d="M12 5 4.5 15h15L12 5zM5 17h14v2.5H5z"/>',F),
+  mouse:S('<path d="M11 2.05V9H5.02A7 7 0 0 1 11 2.05zM13 2.05A7 7 0 0 1 18.98 9H13V2.05zM5 11h14v4a7 7 0 0 1-14 0v-4z"/>',F),
   sysmon:S('<path d="M3 4h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1 2v12h16V6H4zm1.5 7H8l1.6-3.4 2.6 6.2 2-4.3.9 1.5H18.5v1.6h-3.3l-.5-.9-2.6 5.4-2.5-6.1-.9 2.1H5.5z"/>',F),
   folder2:S('<path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/>',F),
   keyb:S('<path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/>',F),
@@ -1060,9 +1061,11 @@ const APPS={
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
     init(el){if(H){BROWSER=makeBrowser(el);return}
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
-  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
+  settings:{n:'Ayarlar',flush:1,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['inp','mouse','Touchpad ve fare'],['snd','speaker','Ses'],['cust','palette','Özelleştirme'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
-      el.querySelector('#sm').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
+      el.querySelector('#sm').addEventListener('click',e=>{const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
+      el.querySelector('#sm').addEventListener('input',e=>{const r=e.target.closest('[data-ir]');if(!r||!INP)return;r.style.setProperty('--v',r.value+'%');const v=(+r.value-50)/50;INP.cfg[r.dataset.ir]=v;clearTimeout(inpT);inpT=setTimeout(()=>inpSave({[r.dataset.ir]:v}),150)});
+      el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s="inp"]');if(b)inpLoad(el)});
       el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
       el.dataset.sec='acc';renderSettings(el)}},
   calc:{n:'Hesap Makinesi',w:320,h:470,flush:1,body:()=>`<div class="calc"><div class="cdisp"><div class="cexp" id="ce"></div><div class="cval" id="cv">0</div></div><div class="keys">${[['C','op'],['⌫','op'],['%','op'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0','zero'],[','],['=','eq']].map(([k,c])=>`<button class="${c||''}" data-k="${k}">${k}</button>`).join('')}</div></div>`,
@@ -1083,6 +1086,10 @@ const APPS={
         if(c==='save')return save();return c==='discard'};
       sync();setTimeout(()=>t.focus(),50)}},
 };
+let INP=null,inpT=null;
+function inpLoad(el){if(!H){INP={cfg:{tap:1,natural_tp:1,dwt:1,clickfinger:-1,natural_mouse:0,left_handed:0,speed_tp:0,speed_mouse:0},touchpad:true,mouse:true,active:true};return}
+  H.inputGet().then(r=>{INP=r;if(el.isConnected&&el.dataset.sec==='inp')renderSettings(el)}).catch(()=>{})}
+function inpSave(o){if(H)H.inputSet(o).then(ok=>{if(!ok)errBox('Ayar kaydedilemedi','Fare ve touchpad ayarı yazılamadı.')})}
 function renderSettings(el){
   const sec=el.dataset.sec,sw=(k)=>`<button class="sw" data-k="${k}" aria-pressed="${!!st[k]}" aria-label="Aç/kapat"></button>`,m=el.querySelector('#sm');
   const SEC={acc:()=>`<div class="mh">Hesap</div><div class="acc"><div class="avatar sm" style="${avStyle()}">${initial()}</div><div><b style="font-weight:500;font-size:16px">${esc(st.name)}</b><small style="display:block;color:#7A7290">${H?'Sistem hesabı':'Yerel hesap'}</small></div></div>
@@ -1096,6 +1103,20 @@ function renderSettings(el){
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Çözünürlük<small class="notr">${resText()}</small></span></div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>${st.scale?`<div class="set"><span>Ölçek<small>Yazı ve simge boyutu</small></span><select class="tin" id="sScale" style="width:175px">${[['auto',`Otomatik (%${Math.round(st.scale.auto*100)})`],...['1','1.25','1.5','1.75','2'].map(v=>[v,'%'+Math.round(v*100)])].map(([v,n])=>`<option value="${v}" ${st.scale.pref===v?'selected':''}>${n}</option>`).join('')}</select></div>`:''}${st.cursor?`<div class="set"><span>İmleç<small>Renk ve boyut</small></span><span class="row" style="gap:8px"><select class="tin" id="sCurT" style="width:110px">${[['koyu','Koyu'],['acik','Açık'],['klasik','Klasik']].map(([v,n])=>`<option value="${v}" ${st.cursor.theme===v?'selected':''}>${n}</option>`).join('')}</select><select class="tin" id="sCurS" style="width:120px">${[['kucuk','Küçük'],['normal','Normal'],['buyuk','Büyük'],['cokbuyuk','Çok büyük']].map(([v,n])=>`<option value="${v}" ${st.cursor.size===v?'selected':''}>${n}</option>`).join('')}</select></span></div>`:''}
       <div class="set"><span>Ekranı kilitle<small>Boşta kalınca</small></span><select class="tin" id="sIdle" style="width:150px">${[[2,'2 dakika'],[5,'5 dakika'],[10,'10 dakika'],[30,'30 dakika'],[0,'Hiçbir zaman']].map(([v,n])=>`<option value="${v}" ${st.idle===v?'selected':''}>${n}</option>`).join('')}</select></div>`,
+    inp:()=>{const d=INP||{cfg:{}},c=d.cfg,on=k=>`<button class="sw" data-ik="${k}" aria-pressed="${c[k]>0}" aria-label="Aç/kapat"></button>`,
+        rng=(k,n)=>{const v=Math.round(((c[k]||0)+1)*50);return `<div class="set"><span>${n}</span><span class="row irng"><small>Yavaş</small><input type="range" data-ir="${k}" min="0" max="100" value="${v}" style="--v:${v}%" aria-label="${n}"><small>Hızlı</small></span></div>`};
+      if(!INP)return '<div class="mh">Fare ve touchpad</div><div class="empty">Yükleniyor...</div>';
+      return `<div class="mh">Fare ve touchpad</div>${H&&!d.active?'<div class="set"><span>Yeniden başlatma gerekli<small>Bu ayarlar Hama OS yeniden başlatılınca çalışmaya başlar.</small></span></div>':''}
+      <div class="csec"><b>Touchpad</b>${d.touchpad||!H?'':'<small>Touchpad bulunamadı</small>'}</div>
+      <div class="set"><span>Hafif dokunarak tıkla<small>Basmadan, dokununca tıklar</small></span>${on('tap')}</div>
+      <div class="set"><span>Doğal kaydırma<small>Sayfa parmağınla aynı yöne kayar</small></span>${on('natural_tp')}</div>
+      <div class="set"><span>İki parmakla sağ tık<small>İki parmakla basınca sağ tık olur</small></span>${on('clickfinger')}</div>
+      <div class="set"><span>Yazarken kapat<small>Yazarken yanlışlıkla dokunmayı yok sayar</small></span>${on('dwt')}</div>
+      ${rng('speed_tp','İmleç hızı')}
+      <div class="csec"><b>Fare</b>${d.mouse||!H?'':'<small>Takılı fare yok</small>'}</div>
+      <div class="set"><span>Doğal kaydırma</span>${on('natural_mouse')}</div>
+      ${rng('speed_mouse','İmleç hızı')}
+      <div class="set"><span>Sol elle kullanım<small>Sol ve sağ tuşların yeri değişir</small></span>${on('left_handed')}</div>`},
     snd:()=>`<div class="mh">Ses</div><div class="set ${st.cap.audio?'':'na'}"><span>Ses düzeyi${st.cap.audio?'':'<small>Ses aygıtı bulunamadı</small>'}</span><input type="range" id="sVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div><div class="set"><span>Rahatsız etme<small>Bildirimler sessize alınır</small></span>${sw('dnd')}</div>`,
     lang:()=>{const cur=st.kb||st.keyboard||'us';return `<div class="mh">Dil ve klavye</div>
       <div class="csec"><b>Sistem dili</b><small>Menüler ve uygulamalar bu dilde görünür.</small><div class="row" style="margin-top:10px"><span class="seg">${[['tr','Türkçe'],['en','English']].map(([k,n])=>`<button class="${LANG()===k?'on':''} notr" data-slang="${k}">${n}</button>`).join('')}</span></div></div>
@@ -1573,6 +1594,7 @@ const LANG=()=>st.lang||st.sysLang||(H?'en':'tr');
 const LOC=()=>LANG()==='en'?'en-GB':'tr-TR';
 let curLang='tr';
 const EN={
+'Fare ve touchpad':'Mouse and touchpad','Touchpad ve fare':'Touchpad & mouse','Fare':'Mouse','Touchpad':'Touchpad','Hafif dokunarak tıkla':'Tap to click','Basmadan, dokununca tıklar':'Tap the touchpad instead of pressing it','Doğal kaydırma':'Natural scrolling','Sayfa parmağınla aynı yöne kayar':'Content moves in the direction of your fingers','İki parmakla sağ tık':'Two-finger right click','İki parmakla basınca sağ tık olur':'Press with two fingers to right click','Yazarken kapat':'Disable while typing','Yazarken yanlışlıkla dokunmayı yok sayar':'Ignores accidental touches while you type','İmleç hızı':'Pointer speed','Yavaş':'Slow','Hızlı':'Fast','Sol elle kullanım':'Left-handed','Sol ve sağ tuşların yeri değişir':'Swaps the left and right buttons','Touchpad bulunamadı':'No touchpad found','Takılı fare yok':'No mouse connected','Yeniden başlatma gerekli':'Restart needed','Bu ayarlar Hama OS yeniden başlatılınca çalışmaya başlar.':'These settings start working after Hama OS restarts.','Ayar kaydedilemedi':'Couldn\'t save the setting','Fare ve touchpad ayarı yazılamadı.':'Couldn\'t write the mouse and touchpad setting.',
 'Kamera':'Camera','Fotoğraf':'Photo','Video':'Video','Çek':'Capture','Çek (Boşluk)':'Capture (Space)','Aynala':'Mirror','Kamerayı değiştir':'Switch camera','Son çekilen':'Last capture','Kamera kullanılamıyor.':'Camera unavailable.','Kameraya erişim izni yok.':'No permission to use the camera.','Kamera bulunamadı.':'No camera found.','Kamera açılamadı. Başka bir uygulama kullanıyor olabilir.':'Couldn\'t open the camera. Another app may be using it.','Fotoğraf kaydedilemedi':'Couldn\'t save the photo','Resimler klasörüne yazılamadı.':'Couldn\'t write to the Pictures folder.','Video kaydedilemedi':'Couldn\'t save the video','Videolar klasörüne yazılamadı.':'Couldn\'t write to the Videos folder.',
 'Sistem izleyici':'System monitor','İşlemci':'Processor','Bellek':'Memory','Ağ':'Network','Disk':'Disk','Uygulama':'App','Sıcaklık':'Temperature','Pil':'Battery','Açık kalma':'Uptime','Takas':'Swap','Masaüstü':'Desktop','Açılır pencereler':'Pop-ups','Grafik':'Graphics','Kapat':'Close','Sistem izleyici, Hama OS kurulu bilgisayarda açılır.':'System monitor opens on a computer with Hama OS installed.',
 'Kaydedilmedi':'Not saved','Kaydedildi':'Saved','Not kaydedilmedi':'Note not saved','Kapatmadan önce değişiklikleri kaydetmek ister misin?':'Save your changes before closing?','Kaydetme':'Don\'t save','Kaydedilemedi':'Couldn\'t save','Not kaydedilemedi.':'The note couldn\'t be saved.',

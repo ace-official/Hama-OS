@@ -506,6 +506,42 @@ async function report() {
   return { text, file };
 }
 
+// ---------------- Fare ve touchpad (cage'e yüklenen libhama-input.so okur) ----------------
+const INPUT_DEF = { tap: 1, natural_tp: 1, dwt: 1, clickfinger: -1, natural_mouse: 0, left_handed: 0, speed_tp: 0, speed_mouse: 0 };
+function inputDevices() {
+  let txt = ''; try { txt = fs.readFileSync('/proc/bus/input/devices', 'utf8'); } catch { /* yok */ }
+  let touchpad = false, mouse = false;
+  for (const b of txt.split(/\n\s*\n/)) {
+    const name = (b.match(/^N: Name="(.*)"$/m) || [])[1] || '', h = (b.match(/^H: Handlers=(.*)$/m) || [])[1] || '';
+    if (!/\bmouse\d/.test(h)) continue;
+    if (/touchpad|trackpad|synaptics|bcm5974|glidepoint/i.test(name) || /(elan|alps).*(touch|pad)/i.test(name)) touchpad = true; else mouse = true;
+  }
+  return { touchpad, mouse };
+}
+function inputGet() {
+  const c = { ...INPUT_DEF };
+  try {
+    for (const l of fs.readFileSync(path.join(CONF, 'input'), 'utf8').split('\n')) {
+      const m = l.match(/^(\w+)=(-?[\d.]+)$/); if (m && m[1] in c) c[m[1]] = parseFloat(m[2]);
+    }
+  } catch { /* henüz ayar yok */ }
+  return { cfg: c, ...inputDevices(), active: process.env.HAMA_INPUT_SHIM === '1' };
+}
+function inputSet(o) {
+  if (!o || typeof o !== 'object') return false;
+  const c = inputGet().cfg;
+  for (const k of Object.keys(INPUT_DEF)) {
+    if (!(k in o)) continue; const v = Number(o[k]); if (!Number.isFinite(v)) continue;
+    c[k] = k.startsWith('speed_') ? Math.max(-1, Math.min(1, Math.round(v * 100) / 100)) : k === 'clickfinger' ? (v > 0 ? 1 : v < 0 ? -1 : 0) : (v ? 1 : 0);
+  }
+  try {
+    fs.mkdirSync(CONF, { recursive: true });
+    const f = path.join(CONF, 'input');
+    fs.writeFileSync(f + '.tmp', Object.entries(c).map(([k, v]) => `${k}=${v}`).join('\n') + '\n'); fs.renameSync(f + '.tmp', f);
+    return true;
+  } catch { return false; }
+}
+
 // ---------------- Sistem izleyici ----------------
 let cpuPrev = null, netPrev = null;
 function cpuPct() {
@@ -731,5 +767,5 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
-module.exports = { resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

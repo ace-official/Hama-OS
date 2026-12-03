@@ -44,8 +44,13 @@ VER=$(cat "$HAMA_DIR/VERSION" 2>/dev/null)
 xdg-user-dirs-update 2>/dev/null
 systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null
 
+# Touchpad ve fare ayarları (Ayarlar > Fare ve touchpad): cage'e küçük bir kütüphane yüklenir
+INPUT_SO=/usr/local/lib/hama/libhama-input.so
+export HAMA_INPUT_CONF="$HOME/.config/hama/input"
+PRE=""; [ -r "$INPUT_SO" ] && PRE="$INPUT_SO" && export HAMA_INPUT_SHIM=1
+
 START=$(date +%s)
-cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
+LD_PRELOAD="$PRE" cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
 RAN=$(( $(date +%s) - START ))
 
