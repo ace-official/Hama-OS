@@ -809,7 +809,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 .win.opening{transform:translate(var(--dx,0),var(--dy,40px)) scale(.1);transition:none}
 .wghost{position:absolute;display:block;pointer-events:none;user-select:none;object-fit:fill;will-change:transform,opacity;transform-origin:50% 50%;box-shadow:0 18px 50px rgba(15,5,35,.45)}
 /* Görüntüyle küçültülen pencere: anında gizlenir, ölçeklenmez */
-.win.noanim,.win.noanim .bpane{transition:none!important}.win.min.noanim{transform:none!important}
+.win.noanim,.win.noanim .bpane{transition:none!important}/* Saydam ama görünür: site animasyon sırasında yeni boyutta çizilir, görüntü kalkınca boş ekran olmaz */.win.ghosting{opacity:0!important;pointer-events:none}.win.min.noanim{transform:none!important}
 .win.closing{opacity:0;transform:scale(.9);transition:opacity .2s,transform .2s ease-in;pointer-events:none;will-change:transform,opacity}
 /* Raf ikonu: Windows benzeri küçültme / geri getirme tepkisi */
 .win.dragging{transition:none}
@@ -2134,7 +2134,26 @@ function aim(id){const el=wins[id],b=$(`#pins [data-app="${id}"]`);if(!el||!b)re
 let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pkEl.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:99999;background:#000;opacity:0';document.body.appendChild(pkEl)}
   let n=0;const t=setInterval(()=>{pkEl.style.opacity=n%2?'0.01':'0.02';if(++n>12){clearInterval(t);pkEl.style.opacity='0'}},33)}
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}if(id==='browser'&&BROWSER){BROWSER.closeAll();BROWSER=null}el.classList.add('closing');setTimeout(()=>{el.remove();kickPaint()},220);kickPaint();delete wins[id];if(front===id){front=null;const top=Object.keys(wins).filter(k=>!wins[k].classList.contains('min')).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];if(top){focusWin(top);return}}renderPins()}
-function toggleMax(id){const el=wins[id];if(!el)return;const sn=el.classList.contains('snapL')||el.classList.contains('snapR');el.classList.add('snapping');el.classList.remove('full','snapL','snapR');el.classList.toggle('max',sn||!el.classList.contains('max'));clearTimeout(el._snT);el._snT=setTimeout(()=>{el.classList.remove('snapping');kickPaint()},280)}
+// Boyut değiştiren geçişler (yaslama, tam ekran): içinde site olan pencerede genişlik/yükseklik canlandırılınca
+// site her karede yeniden düzenlenip çiziliyordu. Pencere anında yeni yerine geçer (gizli), anlık görüntüsü
+// eski yerinden yeni yerine uzar; bitince gerçek pencere görünür.
+async function morph(el,apply,pre){
+  const old=()=>{el.classList.add('snapping');apply();clearTimeout(el._snT);el._snT=setTimeout(()=>{el.classList.remove('snapping');kickPaint()},280)};
+  if(!liveWv(el)||el._morph){old();return}
+  el._morph=true;try{
+    const r0=el.getBoundingClientRect();let sh=pre?await pre:null;
+    if(!sh||Math.abs(sh.r.width-r0.width)>2||Math.abs(sh.r.height-r0.height)>2)sh=await winShot(el);
+    const g=sh&&await ghost(el,sh.url,{left:r0.left,top:r0.top,width:r0.width,height:r0.height});
+    if(!g){old();return}
+    el.classList.remove('snapping');el.classList.add('ghosting','noanim');apply();
+    const r1=el.getBoundingClientRect();g.style.transformOrigin='0 0';
+    await g.animate([{transform:'none'},{transform:`translate(${r1.left-r0.left}px,${r1.top-r0.top}px) scale(${r1.width/r0.width},${r1.height/r0.height})`,borderRadius:getComputedStyle(el).borderRadius}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).finished.catch(()=>{});
+    el.classList.remove('ghosting');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));kickPaint();
+    setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},60)}
+  finally{el._morph=false}}
+const takePre=el=>{const p=el._pre&&Date.now()-el._pre.t<4000?el._pre.p:null;el._pre=null;return p};
+function toggleMax(id){const el=wins[id];if(!el)return;
+  morph(el,()=>{const sn=el.classList.contains('snapL')||el.classList.contains('snapR');el.classList.remove('full','snapL','snapR');el.classList.toggle('max',sn||!el.classList.contains('max'))},takePre(el))}
 function toggleFull(id){const el=wins[id];if(!el)return;el.classList.toggle('full')}
 function nextWin(){const ids=Object.keys(wins).sort((a,b)=>(+wins[a].style.zIndex||0)-(+wins[b].style.zIndex||0));if(!ids.length)return;focusWin(ids[0])}
 function wanim(el){el.classList.add('wanim');clearTimeout(el._wa);el._wa=setTimeout(()=>el.classList.remove('wanim'),380)}
@@ -2151,7 +2170,7 @@ async function ghost(el,shot,r){const g=new Image();g.src=shot;g.alt='';g.classN
 const ghostTo=el=>`translate(${el.style.getPropertyValue('--dx')||'0px'},${el.style.getPropertyValue('--dy')||'40px'}) scale(.08)`;
 // Tıklama tuş bırakılınca sayılır; görüntü tuşa basıldığı an alınmaya başlar, küçültme beklemeden başlar
 function preShot(el){if(!el||el.classList.contains('min')||!liveWv(el))return;el._pre={t:Date.now(),p:winShot(el)}}
-document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .mn');if(mn){preShot(mn.closest('.win'));return}
+document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .mn,.win .mx');if(mn){preShot(mn.closest('.win'));return}
   const t=e.target.closest('#pins .ti[data-app]');if(t&&front===t.dataset.app)preShot(wins[t.dataset.app])},true);
 async function minimize(id){const el=wins[id];if(!el||el.classList.contains('min')||el._minP)return;el._wantMin=true;el._minP=true;
   const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
@@ -2184,17 +2203,17 @@ function drag(el,handle){
   const snapped=()=>['max','snapL','snapR'].some(c=>el.classList.contains(c));
   let sx,sy,ox,oy,pre,moved=false,zone=null;
   handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,.tab,input,.nodrag')||el.classList.contains('full'))return;
-    sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;pre=snapped()?null:{l:el.style.left,t:el.style.top};moved=false;zone=null;handle.setPointerCapture(e.pointerId)});
+    sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;pre=snapped()?null:{l:el.style.left,t:el.style.top};moved=false;zone=null;handle.setPointerCapture(e.pointerId);if(!snapped())preShot(el)});
   handle.addEventListener('pointermove',e=>{if(sx==null||!handle.hasPointerCapture(e.pointerId))return;
     if(!moved){if(Math.hypot(e.clientX-sx,e.clientY-sy)<6)return;moved=true;el.classList.remove('snapping');el.classList.add('dragging');
-      if(snapped()){const r=el.getBoundingClientRect(),rel=(sx-r.left)/r.width;el.classList.remove('max','snapL','snapR');
+      if(snapped()){const r=el.getBoundingClientRect(),rel=(sx-r.left)/r.width;el._pre=null;el.classList.remove('max','snapL','snapR');
         ox=Math.round(sx-el.offsetWidth*rel);oy=Math.round(r.top);el.style.left=ox+'px';el.style.top=oy+'px'}}
     const d=$('#desk');el.style.left=Math.min(d.clientWidth-80,Math.max(-el.offsetWidth+80,ox+e.clientX-sx))+'px';el.style.top=Math.min(d.clientHeight-120,Math.max(0,oy+e.clientY-sy))+'px';
     const bh=parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60,top=document.body.classList.contains('bar-top')?bh:0;
     const z=e.clientX<=4?'snapL':e.clientX>=innerWidth-5?'snapR':e.clientY<=top+4?'max':null;
     if(z!==zone){zone=z;snapPreview(el,z,e)}});
   const end=()=>{if(sx==null)return;sx=null;el.classList.remove('dragging');if(!moved)return;snapPreview(el,null);
-    if(zone){if(pre){el.style.left=pre.l;el.style.top=pre.t}el.classList.add('snapping');el.classList.add(zone);clearTimeout(el._snT);el._snT=setTimeout(()=>{el.classList.remove('snapping');kickPaint()},280)}zone=null};
+    if(zone){const zz=zone,pp=pre;morph(el,()=>{if(pp){el.style.left=pp.l;el.style.top=pp.t}el.classList.add(zz)},takePre(el))}else el._pre=null;zone=null};
   handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
 }
 function snapPreview(el,z,e){let p=$('#snapPrev');
