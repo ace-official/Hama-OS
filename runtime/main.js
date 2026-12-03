@@ -1,6 +1,6 @@
 'use strict';
 // Hama OS kabuğu: shell/index.html'i tam ekran açar ve gerçek sisteme köprü kurar.
-const { app, BrowserWindow, WebContentsView, ipcMain, session } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents } = require('electron');
 const path = require('path');
 const sys = require('./system');
 
@@ -164,6 +164,23 @@ handle('hama:popupBounds', (id, r) => {
   const v = popups.get(id); if (!v || !r) return false;
   const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
   v.setBounds(b); if (r.focus) v.webContents.focus(); return true;
+});
+// Sistem izleyici: genel kaynaklar + her uygulamanın (sayfa süreci) işlemci ve bellek kullanımı
+handle('hama:resources', () => {
+  const r = sys.resources();
+  const byPid = new Map();
+  for (const wc of webContents.getAllWebContents()) {
+    try {
+      if (wc.isDestroyed()) continue; const pid = wc.getOSProcessId(); if (!pid) continue;
+      const t = wc === (win && win.webContents) ? 'shell' : wc.getType(), o = byPid.get(pid) || { kind: t, wcids: [] };
+      if (t === 'shell' || (t === 'webview' && o.kind !== 'shell')) o.kind = t; o.wcids.push(wc.id); byPid.set(pid, o);
+    } catch { /* kapanıyor */ }
+  }
+  r.procs = app.getAppMetrics().map((m) => {
+    const w = byPid.get(m.pid);
+    return { pid: m.pid, type: m.type, cpu: (m.cpu && m.cpu.percentUsage) || 0, mem: ((m.memory && m.memory.workingSetSize) || 0) * 1024, kind: w ? w.kind : null, wcids: w ? w.wcids : [] };
+  });
+  return r;
 });
 handle('hama:display', () => {
   const { screen } = require('electron'); const d = screen.getPrimaryDisplay();

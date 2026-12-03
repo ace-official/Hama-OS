@@ -506,6 +506,55 @@ async function report() {
   return { text, file };
 }
 
+// ---------------- Sistem izleyici ----------------
+let cpuPrev = null, netPrev = null;
+function cpuPct() {
+  try {
+    const l = fs.readFileSync('/proc/stat', 'utf8').split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
+    const idle = l[3] + (l[4] || 0), total = l.reduce((a, b) => a + b, 0);
+    const prev = cpuPrev; cpuPrev = { idle, total };
+    if (!prev || total === prev.total) return null;
+    return Math.max(0, Math.min(100, 100 * (1 - (idle - prev.idle) / (total - prev.total))));
+  } catch { return null; }
+}
+function memInfo() {
+  try {
+    const m = {}; for (const l of fs.readFileSync('/proc/meminfo', 'utf8').split('\n')) { const x = l.match(/^(\w+):\s+(\d+)/); if (x) m[x[1]] = +x[2] * 1024; }
+    return { total: m.MemTotal || 0, used: (m.MemTotal || 0) - (m.MemAvailable || 0), swapTotal: m.SwapTotal || 0, swapUsed: (m.SwapTotal || 0) - (m.SwapFree || 0) };
+  } catch { return null; }
+}
+function netRate() {
+  try {
+    let rx = 0, tx = 0;
+    for (const l of fs.readFileSync('/proc/net/dev', 'utf8').split('\n').slice(2)) {
+      const x = l.trim().split(/[:\s]+/); if (!x[0] || x[0] === 'lo') continue; rx += +x[1] || 0; tx += +x[9] || 0;
+    }
+    const now = Date.now(), prev = netPrev; netPrev = { rx, tx, now };
+    if (!prev || now === prev.now) return { down: 0, up: 0 };
+    const dt = (now - prev.now) / 1000; return { down: Math.max(0, (rx - prev.rx) / dt), up: Math.max(0, (tx - prev.tx) / dt) };
+  } catch { return null; }
+}
+function tempC() {
+  let best = null;
+  try {
+    for (const n of fs.readdirSync('/sys/class/thermal')) {
+      if (!n.startsWith('thermal_zone')) continue;
+      let type = ''; try { type = fs.readFileSync(`/sys/class/thermal/${n}/type`, 'utf8').trim(); } catch { /* yok */ }
+      const t = parseInt(fs.readFileSync(`/sys/class/thermal/${n}/temp`, 'utf8'), 10) / 1000;
+      if (!Number.isFinite(t) || t <= 0 || t > 125) continue;
+      if (type === 'x86_pkg_temp') return t;
+      if (best === null || t > best) best = t;
+    }
+  } catch { /* sensör yok */ }
+  return best;
+}
+function resources() {
+  let disk = null;
+  try { const f = fs.statfsSync('/'); disk = { total: f.blocks * f.bsize, used: (f.blocks - f.bfree) * f.bsize }; } catch { /* yok */ }
+  let up = null; try { up = parseFloat(fs.readFileSync('/proc/uptime', 'utf8')); } catch { /* yok */ }
+  return { cpu: cpuPct(), cores: os.cpus().length, cpuName: (os.cpus()[0] || {}).model || '', mem: memInfo(), disk, net: netRate(), temp: tempC(), uptime: up, ...battery() };
+}
+
 // ---------------- Dosyalar (sadece ev klasörü) ----------------
 async function userDirs() {
   const keys = { DESKTOP: 'Masaüstü', DOCUMENTS: 'Belgeler', DOWNLOAD: 'İndirilenler', PICTURES: 'Resimler', MUSIC: 'Müzik', VIDEOS: 'Videolar' };
@@ -682,5 +731,5 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
-module.exports = { drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

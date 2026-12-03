@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('hama', {
   userDirs: () => ipcRenderer.invoke('hama:userDirs'),
   fsList: (d) => ipcRenderer.invoke('hama:fsList', String(d)),
   drives: () => ipcRenderer.invoke('hama:drives'),
+  resources: () => ipcRenderer.invoke('hama:resources'),
   driveOp: (op, dev) => ipcRenderer.invoke('hama:driveOp', String(op), String(dev)),
   fsOp: (op, a, b) => ipcRenderer.invoke('hama:fsOp', String(op), String(a), String(b || '')),
   fsRead: (p, kind) => ipcRenderer.invoke('hama:fsRead', String(p), String(kind)),
