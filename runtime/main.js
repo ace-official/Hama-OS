@@ -291,6 +291,58 @@ ipcMain.handle('hama:readUpload', (e, token) => {
   uploadGrants.delete(token);
   return g.files.map((f) => { const st = fs.statSync(f); return { name: path.basename(f), type: MIME[path.extname(f).slice(1).toLowerCase()] || '', data: fs.readFileSync(f), lastModified: st.mtimeMs }; });
 });
+// ---------------- Site izinleri (tarayıcı) ----------------
+// ~/.config/hama/siteperms.json: { "https://site.com": { camera: "allow"|"block", microphone: ..., notifications: ... } }
+const pfs = require('fs');
+const PERM_FILE = path.join(require('os').homedir(), '.config', 'hama', 'siteperms.json');
+const PERM_KINDS = ['camera', 'microphone', 'notifications'];
+let perms = {};
+try { perms = JSON.parse(pfs.readFileSync(PERM_FILE, 'utf8')) || {}; } catch { perms = {}; }
+const originOf = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.origin : ''; } catch { return ''; } };
+const permGet = (o, k) => (perms[o] && perms[o][k]) || null;
+function permSave() { try { pfs.mkdirSync(path.dirname(PERM_FILE), { recursive: true }); pfs.writeFileSync(PERM_FILE + '.tmp', JSON.stringify(perms)); pfs.renameSync(PERM_FILE + '.tmp', PERM_FILE); } catch { /* yazılamadı */ } }
+function permPut(o, k, v) {
+  if (!o || !PERM_KINDS.includes(k)) return;
+  if (v === 'allow' || v === 'block') { perms[o] = perms[o] || {}; perms[o][k] = v; } else if (perms[o]) { delete perms[o][k]; if (!Object.keys(perms[o]).length) delete perms[o]; }
+  permSave();
+}
+const permWait = new Map(); let permSeq = 0;
+// Kayıtlı karar varsa hemen, yoksa kabuk sekmede sorar; cevap hatırlanır
+function permAsk(wc, origin, kinds) {
+  if (!origin) return Promise.resolve(false);
+  const d = kinds.map((k) => permGet(origin, k));
+  if (d.includes('block')) return Promise.resolve(false);
+  if (d.every((x) => x === 'allow')) return Promise.resolve(true);
+  if (!win || win.isDestroyed()) return Promise.resolve(false);
+  return new Promise((res) => {
+    const id = ++permSeq;
+    const t = setTimeout(() => { if (permWait.delete(id)) { res(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); } }, 5 * 60000);
+    permWait.set(id, { origin, kinds, done: (ok) => { clearTimeout(t); res(ok); } });
+    win.webContents.send('hama:perm-ask', { id, wcid: wc.id, origin, kinds });
+    wc.once('destroyed', () => { const w = permWait.get(id); if (w) { permWait.delete(id); w.done(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); } });
+  });
+}
+handle('hama:permReply', (id, allow) => {
+  const w = permWait.get(id); if (!w) return false; permWait.delete(id);
+  if (allow !== null) for (const k of w.kinds) permPut(w.origin, k, allow ? 'allow' : 'block');
+  w.done(!!allow); return true;
+});
+handle('hama:permList', (o) => (o ? { [o]: perms[o] || {} } : perms));
+handle('hama:permSet', (o, k, v) => { permPut(String(o || ''), String(k || ''), v); return true; });
+// Sayfanın Notification API'si (webview-preload) izni buradan sorar
+ipcMain.on('hama:notif-perm', (e) => {
+  const wc = e.sender;
+  if (!browserTabs.has(wc.id)) { e.returnValue = 'granted'; return; }
+  const v = permGet(originOf(wc.getURL()), 'notifications'); e.returnValue = v === 'allow' ? 'granted' : v === 'block' ? 'denied' : 'default';
+});
+ipcMain.handle('hama:notif-req', async (e) => {
+  const wc = e.sender;
+  if (!browserTabs.has(wc.id)) return 'granted';
+  const o = originOf(wc.getURL()), v = permGet(o, 'notifications');
+  if (v) return v === 'allow' ? 'granted' : 'denied';
+  const ok = await permAsk(wc, o, ['notifications']); const now = permGet(o, 'notifications');
+  return ok ? 'granted' : now === 'block' ? 'denied' : 'default';
+});
 handle('hama:browserTab', (id, on, find) => {
   if (!Number.isInteger(id)) return false;
   if (find !== undefined) { if (find) findOpen.add(id); else findOpen.delete(id); return true; }
@@ -390,7 +442,24 @@ app.whenReady().then(() => {
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
   const web = session.fromPartition('persist:web');
-  web.setPermissionRequestHandler((_wc, perm, cb) => cb(allowed.has(perm)));
+  // Tarayıcı sekmelerinde kamera, mikrofon ve bildirim izni sorulur; web uygulamaları (AceTalk, Discord...) eskisi gibi izinli
+  web.setPermissionRequestHandler((wc, perm, cb, details) => {
+    if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
+    if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) { cb(true); return; }
+    let kinds = null;
+    if (perm === 'media') { const t = (details && details.mediaTypes) || []; kinds = [...(t.includes('video') ? ['camera'] : []), ...(t.includes('audio') ? ['microphone'] : [])]; }
+    else if (perm === 'notifications') kinds = ['notifications'];
+    if (!kinds || !kinds.length) { cb(false); return; }
+    permAsk(wc, originOf((details && details.requestingUrl) || wc.getURL()), kinds).then(cb);
+  });
+  web.setPermissionCheckHandler((wc, perm, origin, details) => {
+    if (!wc || !browserTabs.has(wc.id)) return allowed.has(perm);
+    if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) return true;
+    const o = originOf(origin || (details && details.requestingUrl) || wc.getURL());
+    if (perm === 'media') { const k = details && details.mediaType === 'audio' ? 'microphone' : details && details.mediaType === 'video' ? 'camera' : null; return !!k && permGet(o, k) === 'allow'; }
+    if (perm === 'notifications') return permGet(o, 'notifications') === 'allow';
+    return false;
+  });
   // İndirmeler İndirilenler klasörüne; aynı adlı dosya varsa numara eklenir
   web.on('will-download', async (_e, item) => {
     const dirs = await sys.userDirs();

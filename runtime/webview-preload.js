@@ -4,7 +4,12 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 let last = 0;
+// Bildirim izni: web uygulamalarında her zaman var, tarayıcı sekmelerinde site sorulur
+const notifPerm = () => { try { return ipcRenderer.sendSync('hama:notif-perm'); } catch { return 'denied'; } };
+contextBridge.exposeInMainWorld('__hamaNotifPerm', () => notifPerm());
+contextBridge.exposeInMainWorld('__hamaNotifReq', () => ipcRenderer.invoke('hama:notif-req').catch(() => 'denied'));
 contextBridge.exposeInMainWorld('__hamaNotify', (title, body) => {
+  if (notifPerm() !== 'granted') return;
   const now = Date.now();
   if (now - last < 1500) return; // site bildirim yağdırmasın
   last = now;
@@ -12,11 +17,11 @@ contextBridge.exposeInMainWorld('__hamaNotify', (title, body) => {
 });
 
 const shim = `(() => {
-  const send = window.__hamaNotify;
+  const send = window.__hamaNotify, perm = window.__hamaNotifPerm, req = window.__hamaNotifReq;
   class HamaNotification extends EventTarget {
     constructor(title, opts = {}) { super(); this.title = String(title); this.body = String(opts.body || ''); send(this.title, this.body); }
-    static get permission() { return 'granted'; }
-    static requestPermission(cb) { if (cb) cb('granted'); return Promise.resolve('granted'); }
+    static get permission() { return perm(); }
+    static requestPermission(cb) { return req().then((v) => { if (cb) cb(v); return v; }); }
     close() {}
   }
   window.Notification = HamaNotification;
