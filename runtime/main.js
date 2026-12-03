@@ -1,6 +1,6 @@
 'use strict';
 // Hama OS kabuğu: shell/index.html'i tam ekran açar ve gerçek sisteme köprü kurar.
-const { app, BrowserWindow, ipcMain, session } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session } = require('electron');
 const path = require('path');
 const sys = require('./system');
 
@@ -82,7 +82,12 @@ app.on('web-contents-created', (_e, wc) => {
   if (wc.getType() === 'webview') {
     // Yeni pencere isteyen linkler kabuğa iletilir: tarayıcıda yeni sekme, web uygulamasında
     // aynı site / giriş sayfasıysa aynı pencere, değilse tarayıcıda yeni sekme.
-    wc.setWindowOpenHandler(({ url, disposition }) => {
+    // window.open(..., 'width=...') ile açılan pencereler (Google/Discord girişi gibi) Hama'nın içinde
+    // açılır pencere olarak gösterilir; window.opener bağı korunur, giriş bitince site pencereyi kapatabilir.
+    wc.setWindowOpenHandler(({ url, disposition, features }) => {
+      if (disposition === 'new-window' && win && popups.size < 4 && /^(https:\/\/|about:blank)/.test(url)) {
+        return { action: 'allow', createWindow: (o) => makePopup(o, url, features) };
+      }
       if (/^https?:\/\//.test(url) && win) win.webContents.send('hama:open-url', wc.id, url, disposition);
       return { action: 'deny' };
     });
@@ -108,15 +113,61 @@ app.on('web-contents-created', (_e, wc) => {
     });
   } else if (wc.getType() === 'window') {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-    wc.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+    // Açılır pencereler (sitelerin açtığı) web sayfasıdır; sadece kabuk penceresi file:// ile sınırlı
+    wc.on('will-navigate', (e, url) => { if (!url.startsWith('file://') && !popupWcs.has(wc.id) && !wc.opener) e.preventDefault(); });
   }
 });
 
 const browserTabs = new Set(), findOpen = new Set();
+
+// ---- Sitelerin açtığı açılır pencereler ----
+const popups = new Map(), popupWcs = new Set();
+let popSeq = 0;
+function makePopup(o, url, features) {
+  const id = ++popSeq;
+  const view = new WebContentsView({ webContents: o.webContents });
+  const pc = view.webContents;
+  popups.set(id, view); popupWcs.add(pc.id);
+  view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+  view.setBackgroundColor('#ffffff');
+  win.contentView.addChildView(view);
+  keepZoom(pc);
+  const send = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.send(ch, id, ...a); };
+  const gone = () => {
+    if (!popups.has(id)) return;
+    popups.delete(id); popupWcs.delete(pc.id);
+    try { win.contentView.removeChildView(view); } catch { /* */ }
+    send('hama:popup-gone');
+  };
+  pc.on('page-title-updated', (_e, t) => send('hama:popup-title', String(t).slice(0, 200), pc.getURL()));
+  pc.on('did-navigate', (_e, u) => send('hama:popup-title', pc.getTitle(), u));
+  pc.on('close', gone);
+  pc.on('destroyed', gone);
+  pc.on('render-process-gone', () => { try { pc.close(); } catch { /* */ } gone(); });
+  // Açılır pencerenin açtığı yeni pencereler tarayıcıda sekme olur
+  pc.setWindowOpenHandler(({ url: u, disposition }) => {
+    if (/^https?:\/\//.test(u) && win) win.webContents.send('hama:open-url', -1, u, disposition);
+    return { action: 'deny' };
+  });
+  pc.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && ((i.control && (i.key === 'w' || i.key === 'W')) || (i.alt && i.key === 'F4'))) { e.preventDefault(); try { pc.close(); } catch { /* */ } }
+  });
+  const num = (k) => { const m = String(features || '').match(new RegExp('(?:^|,)\\s*' + k + '\\s*=\\s*(\\d+)')); return m ? +m[1] : 0; };
+  send('hama:popup', { url: String(url), w: num('width') || o.width || 520, h: num('height') || o.height || 640 });
+  return pc;
+}
 const handle = (name, fn) => ipcMain.handle(name, async (e, ...args) => {
   if (!win || e.sender !== win.webContents) throw new Error('izin yok');
   return fn(...args);
 });
+handle('hama:popupBounds', (id, r) => {
+  const v = popups.get(id); if (!v || !r) return false;
+  const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
+  v.setBounds(b); if (r.focus) v.webContents.focus(); return true;
+});
+handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
+handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
+
 handle('hama:status', () => sys.status());
 handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => sys.power(a));

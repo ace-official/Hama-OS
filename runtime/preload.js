@@ -29,6 +29,14 @@ contextBridge.exposeInMainWorld('hama', {
   onOpenUrl: (cb) => ipcRenderer.on('hama:open-url', (_e, id, url, disp) => cb(id, String(url), String(disp || ''))),
   onGuestKey: (cb) => ipcRenderer.on('hama:guest-key', (_e, id, k) => cb(id, k)),
   onGuestCtx: (cb) => ipcRenderer.on('hama:guest-ctx', (_e, id, p) => cb(id, p)),
+  onPopup: (cb) => {
+    ipcRenderer.on('hama:popup', (_e, id, o) => cb('open', id, o));
+    ipcRenderer.on('hama:popup-title', (_e, id, t, u) => cb('title', id, { title: String(t || ''), url: String(u || '') }));
+    ipcRenderer.on('hama:popup-gone', (_e, id) => cb('gone', id, null));
+  },
+  popupBounds: (id, r) => ipcRenderer.invoke('hama:popupBounds', id, r),
+  popupClose: (id) => ipcRenderer.invoke('hama:popupClose', id),
+  popupShow: (show) => ipcRenderer.invoke('hama:popupShow', show),
   browserTab: (id, on, find) => ipcRenderer.invoke('hama:browserTab', id, on, find),
   onDownload: (cb) => ipcRenderer.on('hama:download', (_e, d) => cb({ name: String(d.name), state: String(d.state), dir: String(d.dir) })),
   setTimezone: (tz) => ipcRenderer.invoke('hama:setTimezone', String(tz)),
