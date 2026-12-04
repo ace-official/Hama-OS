@@ -80,3 +80,16 @@ else webFrame.executeJavaScript(printPatch);
 const fsaPatch = `(() => { for (const k of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) { try { delete window[k]; } catch {} try { delete Window.prototype[k]; } catch {} } })();`;
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(fsaPatch) });
 else webFrame.executeJavaScript(fsaPatch);
+
+// Reklam engelleyici (sadece Tarayıcı sekmeleri): reklam kutuları gizlenir, YouTube reklamları atlanır.
+// Sekme kaydı sayfa yüklenirken tamamlanmış olsun diye sayfa hazır olunca sorulur.
+window.addEventListener('DOMContentLoaded', () => {
+  let x = null;
+  try { x = ipcRenderer.sendSync('hama:adblock-page'); } catch { return; }
+  if (!x) return;
+  try { if (x.css) webFrame.insertCSS(String(x.css)); } catch { /* yoksay */ }
+  if (x.js) webFrame.executeJavaScript(String(x.js)).catch(() => {});
+}, { once: true });
+
+// Sayfanın içine tıklama kabuğa ulaşmaz; açık menü ve paneller "başka yere tıklandı" diye kapanabilsin diye haber verilir
+window.addEventListener('pointerdown', () => { try { ipcRenderer.sendToHost('hama-pd'); } catch { /* yoksay */ } }, true);

@@ -25,7 +25,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $PKGS 
 echo "==> Hama OS dosyaları /opt/hama altına kopyalanıyor"
 mkdir -p /opt/hama/runtime
 rm -rf /opt/hama/shell && cp -a "$ROOT_DIR/shell" /opt/hama/shell
-cp "$ROOT_DIR/runtime/"{main.js,preload.js,webview-preload.js,system.js,package.json} /opt/hama/runtime/
+cp "$ROOT_DIR/runtime/"*.js "$ROOT_DIR/runtime/package.json" /opt/hama/runtime/
 cp "$ROOT_DIR/VERSION" /opt/hama/VERSION
 mkdir -p /opt/hama/state && chown "$TARGET_USER" /opt/hama/state
 # Betikler, servisler ve izinler (otomatik giriş ayrıca, kullanıcıya göre yapılır)

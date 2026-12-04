@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const CSS = `
+body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{width:44px;height:44px}body.tablet .sch-dtabs button{padding:11px 16px}
 .sch{display:flex;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:14px}
 .sch-side{width:196px;flex:none;background:var(--w-side);padding:14px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--w-line)}
 .sch-side button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-align:left;color:var(--w-fg)}

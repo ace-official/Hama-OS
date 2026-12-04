@@ -13,6 +13,7 @@ const sys = require('./system');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
+const adblock = optional('./adblock', { blocks: () => false, pageExtras: () => null, get: () => ({ on: false }), set: () => null });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
@@ -94,7 +95,8 @@ app.on('web-contents-created', (_e, wc) => {
       prefs.plugins = true;
       return;
     }
-    if (!/^https:\/\//.test(params.src || '')) e.preventDefault();
+    // Tarayıcı sekmeleri boş sayfayla açılıp kaydedildikten sonra adrese gider
+    if (params.src !== 'about:blank' && !/^https:\/\//.test(params.src || '')) e.preventDefault();
   });
   // PDF görüntüleyicinin iç sayfası (yazdır önizlemesi): Esc kabuğa gitsin, yazdır penceresi kapansın
   if (wc.getType() === 'remote') {
@@ -126,8 +128,8 @@ app.on('web-contents-created', (_e, wc) => {
       const k = i.key, lower = k.length === 1 ? k.toLowerCase() : k;
       const hama = i.meta || k === 'Meta' || (i.alt && (k === 'F4' || k === 'Tab')) || k === 'F11' || k === 'PrintScreen';
       const browser = browserTabs.has(wc.id) && i.type === 'keyDown' && (
-        (i.control && (['t', 'w', 'l', 'r', 'f', 'd', 'Tab', 'PageUp', 'PageDown', '+', '=', '-', '0'].includes(lower) || /^[1-9]$/.test(k))) ||
-        (i.alt && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home')) || k === 'F5' || k === 'F6' || (k === 'Escape' && findOpen.has(wc.id)));
+        (i.control && (['t', 'w', 'l', 'r', 'f', 'd', 'j', 'Tab', 'PageUp', 'PageDown', '+', '=', '-', '0'].includes(lower) || /^[1-9]$/.test(k))) ||
+        (i.alt && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home')) || k === 'F5' || k === 'F6' || (k === 'Escape' && (findOpen.has(wc.id) || popOpen.has(wc.id))));
       // Ctrl+P: sayfayı Hama'nın yazdır penceresiyle yazdır (tarayıcı ve web uygulamaları)
       const print = i.type === 'keyDown' && i.control && !i.alt && !i.meta && lower === 'p';
       // Yazdır önizlemesinde (PDF) Esc pencereyi kapatsın
@@ -137,6 +139,8 @@ app.on('web-contents-created', (_e, wc) => {
       e.preventDefault();
       win.webContents.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser, print });
     });
+    // Tarayıcının açılır paneli açıkken sayfanın içine tıklanırsa panel kapansın (kabuk bu tıklamayı göremez)
+    wc.on('focus', () => { if (win && popOpen.has(wc.id)) win.webContents.send('hama:guest-focus', wc.id); });
     // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
     wc.on('context-menu', (_e, p) => {
       if (!win) return;
@@ -153,7 +157,7 @@ app.on('web-contents-created', (_e, wc) => {
   }
 });
 
-const browserTabs = new Set(), findOpen = new Set();
+const browserTabs = new Set(), findOpen = new Set(), popOpen = new Set();
 
 // ---- Sitelerin açtığı açılır pencereler ----
 const popups = new Map(), popupWcs = new Set();
@@ -442,6 +446,22 @@ handle('hama:permReply', (id, allow) => {
 });
 handle('hama:permList', (o) => (o ? { [o]: perms[o] || {} } : perms));
 handle('hama:permSet', (o, k, v) => { permPut(String(o || ''), String(k || ''), v); return true; });
+// Reklam engelleyici: tarayıcı sekmesindeki sayfa, gizleme kurallarını buradan alır (web uygulamaları almaz)
+ipcMain.on('hama:adblock-page', (e) => {
+  const wc = e.sender;
+  e.returnValue = browserTabs.has(wc.id) ? adblock.pageExtras(wc.getURL()) : null;
+});
+const adCount = new Map(), adPage = new Map(), adSent = new Map();
+const adPush = (id) => {
+  if (adSent.has(id)) return;
+  adSent.set(id, setTimeout(() => { adSent.delete(id); if (win) win.webContents.send('hama:adcount', id, adCount.get(id) || 0); }, 300));
+};
+handle('hama:adblockGet', (id) => {
+  const wc = Number.isInteger(id) ? webContents.fromId(id) : null;
+  return { ...adblock.get(wc ? wc.getURL() : ''), count: adCount.get(id) || 0 };
+});
+handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? req : {}));
+
 // Sayfanın Notification API'si (webview-preload) izni buradan sorar
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;
@@ -470,10 +490,12 @@ handle('hama:captureWin', async (r) => {
     return 'data:image/jpeg;base64,' + img.toJPEG(84).toString('base64');
   } catch { return null; }
 });
-handle('hama:browserTab', (id, on, find) => {
+handle('hama:browserTab', (id, on, find, pop) => {
   if (!Number.isInteger(id)) return false;
+  // Tarayıcının açılır paneli (İndirilenler, reklam engelleyici) açıkken Esc sayfaya değil panele gitsin
+  if (typeof pop === 'boolean') { if (pop) popOpen.add(id); else popOpen.delete(id); return true; }
   if (find !== undefined) { if (find) findOpen.add(id); else findOpen.delete(id); return true; }
-  if (on) browserTabs.add(id); else browserTabs.delete(id);
+  if (on) browserTabs.add(id); else { browserTabs.delete(id); findOpen.delete(id); popOpen.delete(id); }
   return true;
 });
 // Kabuğu yeniden başlat: önce Fn okuyucuları, sonra cage kapatılır (cage kapanınca oturum baştan açılır).
@@ -555,6 +577,43 @@ function tabletState() {
   });
 }
 
+// ---------------- İndirilenler (Tarayıcı > İndirilenler) ----------------
+// Son 100 indirme ~/.config/hama/downloads.json'da tutulur; süren indirmeler duraklatılıp sürdürülebilir.
+const downloads = new Map();
+let dlSeq = 0;
+const DLF = path.join(require('os').homedir(), '.config', 'hama', 'downloads.json');
+const dlPub = (d) => ({ id: d.id, name: d.name, file: d.file, url: d.url, total: d.total, got: d.got, state: d.state, paused: !!d.paused, speed: d.speed || 0, t: d.t, canResume: !!(d.item && d.item.canResume && d.item.canResume()) });
+const dlTimers = new Map();
+function dlPush(d, now) {
+  const send = () => { dlTimers.delete(d.id); if (win) win.webContents.send('hama:dl', dlPub(d)); };
+  if (now) { clearTimeout(dlTimers.get(d.id)); send(); return; }
+  if (!dlTimers.has(d.id)) dlTimers.set(d.id, setTimeout(send, 400));
+}
+function dlSave() {
+  const done = [...downloads.values()].filter((d) => !d.item).sort((a, b) => b.t - a.t).slice(0, 100).map(dlPub);
+  try { fs.mkdirSync(path.dirname(DLF), { recursive: true }); fs.writeFileSync(DLF, JSON.stringify(done)); } catch { /* yoksay */ }
+}
+try {
+  for (const x of JSON.parse(fs.readFileSync(DLF, 'utf8')).reverse()) {
+    if (!x || typeof x.name !== 'string' || typeof x.file !== 'string') continue;
+    const st = ['completed', 'cancelled', 'interrupted'].includes(x.state) ? x.state : 'interrupted';
+    const d = { id: ++dlSeq, item: null, name: x.name, file: x.file, url: String(x.url || ''), total: +x.total || 0, got: +x.got || 0, state: st, paused: false, speed: 0, t: +x.t || 0 };
+    downloads.set(d.id, d);
+  }
+} catch { /* liste yok */ }
+handle('hama:dlList', () => [...downloads.values()].sort((a, b) => b.t - a.t).map((d) => ({ ...dlPub(d), exists: d.state === 'completed' ? fs.existsSync(d.file) : false })));
+handle('hama:dlAct', (id, act) => {
+  if (act === 'clear') { for (const [k, d] of downloads) if (!d.item) downloads.delete(k); dlSave(); return true; }
+  const d = downloads.get(id); if (!d) return false;
+  const it = d.item;
+  if (act === 'pause' && it) { it.pause(); d.paused = true; dlPush(d, true); return true; }
+  if (act === 'resume' && it && it.canResume()) { it.resume(); d.paused = false; dlPush(d, true); return true; }
+  if (act === 'cancel' && it) { it.cancel(); return true; }
+  if (act === 'remove') { if (it) it.cancel(); downloads.delete(id); dlSave(); return true; }
+  if (act === 'retry' && d.url && /^https?:/i.test(d.url) && win) { downloads.delete(id); dlSave(); session.fromPartition('persist:web').downloadURL(d.url); return true; }
+  return false;
+});
+
 app.whenReady().then(() => {
   // Ekran kaydı: sadece kabuk kendi penceresini kaydedebilir (web siteleri ayrı oturumda, bu izni alamaz)
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
@@ -580,6 +639,15 @@ app.whenReady().then(() => {
     });
   }
   // Tarayıcı sekmelerinde kamera, mikrofon ve bildirim izni sorulur; web uygulamaları (AceTalk, Discord...) eskisi gibi izinli
+  web.webRequest.onBeforeRequest((d, cb) => {
+    const id = d.webContentsId;
+    if (!id || !browserTabs.has(id)) { cb({}); return; }
+    if (d.resourceType === 'mainFrame') { adPage.set(id, d.url); adCount.set(id, 0); adPush(id); cb({}); return; }
+    let page = adPage.get(id);
+    if (!page) { const wc = webContents.fromId(id); page = wc ? wc.getURL() : ''; }
+    if (adblock.blocks(d.url, d.resourceType, page)) { adCount.set(id, (adCount.get(id) || 0) + 1); adPush(id); cb({ cancel: true }); return; }
+    cb({});
+  });
   web.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
     if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) { cb(true); return; }
@@ -610,7 +678,21 @@ app.whenReady().then(() => {
     const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
     while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
     item.setSavePath(path.join(dir, name));
-    item.once('done', (_ev, state) => { if (win) win.webContents.send('hama:download', { name, state, dir, file: path.join(dir, name) }); });
+    const d = { id: ++dlSeq, item, name, file: path.join(dir, name), url: String(item.getURL() || '').slice(0, 2000), total: item.getTotalBytes(), got: 0, state: 'progressing', paused: false, speed: 0, t: Date.now() };
+    let lastAt = Date.now(), lastGot = 0;
+    downloads.set(d.id, d); dlPush(d, true);
+    item.on('updated', (_ev, state) => {
+      const now = Date.now(), got = item.getReceivedBytes();
+      if (now - lastAt >= 900) { d.speed = Math.round(((got - lastGot) * 1000) / (now - lastAt)); lastAt = now; lastGot = got; }
+      d.got = got; d.total = item.getTotalBytes(); d.paused = item.isPaused();
+      const st = state === 'interrupted' ? 'interrupted' : 'progressing';
+      dlPush(d, st !== d.state); d.state = st;
+    });
+    item.once('done', (_ev, state) => {
+      d.state = state; d.got = item.getReceivedBytes(); d.total = item.getTotalBytes() || d.got; d.speed = 0; d.item = null;
+      dlPush(d, true); dlSave();
+      if (win) win.webContents.send('hama:download', { name, state, dir, file: path.join(dir, name) });
+    });
     dlRefresh();
   };
   // Bütün oturumlar: siteler, web uygulamaları, PDF görüntüleyici, kabuk

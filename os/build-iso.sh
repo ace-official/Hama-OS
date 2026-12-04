@@ -104,7 +104,7 @@ install -m 644 "$ROOT_DIR/os/packages-extra.txt" "$CHROOT/opt/hama/packages-extr
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"
-cp "$ROOT_DIR/runtime/"{main.js,preload.js,webview-preload.js,system.js,package.json} "$CHROOT/opt/hama/runtime/"
+cp "$ROOT_DIR/runtime/"*.js "$ROOT_DIR/runtime/package.json" "$CHROOT/opt/hama/runtime/"
 cp "$ROOT_DIR/VERSION" "$CHROOT/opt/hama/VERSION"
 mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state
 

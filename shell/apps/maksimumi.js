@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   const CSS = `
-.mx{display:grid;grid-template-rows:auto 1fr;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:13.5px;outline:none}
+body.tablet .mx-ib{height:44px;min-width:44px}body.tablet .mx-tabs button{padding:11px 4px;font-size:13.5px}body.tablet .mx-views button{width:44px;height:40px}body.tablet .mx-anim button{width:44px;height:44px}
+.mxv{display:grid;grid-template-rows:auto 1fr;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:13.5px;outline:none}
 .mx-top{display:flex;align-items:center;gap:4px;padding:8px 12px;background:var(--w-bar);border-bottom:1px solid var(--w-line);flex-wrap:wrap}
 .mx-top .sp{flex:1}.mx-top .sep{width:1px;height:22px;background:var(--w-line);margin:0 5px}
 .mx-ib{height:34px;min-width:34px;padding:0 8px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--w-fg)}
@@ -76,7 +77,7 @@
     if (!styled) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); styled = true; }
     const { H, t, esc } = UI;
     const X = window.HAMA3D;
-    host.innerHTML = `<div class="mx" tabindex="0">
+    host.innerHTML = `<div class="mxv" tabindex="0">
       <div class="mx-top">
         <button class="mx-ib" data-a="open" title="${t('Model aç')} (Ctrl+O)">${IC.open}<span>${t('Aç')}</span></button>
         <button class="mx-ib" data-a="sample" title="${t('Örnek sahne')}">${IC.cube}<span>${t('Örnek')}</span></button>
@@ -97,7 +98,7 @@
         <div class="mx-anim" hidden><button data-a="play" aria-label="${t('Oynat')}">${IC.play}</button><select data-clip aria-label="${t('Animasyon')}"></select><input type="range" min="0" max="1000" value="0" data-time aria-label="${t('Zaman')}"><span class="notr" data-tl>0:00</span><select data-speed aria-label="${t('Hız')}"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
         <div class="mx-msg" hidden><span></span><i><b></b></i></div>
       </div><aside class="mx-panel"><div class="mx-tabs">${[['info', 'Bilgi'], ['view', 'Görünüm'], ['parts', 'Parçalar']].map(([k, n]) => `<button data-tab="${k}">${t(n)}</button>`).join('')}</div><div class="mx-pb"></div></aside></div></div>`;
-    const root = host.querySelector('.mx'), stage = host.querySelector('.mx-stage'), body = host.querySelector('.mx-body'), pb = host.querySelector('.mx-pb');
+    const root = host.querySelector('.mxv'), stage = host.querySelector('.mx-stage'), body = host.querySelector('.mx-body'), pb = host.querySelector('.mx-pb');
     const empty = host.querySelector('.mx-empty'), msgEl = host.querySelector('.mx-msg'), viewsEl = host.querySelector('.mx-views'), animEl = host.querySelector('.mx-anim');
     const msg = (m, p) => { msgEl.hidden = !m; msgEl.querySelector('span').textContent = m || ''; const i = msgEl.querySelector('i'); i.style.display = p == null ? 'none' : ''; if (p != null) i.firstChild.style.width = Math.round(p * 100) + '%'; };
     const btn = (a) => host.querySelector(`[data-a="${a}"]`);

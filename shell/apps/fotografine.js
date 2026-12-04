@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const CSS = `
+body.tablet .fg-ib{height:44px;min-width:44px}body.tablet .fg-tools .fg-ib{width:48px;height:48px}body.tablet .fg-tabs button{padding:11px 4px;font-size:13.5px}body.tablet .fg-ly button{width:38px;height:38px}body.tablet .fg-sw button{width:30px;height:30px}
 .fg{display:grid;grid-template-rows:auto auto 1fr;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:13.5px;outline:none}
 .fg-top{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--w-bar);border-bottom:1px solid var(--w-line);flex-wrap:wrap}
 .fg-top .sp{flex:1}.fg-top .sep{width:1px;height:22px;background:var(--w-line);margin:0 4px}
