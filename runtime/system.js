@@ -134,7 +134,8 @@ async function online() {
   try { const { net } = require('electron'); if (net && net.isOnline && !net.isOnline()) return false; } catch { /* Electron dışı */ }
   if (Date.now() - netCache.at < 30000) return netCache.ok;
   const probe = (u) => webFetch(u, { method: 'HEAD', signal: AbortSignal.timeout(7000) }).then((r) => r.status < 500, () => false);
-  const ok = (await probe('https://api.github.com/zen')) || (await probe('https://picsum.photos/'));
+  // GitHub API'si burada kullanılmaz: girişsiz saatte 60 istek sınırı var, sık denetim güncelleme kontrolünü kilitliyordu
+  const ok = (await probe('https://connectivitycheck.gstatic.com/generate_204')) || (await probe('https://picsum.photos/'));
   netCache = { at: Date.now(), ok };
   return ok;
 }
@@ -365,19 +366,31 @@ function updateConf() {
 const verParts = (v) => String(v).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 
+// Sürüm bilgisi önce raw.githubusercontent.com'dan okunur (GitHub API'sinin saatlik istek sınırı yok).
+// Token varsa (gizli depo) API kullanılır. API sınırı dolarsa açıkça söylenir.
 async function updateCheck() {
   if (isLive()) return { available: false, live: true };
   const c = updateConf();
+  const got = (latest) => ({ available: newer(latest, version()), latest, current: version() });
+  const sane = (t) => /^\d+(\.\d+){1,3}$/.test(t);
+  let netErr = false;
+  if (!c.TOKEN) {
+    try {
+      const r = await webFetch(`https://raw.githubusercontent.com/${c.REPO}/${encodeURIComponent(c.BRANCH)}/VERSION?t=${Date.now()}`, { headers: { 'User-Agent': 'hama-os' }, cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      if (r.ok) { const t = (await r.text()).trim(); if (sane(t)) return got(t); }
+    } catch { netErr = true; }
+  }
   const headers = { 'User-Agent': 'hama-os', Accept: 'application/vnd.github.raw' };
   if (c.TOKEN) headers.Authorization = `Bearer ${c.TOKEN}`;
   let res;
   try {
     res = await webFetch(`https://api.github.com/repos/${c.REPO}/contents/VERSION?ref=${encodeURIComponent(c.BRANCH)}`, { headers, signal: AbortSignal.timeout(15000) });
   } catch { return { error: 'Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol et.' }; }
-  if (res.status === 404 || res.status === 401 || res.status === 403) return { error: 'Güncelleme deposuna erişilemedi (depo gizli olabilir).' };
+  if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') return { error: 'GitHub şu an çok fazla istek aldı. Biraz sonra tekrar dene.' };
+  if (res.status === 404 || res.status === 401 || res.status === 403) return { error: netErr ? 'Güncelleme sunucusuna ulaşılamadı. İnternet bağlantını kontrol et.' : 'Güncelleme deposuna erişilemedi (depo gizli olabilir).' };
   if (!res.ok) return { error: `Sunucu hatası (${res.status})` };
   const latest = (await res.text()).trim();
-  return { available: newer(latest, version()), latest, current: version() };
+  return got(latest);
 }
 async function updateApply() {
   if (isLive()) return false;

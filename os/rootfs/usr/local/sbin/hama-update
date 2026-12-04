@@ -33,8 +33,14 @@ KEEP=""; [[ ${HAMA_UPDATE_KEEP:-} =~ ^/var/tmp/hama-update\.[A-Za-z0-9]+$ ]] && 
 trap 'rm -rf "$W" ${KEEP:+"$KEEP"}' EXIT
 HDR=(-H "User-Agent: hama-os" -H "Accept: application/vnd.github+json")
 [ -n "$TOKEN" ] && HDR+=(-H "Authorization: Bearer $TOKEN")
-URL=${HAMA_UPDATE_URL:-https://api.github.com/repos/$REPO/tarball/$BRANCH}   # HAMA_UPDATE_URL: sadece test için
-curl -fsSL --retry 2 --max-time 300 "${HDR[@]}" -o "$W/src.tgz" "$URL" || fail "İndirilemedi. İnternet bağlantını kontrol et."
+# Token yoksa paket doğrudan codeload'dan iner (GitHub API'sinin saatlik istek sınırına takılmaz)
+if [ -n "${HAMA_UPDATE_URL:-}" ]; then URL=$HAMA_UPDATE_URL   # sadece test için
+elif [ -n "$TOKEN" ]; then URL=https://api.github.com/repos/$REPO/tarball/$BRANCH
+else URL=https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH; fi
+if ! curl -fsSL --retry 2 --max-time 300 "${HDR[@]}" -o "$W/src.tgz" "$URL"; then
+  ALT=https://api.github.com/repos/$REPO/tarball/$BRANCH; [ -n "$TOKEN" ] && ALT=https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH
+  [ -z "${HAMA_UPDATE_URL:-}" ] && curl -fsSL --retry 2 --max-time 300 "${HDR[@]}" -o "$W/src.tgz" "$ALT" || fail "İndirilemedi. İnternet bağlantını kontrol et."
+fi
 
 status running "Açılıyor" 40
 mkdir "$W/x"
