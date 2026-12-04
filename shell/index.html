@@ -1313,14 +1313,14 @@ function batWatch(){const b=st.bat;if(b==null)return;if(st.charging){batDone.cle
   notify('battery',title,`%${Math.max(1,Math.round(b))} kaldı.${msg?' '+msg:''}${auto?' '+'Pil tasarrufu açıldı.':''}`,{force:t<=5,
     acts:auto?[['Tasarrufu kapat',()=>setSaver(false)],['Tamam']]:st.saver?[['Tamam']]:[['Kapat'],['Pil tasarrufunu aç',()=>setSaver(true)]]})}
 /* ---------- Pil tasarrufu ----------
-   Ekranı kısar (%60), animasyonları ve bulanıklık efektlerini kapatır, sistem durumunu daha seyrek yoklar,
+   Ekranı kısar (%60), bulanıklık efektlerini kapatır (kısa pencere animasyonları kalır), sistem durumunu daha seyrek yoklar,
    işlemciyi güç tasarrufu profiline alır (power-profiles-daemon). */
 const SAVER_AUTO=15;
 function setSaver(on,auto=false){on=!!on;if(!!st.saver===on)return;st.saver=on;st.saverAuto=on&&auto;
   if(on){if(st.bri>60){st.saverBri=st.bri;setBri(60)}}else{if(st.saverBri&&st.bri===60)setBri(st.saverBri);st.saverBri=null}
   applySaver();save();if(openPop==='quick')renderQuick();syncSettings();if(!auto)hint(on?'Pil tasarrufu açık':'Pil tasarrufu kapalı')}
 var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:5000)}
-function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false||!!st.saver);
+function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
   if(H&&H.saver)H.saver(!!st.saver).catch(()=>{});if(pullT)restartPull()}
 /* ---------- Kamera ---------- */
 function cameraInit(el){
@@ -1797,7 +1797,7 @@ function applyWall(){const r=document.documentElement.style;
   const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
-  document.body.dataset.bar=st.barStyle||'acik';document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false||!!st.saver);document.body.classList.toggle('bar-top',st.barPos==='ust')}
+  document.body.dataset.bar=st.barStyle||'acik';document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust')}
 async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','live','cap','online','kbd','sysLang','keyboard','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
