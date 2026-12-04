@@ -49,18 +49,44 @@ INPUT_SO=/usr/local/lib/hama/libhama-input.so
 export HAMA_INPUT_CONF="$HOME/.config/hama/input"
 PRE=""; [ -r "$INPUT_SO" ] && PRE="$INPUT_SO" && export HAMA_INPUT_SHIM=1
 
+# Güncellemeden sonraki ilk açılış: masaüstü belli sürede "hazırım" demezse (siyah ekranda takılma,
+# donma) oturum kapatılır ve aşağıda eski sürüme dönülür.
+WAITED="$HOME/.cache/hama-update-timeout"; rm -f "$WAITED"
+WD=""
+if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
+  SID=$$
+  (
+    n=0
+    while [ "$n" -lt "${HAMA_WATCHDOG:-180}" ]; do
+      sleep 5; n=$((n + 5))
+      [ -e "$STATE/ok-$VER" ] && exit 0
+    done
+    echo "$(date) güncelleme sonrası masaüstü $n sn içinde hazır olmadı" >>"$LOG"
+    touch "$WAITED"
+    pkill -TERM -P "$SID" -x cage
+    sleep 5
+    pkill -KILL -u "$(id -u)" -f "^$HAMA_DIR/electron/electron" 2>/dev/null
+    pkill -KILL -P "$SID" -x cage
+  ) &
+  WD=$!
+fi
+
 START=$(date +%s)
 LD_PRELOAD="$PRE" cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
 RAN=$(( $(date +%s) - START ))
+[ -n "$WD" ] && kill "$WD" 2>/dev/null
+
+# Yeni güncellemeden sonra masaüstü hemen kapandıysa ya da zamanında hazır olmadıysa eski sürüme dön.
+if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ] && { [ "$RAN" -lt 30 ] || [ -e "$WAITED" ]; }; then
+  echo "$(date) güncelleme sonrası açılmadı, eski sürüme dönülüyor" >>"$LOG"
+  rm -f "$WAITED"
+  systemctl start hama-rollback.service
+  exit 0
+fi
+rm -f "$WAITED"
 
 if [ "$RAN" -lt 30 ]; then
-  # Masaüstü hemen kapandı: yeni güncellemeden kaynaklanıyorsa eski sürüme dön.
-  if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
-    echo "$(date) güncelleme sonrası açılmadı, eski sürüme dönülüyor" >>"$LOG"
-    systemctl start hama-rollback.service
-    exit 0
-  fi
   n=$(( $(cat "$CRASH" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$CRASH"
   if [ "$n" -ge 3 ]; then
     rm -f "$CRASH"

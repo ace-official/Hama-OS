@@ -80,6 +80,11 @@ if [ ! -x /usr/lib/systemd/systemd-resolved ]; then
 fi
 systemctl restart NetworkManager 2>/dev/null || true
 echo "$NEW" > "$HAMA/VERSION"
-mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
+mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; rm -f "$HAMA/state/skip"; chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
+# Açılış menüsüne "Hama OS (önceki sürüm)" seçeneği (/etc/grub.d/42_hama_prev). Olmazsa güncelleme yine biter.
+if [ -x /etc/grub.d/42_hama_prev ] && command -v update-grub >/dev/null; then
+  status running "Açılış menüsü güncelleniyor" 95
+  timeout 120 update-grub >/dev/null 2>&1 || echo "açılış menüsü güncellenemedi"
+fi
 status done "Kuruldu" 100 "$NEW"
 echo "==== $(date) güncelleme bitti: $CUR -> $NEW"

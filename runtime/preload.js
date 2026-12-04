@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('hama', {
   updateApply: () => ipcRenderer.invoke('hama:updateApply'),
   updateStatus: () => ipcRenderer.invoke('hama:updateStatus'),
   healthy: () => ipcRenderer.invoke('hama:healthy'),
+  rollback: () => ipcRenderer.invoke('hama:rollback'),
   restartShell: () => ipcRenderer.invoke('hama:restartShell'),
   screenshot: (rect) => ipcRenderer.invoke('hama:screenshot', rect || null),
   grantUpload: (wcId, paths) => ipcRenderer.invoke('hama:grantUpload', wcId, paths),

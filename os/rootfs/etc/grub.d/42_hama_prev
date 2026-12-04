@@ -1,0 +1,46 @@
+#!/bin/sh
+# Hama OS: güncellemeden sonra açılış menüsüne "Hama OS (önceki sürüm)" ekler.
+# Bu seçenek açılışta hama.rollback=1 ile başlar; hama-rollback-boot.service önceki sürüme döner.
+# Bir sorun olursa menüye hiçbir şey eklenmez (açılış menüsü bozulmaz).
+set -e
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+H=/opt/hama
+[ -d "$H/prev/shell" ] && [ -d "$H/prev/runtime" ] && [ -f "$H/prev/VERSION" ] || exit 0
+PREV=$(tr -cd '0-9A-Za-z.-' < "$H/prev/VERSION")
+CUR=$(tr -cd '0-9A-Za-z.-' < "$H/VERSION" 2>/dev/null || true)
+[ -n "$PREV" ] && [ "$PREV" != "$CUR" ] || exit 0
+
+# En yeni çekirdek (10_linux ile aynı sıralama)
+linux=$(for f in /boot/vmlinuz-*; do [ -f "$f" ] && echo "$f"; done | grep -v '\.old$' | version_sort -r | head -n 1)
+[ -n "$linux" ] || exit 0
+version=${linux#/boot/vmlinuz-}
+initrd=""
+[ -f "/boot/initrd.img-$version" ] && initrd="initrd.img-$version"
+[ -n "$initrd" ] || exit 0
+
+if [ "x${GRUB_DEVICE_UUID}" = "x" ] || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ]; then
+  ROOTDEV=${GRUB_DEVICE}
+else
+  ROOTDEV=UUID=${GRUB_DEVICE_UUID}
+fi
+[ -n "$ROOTDEV" ] || exit 0
+rel=$(make_system_path_relative_to_its_root /boot)
+
+LANGV=$( (. /etc/default/locale 2>/dev/null; echo "${LANG:-}") )
+case "$LANGV" in
+  tr*) title="Hama OS (önceki sürüm: $PREV)" ;;
+  *)   title="Hama OS (previous version: $PREV)" ;;
+esac
+
+echo "Hama OS önceki sürüm seçeneği: $PREV" >&2
+echo "menuentry '$(echo "$title" | grub_quote)' --class hama --class gnu-linux --class os \$menuentry_id_option 'hama-prev' {"
+echo "	load_video"
+echo "	insmod gzio"
+prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | grub_add_tab
+echo "	linux	${rel}/vmlinuz-${version} root=${ROOTDEV} ro ${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT} hama.rollback=1"
+echo "	initrd	${rel}/${initrd}"
+echo "}"

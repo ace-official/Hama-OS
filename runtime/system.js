@@ -172,7 +172,7 @@ async function hasWifiCard() {
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), live: isLive(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
@@ -384,6 +384,23 @@ async function updateApply() {
   return (await run('systemctl', ['start', '--no-block', 'hama-update.service'])) !== null;
 }
 const updateStatus = () => readJson('/run/hama-update/status.json');
+
+// Önceki sürüm (son güncellemenin yedeği): Ayarlar > Güncellemeler > "Önceki sürüme dön"
+function prevVersion() {
+  try {
+    const p = path.join(HAMA_DIR, 'prev');
+    const v = fs.readFileSync(path.join(p, 'VERSION'), 'utf8').trim();
+    return v && v !== version() && fs.existsSync(path.join(p, 'shell')) && fs.existsSync(path.join(p, 'runtime')) ? v : '';
+  } catch { return ''; }
+}
+// Geri dönülen sürüm bir daha kendiliğinden önerilmez
+const skippedVersion = () => { try { return fs.readFileSync(path.join(HAMA_DIR, 'state', 'skip'), 'utf8').trim(); } catch { return ''; } };
+async function rollback() {
+  if (isLive() || !prevVersion()) return false;
+  const prev = prevVersion();
+  await run('systemctl', ['start', 'hama-rollback.service'], 180000);
+  return version() === prev;
+}
 
 // Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
 function healthy() {
@@ -927,5 +944,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, version, isLive,
+module.exports = { printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

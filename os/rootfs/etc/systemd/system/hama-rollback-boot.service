@@ -1,0 +1,14 @@
+[Unit]
+Description=Hama OS önceki sürüme dönüş (açılış menüsünden)
+# Sadece açılış menüsünde "Hama OS (önceki sürüm)" seçilince çalışır
+ConditionKernelCommandLine=hama.rollback=1
+After=local-fs.target
+Before=getty@tty1.service systemd-user-sessions.service display-manager.service
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-rollback
+
+[Install]
+WantedBy=multi-user.target
