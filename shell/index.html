@@ -1778,7 +1778,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','accent','clock','barPos','barStyle'];
+const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}},250)}
 /* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
@@ -1901,7 +1901,23 @@ function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
 function refreshStatus(){const t=batText();$('#lBat').hidden=!t;$('#lBat').firstElementChild&&($('#lBat').firstElementChild.outerHTML=I.batt(st.bat,st.charging));$('#lBatT').textContent=t;$('#lWifi').classList.toggle('na',!st.online);$('#bVol').classList.toggle('na',!st.cap.audio)}
 function applyUser(){$('#lAv').textContent=initial();$('#lAv').style.cssText=avStyle();$('#lName').textContent=st.name}
+// Arka plan resmi ekranın gerçek çözünürlüğünde tutulur. localStorage'a sığmazsa dosyadan okunur.
+const wallTarget=()=>{const d=window.devicePixelRatio||1;return{w:Math.min(3840,Math.round(screen.width*d)),h:Math.min(3840,Math.round(screen.height*d))}};
+async function makeWall(src){const img=new Image();img.src=src;await img.decode();
+  const {w,h}=wallTarget(),k=Math.min(1,Math.max(w/img.naturalWidth,h/img.naturalHeight));
+  // Zaten ekran boyutundaysa olduğu gibi kullanılır (yeniden sıkıştırma kaliteyi düşürüyordu)
+  if(k>=.999&&src.length<8e6&&/^data:image\/(jpeg|png|webp)/.test(src))return src;
+  const tw=Math.max(1,Math.round(img.naturalWidth*k)),th=Math.max(1,Math.round(img.naturalHeight*k));
+  let c=document.createElement('canvas'),cw=img.naturalWidth,ch=img.naturalHeight;c.width=cw;c.height=ch;c.getContext('2d').drawImage(img,0,0);
+  // Yarıya yarıya küçültme: tek adımda büyük küçültme bulanık ve kırık görünüyordu
+  while(cw/2>=tw*1.05){const n=document.createElement('canvas');n.width=Math.round(cw/2);n.height=Math.round(ch/2);const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,n.width,n.height);c=n;cw=n.width;ch=n.height}
+  const o=document.createElement('canvas');o.width=tw;o.height=th;const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,tw,th);
+  return o.toDataURL('image/webp',.93)}
+async function storeWall(d){if(!H)return;try{const m=/^data:image\/(jpeg|png|webp)/.exec(d);const ext=m?m[1].replace('jpeg','jpg'):'webp';const f='.config/hama/wallpaper.'+ext;
+  const buf=await (await fetch(d)).arrayBuffer();if(await H.fsWrite(f,new Uint8Array(buf))){st.wallFile=f;save()}}catch{}}
+let wallLoading=false;
 function applyWall(){const r=document.documentElement.style;
+  if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
   if((st.wall==='custom'||st.wall==='unsplash')&&st.wallData){r.setProperty('--wall',`url("${st.wallData}")`)}else{r.setProperty('--wall','none')}
   const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
@@ -1951,8 +1967,8 @@ function settingsExtra(el){
       if(String(want)!==String(st.scale.cur)){$('#welcome').innerHTML='<div class="wl-in"><span class="logo" style="width:72px;height:72px"></span><div class="spin"></div></div>';$('#welcome').classList.add('show');setTimeout(()=>H.restartShell(),400)}}});
   m.addEventListener('input',e=>{if(e.target.id==='sName'){st.name=e.target.value.trim()||'Hama';try{localStorage.setItem(SKEY+':named','1')}catch{}save();applyUser()}});
   // Kendi resmin: Hama'nın dosya seçicisi (Electron'un GTK penceresi Hama'da düzgün çalışmıyordu)
-  const useWall=src=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1920/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      st.wallData=c.toDataURL('image/jpeg',.85);st.wall='custom';st.wallBy='';save();applyWall();renderSettings(el);hint('Arka plan değişti')};img.onerror=()=>errBox('Resim açılamadı','Bu dosya resim olarak okunamadı. JPG, PNG ya da WEBP dene.');img.src=src};
+  const useWall=async src=>{let d;try{d=await makeWall(src)}catch{return errBox('Resim açılamadı','Bu dosya resim olarak okunamadı. JPG, PNG ya da WEBP dene.')}
+    st.wallData=d;st.wall='custom';st.wallBy='';save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)};
   m.addEventListener('click',async e=>{if(!e.target.closest('#sWallPick'))return;const ps=await pickFiles({accept:'image/*'},'Ayarlar');if(!ps||!ps[0])return;
     const d=await H.fsRead(ps[0],'image').catch(()=>null);if(!d)return errBox('Resim açılamadı','Dosya okunamadı ya da 25 MB\'tan büyük.');useWall(d)});
   m.addEventListener('change',e=>{if(e.target.id!=='sWallFile'||!e.target.files[0])return;const fr=new FileReader();fr.onload=()=>useWall(fr.result);fr.readAsDataURL(e.target.files[0])});
@@ -1963,9 +1979,9 @@ async function loadPhotos(m,more){const g=m.querySelector('#ugrid');if(!g)return
     catch{g.innerHTML='<div class="empty">Fotoğraflar yüklenemedi. İnternet bağlantını kontrol et.</div>';return}}
   g.innerHTML=photoCache.map(p=>`<button class="uph ${st.wall==='unsplash'&&st.wallBy===p.author?'on':''}" data-uid="${esc(String(p.id))}" data-by="${esc(p.author)}" style="background-image:url('https://picsum.photos/id/${encodeURIComponent(p.id)}/320/200')"><span>${esc(p.author)}</span></button>`).join('')}
 async function setPhoto(id,by,el){hint('Fotoğraf indiriliyor...');
-  try{const r=await fetch(`https://picsum.photos/id/${encodeURIComponent(id)}/1920/1080.jpg`,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw 0;const b=await r.blob();
+  try{const {w:pw,h:ph}=wallTarget();const r=await fetch(`https://picsum.photos/id/${encodeURIComponent(id)}/${Math.max(1920,pw)}/${Math.max(1080,ph)}.jpg`,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw 0;const b=await r.blob();
     const d=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
-    st.wallData=d;st.wall='unsplash';st.wallBy=by;save();applyWall();renderSettings(el);hint('Arka plan değişti')}
+    st.wallData=d;st.wall='unsplash';st.wallBy=by;save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)}
   catch{errBox('Fotoğraf indirilemedi','İnternet bağlantını kontrol edip tekrar dene.')}}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hama:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
