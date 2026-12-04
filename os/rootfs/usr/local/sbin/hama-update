@@ -64,7 +64,8 @@ tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/sbin e
 
 status running "Kuruluyor" 80
 rm -rf "$HAMA/shell.new"; cp -a "$W/x/shell" "$HAMA/shell.new" && rm -rf "$HAMA/shell" && mv "$HAMA/shell.new" "$HAMA/shell" || fail "Kabuk kurulamadı"
-for f in main.js preload.js webview-preload.js system.js package.json; do [ -f "$W/x/runtime/$f" ] && install -m 644 "$W/x/runtime/$f" "$HAMA/runtime/$f"; done
+# runtime klasöründeki tüm dosyalar (yeni modüller de; 0.9.0'da torrent.js kopyalanmadığı için masaüstü açılmadı)
+for f in "$W"/x/runtime/*.js "$W"/x/runtime/*.json; do [ -f "$f" ] && install -m 644 "$f" "$HAMA/runtime/$(basename "$f")"; done
 # Sistem dosyaları (betikler, servisler). Otomatik giriş ayarı kullanıcıya özel, ona dokunulmaz.
 tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*

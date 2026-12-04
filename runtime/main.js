@@ -2,8 +2,17 @@
 // Hama OS kabuğu: shell/index.html'i tam ekran açar ve gerçek sisteme köprü kurar.
 const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents } = require('electron');
 const path = require('path');
+// Açılışta beklenmeyen bir hata olursa Electron görünmez bir hata kutusuyla asılı kalıyor ve ekran siyah
+// kalıyordu. Pencere açılmadan önceki hatalarda kapanılır; hama-session da güncellemeyi geri alır.
+let started = false;
+process.on('uncaughtException', (e) => {
+  console.error('hama: yakalanmamış hata', e);
+  if (!started) app.exit(1);
+});
 const sys = require('./system');
-const torrent = require('./torrent');
+// Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
+const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
+const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
@@ -52,7 +61,7 @@ function createWindow() {
     },
   });
   keepZoom(win.webContents);
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { started = true; win.show(); });
   win.loadFile(SHELL);
 
   // Test için: HAMA_SNAPSHOT=/yol/ekran.png  -> açılıştan 4 sn sonra ekran görüntüsü alıp kapanır.
