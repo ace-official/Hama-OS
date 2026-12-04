@@ -3,6 +3,7 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents } = require('electron');
 const path = require('path');
 const sys = require('./system');
+const torrent = require('./torrent');
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
@@ -98,7 +99,12 @@ app.on('web-contents-created', (_e, wc) => {
     // aynı site / giriş sayfasıysa aynı pencere, değilse tarayıcıda yeni sekme.
     // window.open(..., 'width=...') ile açılan pencereler (Google/Discord girişi gibi) Hama'nın içinde
     // açılır pencere olarak gösterilir; window.opener bağı korunur, giriş bitince site pencereyi kapatabilir.
+    // Torrent (magnet:) bağlantıları Schnell'e gider
+    const magnet = (e, url) => { if (/^magnet:\?/i.test(url || '')) { e.preventDefault(); if (win) win.webContents.send('hama:magnet', String(url).slice(0, 20000)); } };
+    wc.on('will-navigate', magnet);
+    wc.on('will-frame-navigate', (e) => magnet(e, e.url));
     wc.setWindowOpenHandler(({ url, disposition, features }) => {
+      if (/^magnet:\?/i.test(url)) { if (win) win.webContents.send('hama:magnet', url.slice(0, 20000)); return { action: 'deny' }; }
       if (disposition === 'new-window' && win && popups.size < 4 && /^(https:\/\/|about:blank)/.test(url)) {
         return { action: 'allow', createWindow: (o) => makePopup(o, url, features) };
       }
@@ -313,6 +319,9 @@ handle('hama:printerDiscover', () => sys.printerDiscover());
 handle('hama:printerAdd', (o) => sys.printerAdd(o));
 handle('hama:printerOp', (op, n) => sys.printerOp(op, n));
 handle('hama:printCancel', (id) => sys.printCancel(id));
+// Schnell (torrent): aria2 yönetimi runtime/torrent.js'te
+torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
+handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Pil tasarrufu: power-profiles-daemon varsa işlemciyi güç tasarrufu profiline alır, kapanınca önceki profile döner.
 let saverPrev = null;
 const ppctl = (args) => new Promise((res) => {

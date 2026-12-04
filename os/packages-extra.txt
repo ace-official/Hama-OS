@@ -14,3 +14,5 @@ printer-driver-brlaser
 printer-driver-escpr
 # Pil tasarrufu modu: işlemci güç profili
 power-profiles-daemon
+# Schnell (torrent indirici) motoru
+aria2
