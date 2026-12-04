@@ -7,6 +7,13 @@ const sys = require('./system');
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
 
+// Siteler Hama'yı normal Chrome olarak görsün. Electron'un varsayılan kimliğinde "hama-shell/…" ve "Electron/…"
+// geçiyor; WhatsApp Web gibi siteler bu yüzden "tarayıcın desteklenmiyor" deyip açılmıyordu.
+const CHROME_MAJOR = String(process.versions.chrome || '130').split('.')[0];
+const CHROME_UA = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROME_MAJOR}.0.0.0 Safari/537.36`;
+const CHROME_CH = `"Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}", "Not?A_Brand";v="99"`;
+app.userAgentFallback = CHROME_UA;
+
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 
 // Ekran ölçeği (HiDPI): sayfa yakınlaştırmasıyla uygulanır. --force-device-scale-factor Wayland'de
@@ -543,6 +550,16 @@ app.whenReady().then(() => {
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
   const web = session.fromPartition('persist:web');
+  // Tarayıcı kimliği: Chrome gibi (yukarıdaki CHROME_UA); istemci ipuçlarında da Chrome markası olsun
+  for (const s of [web, session.defaultSession]) {
+    s.setUserAgent(CHROME_UA);
+    s.webRequest.onBeforeSendHeaders((d, cb) => {
+      const h = d.requestHeaders;
+      if (h['sec-ch-ua'] !== undefined || h['Sec-CH-UA'] !== undefined) { delete h['Sec-CH-UA']; h['sec-ch-ua'] = CHROME_CH; }
+      if (h['User-Agent']) h['User-Agent'] = CHROME_UA;
+      cb({ requestHeaders: h });
+    });
+  }
   // Tarayıcı sekmelerinde kamera, mikrofon ve bildirim izni sorulur; web uygulamaları (AceTalk, Discord...) eskisi gibi izinli
   web.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
