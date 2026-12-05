@@ -15,7 +15,7 @@ body.tablet .fg-ib{height:44px;min-width:44px}body.tablet .fg-tools .fg-ib{width
 .fg-opts label{display:flex;align-items:center;gap:8px;white-space:nowrap}.fg-opts input[type=range]{width:120px}
 .fg-opts .fg-hint{opacity:.65}
 .fg-sw{display:flex;gap:4px;align-items:center}.fg-sw button{width:20px;height:20px;border-radius:50%;border:2px solid var(--w-card);box-shadow:0 0 0 1px var(--w-line)}
-.fg-sw button.on{box-shadow:0 0 0 2px var(--btn)}
+.fg-sw button.on{box-shadow:0 0 0 1.5px var(--btn)}
 .fg-sw input[type=color]{width:26px;height:26px;border:0;padding:0;background:none;cursor:pointer}
 .fg-body{display:grid;grid-template-columns:52px 1fr 300px;min-height:0}
 .fg-tools{display:flex;flex-direction:column;gap:4px;padding:8px 6px;border-right:1px solid var(--w-line);background:var(--w-side)}
@@ -43,7 +43,7 @@ body.tablet .fg-ib{height:44px;min-width:44px}body.tablet .fg-tools .fg-ib{width
 .fg-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.fg-row .sbtn{padding:6px 12px;font-size:12.5px}
 .fg-ly{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .fg-ly>div{display:grid;grid-template-columns:28px 1fr auto auto;gap:6px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--w-bg);cursor:pointer}
-.fg-ly>div.on{box-shadow:0 0 0 2px var(--btn) inset}.fg-ly>div.off{opacity:.5}
+.fg-ly>div.on{box-shadow:0 0 0 1.5px var(--btn) inset}.fg-ly>div.off{opacity:.5}
 .fg-ly .lic{width:28px;height:28px;border-radius:6px;background:var(--w-field);display:grid;place-items:center;overflow:hidden;font-size:12px}.fg-ly .lic svg{width:16px;height:16px}
 .fg-ly .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fg-ly button{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;opacity:.7}.fg-ly button:hover{opacity:1;background:var(--w-field)}.fg-ly button svg{width:15px;height:15px}
@@ -54,7 +54,7 @@ body.tablet .fg-ib{height:44px;min-width:44px}body.tablet .fg-tools .fg-ib{width
 .fg-dlg h3{margin:0 0 2px;font-size:18px;font-weight:500}.fg-dlg label{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .fg-dlg .tin{width:170px}.fg-dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.fg-dlg small{opacity:.7}
 `;
-  const SV = (d, f) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
+  const SV = (d, f) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
   const IC = {
     open: SV('<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M4 7v10a2 2 0 0 0 2 2h11l3-8H8l-3 8"/>'),
     new: SV('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/>'),

@@ -353,7 +353,8 @@ function renderSettings(el){
       const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:`${u.latest} kuruldu. Uygulamak için masaüstünü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
       if(st.admin===false)return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>Güncellemeleri yönetici hesabı kurar.</small></span></div>`;
       const btn=u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
-      const back=st.prevVersion&&!['downloading','checking','ready','rolling'].includes(u.state)?`<div class="set"><span>Önceki sürüm<small>Son güncellemeden önceki sürüm: ${esc(st.prevVersion)}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`:'';
+      const back=['downloading','rolling'].includes(u.state)?'':st.prevVersion?`<div class="set"><span>Önceki sürüm<small>Son güncellemeden önceki sürüm: ${esc(st.prevVersion)}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`
+        :`<div class="set"><span>Önceki sürüm<small>Yedek yok. Bir sonraki güncellemede şu anki sürüm yedeklenir, buradan ona geri dönebilirsin.</small></span><button class="sbtn ghost" disabled>Geri dön</button></div>`;
       return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Otomatik denetleme<small>Günde bir kez</small></span></div>${back}`},
     stor:storHtml,
     a11y:()=>`<div class="mh">Erişilebilirlik</div>
@@ -1197,10 +1198,12 @@ const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"'
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
   glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire'};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
+  // Raf üste alınınca açık pencerelerin başlığı rafın altında kalmasın
+  if(b.classList.contains('bar-top')){const T=barTop();document.querySelectorAll('#desk>.win').forEach(w=>{if(!/\b(max|full|snapL|snapR)\b/.test(w.className)&&w.offsetTop<T)w.style.top=(T+10)+'px'})}
   if(st.radPx!=null&&Number.isFinite(+st.radPx))bs.setProperty('--r',(+st.radPx)+'px');else bs.removeProperty('--r');
   b.dataset.wsh=st.winShadow||'normal';b.classList.toggle('wt-slim',!!st.wtSlim);b.classList.toggle('bar-center',!!st.barCenter);b.classList.toggle('ico-sq',st.icoShape==='kare');
   const ga=Math.min(95,Math.max(20,num(st.glassA,62)));bs.setProperty('--glu-a',ga+'%');bs.setProperty('--glu-b',Math.max(15,ga-4)+'%');bs.setProperty('--glu-blur',Math.min(60,Math.max(0,num(st.glassBlur,26)))+'px');
-  const wd=Math.min(80,Math.max(0,num(st.wallDim,0))),wb=Math.min(30,Math.max(0,num(st.wallBlur,0)));r.setProperty('--wall-dim',wd/100);r.setProperty('--wall-blur',wb+'px');r.setProperty('--wall-sc',wb?1+wb/200:1);
+  const wd=Math.min(80,Math.max(0,num(st.wallDim,0))),wb=Math.min(30,Math.max(0,num(st.wallBlur,0)));r.setProperty('--wall-dim',wd/100);r.setProperty('--wall-blur',wb+'px');r.setProperty('--wall-sc',wb?1+wb/200:1);b.classList.toggle('wall-blur',wb>0);
   const f=FONTS[st.font];if(f&&st.font!=='ubuntu')r.setProperty('--font',`${f},"Ubuntu",system-ui,sans-serif`);else r.removeProperty('--font')}
 // Kullanıcının seçtiği rengi okunur bir vurgu rengine çevirir (beyaz yazı üstünde okunur kalır)
 function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n>>8&255)/255,B=(n&255)/255,mx=Math.max(R,G,B),mn=Math.min(R,G,B);let h=0,s2=0,l=(mx+mn)/2;
@@ -1538,15 +1541,15 @@ const BUILTIN_WEB={acetalk:'Sosyal',linkedin:'Sosyal',x:'Sosyal',instagram:'Sosy
 const flatTile=(hex,inner)=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="${hex}"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
 const NATIVE=[
   {id:'schnell',n:'Schnell',c:'Hama',g:'Araçlar',hex:'#E8572A',d:'Torrent ve bağlantı indirici',w:960,h:620,
-   ic:flatTile('#E8572A','<path fill="#fff" stroke="#fff" stroke-width=".8" d="M15.2 3.8 7.4 12.6h4.6l-1.3 3.6H7.9l4.6 4.3 4.6-4.3h-3.2l1.8-6.4h-4.1z"/>'),
+   ic:flatTile('#E8572A','<path fill="#fff" stroke="none" transform="translate(12 12) scale(.74) translate(-12 -12.2)" d="M15.2 3.8 7.4 12.6h4.6l-1.3 3.6H7.9l4.6 4.3 4.6-4.3h-3.2l1.8-6.4h-4.1z"/>'),
    long:'Schnell; .torrent dosyalarını, magnet bağlantılarını ve normal indirme bağlantılarını hızlıca indirir. İndirmeler sen başka işlerle uğraşırken arka planda sürer, bitince bildirim gelir.',
    feats:['Torrent dosyası, magnet ve http/ftp bağlantıları','Tarayıcıda magnet bağlantısına tıklayınca kendiliğinden açılır','Çok dosyalı torrentlerde istediğin dosyaları seç','Duraklat, sürdür, hız sınırı, paylaşım oranı','Bilgisayar yeniden açılınca indirmeler kaldığı yerden sürer']},
   {id:'fotografine',n:'Fotografine',c:'Hama',g:'Grafik',hex:'#B8336F',d:'Gelişmiş fotoğraf düzenleme',w:1180,h:760,
-   ic:flatTile('#B8336F','<path stroke-width="1.8" d="M8.5 4.5v11h11M4.5 8.5h11v11"/><path stroke-width="1.5" d="M9.6 14.2l2.3-2.6 1.6 1.7 1-1 .9.9"/>'),
+   ic:flatTile('#B8336F','<path stroke-width="1.25" d="M9.3 6.3v8.4h8.4M6.3 9.3h8.4v8.4"/><path stroke-width="1.05" d="M10.2 13.6l1.8-2 1.3 1.3.8-.8.7.7"/>'),
    long:'Fotografine; ışık, renk ve detay ayarları, hazır filtreler, kırpma ve döndürme, çizim, metin ve şekil katmanlarıyla fotoğraflarını düzenler. Orijinal fotoğrafın hiç bozulmaz, sonucu PNG, JPEG ya da WebP olarak kaydedersin.',
    feats:['Pozlama, kontrast, vurgular, gölgeler, sıcaklık, doygunluk ve daha fazlası','12 hazır filtre, güç ayarıyla','Kırp (oran seçerek), döndür, çevir, düzleştir, yeniden boyutlandır','Fırça, silgi, metin, dikdörtgen, elips, çizgi ve ok','Katmanlar, sınırsız geri al, önce/sonra karşılaştırma, histogram']},
   {id:'maksimumi',n:'Maksimumi',c:'Hama',g:'Grafik',hex:'#2563C9',d:'3D model görüntüleyici',w:1100,h:720,
-   ic:flatTile('#2563C9','<path stroke-width="1.6" d="M12 6.8l4.4 2.4v5L12 16.6l-4.4-2.4v-5zM7.6 9.2 12 11.6l4.4-2.4M12 11.6v5"/><ellipse stroke-width="1.2" opacity=".65" cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-18 12 12)"/>'),
+   ic:flatTile('#2563C9','<path stroke-width="1.2" d="M12 7.8l3.6 2v4.1L12 15.9l-3.6-2V9.8zM8.4 9.8 12 11.8l3.6-2M12 11.8v4.1"/><ellipse stroke-width=".9" opacity=".65" cx="12" cy="12" rx="7.4" ry="2.8" transform="rotate(-18 12 12)"/>'),
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
   {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
@@ -1777,6 +1780,7 @@ $('#cal').addEventListener('click',e=>{const dd=e.target.closest('[data-d]');if(
 
 /* ---------- Pencereler ---------- */
 const wins={};let front=null,z=10,spawn=0;
+const barTop=()=>document.body.classList.contains('bar-top')?(parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60):0;
 function openApp(id){
   if(APPS[id].open)return APPS[id].open();
   if(APPS[id].native)return launchNative(id);
@@ -1784,7 +1788,7 @@ function openApp(id){
   const d=$('#desk'),W=d.clientWidth,H=d.clientHeight;
   const A=APPS[id],w=Math.min(A.w||660,W-40),h=Math.min(A.h||430,H-110);
   const el=document.createElement('section');el.className='win opening';el.setAttribute('aria-label',APPS[id].n);
-  el.style.cssText=`width:${w}px;height:${h}px;left:${Math.max(10,(W-w)/2-60+spawn*28)}px;top:${Math.max(10,(H-h)/2-70+spawn*28)}px`;
+  el.style.cssText=`width:${w}px;height:${h}px;left:${Math.max(10,(W-w)/2-60+spawn*28)}px;top:${Math.max(10,(H-h)/2-70+spawn*28)+barTop()}px`;
   spawn=(spawn+1)%5;
   el.innerHTML=`<div class="wt">${I[id]}<span class="n">${APPS[id].n}</span><button class="mn" aria-label="Küçült" title="Küçült">${I.minus}</button><button class="mx" aria-label="Tam ekran" title="Tam ekran">${I.maxi}</button><button class="x" aria-label="Kapat" title="Kapat">${I.close}</button></div><div class="wb ${A.flush?'flush':''}">${A.body()}</div>`;
   if(A.max||document.body.classList.contains('tablet'))el.classList.add('max');
@@ -1894,7 +1898,7 @@ function drag(el,handle){
     if(!moved){if(Math.hypot(e.clientX-sx,e.clientY-sy)<6)return;moved=true;el.classList.remove('snapping');el.classList.add('dragging');
       if(snapped()){const r=el.getBoundingClientRect(),rel=(sx-r.left)/r.width;el._pre=null;el.classList.remove('max','snapL','snapR');
         ox=Math.round(sx-el.offsetWidth*rel);oy=Math.round(r.top);el.style.left=ox+'px';el.style.top=oy+'px'}}
-    const d=$('#desk');el.style.left=Math.min(d.clientWidth-80,Math.max(-el.offsetWidth+80,ox+e.clientX-sx))+'px';el.style.top=Math.min(d.clientHeight-120,Math.max(0,oy+e.clientY-sy))+'px';
+    const d=$('#desk');el.style.left=Math.min(d.clientWidth-80,Math.max(-el.offsetWidth+80,ox+e.clientX-sx))+'px';el.style.top=Math.min(d.clientHeight-120,Math.max(barTop(),oy+e.clientY-sy))+'px';
     const bh=parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60,top=document.body.classList.contains('bar-top')?bh:0;
     const z=e.clientX<=4?'snapL':e.clientX>=innerWidth-5?'snapR':e.clientY<=top+4?'max':null;
     if(z!==zone){zone=z;snapPreview(el,z,e)}});

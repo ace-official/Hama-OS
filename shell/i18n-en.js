@@ -147,3 +147,4 @@ Object.assign(EN,{'Masaüstünü baştan sona özelleştir':'Customise your whol
 'Duvar kağıdını karart':'Dim the wallpaper','Açık renkli resimlerde ikonlar ve yazılar daha iyi okunur':'Icons and text are easier to read on bright pictures','Duvar kağıdını bulanıklaştır':'Blur the wallpaper',
 'Yazı ve saat':'Text and clock','Yazı tipi':'Font','Masaüstü, menüler ve Hama uygulamaları':'Desktop, menus and Hama apps','Varsayılana döndürülsün mü?':'Reset to defaults?',
 'Renkler, cam, pencereler, raf, masaüstü ve yazı tipi ilk haline döner. Duvar kağıdın ve uygulamaların değişmez.':'Colours, glass, windows, shelf, desktop and font go back to how they were at first. Your wallpaper and apps stay as they are.'});
+Object.assign(EN,{'Yedek yok. Bir sonraki güncellemede şu anki sürüm yedeklenir, buradan ona geri dönebilirsin.':'No backup yet. The next update backs up the current version, and you can go back to it from here.'});

@@ -17,7 +17,7 @@
 .oms-row small{display:block;font-size:12px;opacity:.68;margin-top:1px;line-height:1.3}
 .oms-row.off{opacity:.45;pointer-events:none}
 .oms-sw{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
-.oms-dot{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);outline:2px solid transparent;outline-offset:2px;cursor:pointer;padding:0;position:relative}
+.oms-dot{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);outline:1.5px solid transparent;outline-offset:2px;cursor:pointer;padding:0;position:relative}
 .oms-dot.on{outline-color:var(--btn)}
 .oms-dot.cus{background:conic-gradient(#E5484D,#F2C46B,#5EC489,#3AA8E0,#7B61E8,#D9467A,#E5484D)}
 .oms-dot.cus input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
@@ -29,7 +29,7 @@
 .oms-fonts button.on{border-color:var(--btn);box-shadow:inset 0 0 0 1px var(--btn);background:color-mix(in srgb,var(--btn) 12%,var(--w-card))}
 `;
   let styled = false;
-  const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const IC = {
     renk: SV('<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.3-1.6-1.3-2.8 0-1 .8-1.6 1.8-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'),
     cam: SV('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15l7-7M8 11l3-3M12 16l4-4"/>'),

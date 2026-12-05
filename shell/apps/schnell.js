@@ -53,7 +53,7 @@ body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{widt
 .sch-set .row{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
 .sch-chk{display:flex;align-items:center;gap:8px}
 `;
-  const SV = (d, f) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
+  const SV = (d, f) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'}>${d}</svg>`;
   const IC = {
     bolt: SV('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>', 1),
     file: SV('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),

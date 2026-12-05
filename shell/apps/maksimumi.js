@@ -45,7 +45,7 @@ body.tablet .mx-ib{height:44px;min-width:44px}body.tablet .mx-tabs button{paddin
 .mx-parts .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mx-parts small{opacity:.55;font-variant-numeric:tabular-nums}
 .mx-search{width:100%;margin:4px 0 6px}
 `;
-  const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const IC = {
     open: SV('<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M4 7v10a2 2 0 0 0 2 2h11l3-8H8l-3 8"/>'),
     cube: SV('<path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),

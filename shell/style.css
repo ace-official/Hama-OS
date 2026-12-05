@@ -32,7 +32,7 @@ svg{display:block}
 
 #desk{position:fixed;inset:0;background:#1a1230;overflow:hidden;overflow:clip}
 .wall,.lwall,.wp{background:var(--wall) center/cover no-repeat,var(--bg)}
-.wall{position:absolute;inset:0;filter:blur(var(--wall-blur,0px));transform:scale(var(--wall-sc,1))}
+.wall{position:absolute;inset:0}body.wall-blur .wall{filter:blur(var(--wall-blur,0px));transform:scale(var(--wall-sc,1))}
 .wall::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--wall-dim,0);pointer-events:none}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-12deg) scale(.7)}}
 @keyframes fade{to{opacity:.85}}
@@ -1076,6 +1076,6 @@ body[data-wsh=hafif]{--win-sh:0 6px 18px rgba(15,5,35,.22)}
 body[data-wsh=guclu]{--win-sh:0 28px 80px rgba(10,0,30,.62),0 4px 14px rgba(10,0,30,.3)}
 body.wt-slim:not(.tablet) .wt{height:34px;padding-left:11px;gap:8px}
 body.wt-slim:not(.tablet) .wt button{width:26px;height:26px}
-body.bar-center #pins{position:absolute;left:50%;transform:translateX(-50%);max-width:calc(100% - 440px)}
+body.bar-center #pins{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 440px)}
 body.bar-center .bar>.sep:first-of-type{visibility:hidden}
 body.ico-sq .ico:not(.brand):not(.folder){border-radius:28%}

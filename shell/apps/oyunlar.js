@@ -21,17 +21,19 @@
 .oy-card .big{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--btn)}
 @keyframes oyIn{from{opacity:0}}@keyframes oyPop{from{transform:scale(.92);opacity:0}}
 body.noanim .oy-over,body.noanim .oy-card{animation:none}
+body[data-theme=koyu] .sd-c,body[data-theme=koyu] .oy-card .big{color:color-mix(in srgb,var(--btn) 38%,#fff)}
 body[data-theme=koyu] .sd-c.g{color:var(--w-fg)}body[data-theme=koyu] .sd-c.bad{color:#F2788A}
-body.tablet 
+body.tablet .oy-seg button{padding:9px 14px}
+
 /* Sudoku */
 .sd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:28px;padding:18px}
 .sd.col{flex-direction:column;gap:16px}
-.sd-grid{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);width:var(--sz);height:var(--sz);background:var(--w-card);border:2px solid color-mix(in srgb,var(--w-fg) 80%,transparent);border-radius:10px;overflow:hidden;flex:none}
+.sd-grid{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);width:var(--sz);height:var(--sz);background:var(--w-card);border:1.5px solid color-mix(in srgb,var(--w-fg) 70%,transparent);border-radius:10px;overflow:hidden;flex:none}
 .sd-c{position:relative;display:grid;place-items:center;font-size:calc(var(--sz) / 17);border-right:1px solid var(--w-line);border-bottom:1px solid var(--w-line);cursor:pointer;color:var(--btn);font-variant-numeric:tabular-nums;transition:background .12s}
 .sd-c:nth-child(9n){border-right:0}.sd-c:nth-child(n+73){border-bottom:0}
 .sd-c.g{color:var(--w-fg);font-weight:600}
-.sd-c:nth-child(9n+3),.sd-c:nth-child(9n+6){border-right:2px solid color-mix(in srgb,var(--w-fg) 55%,transparent)}
-.sd-c:nth-child(n+19):nth-child(-n+27),.sd-c:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid color-mix(in srgb,var(--w-fg) 55%,transparent)}
+.sd-c:nth-child(9n+3),.sd-c:nth-child(9n+6){border-right:1.5px solid color-mix(in srgb,var(--w-fg) 45%,transparent)}
+.sd-c:nth-child(n+19):nth-child(-n+27),.sd-c:nth-child(n+46):nth-child(-n+54){border-bottom:1.5px solid color-mix(in srgb,var(--w-fg) 45%,transparent)}
 .sd-c.hl{background:color-mix(in srgb,var(--btn) 7%,transparent)}
 .sd-c.same{background:color-mix(in srgb,var(--btn) 20%,transparent)}
 .sd-c.sel{background:color-mix(in srgb,var(--btn) 32%,transparent)}
@@ -63,9 +65,9 @@ body.tablet
 .kc.fc .ce{font-size:calc(var(--cw) * .36);font-weight:700;letter-spacing:-.02em}
 .kc.down{background:var(--btn);cursor:default}
 .kc.down>*{display:none}
-.kc.down::after{content:"";position:absolute;inset:6%;border-radius:calc(var(--cw) * .06);border:1.5px solid rgba(255,255,255,.35);background:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 3px,transparent 3px 9px),repeating-linear-gradient(-45deg,rgba(255,255,255,.12) 0 3px,transparent 3px 9px)}
+.kc.down::after{content:"";position:absolute;inset:6%;border-radius:calc(var(--cw) * .06);border:1px solid rgba(255,255,255,.35);background:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 3px,transparent 3px 9px),repeating-linear-gradient(-45deg,rgba(255,255,255,.12) 0 3px,transparent 3px 9px)}
 .kc.drag{transition:none;box-shadow:0 10px 24px rgba(0,0,0,.3)}
-.kc.hint{box-shadow:0 0 0 3px var(--btn),0 4px 12px rgba(0,0,0,.3)}
+.kc.hint{box-shadow:0 0 0 2px var(--btn),0 4px 12px rgba(0,0,0,.3)}
 .kc.shake{animation:ktShake .3s}@keyframes ktShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .kt.noanim .kc{transition:none}
 body.noanim .kc{transition:none}
@@ -82,7 +84,7 @@ body.noanim .kc{transition:none}
 .ch-sq .pc.w{color:#FBF8F3;-webkit-text-stroke:1.4px #3A3248;paint-order:stroke fill;text-shadow:0 2px 3px rgba(0,0,0,.25)}
 .ch-sq .pc.b{color:#2A2433;text-shadow:0 2px 3px rgba(0,0,0,.25)}
 .ch-sq.dot::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(40,30,60,.28)}
-.ch-sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(40,30,60,.3)}
+.ch-sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:3px solid rgba(40,30,60,.28)}
 .ch-sq .co{position:absolute;font-size:calc(var(--sz) / 8 * .17);font-weight:600;opacity:.6;pointer-events:none}
 .ch-sq .co.f{right:5%;bottom:3%}.ch-sq .co.r{left:5%;top:3%}
 .ch-side{width:220px;flex:none;display:flex;flex-direction:column;gap:10px;align-self:stretch;max-height:var(--sz);margin:auto 0}
@@ -124,7 +126,7 @@ body.noanim .oy-mn-c.o{animation:none}
   const fmtT = (s) => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const VS = '︎';
-  const SV = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+  const SV = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
   const IC = {
     undo: SV('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
     pen: SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
