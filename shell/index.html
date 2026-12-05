@@ -87,7 +87,7 @@ const F='fill="currentColor"', L='fill="none" stroke="currentColor" stroke-width
 
 const I={
   fp:S('<path d="M12 11.5v2.5a7 7 0 0 1-1.6 4.4"/><path d="M8.6 9.8A3.5 3.5 0 0 1 15.5 11v2.6a10 10 0 0 1-1.1 4.6"/><path d="M5.7 15.6c.5-1.2.8-2.6.8-4a5.5 5.5 0 0 1 9.1-4.2"/><path d="M18.3 9.6c.2.6.2 1.3.2 2v1.5c0 1.6-.3 3.2-.8 4.6"/><path d="M4.2 8.6A9 9 0 0 1 19.7 7"/><path d="M7.8 20.2a12 12 0 0 0 1.6-3"/>',L),
-  gauge:S('<path d="M12 4a10 10 0 0 0-8.66 15l1.74-1A8 8 0 1 1 18.92 18l1.74 1A10 10 0 0 0 12 4zm4.6 4.2-5.66 4.25a1.6 1.6 0 1 0 2.26 2.26z"/>',F),
+  gauge:S('<path d="M12 4a10 10 0 0 0-8.66 15l1.74-1A8 8 0 1 1 18.92 18l1.74 1A10 10 0 0 0 12 4z"/><path d="M12 7.2l1.35 7.1a1.4 1.4 0 1 1-2.7 0z"/>',F),
   bolt:S('<path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z"/>',F),
   leaf:S('<path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/>',F),
   tablet:S('<path fill-rule="evenodd" d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2zm0 2a.5.5 0 0 0-.5.5v15a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-15A.5.5 0 0 0 17 4H7zm3.5 13h3v1.5h-3z"/>',F),
@@ -329,7 +329,8 @@ function renderSettings(el){
       <div class="row" style="margin-top:6px"><button class="sbtn ghost" id="kReset">Varsayılana dön</button></div>`},
     cust:()=>{const on=(c)=>c?'on':'';
       const bgs=Object.entries(BGS).map(([k,[n,v]])=>`<button class="sw2 ${on(st.wall==='c:'+k)}" data-bg="${k}" style="background:${v}" title="${n}" aria-label="${n}"></button>`).join('');
-      const own=st.wallData&&(st.wall==='custom'||st.wall==='unsplash')?`<button class="sw2 on" style="background:url('${st.wallData}') center/cover" title="Seçili fotoğraf"></button>`:'';
+      const ownOn=st.wall==='custom'||st.wall==='unsplash',ownU=wallBlobURL();
+      const own=st.wallData||st.wallFile?`<button class="sw2 ${on(ownOn)}" data-own style="background:${ownU?`url('${ownU}') center/cover`:'var(--w-card)'}" title="Fotoğrafın" aria-label="Fotoğrafın"></button>`:'';
       const un=st.online?`<div class="ugrid" id="ugrid"><div class="empty">Fotoğraflar yükleniyor...</div></div><div class="row" style="margin-top:8px;gap:8px"><button class="sbtn ghost" id="uMore">Başka fotoğraflar</button></div>`
         :`<div class="dkh na" style="margin-top:8px">${I.wifi}İnternete bağlanınca Unsplash fotoğraflarından seçebilirsin.</div>`;
       return `<div class="mh">Özelleştirme</div>
@@ -617,7 +618,7 @@ function setPMode(m){if(m==='saver')return setSaver(true);st.pmode=m;save();
   if(st.saver)setSaver(false,false,true);else{applySaver();if(openPop==='quick')renderQuick();syncSettings()}
   hint(m==='perf'?'Performans modu':'Dengeli mod')}
 function cyclePMode(){const o=PMODES.map(x=>x[0]);setPMode(o[(o.indexOf(pmode())+1)%o.length])}
-var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:5000)}
+var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:pmode()==='perf'?3000:5000)}
 function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
   if(H&&H.profile){const m=pmode();H.profile(m).then(r=>{if(!r||r.ok||r.missing||m!=='perf'||pmode()!=='perf')return;
     st.pmode='balanced';save();applySaver();if(openPop==='quick')renderQuick();errBox('Performans modu yok','Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.',{info:1})}).catch(()=>{})}
@@ -1055,7 +1056,9 @@ const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
 const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
-let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
+let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);
+  // Büyük arka plan resmi dosyada duruyorsa her kayıtta localStorage'a yazılmaz (açılışta dosyadan okunur)
+  if(o.wallData&&st.wallFile&&o.wallData.length>3e5)o.wallData='';try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
 /* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
 const LANG=()=>st.lang||st.sysLang||(H?'en':'tr');
@@ -1112,7 +1115,7 @@ ENRX.push([/^Renk (#[0-9A-Fa-f]{3,8})$/,'Colour $1'],[/^(Bağlı|Güvenli|Açık
   [/^(\d+) sn önce: (.*)$/,(m,n,x)=>`${n} s ago: ${x.replace(/%(\d+)/g,'$1%')}`],[/^Şimdi: (.*)$/,(m,x)=>'Now: '+x.replace(/%(\d+)/g,'$1%')],[/^(.+) çıkarılabilir$/,'$1 can be removed'],
   [/^(.*?) ?sana bildirim göndermek istiyor(\.?)$/,(m,h,d)=>h?`${h} wants to send you notifications${d}`:'Wants to send you notifications'+d],
   [/^(.*?) ?((?:kameranı|mikrofonunu)(?: ve (?:kameranı|mikrofonunu))?) kullanmak istiyor(\.?)$/,(m,h,w,d)=>{const x=w.split(' ve ').map(y=>PERMW[y]).join(' and ');return h?`${h} wants to use ${x}${d}`:`Wants to use ${x}${d}`}],
-  [/^([^:]+): ([\d.,]+ (?:B|KB|MB|GB|TB))$/,(m,a,b)=>`${EN[a]||a}: ${b}`]);
+  [/^([^:]+): ([\d.,]+ (?:B|KB|MB|GB|TB))$/,(m,a,b)=>`${EN[a]||a}: ${b}`],[/^(.+) – Oyunlar$/,(m,a)=>`${EN[a]||a} – Games`]);
 function trText(v){const k=v.trim();if(!k)return null;
   if(Object.prototype.hasOwnProperty.call(EN,k))return v.replace(k,EN[k]);
   for(const [r,t] of ENRX)if(r.test(k))return v.replace(k,k.replace(r,t));return null}
@@ -1172,9 +1175,16 @@ async function makeWall(src){const img=new Image();img.src=src;await img.decode(
 async function storeWall(d){if(!H)return;try{const m=/^data:image\/(jpeg|png|webp)/.exec(d);const ext=m?m[1].replace('jpeg','jpg'):'webp';const f='.config/hama/wallpaper.'+ext;
   const buf=await (await fetch(d)).arrayBuffer();if(await H.fsWrite(f,new Uint8Array(buf))){st.wallFile=f;save()}}catch{}}
 let wallLoading=false;
+// Resim CSS'e blob adresiyle verilir: Chromium 2 MB'tan uzun CSS değişkenlerini kullanmıyor, HiDPI ekranda
+// büyük fotoğraf seçilince arka plan hiç değişmiyordu.
+let wallURL='',wallSrc='';
+function wallBlobURL(){if(st.wallData===wallSrc)return wallURL;if(wallURL&&wallURL.startsWith('blob:'))URL.revokeObjectURL(wallURL);wallURL='';wallSrc=st.wallData||'';
+  if(wallSrc){try{const m=/^data:([^;,]+);base64,/.exec(wallSrc);const b=atob(wallSrc.slice(m[0].length)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    wallURL=URL.createObjectURL(new Blob([u],{type:m[1]}))}catch{wallURL=wallSrc.length<2e6?wallSrc:''}}
+  return wallURL}
 function applyWall(){const r=document.documentElement.style;
-  if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
-  if((st.wall==='custom'||st.wall==='unsplash')&&st.wallData){r.setProperty('--wall',`url("${st.wallData}")`)}else{r.setProperty('--wall','none')}
+  if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall();syncSettings()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
+  const u=(st.wall==='custom'||st.wall==='unsplash')&&st.wallData?wallBlobURL():'';r.setProperty('--wall',u?`url("${u}")`:'none')
   const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
@@ -1189,6 +1199,7 @@ function settingsExtra(el){
     if(c){st.color=c.dataset.col;try{localStorage.setItem(SKEY+':colored','1')}catch{}save();applyUser();renderSettings(el)}
     const bg=e.target.closest('[data-bg]'),ac=e.target.closest('[data-acc]'),ck=e.target.closest('[data-clk]'),bp=e.target.closest('[data-bpos]'),bs=e.target.closest('[data-bsty]'),up=e.target.closest('[data-uid]');
     if(bg){st.wall='c:'+bg.dataset.bg;st.wallBy='';save();applyWall();renderSettings(el)}
+    if(e.target.closest('[data-own]')&&st.wall!=='custom'&&st.wall!=='unsplash'){st.wall='custom';save();applyWall();renderSettings(el)}
     if(ac){st.accent=ac.dataset.acc;save();applyTheme();renderSettings(el)}
     if(ck){st.clock=ck.dataset.clk;save();applyTheme();renderSettings(el)}
     if(bp){st.barPos=bp.dataset.bpos;save();applyTheme();renderSettings(el)}
@@ -1236,10 +1247,10 @@ function settingsExtra(el){
       if(String(want)!==String(st.scale.cur)){$('#welcome').innerHTML='<div class="wl-in"><span class="logo" style="width:72px;height:72px"></span><div class="spin"></div></div>';$('#welcome').classList.add('show');setTimeout(()=>H.restartShell(),400)}}});
   m.addEventListener('input',e=>{if(e.target.id==='sName'){st.name=e.target.value.trim()||'Hama';try{localStorage.setItem(SKEY+':named','1')}catch{}save();applyUser()}});
   // Kendi resmin: Hama'nın dosya seçicisi (Electron'un GTK penceresi Hama'da düzgün çalışmıyordu)
-  const useWall=async src=>{let d;try{d=await makeWall(src)}catch{return errBox('Resim açılamadı','Bu dosya resim olarak okunamadı. JPG, PNG ya da WEBP dene.')}
+  const useWall=async src=>{let d;hint('Resim hazırlanıyor...');try{d=await makeWall(src)}catch{return errBox('Resim açılamadı','Bu dosya resim olarak okunamadı. JPG, PNG ya da WEBP dene.')}
     st.wallData=d;st.wall='custom';st.wallBy='';save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)};
   m.addEventListener('click',async e=>{if(!e.target.closest('#sWallPick'))return;const ps=await pickFiles({accept:'image/*'},'Ayarlar');if(!ps||!ps[0])return;
-    const d=await H.fsRead(ps[0],'image').catch(()=>null);if(!d)return errBox('Resim açılamadı','Dosya okunamadı ya da 25 MB\'tan büyük.');useWall(d)});
+    const d=await H.fsRead(ps[0],'image').catch(()=>null);if(!d)return errBox('Resim açılamadı','Dosya okunamadı ya da 60 MB\'tan büyük.');useWall(d)});
   m.addEventListener('change',e=>{if(e.target.id!=='sWallFile'||!e.target.files[0])return;const fr=new FileReader();fr.onload=()=>useWall(fr.result);fr.readAsDataURL(e.target.files[0])});
 }
 let photoCache=null;
@@ -1515,6 +1526,10 @@ const NATIVE=[
    ic:flatTile('#2563C9','<path stroke-width="1.6" d="M12 6.8l4.4 2.4v5L12 16.6l-4.4-2.4v-5zM7.6 9.2 12 11.6l4.4-2.4M12 11.6v5"/><ellipse stroke-width="1.2" opacity=".65" cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-18 12 12)"/>'),
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
+  {id:'oyunlar',n:'Oyunlar',c:'Hama',g:'Oyun',hex:'#6A47C9',d:'Sudoku, Solitaire, Satranç ve daha fazlası',w:1060,h:740,
+   ic:flatTile('#6A47C9','<path stroke-width="1.7" d="M8.2 8.5h7.6a3.6 3.6 0 0 1 3.5 2.8l.9 4a2.3 2.3 0 0 1-3.9 2.1L14.6 15.5H9.4l-1.7 1.9a2.3 2.3 0 0 1-3.9-2.1l.9-4a3.6 3.6 0 0 1 3.5-2.8z"/><path stroke-width="1.6" d="M8.4 10.7v2.6M7.1 12h2.6"/><circle cx="15.4" cy="11.2" r=".5" fill="#fff"/><circle cx="16.9" cy="12.7" r=".5" fill="#fff"/>'),
+   long:'Oyunlar; Hama\'nın görünümüne uyan beş oyun içerir: Sudoku, Solitaire, Satranç, Mayın Avı ve 3D koşu oyunu Kristal Yolu. İnternet gerekmez, rekorların saklanır.',
+   feats:['Sudoku: üç zorluk, not alma, ipucu ve geri alma','Solitaire: 1 ya da 3 kart çekme, sürükle bırak, otomatik bitirme','Satranç: üç seviyeli bilgisayar ya da iki kişilik oyun','Mayın Avı: üç zorluk, bayrak ve hızlı açma','Kristal Yolu: 3D koşu; Performans modunda gölgeler ve daha keskin görüntü']},
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 let appLibs={};
@@ -1522,7 +1537,7 @@ const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc
 const appLib=id=>loadScript(`apps/${id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
-  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,
+  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,pmode:()=>pmode(),setPMode:m=>setPMode(m),
     setTitle:t=>{const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(win)win._beforeClose=fn},api:o=>{if(win)win._api=o},lib:loadScript};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)

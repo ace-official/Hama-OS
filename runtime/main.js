@@ -261,7 +261,7 @@ handle('hama:mag', (on, level) => {
   view.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(MAG_HTML));
   view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   win.contentView.addChildView(view);
-  mag = { view, level: l, timer: setInterval(magTick, 40), busy: false, at: 0, last: null, sys: null, sysT: 0, shell: null, top: win.contentView.children.length };
+  mag = { view, level: l, timer: setInterval(magTick, perfMode ? 20 : 40), busy: false, at: 0, last: null, sys: null, sysT: 0, shell: null, top: win.contentView.children.length };
   return true;
 });
 ipcMain.on('hama:magPos', (e, x, y) => {
@@ -466,9 +466,19 @@ const ppctl = (args) => new Promise((res) => {
   let out = ''; const p = spawn('powerprofilesctl', args, { stdio: ['ignore', 'pipe', 'ignore'] });
   p.stdout.on('data', (d) => { out += d; }); p.on('error', () => res(null)); p.on('exit', (c) => res(c === 0 ? out.trim() : null));
 });
+// Performans modunda arka plandaki (küçültülmüş, gizli sekme) web uygulamaları yavaşlatılmaz:
+// müzik, görüntülü görüşme ve indirmeler tam hızda sürer. Büyüteç de daha akıcı çizer.
+let perfMode = false;
+function applyThrottle(c) { try { if (!c.isDestroyed() && c.getType() === 'webview') c.setBackgroundThrottling(!perfMode); } catch { /* */ } }
+app.on('web-contents-created', (_e, c) => { if (perfMode) { applyThrottle(c); c.once('dom-ready', () => applyThrottle(c)); } });
 handle('hama:profile', async (m) => {
   const P = { saver: 'power-saver', balanced: 'balanced', perf: 'performance' }[m];
   if (!P) return { ok: false };
+  const was = perfMode; perfMode = m === 'perf';
+  if (was !== perfMode) {
+    for (const c of webContents.getAllWebContents()) applyThrottle(c);
+    if (mag) { clearInterval(mag.timer); mag.timer = setInterval(magTick, perfMode ? 20 : 40); }
+  }
   const cur = await ppctl(['get']); if (cur == null) return { ok: false, missing: true };
   if (cur === P) return { ok: true };
   // Performans profili her işlemcide yok (listede yoksa ayarlanamaz)
