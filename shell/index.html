@@ -301,7 +301,7 @@ body.bar-top #shotBar{bottom:28px}
 #osd .fill{height:100%;background:var(--fill);transition:width .12s}
 
 /* Bildirim (skeç 1) */
-#toast{width:min(330px,100vw - 24px);padding:18px 24px 18px 24px;z-index:6500}
+#toast{width:min(330px,100vw - 24px);padding:18px 24px 18px 24px;z-index:6500;cursor:pointer;touch-action:pan-y;user-select:none}
 #toast.pop.right{transform:translateX(110%)}
 #toast.pop.open{transform:none;transition:opacity .2s,transform .35s cubic-bezier(.2,.9,.25,1)}
 .nt{display:flex;align-items:center;gap:12px;font-size:24px;margin-bottom:10px}
@@ -2312,6 +2312,15 @@ function notify(app,from,text,o={}){
 }
 $('#tActs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const a=toastActs[+b.dataset.i];$('#toast').classList.remove('open');clearTimeout($('#toast')._hide);
   if(a&&a[1])a[1]();else{st.unread=true;syncBell();kick($('#bBell'),'ring')}});
+// Bildirimin üstüne basınca her zamanki animasyonla kapanır (zile gider); sağa kaydırınca da atılır.
+// Basılmazsa eskisi gibi kendi süresinde gider.
+(()=>{const t=$('#toast');let sx=null,dx=0;
+  const close=()=>{if(!t.classList.contains('open'))return;clearTimeout(t._hide);t.classList.remove('open');st.unread=true;syncBell();kick($('#bBell'),'ring')};
+  const reset=()=>{t.style.transition='';t.style.opacity='';void t.offsetWidth;t.style.transform=''};
+  t.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,a'))return;sx=e.clientX;dx=0;try{t.setPointerCapture(e.pointerId)}catch{}});
+  t.addEventListener('pointermove',e=>{if(sx===null)return;dx=Math.max(0,e.clientX-sx);if(dx>4){t.style.transition='none';t.style.transform=`translateX(${dx}px)`;t.style.opacity=String(Math.max(.35,1-dx/320))}});
+  t.addEventListener('pointerup',()=>{if(sx===null)return;sx=null;const go=dx<=4||dx>70;reset();if(go)close()});
+  t.addEventListener('pointercancel',()=>{sx=null;reset()})})();
 function openUpdSec(){openApp('settings');const w=wins.settings;if(!w)return;w.dataset.sec='upd';w.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='upd'));renderSettings(w)}
 function showFolder(dir){if(wins.files&&wins.files._go){openApp('files');wins.files._go(dir)}else{APPS.files._open=dir;openApp('files')}}
 function muteApp(app,min){st.muted=Object.assign({},st.muted,{[app]:Date.now()+min*60000});save();hint(`${trUI(APPS[app].n)}: ${trUI('bildirimler 1 saat sessiz')}`)}
