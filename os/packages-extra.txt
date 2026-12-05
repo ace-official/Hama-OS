@@ -20,3 +20,5 @@ aria2
 libspa-0.2-bluetooth
 # Parmak izi okuyucu (kilit ekranı)
 fprintd
+# VPN: OpenVPN dosyaları (Ayarlar > Ağ > VPN ekle). WireGuard NetworkManager içinde hazır.
+network-manager-openvpn

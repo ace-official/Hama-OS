@@ -983,3 +983,57 @@ body.tablet .wt button{border-radius:var(--r)}body.tablet .tgi{border-radius:cal
 .fpic.fpbump{animation:fpbump .35s ease-out}
 @keyframes fpbump{40%{transform:scale(1.12)}}
 .fpic.shake{animation:shake .4s}
+/* Raf: sabit olmayan uygulama açılınca ikon büyüyerek gelir, kapanınca küçülüp kaybolur */
+.ti.tin{animation:tiIn .32s cubic-bezier(.22,1,.36,1)}
+@keyframes tiIn{from{opacity:0;transform:scale(.55)}}
+.ti.tout{animation:tiOut .26s cubic-bezier(.5,0,.75,0) forwards;pointer-events:none}
+@keyframes tiOut{to{opacity:0;transform:scale(.55);width:0;margin-right:-6px}}
+.ti .dot{will-change:transform}
+
+/* Ayarlar > Depolama */
+body{--stor-sys:#9A94A6}body[data-theme=koyu]{--stor-sys:#6E6879}
+.stbox{background:var(--w-card);border-radius:8px;padding:16px 14px 12px;margin-bottom:8px}
+.sthead{font-size:14px;margin-bottom:10px;display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}.sthead>b{font-size:22px;font-weight:500}.stfree{margin-left:auto}
+.stbar{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden;background:var(--w-line)}
+.stbar i{display:block;height:100%;min-width:3px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.stbar.full{box-shadow:0 0 0 2px #e5484d}
+.stleg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 14px;margin-top:12px}
+.stl{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 6px;border-radius:6px;min-width:0}
+.stl.go{cursor:pointer}.stl.go:hover{background:var(--w-field)}
+.stl>i{width:10px;height:10px;border-radius:3px;flex:none}.stl>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stl>b{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.sth{font-size:13px;font-weight:500;color:var(--ink-2);margin:16px 2px 8px}
+.stbig>span{min-width:0}.stbig b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stbig small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stwarn{box-shadow:inset 3px 0 0 #e5484d}
+.sbtn:disabled{opacity:.5;pointer-events:none}
+/* Pano geçmişi ve emoji (Super+V / Super+.) */
+.clip{position:absolute;left:50%;bottom:calc(var(--barh) + 10px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 24px));height:min(440px,calc(100vh - var(--barh) - 40px));transform:translate(-50%,14px) scale(.97);opacity:0;background:var(--panel);color:var(--ink);border-radius:var(--r);box-shadow:var(--shadow);z-index:6500;display:flex;flex-direction:column;overflow:hidden;transition:opacity .16s,transform .26s cubic-bezier(.2,.9,.25,1);outline:none}
+body.bar-top .clip{bottom:auto;top:calc(var(--barh) + 10px + env(safe-area-inset-top,0px));transform:translate(-50%,-14px) scale(.97)}
+.clip.open{opacity:1;transform:translate(-50%,0)}
+body.bar-top .clip.open{transform:translate(-50%,0)}
+.clip.closing{transition:opacity .14s,transform .18s}
+body.noanim .clip{transition:none}
+.cliphd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px}
+.cliphd .seg button{display:inline-flex;align-items:center;gap:6px}.cliphd .seg svg{width:15px;height:15px;fill:currentColor}
+.clipx{font-size:12.5px;color:var(--ink-2);padding:6px 8px;border-radius:6px}.clipx:hover{background:var(--panel-2);color:var(--ink)}.clipx:disabled{opacity:.45;pointer-events:none}
+.clipbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.cliplist{flex:1;overflow-y:auto;padding:2px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.citem{position:relative;background:var(--panel-2);border-radius:calc(var(--r) * .7);padding:10px 34px 10px 12px;font-size:13.5px;cursor:pointer;outline:none;transition:background .15s,box-shadow .15s,opacity .16s,transform .16s;flex:none}
+.citem>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.citem:hover{background:var(--panel-3)}.citem.sel{box-shadow:inset 0 0 0 2px var(--fill)}
+.citem img{display:block;max-width:100%;max-height:120px;border-radius:4px}.citem small{display:block;margin-top:4px;color:var(--ink-2);font-size:11.5px}
+.citem.gone{opacity:0;transform:translateX(16px)}
+.cdel{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--ink-2);opacity:0;transition:opacity .12s}
+.citem:hover .cdel,.citem.sel .cdel{opacity:1}.cdel:hover{background:var(--bar-hover,rgba(0,0,0,.08));color:var(--ink)}.cdel svg{width:14px;height:14px;fill:currentColor}
+.clipempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:20px 30px;color:var(--ink-2)}
+.clipempty svg{width:34px;height:34px;fill:currentColor;opacity:.5;margin-bottom:6px}.clipempty b{font-weight:500;color:var(--ink);font-size:14px}.clipempty small{font-size:12.5px}
+.clipempty.small{padding:30px}
+.emq{display:flex;align-items:center;gap:8px;margin:0 12px 8px;padding:0 10px;height:36px;border-radius:8px;background:var(--panel-2)}
+.emq svg{width:16px;height:16px;fill:var(--ink-2);flex:none}.emq input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);font-size:13.5px}
+.emcats{display:flex;gap:2px;padding:0 10px 6px;border-bottom:1px solid var(--sep)}
+.emcats button{flex:1;height:30px;border-radius:6px;font-size:17px;filter:grayscale(.6);opacity:.75;transition:background .12s,filter .12s,opacity .12s}
+.emcats button:hover,.emcats button.on{background:var(--panel-2);filter:none;opacity:1}
+.emgrid{flex:1;overflow-y:auto;padding:4px 10px 12px}
+.emh{font-size:12px;color:var(--ink-2);margin:10px 4px 4px}
+.emrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}
+.emo{height:38px;font-size:23px;border-radius:6px;line-height:1;transition:background .1s,transform .12s}
+.emo:hover,.emo:focus-visible{background:var(--panel-2);transform:scale(1.12)}

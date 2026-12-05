@@ -248,9 +248,10 @@ function checkPassword(pw) {
 
 // Wi-Fi'ye bağlan. Şifre komut satırına yazılmaz (orada diğer kullanıcılar ve programlar görebilir);
 // nmcli --ask ile standart girişten verilir.
-async function connect(ssid, pw) {
+async function connect(ssid, pw, hidden) {
   if (typeof ssid !== 'string' || !ssid || ssid.length > 64) return false;
-  if (!pw) return (await run('nmcli', ['device', 'wifi', 'connect', ssid], 30000)) !== null;
+  const hid = hidden ? ['hidden', 'yes'] : [];
+  if (!pw) return (await run('nmcli', ['device', 'wifi', 'connect', ssid, ...hid], 30000)) !== null;
   pw = String(pw);
   if (/[\r\n]/.test(pw) || pw.length > 128) return false;
   // Bu ağın kayıtlı profili varsa nmcli eski şifreyi kullanıp yenisini sormaz: yeni şifre yazıldıysa eskisi silinir
@@ -263,13 +264,85 @@ async function connect(ssid, pw) {
   }
   return new Promise((resolve) => {
     let p;
-    try { p = spawn('nmcli', ['--ask', 'device', 'wifi', 'connect', ssid], { env: CMD_ENV, stdio: ['pipe', 'ignore', 'ignore'] }); } catch { resolve(false); return; }
+    try { p = spawn('nmcli', ['--ask', 'device', 'wifi', 'connect', ssid, ...hid], { env: CMD_ENV, stdio: ['pipe', 'ignore', 'ignore'] }); } catch { resolve(false); return; }
     const t = setTimeout(() => { try { p.kill(); } catch { /* */ } }, 45000);
     p.on('error', () => { clearTimeout(t); resolve(false); });
     p.on('exit', (code) => { clearTimeout(t); resolve(code === 0); });
     p.stdin.on('error', () => {});
     p.stdin.end(`${pw}\n`);
   });
+}
+
+// ---------------- Ağ: kayıtlı ağlar, erişim noktası, VPN ----------------
+const HOTSPOT = 'Hama Erişim Noktası';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function wifiDev() {
+  const o = await run('nmcli', ['-t', '-f', 'DEVICE,TYPE', 'device'], 5000);
+  for (const l of (o || '').split('\n')) { const [d, t] = splitTerse(l); if (t === 'wifi' && d && !/^p2p/.test(d)) return d; }
+  return '';
+}
+async function netExtra() {
+  const out = { saved: [], vpns: [], hotspot: null, ap: false };
+  const dev = await wifiDev();
+  if (dev) out.ap = /:yes$/m.test((await run('nmcli', ['-t', '-f', 'WIFI-PROPERTIES.AP', 'device', 'show', dev], 5000)) || '');
+  const l = await run('nmcli', ['-t', '-f', 'NAME,UUID,TYPE,ACTIVE', 'connection', 'show'], 8000);
+  for (const line of (l || '').split('\n')) {
+    const [name, uuid, type, act] = splitTerse(line);
+    if (!name || !UUID_RE.test(uuid || '')) continue;
+    const active = act === 'yes';
+    if (type === '802-11-wireless') {
+      if (name === HOTSPOT) {
+        const ssid = ((await run('nmcli', ['-g', '802-11-wireless.ssid', 'connection', 'show', 'uuid', uuid], 5000)) || '').trim().replace(/\\(.)/g, '$1');
+        out.hotspot = { active, ssid };
+      } else out.saved.push({ uuid, name, active });
+    } else if (type === 'vpn' || type === 'wireguard') {
+      let kind = 'WireGuard';
+      if (type === 'vpn') { const st = (await run('nmcli', ['-g', 'vpn.service-type', 'connection', 'show', 'uuid', uuid], 5000)) || ''; kind = /openvpn/i.test(st) ? 'OpenVPN' : 'VPN'; }
+      out.vpns.push({ uuid, name, kind, active });
+    }
+  }
+  out.saved.sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, 'tr'));
+  return out;
+}
+async function netForget(uuid) {
+  if (!UUID_RE.test(uuid || '')) return false;
+  return (await run('nmcli', ['connection', 'delete', 'uuid', uuid], 15000)) !== null;
+}
+// Erişim noktası: Wi-Fi kartı aynı anda hem ağa bağlanıp hem yayın yapamayabilir; kart desteklemiyorsa nmcli hata verir
+async function hotspot(on, ssid, pw) {
+  if (!on) return (await run('nmcli', ['connection', 'down', 'id', HOTSPOT], 15000)) !== null;
+  if (typeof ssid !== 'string' || !ssid.trim() || ssid.length > 32 || /[\r\n]/.test(ssid)) return { ok: false, error: 'name' };
+  if (typeof pw !== 'string' || pw.length < 8 || pw.length > 63 || /[\r\n]/.test(pw)) return { ok: false, error: 'pw' };
+  const dev = await wifiDev();
+  if (!dev) return { ok: false, error: 'nodev' };
+  await run('nmcli', ['connection', 'delete', 'id', HOTSPOT], 10000);
+  const r = await runAll('nmcli', ['device', 'wifi', 'hotspot', 'ifname', dev, 'con-name', HOTSPOT, 'ssid', ssid, 'password', pw], 30000);
+  if (r.code === 0) { await run('nmcli', ['connection', 'modify', 'id', HOTSPOT, 'connection.autoconnect', 'no'], 8000); return { ok: true }; }
+  return { ok: false, error: /AP mode|not support|doesn.t support/i.test(r.out) ? 'noap' : 'fail' };
+}
+async function vpnUp(uuid, on) {
+  if (!UUID_RE.test(uuid || '')) return false;
+  return (await run('nmcli', ['connection', on ? 'up' : 'down', 'uuid', uuid], 45000)) !== null;
+}
+// VPN dosyası içe aktarma: WireGuard (.conf) ya da OpenVPN (.ovpn). Ad, bağlantı adı ve (WireGuard'da) arayüz adı olur:
+// geçerli bir arayüz adı için dosya kısa, düz bir adla geçici klasöre kopyalanır.
+async function vpnImport(file) {
+  const f = inHome(file);
+  if (!f) return { ok: false, error: 'file' };
+  const ext = path.extname(f).toLowerCase();
+  const type = ext === '.conf' ? 'wireguard' : ext === '.ovpn' ? 'openvpn' : null;
+  if (!type) return { ok: false, error: 'type' };
+  if (type === 'openvpn' && !fs.existsSync('/usr/lib/NetworkManager/VPN/nm-openvpn-service.name')) return { ok: false, error: 'plugin' };
+  let st; try { st = fs.statSync(f); } catch { return { ok: false, error: 'file' }; }
+  if (!st.isFile() || st.size > 512 * 1024) return { ok: false, error: 'file' };
+  const base = (path.basename(f, ext).normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '').slice(0, 15)) || (type === 'wireguard' ? 'wg0' : 'vpn');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hama-vpn-'));
+  try {
+    const tmp = path.join(dir, base + ext);
+    fs.copyFileSync(f, tmp); fs.chmodSync(tmp, 0o600);
+    const r = await runAll('nmcli', ['connection', 'import', 'type', type, 'file', tmp], 30000);
+    return r.code === 0 ? { ok: true, name: base } : { ok: false, error: 'bad' };
+  } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* geç */ } }
 }
 
 // ---------------- Sürüm, canlı oturum ----------------
@@ -919,6 +992,57 @@ async function switchUser(user, pw) {
   return rootRequest('switch', [user, b64(pw)]);
 }
 
+// ---------------- Depolama ----------------
+// Ayarlar > Depolama: diskin ne kadarını neyin kapladığı (sadece bu kullanıcının ev klasörü ayrıntılı),
+// en büyük dosyalar, çöp ve önbellek temizliği.
+async function duSizes(paths, timeout = 90000) {
+  const ex = paths.filter((p) => { try { return fs.lstatSync(p).isDirectory(); } catch { return false; } });
+  const out = {};
+  if (!ex.length) return out;
+  // -l: iç içe verilen klasörler de kendi boyutuyla sayılsın (yoksa du daha önce saydığını 0 yazar)
+  const r = await runAll('du', ['-sbxl', '--', ...ex], timeout);
+  for (const l of r.out.split('\n')) { const m = l.match(/^(\d+)\t(.+)$/); if (m) out[m[2]] = parseInt(m[1], 10); }
+  return out;
+}
+async function storage(appCaches = []) {
+  let total = 0, free = 0;
+  try { const f = fs.statfsSync(HOME); total = f.blocks * f.bsize; free = f.bavail * f.bsize; } catch { /* yok */ }
+  const d = await userDirs();
+  const cats = [['documents', 'Belgeler'], ['pictures', 'Resimler'], ['videos', 'Videolar'], ['music', 'Müzik'], ['download', 'İndirilenler'], ['desktop', 'Masaüstü']]
+    .map(([k, n]) => ({ key: k, name: n, path: d[k] })).filter((x) => x.path && x.path !== HOME && x.path.startsWith(HOME + '/'));
+  const TRASH = path.join(HOME, '.local/share/Trash'), CACHE = path.join(HOME, '.cache');
+  const CONFIG = path.join(HOME, '.config'), SHARE = path.join(HOME, '.local/share');
+  const caches = appCaches.filter((p) => typeof p === 'string' && p.startsWith(HOME + '/'));
+  const sz = await duSizes([HOME, ...cats.map((c) => c.path), TRASH, CACHE, CONFIG, SHARE, ...caches]);
+  const g = (p) => sz[p] || 0;
+  const cacheSize = g(CACHE) + caches.reduce((a, p) => a + g(p), 0);
+  const appData = Math.max(0, g(CONFIG) + g(SHARE) - g(TRASH) - caches.reduce((a, p) => a + g(p), 0));
+  const mine = cats.reduce((a, c) => a + g(c.path), 0);
+  const home = g(HOME);
+  const other = Math.max(0, home - mine - g(TRASH) - g(CACHE) - g(CONFIG) - g(SHARE));
+  // En büyük dosyalar (100 MB üstü, ev klasöründe)
+  const big = [];
+  const r = await runAll('find', [HOME, '-xdev', '-type', 'f', '-size', '+100M', '-printf', '%s\t%p\n'], 30000);
+  for (const l of r.out.split('\n')) { const m = l.match(/^(\d+)\t(.+)$/); if (m) big.push({ size: parseInt(m[1], 10), path: m[2] }); }
+  big.sort((a, b) => b.size - a.size);
+  return {
+    total, free, used: Math.max(0, total - free), home, homeDir: HOME,
+    cats: cats.map((c) => ({ key: c.key, name: c.name, path: c.path, size: g(c.path) })),
+    other, appData, cache: cacheSize, trash: g(TRASH),
+    big: big.slice(0, 8).map((b) => ({ ...b, name: path.basename(b.path), dir: path.dirname(b.path) })),
+  };
+}
+// ~/.cache temizliği: Hama'nın kendi kayıt dosyaları (hama-*) kalır; diğer programlar gerekeni yeniden oluşturur
+function clearUserCache() {
+  const C = path.join(HOME, '.cache');
+  let n = 0;
+  for (const e of listDir(C)) {
+    if (/^hama-/.test(e)) continue;
+    try { fs.rmSync(path.join(C, e), { recursive: true, force: true }); n++; } catch { /* kullanımda */ }
+  }
+  return n;
+}
+
 // ---------------- Parmak izi (fprintd) ----------------
 // Okuyucu fprintd ile kullanılır (libfprint'in desteklediği okuyucular). Parmak izleri /var/lib/fprint'te durur.
 const FINGERS = ['right-index-finger', 'left-index-finger', 'right-thumb', 'left-thumb', 'right-middle-finger', 'left-middle-finger',
@@ -1151,5 +1275,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

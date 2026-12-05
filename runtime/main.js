@@ -204,6 +204,59 @@ const handle = (name, fn) => ipcMain.handle(name, async (e, ...args) => {
   if (!win || e.sender !== win.webContents) throw new Error('izin yok');
   return fn(...args);
 });
+// ---------------- Pano geçmişi (Super+V) ----------------
+// Kopyalanan metinler (ve resimler) sadece bellekte tutulur; oturum kapanınca silinir.
+const { clipboard, nativeImage } = require('electron');
+const clipHist = [];
+let clipSeq = 0, clipText = null, clipFmt = '', clipTimer = null;
+const CLIP_MAX = 30, CLIP_IMG_MAX = 6;
+function clipPush(it) {
+  if (it.type === 'text') { const i = clipHist.findIndex((x) => x.type === 'text' && x.text === it.text); if (i >= 0) clipHist.splice(i, 1); }
+  it.id = ++clipSeq; it.at = Date.now(); clipHist.unshift(it);
+  let imgs = 0;
+  for (let i = 0; i < clipHist.length; i++) if (clipHist[i].type === 'image' && ++imgs > CLIP_IMG_MAX) clipHist.splice(i--, 1);
+  if (clipHist.length > CLIP_MAX) clipHist.length = CLIP_MAX;
+}
+function clipTick() {
+  try {
+    const fmt = clipboard.availableFormats().join(',');
+    const t = clipboard.readText();
+    if (t !== clipText) { clipText = t; if (t && t.trim() && t.length <= 200000) clipPush({ type: 'text', text: t }); }
+    if (fmt !== clipFmt) {
+      clipFmt = fmt;
+      if (!t && /image\//.test(fmt)) {
+        const img = clipboard.readImage();
+        if (!img.isEmpty()) {
+          const s = img.getSize(), th = s.width > s.height * 1.5 ? img.resize({ width: 300 }) : img.resize({ height: 160 });
+          clipPush({ type: 'image', png: img.toPNG(), thumb: th.toDataURL(), w: s.width, h: s.height });
+        }
+      }
+    }
+  } catch { /* pano okunamadı */ }
+}
+app.whenReady().then(() => { clipTimer = setInterval(clipTick, 900); });
+// Hedef: kabuğun kendisi ya da kabuktaki bir <webview>
+function typeTarget(id) {
+  if (!win) return null;
+  if (!id) return win.webContents;
+  const wc = webContents.fromId(id);
+  return wc && wc.getType() === 'webview' && wc.hostWebContents === win.webContents ? wc : null;
+}
+handle('hama:clipList', () => clipHist.map(({ png, ...x }) => x));
+handle('hama:clipDel', (id) => { const i = clipHist.findIndex((x) => x.id === id); if (i >= 0) clipHist.splice(i, 1); return true; });
+handle('hama:clipClear', () => { clipHist.length = 0; return true; });
+handle('hama:clipUse', (id, target, paste) => {
+  const it = clipHist.find((x) => x.id === id); if (!it) return false;
+  if (it.type === 'text') { clipboard.writeText(it.text); clipText = it.text; clipPush({ type: 'text', text: it.text }); }
+  else { clipboard.writeImage(nativeImage.createFromBuffer(it.png)); clipFmt = clipboard.availableFormats().join(','); clipText = clipboard.readText(); const i = clipHist.indexOf(it); clipHist.splice(i, 1); clipHist.unshift(it); }
+  const wc = paste ? typeTarget(target) : null;
+  if (wc) wc.paste();
+  return true;
+});
+handle('hama:typeText', (target, text) => {
+  const wc = typeTarget(target); if (!wc || typeof text !== 'string' || text.length > 64) return false;
+  wc.insertText(text); return true;
+});
 handle('hama:popupBounds', (id, r) => {
   const v = popups.get(id); if (!v || !r) return false;
   const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
@@ -243,7 +296,7 @@ handle('hama:audioSelect', (sink, port) => audio.select(sink, port));
 handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => sys.power(a));
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
-handle('hama:connect', (ssid, pw) => sys.connect(ssid, pw));
+handle('hama:connect', (ssid, pw, hidden) => sys.connect(ssid, pw, !!hidden));
 handle('hama:disks', () => sys.disks());
 handle('hama:install', (req) => sys.install(req));
 handle('hama:installStatus', () => sys.installStatus());
@@ -521,6 +574,27 @@ handle('hama:userAdd', (o) => sys.userAdd(o));
 handle('hama:userDel', (u, own) => sys.userDel(u, own));
 handle('hama:userAdmin', (u, on, own) => sys.userAdmin(u, on, own));
 handle('hama:profileSave', (o) => sys.profileSave(o));
+// Depolama: tarayıcı ve web uygulamalarının önbellek klasörleri de "Önbellek" sayılır
+function cacheDirs() {
+  const ud = app.getPath('userData'), out = [];
+  const add = (b) => { for (const n of ['Cache', 'Code Cache', 'GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache']) out.push(path.join(b, n)); };
+  add(ud);
+  try { for (const p of pfs.readdirSync(path.join(ud, 'Partitions'))) add(path.join(ud, 'Partitions', p)); } catch { /* yok */ }
+  return out;
+}
+handle('hama:netExtra', () => sys.netExtra());
+handle('hama:netForget', (u) => sys.netForget(u));
+handle('hama:hotspot', (on, s, p) => sys.hotspot(!!on, s, p));
+handle('hama:vpnUp', (u, on) => sys.vpnUp(u, !!on));
+handle('hama:vpnImport', (f) => sys.vpnImport(f));
+handle('hama:storage', () => sys.storage(cacheDirs()));
+handle('hama:clearCache', async () => {
+  const parts = [session.defaultSession];
+  try { for (const p of pfs.readdirSync(path.join(app.getPath('userData'), 'Partitions'))) parts.push(session.fromPartition(`persist:${p}`)); } catch { /* yok */ }
+  for (const s of parts) { try { await s.clearCache(); await s.clearCodeCaches({}); } catch { /* geç */ } }
+  sys.clearUserCache();
+  return true;
+});
 // Parmak izi: kayıt için önce hesabın şifresi doğrulanır (açık bırakılan masaüstünde başkası parmağını eklemesin)
 handle('hama:fpStatus', () => sys.fpStatus());
 handle('hama:fpVerify', () => sys.fpVerify());
