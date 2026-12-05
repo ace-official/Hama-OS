@@ -859,7 +859,8 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 .pw.shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .perr{min-height:18px;font-size:13px;color:#F4D0DC}
-.lback{font-size:13px;color:var(--btn-fg);opacity:.8;padding:6px 10px;border-radius:6px}
+#login .perr:empty,#login .lnote:empty{display:none}#login .perr{min-height:0}
+.lback{font-size:13px;color:var(--btn-fg);opacity:.8;padding:6px 12px;border-radius:6px;margin-top:-4px}
 .lback:hover{opacity:1;background:rgba(238,233,245,.12)}
 .ltray{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:14px;font-size:14px;background:rgba(200,209,217,.16);padding:8px 14px;border-radius:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .ltray span{display:flex;align-items:center;gap:6px}
@@ -985,7 +986,7 @@ body.tablet .wt button{border-radius:var(--r)}body.tablet .tgi{border-radius:cal
 @keyframes fpbump{40%{transform:scale(1.12)}}
 .fpic.shake{animation:shake .4s}
 /* Raf: sabit olmayan uygulama açılınca ikon büyüyerek gelir, kapanınca küçülüp kaybolur */
-.ti.tin{animation:tiIn .32s cubic-bezier(.22,1,.36,1)}
+.ti.ti-new{animation:tiIn .32s cubic-bezier(.22,1,.36,1)}
 @keyframes tiIn{from{opacity:0;transform:scale(.55)}}
 .ti.tout{animation:tiOut .26s cubic-bezier(.5,0,.75,0) forwards;pointer-events:none}
 @keyframes tiOut{to{opacity:0;transform:scale(.55);width:0;margin-right:-6px}}
@@ -1079,3 +1080,150 @@ body.wt-slim:not(.tablet) .wt button{width:26px;height:26px}
 body.bar-center #pins{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 440px)}
 body.bar-center .bar>.sep:first-of-type{visibility:hidden}
 body.ico-sq .ico:not(.brand):not(.folder){border-radius:28%}
+
+/* =====================================================================
+   Hama 1.0 tasarımı: aydınlık yüzeyler, yumuşak büyük köşeler, yüzen rıhtım,
+   ince çizgili tek tip ikonlar, Inter yazı tipi. Önceki kuralların üstüne yazar;
+   Oh my Shell seçenekleri (cam, raf rengi, köşe, gölge...) daha güçlü seçicilerle çalışmayı sürdürür.
+   ===================================================================== */
+@font-face{font-family:"Inter";src:url(assets/fonts/Inter-Regular.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Inter";src:url(assets/fonts/Inter-Medium.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Inter";src:url(assets/fonts/Inter-SemiBold.woff2) format("woff2");font-weight:600 700;font-display:block}
+:root{--font:"Inter","Ubuntu",system-ui,sans-serif;--r:14px;--shadow:0 18px 50px rgba(22,12,48,.22),0 2px 8px rgba(22,12,48,.1);--gap:10px}
+body{
+  --panel:color-mix(in srgb,var(--btn) 4%,#F8F8FB);--panel-2:color-mix(in srgb,var(--btn) 8%,#ECECF2);--panel-3:color-mix(in srgb,var(--btn) 5%,#F2F2F7);
+  --ink:color-mix(in srgb,var(--btn) 22%,#16131D);--ink-2:color-mix(in srgb,var(--btn) 18%,#6C6878);--sep:color-mix(in srgb,var(--btn) 10%,#DCDAE3);
+  --w-bg:color-mix(in srgb,var(--btn) 2%,#FBFBFD);--w-card:#fff;--w-line:color-mix(in srgb,var(--btn) 7%,#E6E5EC);--w-field:color-mix(in srgb,var(--btn) 5%,#F0F0F5);--w-side:color-mix(in srgb,var(--btn) 4%,#F4F4F8);--w-bar:color-mix(in srgb,var(--btn) 3%,#F7F7FA);
+  --line:rgba(22,14,44,.08);--hl:rgba(var(--acc-rgb),.1);--hl-2:rgba(var(--acc-rgb),.16);
+  --bar:color-mix(in srgb,var(--panel) 86%,transparent);--bar-sep:var(--sep);--bar-hover:rgba(var(--acc-rgb),.1);
+  letter-spacing:-.006em}
+body[data-theme=koyu]{
+  --panel:color-mix(in srgb,var(--btn) 8%,#1C1A22);--panel-2:color-mix(in srgb,var(--btn) 12%,#2B2833);--panel-3:color-mix(in srgb,var(--btn) 8%,#24222B);
+  --ink:#EEEBF4;--ink-2:#A9A3B6;--sep:#3A3644;--line:rgba(255,255,255,.08);
+  --w-bg:color-mix(in srgb,var(--btn) 5%,#17161C);--w-card:color-mix(in srgb,var(--btn) 7%,#211F27);--w-line:color-mix(in srgb,var(--btn) 10%,#2F2C37);--w-field:color-mix(in srgb,var(--btn) 9%,#26242D);--w-side:color-mix(in srgb,var(--btn) 6%,#1B1A20);--w-bar:color-mix(in srgb,var(--btn) 6%,#1B1A20);
+  --bar:color-mix(in srgb,var(--panel) 88%,transparent);--bar-hover:rgba(255,255,255,.09);--shadow:0 18px 50px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3)}
+body[data-rad=keskin]{--r:4px}body[data-rad=yuvarlak]{--r:20px}
+
+/* Rıhtım: ekranın altında yüzen, köşeleri yuvarlak raf */
+.bar{left:var(--gap);right:var(--gap);bottom:calc(8px + env(safe-area-inset-bottom,0px));height:calc(var(--barh) - 14px);padding:0 10px;border-radius:calc((var(--barh) - 14px) * .36);gap:4px;
+  background:var(--bar);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);box-shadow:0 10px 34px rgba(22,12,48,.22),0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.35)}
+body[data-theme=koyu] .bar,body[data-bar=koyu] .bar,body[data-bar=cam] .bar{box-shadow:0 10px 34px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.06)}
+body.bar-top .bar{top:8px;bottom:auto;height:calc(var(--barh) - 14px);padding-bottom:0}
+body.saver .bar{background:color-mix(in srgb,var(--panel) 97%,transparent)}
+.bar .sep{width:1px;height:22px;background:var(--bar-sep);opacity:.8;margin:0 6px;border-radius:1px}
+.ti{width:calc(var(--ti) - 4px);height:calc(var(--ti) - 4px);border-radius:calc(var(--r) * .8)}
+.ti svg{width:calc(var(--tis) - 4px);height:calc(var(--tis) - 4px)}
+.ti .dot{bottom:1px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;opacity:.55;background:var(--bar-fg);transform:scale(0)}
+.ti.run .dot{transform:scale(1)}
+.ti.run.front .dot{transform:scale(1);width:14px;margin-left:-7px;border-radius:3px;background:var(--btn);opacity:1}
+body[data-theme=koyu] .ti.run.front .dot,body[data-bar=koyu] .ti.run.front .dot,body[data-bar=cam] .ti.run.front .dot{background:var(--fill)}
+body[data-bar=vurgu] .ti.run.front .dot{background:var(--btn-fg)}
+.tray .ti{width:34px}.tray .ti svg{width:19px;height:19px}.tray .clock{width:auto}
+.clock{font-size:14px;font-weight:500;height:34px;padding:0 10px;letter-spacing:0}
+.badge{top:6px;right:5px;border-color:var(--panel)}
+
+/* Paneller: kenara yapışık değil, yüzen kartlar */
+.pop{background:var(--panel);box-shadow:var(--shadow),0 0 0 1px var(--line)}
+.pop.left{left:var(--gap);border-radius:calc(var(--r) * 1.45)}
+.pop.right{right:var(--gap);border-radius:calc(var(--r) * 1.45)}
+.pop.above{bottom:calc(var(--barh) + 4px + env(safe-area-inset-bottom,0px))}
+body.bar-top .pop.above{top:calc(var(--barh) + 4px)}
+#launcher{width:min(468px,100vw - 24px);padding:18px 16px 14px}
+.search{background:var(--panel-2);color:var(--ink);border-radius:calc(var(--r) * .85);height:40px;box-shadow:none}
+.search:focus-within{box-shadow:0 0 0 2px rgba(var(--acc-rgb),.45)}
+.search svg{opacity:.55}
+.search input{color:var(--ink);font:400 14px var(--font)}
+.search input::placeholder{color:var(--ink-2)}
+#launcher .grid{grid-template-columns:repeat(5,1fr);gap:10px 2px}
+.app{font-size:12px;gap:8px;padding:8px 2px;color:var(--ink)}
+.app:hover{background:var(--hl)}
+.ico{width:50px;height:50px;border-radius:30%;box-shadow:0 1px 2px rgba(22,12,48,.16),0 4px 12px -4px rgba(22,12,48,.25);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 60%)}
+.ico svg{width:24px;height:24px}
+body:not(.ico-sq) .ico:not(.brand):not(.folder){border-radius:50%}
+.ico.brand{background-image:none}
+.ico.folder{background:var(--panel-2);background-image:none;box-shadow:none}
+.lbl{max-width:84px}
+.web{border-radius:calc(var(--r) * .8)}.web:hover,.web.sel{background:var(--hl)}
+
+/* Düğmeler, anahtarlar, kaydırıcılar */
+.sbtn{border-radius:calc(var(--r) * .75);padding:8px 18px;font-weight:500;font-size:13.5px}
+.sbtn.ghost{background:var(--panel-2);color:var(--ink)}
+.sw{width:40px;height:24px;border-radius:12px!important;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+.sw::after{width:18px;height:18px;top:3px;left:3px;border-radius:50%!important;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw[aria-pressed=true]::after{transform:translateX(16px)}
+input[type=range]{height:6px;border-radius:3px!important;background:linear-gradient(90deg,var(--fill) var(--v,50%),color-mix(in srgb,var(--ink) 14%,transparent) var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.12)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.seg{background:var(--panel-2);border-radius:calc(var(--r) * .7)}
+.tin{border-radius:calc(var(--r) * .65);border-color:var(--w-line);background:var(--w-field)}
+.tin:focus{border-color:var(--btn);box-shadow:0 0 0 3px rgba(var(--acc-rgb),.15)}
+
+/* Hızlı ayarlar */
+#quick{width:min(380px,100vw - 24px);padding:16px;gap:16px}
+.sq{background:var(--panel-2);border-radius:50%!important;width:36px;height:36px}
+.sq svg{width:18px;height:18px}
+.tgi{max-width:58px;border-radius:calc(var(--r) * 1.1)!important;background:var(--panel-2)}
+.tgi svg{width:22px;height:22px}
+.tg.act .tgi{background:var(--btn);color:var(--btn-fg)}
+body[data-theme=koyu] .tg.act .tgi{background:var(--fill);color:var(--fill-fg)}
+.tg{font-size:11.5px;color:var(--ink-2)}
+.tg.act{color:var(--ink)}
+.qsl svg{width:20px;height:20px}
+
+/* Takvim, bildirimler */
+#cal{padding:18px 18px 16px}
+.cd{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.cg span{border-radius:50%!important;height:34px;width:34px;margin:0 auto}
+.cg .t{background:var(--btn);color:var(--btn-fg)}
+.card{background:var(--panel-3);border-radius:var(--r)!important;box-shadow:0 0 0 1px var(--line)}
+.chead{font-weight:600}
+#toast{border-radius:calc(var(--r) * 1.3)}
+.nt{font-size:17px;font-weight:600}.nt svg{width:28px;height:28px}
+.nb{font-size:14px}
+
+/* Menüler ve iletişim kutuları */
+.fmenu{border-radius:var(--r)!important;padding:6px;box-shadow:var(--shadow),0 0 0 1px var(--line)}
+.fmenu button{border-radius:calc(var(--r) * .55)!important;padding:7px 10px}
+.mbox{border-radius:calc(var(--r) * 1.4)!important;padding:24px 24px 20px}
+
+/* Pencereler: başlık gövdeyle aynı zeminde, ince çerçeve */
+.win{box-shadow:var(--win-sh,0 24px 64px rgba(18,8,40,.3),0 2px 10px rgba(18,8,40,.12)),0 0 0 1px var(--line)}
+body[data-theme=koyu] .win{box-shadow:var(--win-sh,0 24px 64px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.3)),0 0 0 1px rgba(255,255,255,.08)}
+.wt{height:44px;background:var(--w-bar);padding:0 8px 0 14px;border-bottom:1px solid var(--w-line)}
+.wt .n{font-size:13.5px;font-weight:600}
+.wt svg{width:17px;height:17px}
+.wt button{width:30px;height:30px;border-radius:50%!important}
+.wt button svg{width:12px;height:12px}
+.wt button:hover{background:var(--hl-2)}
+.wt button.x:hover{background:#E5484D;color:#fff}
+.side{background:var(--w-side);padding:10px 8px;border-right:1px solid var(--w-line)}
+.side button{border-radius:calc(var(--r) * .7)!important;padding:8px 10px;font-size:13.5px}
+.side button:hover{background:var(--hl)}
+.side button.on{background:var(--hl-2);color:var(--ink);font-weight:500}
+.side svg{width:17px;height:17px}
+.set{background:var(--w-card);border-radius:var(--r)!important;box-shadow:0 0 0 1px var(--w-line);padding:12px 14px}
+.csec{background:var(--w-card);border-radius:var(--r)!important;box-shadow:0 0 0 1px var(--w-line)}
+
+/* Kilit ekranı */
+.lclock{font:500 clamp(84px,14vw,148px)/1 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ldate{font-size:clamp(17px,2.2vw,22px);font-weight:500;opacity:.92}
+.lhint{font-size:13px;padding:8px 16px;border-radius:20px;background:rgba(10,6,24,.25);backdrop-filter:blur(16px)}
+.avatar{width:96px;height:96px;font-size:40px;box-shadow:0 10px 30px rgba(0,0,0,.25),0 0 0 4px rgba(255,255,255,.22)}
+.uname{font-size:20px;font-weight:600}
+.pw{height:46px;border-radius:23px!important;padding:0 5px 0 18px;background:rgba(255,255,255,.88);backdrop-filter:blur(20px);width:min(300px,100vw - 48px)}
+.pw input{color:#1d1a24;letter-spacing:.5px}
+.pw input::placeholder{color:#6c6878}
+.pw button{width:36px;height:36px;border-radius:50%!important}
+.ltray{border-radius:22px!important;padding:8px 16px;background:rgba(10,6,24,.28);backdrop-filter:blur(18px)}
+.lback{border-radius:16px!important}
+/* Hama uygulaması simgelerinde "oyuk" kalan parçalar zeminin rengini alır */
+.ti{--cut:var(--panel)}body[data-bar=koyu] .ti{--cut:#1E1A28}body[data-bar=cam] .ti{--cut:#2A2140}body[data-bar=vurgu] .ti{--cut:var(--btn)}
+.side,.wt,.fic,.smi{--cut:var(--w-bg)}
+/* Mağaza kartlarında renkli zeminli simgeler (Hama uygulamaları) kare kalır, simge ortada */
+:is(.shrow,.shf,.sht,.shh2,.shdh,.sitem) .ico:not(.brand){border-radius:23%!important}
+:is(.shrow,.shf,.sht,.shh2,.shdh) .ico:not(.brand) svg{width:50%!important;height:50%!important}
+/* Dokunmatik: basılı tutulan ikon sürüklemeye hazır olduğunu gösterir */
+.dhold .ico,.ti.dhold svg{transform:scale(1.12);transition:transform .18s cubic-bezier(.3,1.6,.6,1)}
+body.tablet input[type=range]{height:10px;border-radius:5px!important}
+body.tablet input[type=range]::-webkit-slider-thumb{width:28px;height:28px}

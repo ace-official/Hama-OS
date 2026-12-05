@@ -53,7 +53,7 @@
       return `<span class="oms-rng"><input type="range" data-r="${key}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${v}" style="--v:${pct}%" aria-label="${esc(key)}"><output>${v}${unit}</output></span>`; };
     const row = (label, sub, ctl, off) => `<div class="oms-row${off ? ' off' : ''}"><span>${esc(t(label))}${sub ? `<small>${esc(t(sub))}</small>` : ''}</span>${ctl}</div>`;
     const card = (ic, title, rows) => `<section class="oms-card"><h3>${IC[ic]}${esc(t(title))}</h3>${rows.join('')}</section>`;
-    const radNow = () => { const p = S.get('radPx'); return p !== null && p !== undefined && p !== '' ? +p : { keskin: 3, normal: 10, yuvarlak: 18 }[g('radius')] || 10; };
+    const radNow = () => { const p = S.get('radPx'); return p !== null && p !== undefined && p !== '' ? +p : { keskin: 4, normal: 14, yuvarlak: 20 }[g('radius')] || 14; };
 
     function html() {
       const acc = g('accent'), accHex = g('accentHex');
@@ -61,7 +61,7 @@
         + `<label class="oms-dot cus${acc === 'ozel' ? ' on' : ''}" title="${esc(t('Özel renk'))}"${acc === 'ozel' && accHex ? ` style="background:${accHex}"` : ''}><input type="color" id="omsCol" value="${accHex || '#5A4672'}" aria-label="${esc(t('Özel renk'))}"></label>`;
       const clocks = Object.entries(S.CLK).map(([k, c]) => `<button class="oms-dot${g('clock') === k ? ' on' : ''}" data-clk="${k}" style="background:${c[1]}" title="${esc(t(c[0]))}" aria-label="${esc(t(c[0]))}"></button>`).join('');
       const glass = !!g('glass');
-      const fonts = [['ubuntu', 'Ubuntu'], ['ubuntusans', 'Ubuntu Sans'], ['dejavu', 'DejaVu Sans'], ['liberation', 'Liberation Sans'], ['carlito', 'Carlito']]
+      const fonts = [['inter', 'Inter'], ['ubuntu', 'Ubuntu'], ['ubuntusans', 'Ubuntu Sans'], ['dejavu', 'DejaVu Sans'], ['liberation', 'Liberation Sans'], ['carlito', 'Carlito']]
         .map(([k, n]) => `<button class="${g('font') === k ? 'on' : ''}" data-k="font" data-v="${k}" style="font-family:${S.FONTS[k]},sans-serif"><b>Aa</b><small>${n}</small></button>`).join('');
       return `<div class="oms"><div class="oms-top"><span><b>Oh my Shell</b><small>${esc(t('Her şey anında uygulanır.'))}</small></span><span class="sp"></span>
         <button class="sbtn ghost" id="omsReset"><span style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;margin-right:6px">${IC.geri}</span>${esc(t('Varsayılana döndür'))}</button></div>
@@ -86,7 +86,7 @@
           row('Konum', '', seg('barPos', [['alt', 'Altta'], ['ust', 'Üstte']])),
           row('Renk', '', seg('barStyle', Object.entries(S.BARS))),
           row('Boyut', '', seg('barSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),
-          row('Uygulamalar', '', seg('barCenter', [['false', 'Solda'], ['true', 'Ortada']], String(!!g('barCenter')))),
+          row('Uygulamalar', '', seg('barCenter', [['false', 'Solda'], ['true', 'Ortada']], String(g('barCenter') !== false))),
           row('Uygulama ikonları', 'Başlatıcı ve raftaki Hama uygulamaları', seg('icoShape', [['daire', 'Daire'], ['kare', 'Yuvarlak kare']])),
         ])}
         ${card('masa', 'Masaüstü', [

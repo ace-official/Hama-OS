@@ -219,6 +219,28 @@ const I={
   minus:S('<path d="M5 12h14"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
   close:S('<path d="M6 6l12 12M18 6 6 18"/>','fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'),
 };
+// Uygulama simgeleri: ince çizgili (dolgulu olanlar rafta ve başlatıcıda kalın görünüyordu)
+{const AL='fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"',A=d=>S(d,AL),dots=p=>`<g fill="currentColor" stroke="none">${p.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.05"/>`).join('')}</g>`,DOC='<path d="M13.5 3.5h-6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3.5v5h5"/>';
+Object.assign(I,{
+  files:A('<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6a1.5 1.5 0 0 1 1.1.5l1.6 1.8h6.7a2 2 0 0 1 2 2v7.7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.3h17"/>'),
+  browser:A('<circle cx="12" cy="12" r="8.5"/><path d="M3.8 9.2h16.4M3.8 14.8h16.4"/><path d="M12 3.5c-2.2 2.4-3.3 5.2-3.3 8.5s1.1 6.1 3.3 8.5c2.2-2.4 3.3-5.2 3.3-8.5S14.2 5.9 12 3.5z"/>'),
+  settings:A('<circle cx="12" cy="12" r="2.8"/><path d="M10.6 3.5h2.8l.5 2.3 1.6.9 2.2-.8 1.4 2.4-1.7 1.6v1.8l1.7 1.6-1.4 2.4-2.2-.8-1.6.9-.5 2.3h-2.8l-.5-2.3-1.6-.9-2.2.8-1.4-2.4 1.7-1.6v-1.8L4.9 8.3l1.4-2.4 2.2.8 1.6-.9z"/>'),
+  store:A('<path d="M5.2 8.2h13.6l-.9 10.4a2 2 0 0 1-2 1.9H8.1a2 2 0 0 1-2-1.9z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>'),
+  calc:A('<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 7.5h7"/>'+dots([[8.8,12],[12,12],[15.2,12],[8.8,16],[12,16],[15.2,16]])),
+  notes:A(DOC+'<path d="M9 13h6M9 16.3h4"/>'),
+  camera:A('<path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.5-2h5.6l1.5 2h2.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.4"/>'),
+  sysmon:A('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M6.5 12.5h2.4l1.6-3.3 3 6.3 1.6-3h2.4"/>'),
+  printers:A('<path d="M7.5 8.5v-4h9v4"/><path d="M7.5 16.5h-2a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7.5 13.5h9v6h-9z"/>'),
+  writer:A(DOC+'<path d="M9 12.5h6M9 15.5h6M9 18.2h3.5" stroke-width="1.3"/>'),
+  calcdoc:A(DOC+'<path d="M8.8 12h6.4v6H8.8zM12 12v6M8.8 15h6.4" stroke-width="1.3"/>'),
+  impress:A(DOC+'<rect x="8.6" y="12" width="6.8" height="4.6" rx=".6" stroke-width="1.3"/><path d="M12 16.6v1.8" stroke-width="1.3"/>'),
+  music:A('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.8" cy="17.5" r="2.3"/><circle cx="16.8" cy="15.5" r="2.3"/>'),
+  photos:A('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.6" r="1.6"/><path d="m4 17.2 4.6-4.6 3.6 3.6 2.4-2.4 4.9 4.9"/>'),
+  term:A('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/>'),
+  mail:A('<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.2 7.2 7.8 5.8 7.8-5.8"/>'),
+  disk:A('<path d="M7.2 18.5a4 4 0 0 1-.7-7.95 5.8 5.8 0 0 1 11.2-.6 4.3 4.3 0 0 1-.2 8.55z"/>'),
+  install:A('<rect x="3.5" y="4" width="17" height="12" rx="2"/><path d="M9 20h6M12 16v4M12 7v5.5M9.6 10.2 12 12.6l2.4-2.4"/>'),
+})}
 // Pil: doluluğa göre dolan gövde, şarj olurken şimşek
 I.batt=(p,ch)=>{const w=Math.max(1.5,Math.min(13.5,(p==null?0:p)/100*13.5)),low=p!=null&&p<=15&&!ch;
   return S(`<rect x="2" y="7" width="18" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="${w.toFixed(1)}" height="6" rx="1" fill="${low?'#D2475F':'currentColor'}"/><rect x="20.6" y="10" width="2" height="4" rx="1" fill="currentColor"/>`+(ch?'<path d="M12.6 5.2 8 12.4h3l-1.2 6.4 4.8-7.4h-3.1z" fill="currentColor" stroke="var(--panel)" stroke-width="1.1" stroke-linejoin="round"/>':''))};
@@ -1045,9 +1067,9 @@ const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['lin
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
   pins:null,keys:null,lang:'',kb:'',sysLang:'',keyboard:'',keyboard2:'',kbd:null,tz:'',idle:5,btList:[],
-  name:'Hama',color:'#C8D1D9',pass:'',wall:'c:gece',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
+  name:'Hama',color:'#C8D1D9',pass:'',wall:'c:hama',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
-const BGS={gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
+const BGS={hama:['Hama','radial-gradient(70% 60% at 22% 18%,#8A6BE0 0%,transparent 62%),radial-gradient(55% 50% at 82% 82%,#E0709F 0%,transparent 65%),radial-gradient(60% 60% at 85% 10%,#4C6FE0 0%,transparent 60%),linear-gradient(160deg,#3A2A78,#1C1538 70%)'],gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
   lacivert:['Lacivert','#1B2338'],deniz:['Deniz','#1F3A4A'],orman:['Orman','#22362C'],zeytin:['Zeytin','#3B3F2E'],
   bordo:['Bordo','#3E1E2A'],grafit:['Grafit','#2A2C31'],tas:['Taş','#8E949C'],sis:['Sis','#C8D1D9'],kum:['Kum','#D6CBB3'],krem:['Krem','#ECE6DA']};
 const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#234a85','#4a6a9c'],yesil:['Yeşil','#2E7D5B','#225f45','#4f7f68'],
@@ -1055,8 +1077,10 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape'];
+const SKEY='hama:v1',KEEP=['design','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
+// 1.0 tasarımına geçiş (bir kez): eski varsayılan görünüm seçimleri yeni varsayılanlara bırakılır; renk, tema ve duvar kağıdı korunur
+if(st.design!==1){if(st.font==='ubuntu')delete st.font;if(st.icoShape==='daire')delete st.icoShape;if(st.barCenter===false)delete st.barCenter;if(st.wall==='c:gece')st.wall='c:hama';st.design=1}
 // 0.9.5: tek "Oyunlar" uygulaması dört ayrı oyuna bölündü
 {const G4=['sudoku','solitaire','chess','mines'],sw=a=>Array.isArray(a)&&a.includes('oyunlar')?a.flatMap(x=>x==='oyunlar'?G4.filter(g=>!a.includes(g)):[x]):a;
  st.apps=sw(st.apps);if(Array.isArray(st.pins))st.pins=st.pins.includes('sudoku')?st.pins.filter(x=>x!=='oyunlar'):st.pins.map(x=>x==='oyunlar'?'sudoku':x);if(Array.isArray(st.layout))st.layout=sw(st.layout).map(x=>x&&typeof x==='object'&&Array.isArray(x.a)?{...x,a:sw(x.a)}:x)}
@@ -1159,7 +1183,7 @@ function refreshStatus(){const t=batText();$('#lBat').hidden=!t;$('#lBat').first
 // Kilit ekranında başka bir kullanıcı seçiliyse (kullanıcı değiştirme) o gösterilir
 let lockSel=null,usersAt=0,profSent='';
 const uInit=u=>((u.me?st.name:u.name).trim()[0]||'?').toLocaleUpperCase('tr');
-const avStyleOf=c=>/^#[0-9a-f]{6}$/i.test(c||'')?`background:${c};color:${c.toUpperCase()==='#C8D1D9'?'var(--ink)':'#fff'}`:'';
+const avStyleOf=c=>/^#[0-9a-f]{6}$/i.test(c||'')?`background:${c};color:${c.toUpperCase()==='#C8D1D9'?'#3F3A4F':'#fff'}`:'';
 const uAv=u=>u.me?avStyle():avStyleOf(u.color);
 // Ad ve profil rengi kilit ekranında diğer hesaplara da görünsün
 function shareProfile(){if(!H||!H.profileSave||st.live)return;const k=st.color+'|'+st.name;if(k===profSent)return;profSent=k;H.profileSave({color:st.color,name:st.name}).catch(()=>{profSent=''})}
@@ -1189,22 +1213,22 @@ function wallBlobURL(){if(st.wallData===wallSrc)return wallURL;if(wallURL&&wallU
 function applyWall(){const r=document.documentElement.style;
   if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall();syncSettings()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
   const u=(st.wall==='custom'||st.wall==='unsplash')&&st.wallData?wallBlobURL():'';r.setProperty('--wall',u?`url("${u}")`:'none')
-  const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
+  const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.hama;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel'&&/^#[0-9a-f]{6}$/i.test(st.accentHex||'')?customAcc(st.accentHex):ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
   document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust');applyLook()}
 // Oh my Shell ayarları (varsayılanda hiçbiri etkin değil)
-const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
+const FONTS={inter:'"Inter"',ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
-  glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire'};
+  glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:true,wallDim:0,wallBlur:0,font:'inter',icoShape:'kare'};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
   // Raf üste alınınca açık pencerelerin başlığı rafın altında kalmasın
   if(b.classList.contains('bar-top')){const T=barTop();document.querySelectorAll('#desk>.win').forEach(w=>{if(!/\b(max|full|snapL|snapR)\b/.test(w.className)&&w.offsetTop<T)w.style.top=(T+10)+'px'})}
   if(st.radPx!=null&&Number.isFinite(+st.radPx))bs.setProperty('--r',(+st.radPx)+'px');else bs.removeProperty('--r');
-  b.dataset.wsh=st.winShadow||'normal';b.classList.toggle('wt-slim',!!st.wtSlim);b.classList.toggle('bar-center',!!st.barCenter);b.classList.toggle('ico-sq',st.icoShape==='kare');
+  b.dataset.wsh=st.winShadow||'normal';b.classList.toggle('wt-slim',!!st.wtSlim);b.classList.toggle('bar-center',st.barCenter!==false);b.classList.toggle('ico-sq',st.icoShape!=='daire');
   const ga=Math.min(95,Math.max(20,num(st.glassA,62)));bs.setProperty('--glu-a',ga+'%');bs.setProperty('--glu-b',Math.max(15,ga-4)+'%');bs.setProperty('--glu-blur',Math.min(60,Math.max(0,num(st.glassBlur,26)))+'px');
   const wd=Math.min(80,Math.max(0,num(st.wallDim,0))),wb=Math.min(30,Math.max(0,num(st.wallBlur,0)));r.setProperty('--wall-dim',wd/100);r.setProperty('--wall-blur',wb+'px');r.setProperty('--wall-sc',wb?1+wb/200:1);b.classList.toggle('wall-blur',wb>0);
-  const f=FONTS[st.font];if(f&&st.font!=='ubuntu')r.setProperty('--font',`${f},"Ubuntu",system-ui,sans-serif`);else r.removeProperty('--font')}
+  const f=FONTS[st.font];if(f&&st.font!=='inter')r.setProperty('--font',`${f},"Inter",system-ui,sans-serif`);else r.removeProperty('--font')}
 // Kullanıcının seçtiği rengi okunur bir vurgu rengine çevirir (beyaz yazı üstünde okunur kalır)
 function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n>>8&255)/255,B=(n&255)/255,mx=Math.max(R,G,B),mn=Math.min(R,G,B);let h=0,s2=0,l=(mx+mn)/2;
   if(mx!==mn){const d=mx-mn;s2=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===R?(G-B)/d+(G<B?6:0):mx===G?(B-R)/d+2:(R-G)/d+4;h*=60}
@@ -1454,7 +1478,7 @@ function renderPins(){
     let fresh=false;
     if(!b){b=document.createElement('button');b.className='ti';b.dataset.app=id;b.setAttribute('aria-label',APPS[id].n);b.title=APPS[id].n;b.innerHTML=I[id]+'<i class="dot"></i>';fresh=true;
       // Sabit olmayan (yeni açılan) uygulamanın ikonu büyüyerek gelir
-      if(wins[id]&&!P.includes(id)){b.classList.add('tin');b.addEventListener('animationend',()=>b.classList.remove('tin'),{once:true})}}
+      if(wins[id]&&!P.includes(id)){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
     place(b);
     // Yeni öğe: çizgi önce kapalı çizilir, sonraki karede açılır (geçiş görünsün)
     if(fresh&&wins[id]){void b.offsetWidth}
@@ -1466,6 +1490,8 @@ function renderPins(){
 function ctxMenu(x,y,items){closeCtx();const m=document.createElement('div');m.id='ctx';m.className='fmenu ctx';
   m.innerHTML=items.map((it,i)=>`<button data-i="${i}">${it[0]}</button>`).join('');m.style.left=x+'px';m.style.top=y+'px';document.body.appendChild(m);
   const r=m.getBoundingClientRect();if(r.right>innerWidth)m.style.left=(innerWidth-r.width-8)+'px';if(r.bottom>innerHeight)m.style.top=(y-r.height)+'px';
+  // Raftan açılan menü rıhtımın üstüne binmesin
+  const br=document.querySelector('.bar').getBoundingClientRect(),r2=m.getBoundingClientRect();if(y>=br.top&&y<=br.bottom)m.style.top=(document.body.classList.contains('bar-top')?br.bottom+8:br.top-r2.height-8)+'px';
   m.onclick=e=>{const b=e.target.closest('[data-i]');if(b){closeCtx();items[+b.dataset.i][1]()}}}
 function closeCtx(){const m=$('#ctx');if(m)m.remove()}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))closeCtx()},true);
@@ -1488,12 +1514,17 @@ function openDockFolder(b){const f=layoutGet().find(x=>typeof x!=='string'&&x.id
 
 /* ---------- Sürükle-bırak: başlatıcı, klasör ve raf ---------- */
 let dnd=null,dndAt=0;const dndJust=()=>Date.now()-dndAt<300;
-function dndStart(e,kind,id,from){if(e.button!==0)return;dnd={kind,id,from,sx:e.clientX,sy:e.clientY,on:false,src:e.target.closest('.app,.ti')}}
+// Dokunmatikte sürükleme basılı tutunca başlar; parmak hemen kayarsa bu bir kaydırmadır, ikon yerinden oynamaz
+function dndStart(e,kind,id,from){if(e.button!==0)return;const d=dnd={kind,id,from,sx:e.clientX,sy:e.clientY,on:false,src:e.target.closest('.app,.ti'),touch:e.pointerType==='touch'||e.pointerType==='pen'};
+  if(d.touch)d.hold=setTimeout(()=>{if(dnd===d&&!d.on){d.armed=true;d.src&&d.src.classList.add('dhold')}},380)}
+function dndDrop(){if(!dnd)return;clearTimeout(dnd.hold);dnd.src&&dnd.src.classList.remove('dhold');dnd=null}
+document.addEventListener('pointercancel',()=>{if(dnd&&!dnd.on)dndDrop()},true);
+document.addEventListener('touchmove',e=>{if(dnd&&(dnd.armed||dnd.on)&&e.cancelable)e.preventDefault()},{capture:true,passive:false});
 document.addEventListener('pointerdown',e=>{
   const a=e.target.closest('#lbody .app[data-open],#lbody .app[data-folder]');if(a){const f=a.dataset.folder;dndStart(e,f?'folder':'app',f||a.dataset.open,st.folder?'folder':'launcher');return}
   const t=e.target.closest('#pins .ti[data-app]');if(t)dndStart(e,/^f_/.test(t.dataset.app)?'folder':'app',t.dataset.app,'dock')},true);
 document.addEventListener('pointermove',e=>{if(!dnd)return;
-  if(!dnd.on){if(Math.hypot(e.clientX-dnd.sx,e.clientY-dnd.sy)<7)return;dnd.on=true;const g=document.createElement('div');g.id='dghost';const gs=dnd.src.querySelector('.ico,svg,.dfold')||dnd.src,gr=gs.getBoundingClientRect();if(dnd.src.classList.contains('tfold'))g.className='tfold';g.innerHTML=gs.outerHTML;Object.assign(g.firstElementChild.style,{width:gr.width+'px',height:gr.height+'px'});document.body.appendChild(g);document.body.classList.add('dnd');dnd.src.classList.add('dsrc')}
+  if(!dnd.on){const mv=Math.hypot(e.clientX-dnd.sx,e.clientY-dnd.sy);if(dnd.touch&&!dnd.armed){if(mv>10)dndDrop();return}if(mv<7)return;dnd.on=true;dnd.src.classList.remove('dhold');const g=document.createElement('div');g.id='dghost';const gs=dnd.src.querySelector('.ico,svg,.dfold')||dnd.src,gr=gs.getBoundingClientRect();if(dnd.src.classList.contains('tfold'))g.className='tfold';g.innerHTML=gs.outerHTML;Object.assign(g.firstElementChild.style,{width:gr.width+'px',height:gr.height+'px'});document.body.appendChild(g);document.body.classList.add('dnd');dnd.src.classList.add('dsrc')}
   const g=$('#dghost');g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';
   document.querySelectorAll('.dt-merge,.dt-before,.dt-after,.dt-out').forEach(x=>x.classList.remove('dt-merge','dt-before','dt-after','dt-out'));
   dnd.target=null;const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;
@@ -1514,7 +1545,7 @@ function dockShift(x){const items=[...$('#pins').querySelectorAll('.ti[data-app]
   dnd.target={dock:rest[k]?rest[k].id:null,side:'before'};
   if(src){const order=rest.slice();order.splice(k,0,src);order.forEach((o,i)=>{const d=(i-S.indexOf(o))*w;o.t.style.transform=d?`translateX(${d}px)`:''})}
   else S.forEach((o,i)=>{o.t.style.transform=i>=k?`translateX(${w}px)`:''})}
-document.addEventListener('pointerup',e=>{if(!dnd)return;const d=dnd;dnd=null;if(!d.on)return;dndAt=Date.now();
+document.addEventListener('pointerup',e=>{if(!dnd)return;const d=dnd;clearTimeout(d.hold);d.src&&d.src.classList.remove('dhold');dnd=null;if(!d.on){if(d.armed)dndAt=Date.now();return}dndAt=Date.now();
   {const T=d.target,its=[...$('#pins').querySelectorAll('.ti[data-app]')];
    if(T&&'dock' in T){its.forEach(t=>{t.style.transition='none';t.style.transform=''})}else its.forEach(t=>t.style.transform='');
    requestAnimationFrame(()=>its.forEach(t=>t.style.transition=''))}
@@ -1595,7 +1626,11 @@ function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
 function suggestApp(id){const a=NATIVE.find(x=>x.id===id);if(!a)return;
   choiceBox(a.n,`${trUI('Bunu açmak için')} ${a.n} ${trUI('gerekiyor. Uygulama Mağazası\'ndan ücretsiz yükleyebilirsin.')}`,[['0','Vazgeç','ghost'],['1','Mağazada göster','']]).then(v=>{if(v==='1')openStoreAt(id)})}
 function openStoreAt(id){APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
-for(const a of NATIVE){I[a.id]=a.ic;if(!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
+// Hama uygulamalarının ikonu diğer uygulamalarla aynı sistemde: renkli zemin + ince çizgili simge (ikon şekli ayarına uyar)
+const natGlyph=a=>{const m=/<g fill="none" stroke="#fff"[^>]*>([\s\S]*)<\/g><\/svg>$/.exec(a.ic);if(!m)return a.ic;
+  const s=m[1].replace(/fill="#fff"/g,'fill="currentColor"').split(`fill="${a.hex}"`).join(`style="fill:var(--cut,${a.hex})"`).replace(/stroke-width="([\d.]+)"/g,(_,w)=>`stroke-width="${(+w*.82).toFixed(2)}"`);
+  return `<svg viewBox="4.6 4.6 14.8 14.8"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${s}</g></svg>`};
+for(const a of NATIVE){I[a.id]=natGlyph(a);COL[a.id]=a.hex;
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;runApp(a.id,el.querySelector('.ahost'),f)}}}
 
