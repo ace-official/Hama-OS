@@ -18,3 +18,5 @@ power-profiles-daemon
 aria2
 # Bluetooth hoparlör ve kulaklıklardan ses (PipeWire Bluetooth eklentisi)
 libspa-0.2-bluetooth
+# Parmak izi okuyucu (kilit ekranı)
+fprintd

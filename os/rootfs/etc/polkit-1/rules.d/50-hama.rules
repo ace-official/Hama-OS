@@ -20,6 +20,8 @@ polkit.addRule(function (action, subject) {
   if ((action.id == "net.hadess.PowerProfiles.switch-profile" || action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile") && here) {
     return polkit.Result.YES;
   }
+  // Parmak izi kaydetme/silme (kendi parmakları; Ayarlar önce hesabın şifresini ister). Doğrulama zaten serbest.
+  if (action.id == "net.reactivated.fprint.device.enroll" && here) return polkit.Result.YES;
   // Ayarlar > Dil ve klavye: sistem dili, klavye düzeni ve saat dilimi (yönetici)
   if ((action.id == "org.freedesktop.locale1.set-locale" || action.id == "org.freedesktop.locale1.set-keyboard" ||
        action.id == "org.freedesktop.timedate1.set-timezone") && admin) {

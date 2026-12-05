@@ -13,6 +13,7 @@
     <label class="pw" id="pwBox"><input id="pw" type="password" placeholder="Şifre" aria-label="Şifre"><button type="submit" aria-label="Kilidi aç"><span class="ic-next"></span></button></label>
     <div class="perr" id="perr" aria-live="polite"></div>
     <div class="lnote" id="lNote"></div>
+    <div class="lfp" id="lFp" hidden></div>
     <button type="button" class="lback" id="lBack">Geri</button>
   </form>
   <div class="lusers" id="lUsers" aria-label="Kullanıcılar"></div>
@@ -84,6 +85,7 @@ const S=(d,extra='')=>`<svg viewBox="0 0 24 24" ${extra}>${d}</svg>`;
 const F='fill="currentColor"', L='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 
 const I={
+  fp:S('<path d="M12 11.5v2.5a7 7 0 0 1-1.6 4.4"/><path d="M8.6 9.8A3.5 3.5 0 0 1 15.5 11v2.6a10 10 0 0 1-1.1 4.6"/><path d="M5.7 15.6c.5-1.2.8-2.6.8-4a5.5 5.5 0 0 1 9.1-4.2"/><path d="M18.3 9.6c.2.6.2 1.3.2 2v1.5c0 1.6-.3 3.2-.8 4.6"/><path d="M4.2 8.6A9 9 0 0 1 19.7 7"/><path d="M7.8 20.2a12 12 0 0 0 1.6-3"/>',L),
   leaf:S('<path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/>',F),
   tablet:S('<path fill-rule="evenodd" d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2zm0 2a.5.5 0 0 0-.5.5v15a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-15A.5.5 0 0 0 17 4H7zm3.5 13h3v1.5h-3z"/>',F),
   pencil:S('<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',F),
@@ -285,7 +287,10 @@ function renderSettings(el){
         <div class="iform" style="margin-top:10px"><label>Şu anki şifre<input class="tin" id="pwOld" type="password" autocomplete="current-password"></label><label>Yeni şifre<input class="tin" id="pwNew" type="password" autocomplete="new-password"></label><label>Yeni şifre (tekrar)<input class="tin" id="pwNew2" type="password" autocomplete="new-password"></label></div>
         <div class="row" style="margin-top:10px"><button class="sbtn" id="sPwGo">Şifreyi değiştir</button></div></div>`):`<div class="set"><span>Kilit şifresi<small>${st.pass?'Şifre ayarlı':'Şifre yok'}</small></span><span class="row" style="gap:8px"><input class="tin" id="sPass" type="password" placeholder="Yeni şifre" style="width:150px" autocomplete="new-password"><button class="sbtn" id="sPassBtn" style="padding:8px 14px">Kaydet</button></span></div>`}
       ${H&&!st.live?`<div class="csec"><b>Kullanıcılar</b><small>${st.admin?'Kilit ekranından hesaplar arasında geçilir. Her hesabın kendi dosyaları ve ayarları olur.':'Kilit ekranından hesaplar arasında geçilir. Hesapları yönetici ekleyip siler.'}</small>
-        <div class="ulist">${userRows()}</div>${st.admin?'<div class="row" style="margin-top:10px"><button class="sbtn ghost" id="uAdd">Kullanıcı ekle</button></div>':''}</div>`:''}`,
+        <div class="ulist">${userRows()}</div>${st.admin?'<div class="row" style="margin-top:10px"><button class="sbtn ghost" id="uAdd">Kullanıcı ekle</button></div>':''}</div>`:''}
+      ${H&&!st.live&&st.fp&&st.fp.device?`<div class="csec"><b>Parmak izi</b><small>Kilit ekranını parmağını okutarak aç. Şifren de her zaman çalışır.</small>
+        <div class="set" style="margin-top:10px"><span class="row" style="gap:12px;align-items:center"><span class="fpmini">${I.fp}</span><span>${st.fp.fingers.length?`<span>Kayıtlı parmak:</span> <b class="notr">${st.fp.fingers.length}</b>`:'<span>Kayıtlı parmak izi yok</span>'}</span></span>
+        <span class="row" style="gap:6px"><button class="sbtn ${st.fp.fingers.length?'ghost':''}" id="fpAdd">Parmak izi ekle</button>${st.fp.fingers.length?'<button class="sbtn ghost" id="fpDel">Tümünü sil</button>':''}</span></div></div>`:''}`,
     net:()=>`<div class="mh">Ağ</div>${st.eth&&st.eth.present?`<div class="set"><span>Kablolu<small>${st.eth.connected?(st.online?'Bağlı':'Bağlı, internet yok'):'Kablo takılı değil'}</small></span></div>`:''}<div class="set"><span>Wi-Fi<small>${netText()}</small></span>${sw('wifi')}</div><div class="set"><span>Uçak modu<small>Tüm kablosuz bağlantıları kapatır</small></span>${sw('air')}</div>${st.wifi&&!st.air?NETS().map(n=>`<div class="set" style="display:block"><button class="net" data-ssid="${esc(n.ssid)}"><span>${esc(n.ssid)}<small>${n.active?'Bağlı':n.secure?'Güvenli':'Açık ağ'}${n.signal!=null?' · sinyal %'+n.signal:''}</small></span>${n.active?'':'<span class="sbtn ghost" style="padding:6px 12px;font-size:13px">Bağlan</span>'}</button></div>`).join(''):''}`,
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
@@ -345,7 +350,8 @@ function renderSettings(el){
     about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small>Hama OS ${st.version||'0.1'}${st.live?' (canlı USB)':''}</small></span></div><div class="set"><span>Kabuk<small>${H?'Electron · Wayland (cage)':'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small class="notr">${resText()}</small></span></div>
       <div class="set"><span>Sistem raporu<small>Bir şey çalışmıyorsa raporu oluştur; ekranın fotoğrafını ya da ~/hama-rapor.txt dosyasını gönder</small></span><button class="sbtn ghost" id="sReport">Oluştur</button></div>`};
   m.innerHTML=SEC[sec]();if(sec==='cust'&&st.online)loadPhotos(m,false);if(sec==='snd')loadOuts();
-  if(sec==='acc'&&H&&!st.live&&Date.now()-usersAt>10000){usersAt=Date.now();loadUsers().then(()=>{const l=m.querySelector('.ulist');if(l)l.innerHTML=userRows()})}
+  if(sec==='acc'&&H&&!st.live&&Date.now()-usersAt>10000){usersAt=Date.now();loadUsers().then(()=>{const l=m.querySelector('.ulist');if(l)l.innerHTML=userRows()});
+    const f0=JSON.stringify(st.fp||null);fpRefresh().then(()=>{if(JSON.stringify(st.fp||null)!==f0)syncSettings()})}
 }
 // Ses çıkışları (Ayarlar > Ses). Liste önbellekten çizilir, arka planda yenilenir.
 let aOuts=null,aT=0;
@@ -662,7 +668,8 @@ async function filesInit(el){const D=await H.userDirs();
   load()}
 /* Ayarlar > Hesap > Kullanıcılar */
 const userRows=()=>{const us=st.users;if(!us)return '<div class="empty">Yükleniyor...</div>';
-  return us.map(u=>`<div class="set urow"><span class="row" style="gap:12px;align-items:center"><span class="avatar xs" style="${u.me?avStyle():''}">${esc(uInit(u))}</span><span><b class="notr">${esc(u.me?st.name:u.name)}</b><small><span class="notr">${esc(u.user)}</span>${u.admin?' · <span>Yönetici</span>':''}${u.me?' · <span>Bu hesap</span>':''}</small></span></span>${st.admin&&!u.me&&u.user!=='hama'?`<button class="sbtn ghost" data-udel="${esc(u.user)}">Sil</button>`:''}</div>`).join('')};
+  return us.map(u=>`<div class="set urow"><span class="row" style="gap:12px;align-items:center"><span class="avatar xs" style="${uAv(u)}">${esc(uInit(u))}</span><span><b class="notr">${esc(u.me?st.name:u.name)}</b><small><span class="notr">${esc(u.user)}</span>${u.admin?' · <span>Yönetici</span>':''}${u.me?' · <span>Bu hesap</span>':''}</small></span></span>
+    ${st.admin&&!u.me?`<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sbtn ghost" data-uadm="${esc(u.user)}" data-on="${u.admin?0:1}">${u.admin?'Yöneticiliği kaldır':'Yönetici yap'}</button>${u.user!=='hama'?`<button class="sbtn ghost" data-udel="${esc(u.user)}">Sil</button>`:''}</span>`:''}</div>`).join('')};
 const USERR={wrong:'Senin şifren yanlış.',exists:'Bu kullanıcı adı zaten var. Başka bir ad seç.',invalid:'Kullanıcı adı geçersiz. Küçük harf, rakam ve - kullan; harfle başlasın.',short:'Şifre en az 4 karakter olmalı.',busy:'Bu hesap şu an açık. Bilgisayarı yeniden başlatıp tekrar dene.',denied:'Bunu sadece yönetici hesabı yapabilir.',live:'Canlı USB\'de kullanıcı eklenemez.',fail:'Sistem işlemi tamamlayamadı. Tekrar dene.'};
 const slugUser=n=>{const m={ç:'c',ğ:'g',ı:'i',İ:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i',û:'u'};let x=String(n).toLocaleLowerCase('tr').replace(/[çğıİöşüâîû]/g,c=>m[c]||c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'').replace(/[^a-z0-9_-]/g,'');x=x.replace(/^[^a-z]+/,'');return x.slice(0,32)};
 function userAddBox(){const m=$('#modal'),b=$('#mbox');
@@ -684,17 +691,57 @@ function userAddBox(){const m=$('#modal'),b=$('#mbox');
   m._done=v=>{if(v)return go();m._done=null;m.classList.remove('show')};
   b.querySelectorAll('input:not([type=checkbox])').forEach(x=>x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')}}
-async function userDelBox(user){const u=(st.users||[]).find(x=>x.user===user);if(!u)return;
-  const m=$('#modal'),b=$('#mbox');
-  b.innerHTML=`<span class="mic">${I.err}</span><b>Kullanıcıyı sil</b><p><span class="notr">${esc(u.name)}</span> · <span>Hesabı, dosyaları ve ayarları silinir. Bu geri alınamaz.</span></p><label class="mask"><span>Senin şifren</span><input class="tin" type="password" autocomplete="current-password"></label><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn danger" data-m="ok">Sil</button></div>`;
+// Yönetici işlemleri için kendi şifresini isteyen pencere. act(şifre) -> {ok}|{error}
+function ownPwBox(title,body,okLabel,danger,act,doneMsg){const m=$('#modal'),b=$('#mbox');
+  b.innerHTML=`<span class="mic ${danger?'':'info'}">${danger?I.err:I.info}</span><b>${esc(title)}</b><p>${body}</p><label class="mask"><span>Senin şifren</span><input class="tin" type="password" autocomplete="current-password"></label><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn ${danger?'danger':''}" data-m="ok">${esc(okLabel)}</button></div>`;
   m.classList.add('show');const i=b.querySelector('input'),pe=b.querySelector('.perr');i.focus();
   const go=async()=>{if(!i.value){pe.textContent='Kendi şifreni yaz.';return}const k=b.querySelector('[data-m=ok]');k.disabled=true;
-    const r=await H.userDel(user,i.value).catch(()=>({error:'fail'}));k.disabled=false;
-    if(r&&r.ok){m._done=null;m.classList.remove('show');hint('Kullanıcı silindi');await loadUsers();syncSettings();return}
+    const r=await act(i.value).catch(()=>({error:'fail'}));k.disabled=false;
+    if(r&&r.ok){m._done=null;m.classList.remove('show');hint(doneMsg);await loadUsers();syncSettings();return}
     pe.textContent=USERR[r&&r.error]||USERR.fail;if(r&&r.error==='wrong')i.select()};
   m._done=v=>{if(v)return go();m._done=null;m.classList.remove('show')};
   i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
   b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')}}
+function userDelBox(user){const u=(st.users||[]).find(x=>x.user===user);if(!u)return;
+  ownPwBox('Kullanıcıyı sil',`<span class="notr">${esc(u.name)}</span> · <span>Hesabı, dosyaları ve ayarları silinir. Bu geri alınamaz.</span>`,'Sil',true,pw=>H.userDel(user,pw),'Kullanıcı silindi')}
+function userAdminBox(user,on){const u=(st.users||[]).find(x=>x.user===user);if(!u)return;
+  ownPwBox(on?'Yönetici yap':'Yöneticiliği kaldır',`<span class="notr">${esc(u.name)}</span> · <span>${on?'Güncelleme kurabilir, kullanıcı ekleyip silebilir.':'Güncelleme kuramaz, kullanıcıları yönetemez.'}</span> <span>Değişiklik bu hesabın bir sonraki girişinde geçerli olur.</span>`,
+    on?'Yönetici yap':'Kaldır',false,pw=>H.userAdmin(user,on,pw),'Hesap değiştirildi')}
+/* Parmak izi (Ayarlar > Hesap ve kilit ekranı) */
+const fpReady=()=>!!(H&&H.fpVerify&&!st.live&&st.fp&&st.fp.device&&st.fp.fingers&&st.fp.fingers.length);
+async function fpRefresh(){if(!H||!H.fpStatus||st.live)return;try{st.fp=await H.fpStatus()}catch{st.fp={device:false}}
+  const h=$('#curtain .lhint'),f=$('#lFp');
+  if(fpReady()){h.textContent='Açmak için tıkla, bir tuşa bas ya da parmağını okut';f.innerHTML=`${I.fp}<span>Parmak izi de kullanabilirsin</span>`;f.hidden=false;if(locked())fpLoop()}
+  else{h.textContent='Açmak için tıkla ya da bir tuşa bas';f.hidden=true;fpStop()}}
+let fpGen=0,fpOn=0,fpMiss=0,fpEv=null;
+if(H&&H.onFp)H.onFp(ev=>{if(fpEv)fpEv(ev)});
+// Kilit ekranı açıkken okuyucu dinlenir; tanınan parmak kilidi açar. 5 yanlıştan sonra şifre istenir.
+async function fpLoop(){if(fpOn||!fpReady()||fpMiss>=5)return;const g=fpOn=++fpGen;let errs=0;
+  try{while(locked()&&fpGen===g){const r=await H.fpVerify().catch(()=>'error');if(fpGen!==g||!locked())break;
+    if(r==='match'){fpMiss=0;if(lockSel)selectLockUser(null);unlocked();break}
+    if(r==='nomatch'){fpMiss++;toAuth();$('#perr').textContent=fpMiss>=5?'Şifreni yaz':'Parmak izi tanınmadı';kick($('#pwBox'),'shake');if(fpMiss>=5)break;continue}
+    if(r==='cancel'||r==='none'||++errs>5)break;await new Promise(z=>setTimeout(z,2500))}}
+  finally{if(fpOn===g)fpOn=0}}
+function fpStop(){if(fpOn){fpOn=0;fpGen++;H.fpCancel().catch(()=>{})}}
+const FPERR={wrong:'Şifre yanlış.',nodevice:'Parmak izi okuyucu bulunamadı.',full:'Bütün parmaklar zaten kayıtlı.',duplicate:'Bu parmak zaten kayıtlı. Başka bir parmak dene.','data-full':'Okuyucunun hafızası dolu.',disconnected:'Okuyucu çıkarıldı.',timeout:'Süre doldu. Tekrar dene.',denied:'Sistem izin vermedi.'};
+const FPRETRY={'retry-scan':'Tekrar okut','swipe-too-short':'Biraz daha yavaş kaydır','finger-not-centered':'Parmağını ortala','remove-and-retry':'Parmağını kaldırıp tekrar koy'};
+function fpEnrollBox(){const m=$('#modal'),b=$('#mbox');
+  b.innerHTML=`<span class="fpic" id="fpIc">${I.fp}</span><b>Parmak izi ekle</b><p id="fpMsg">Başlamak için şifreni yaz.</p><div class="fpdots" id="fpDots"></div><label class="mask" id="fpPwL"><span>Şifre</span><input class="tin" type="password" autocomplete="current-password"></label><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Başla</button></div>`;
+  m.classList.add('show');const q=x=>b.querySelector(x),i=q('input'),pe=q('.perr'),msg=q('#fpMsg'),ok=q('[data-m=ok]'),ic=q('#fpIc');i.focus();let busy=false,fin=false;
+  const close=()=>{fpEv=null;m._done=null;m.classList.remove('show')};
+  const go=async()=>{if(fin)return close();if(busy)return;if(!i.value){pe.textContent='Şifreni yaz.';return}
+    busy=true;ok.disabled=true;ok.hidden=true;pe.textContent='';q('#fpPwL').hidden=true;msg.textContent='Parmağını okuyucuya koy, sonra kaldır. Birkaç kez tekrarlanacak.';ic.classList.add('on');q('#fpDots').innerHTML='';
+    fpEv=ev=>{if(ev.stage){q('#fpDots').insertAdjacentHTML('beforeend','<i></i>');msg.textContent='Güzel, tekrar okut';kick(ic,'fpbump')}else if(ev.retry){msg.textContent=FPRETRY[ev.retry]||'Tekrar okut';kick(ic,'shake')}};
+    const r=await H.fpEnroll(i.value).catch(()=>({error:'fail'}));fpEv=null;busy=false;ok.disabled=false;ok.hidden=false;ic.classList.remove('on');
+    if(r&&r.ok){fin=true;ic.classList.add('done');msg.textContent='Parmak izi eklendi. Artık kilit ekranında parmağını okutabilirsin.';ok.textContent='Tamam';q('[data-m=no]').hidden=true;fpMiss=0;fpRefresh().then(syncSettings);return}
+    if(r&&r.error==='cancel')return;
+    q('#fpPwL').hidden=r&&r.error!=='wrong';if(r&&r.error==='wrong'){i.select();msg.textContent='Başlamak için şifreni yaz.'}else{msg.textContent='';ok.textContent='Tekrar dene';q('#fpPwL').hidden=false}
+    pe.textContent=FPERR[r&&r.error]||'Parmak izi kaydedilemedi. Tekrar dene.'};
+  m._done=v=>{if(v)return go();if(busy)H.fpCancel().catch(()=>{});close()};
+  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+  b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')}}
+async function fpDeleteAll(){if(!await confirmBox('Parmak izlerini sil','Bu hesabın kayıtlı bütün parmak izleri silinir. Kilidi yine şifrenle açabilirsin.','Sil'))return;
+  const ok=await H.fpDelete().catch(()=>false);if(!ok)errBox('Silinemedi','Parmak izleri silinemedi. Tekrar dene.');else hint('Parmak izleri silindi');await fpRefresh();syncSettings()}
 async function changePw(m){const o=m.querySelector('#pwOld').value,n=m.querySelector('#pwNew').value,n2=m.querySelector('#pwNew2').value;
   if(n.length<4)return errBox('Şifre çok kısa','Şifre en az 4 karakter olmalı.',{info:1});
   if(n!==n2)return errBox('Şifreler aynı değil','İki şifre kutusuna aynı şifreyi yaz.',{info:1});
@@ -969,9 +1016,13 @@ function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
 function refreshStatus(){const t=batText();$('#lBat').hidden=!t;$('#lBat').firstElementChild&&($('#lBat').firstElementChild.outerHTML=I.batt(st.bat,st.charging));$('#lBatT').textContent=t;$('#lWifi').classList.toggle('na',!st.online);$('#bVol').classList.toggle('na',!st.cap.audio)}
 // Kilit ekranında başka bir kullanıcı seçiliyse (kullanıcı değiştirme) o gösterilir
-let lockSel=null,usersAt=0;
+let lockSel=null,usersAt=0,profSent='';
 const uInit=u=>((u.me?st.name:u.name).trim()[0]||'?').toLocaleUpperCase('tr');
-function applyUser(){if(lockSel)return;$('#lAv').textContent=initial();$('#lAv').style.cssText=avStyle();$('#lName').textContent=st.name}
+const avStyleOf=c=>/^#[0-9a-f]{6}$/i.test(c||'')?`background:${c};color:${c.toUpperCase()==='#C8D1D9'?'var(--ink)':'#fff'}`:'';
+const uAv=u=>u.me?avStyle():avStyleOf(u.color);
+// Ad ve profil rengi kilit ekranında diğer hesaplara da görünsün
+function shareProfile(){if(!H||!H.profileSave||st.live)return;const k=st.color+'|'+st.name;if(k===profSent)return;profSent=k;H.profileSave({color:st.color,name:st.name}).catch(()=>{profSent=''})}
+function applyUser(){shareProfile();if(lockSel)return;$('#lAv').textContent=initial();$('#lAv').style.cssText=avStyle();$('#lName').textContent=st.name}
 // Arka plan resmi ekranın gerçek çözünürlüğünde tutulur. localStorage'a sığmazsa dosyadan okunur.
 const wallTarget=()=>{const d=window.devicePixelRatio||1;return{w:Math.min(3840,Math.round(screen.width*d)),h:Math.min(3840,Math.round(screen.height*d))}};
 async function makeWall(src){const img=new Image();img.src=src;await img.decode();
@@ -1030,6 +1081,8 @@ function settingsExtra(el){
     if(e.target.id==='kReset'){st.keys=null;save();renderSettings(el)}
     if(e.target.id==='sPwGo')changePw(m);
     if(e.target.id==='uAdd')userAddBox();const ud=e.target.closest('[data-udel]');if(ud)userDelBox(ud.dataset.udel);
+    const ua=e.target.closest('[data-uadm]');if(ua)userAdminBox(ua.dataset.uadm,ua.dataset.on==='1');
+    if(e.target.closest('#fpAdd'))fpEnrollBox();if(e.target.closest('#fpDel'))fpDeleteAll();
     if(e.target.id==='btScan')btScan(m);
     const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac,m);
     if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell();if(e.target.id==='uBack')updRollback()});
@@ -1601,7 +1654,7 @@ function hwKey(k){lastAct=Date.now();
 if(H){pull().then(async()=>{
   // Kilit ekranından başka hesaba geçildi (şifre orada doğrulandı): kilit bir kez atlanır
   if(!st.live&&H.authed&&await H.authed().catch(()=>false))lock.classList.remove('show');
-  $('#lock').style.visibility='';loadUsers();if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.saver)applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+  $('#lock').style.visibility='';loadUsers();fpRefresh();if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.saver)applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Web sayfası yüklenemezse ---------- */
 function wvError(w,host){
   const show=(code,desc,url)=>{let o=host.querySelector('.wverr');if(!o){o=document.createElement('div');o.className='wverr';host.appendChild(o)}
@@ -2189,12 +2242,12 @@ function toCurtain(){lock.classList.remove('auth');$('#pw').value='';$('#pw').bl
 async function loadUsers(){if(!H||st.live||!H.users)return st.users||[];try{st.users=await H.users()}catch{}return st.users||[]}
 function lockUsers(){const box=$('#lUsers'),us=st.users||[];if(!H||st.live||us.length<2){box.innerHTML='';return}
   const cur=lockSel?lockSel.user:(us.find(u=>u.me)||{}).user;
-  box.innerHTML=us.filter(u=>u.user!==cur).map(u=>`<button type="button" class="luser" data-luser="${esc(u.user)}"><span class="avatar" style="${u.me?avStyle():''}">${esc(uInit(u))}</span><span class="notr">${esc(u.me?st.name:u.name)}</span></button>`).join('')}
+  box.innerHTML=us.filter(u=>u.user!==cur).map(u=>`<button type="button" class="luser" data-luser="${esc(u.user)}"><span class="avatar" style="${uAv(u)}">${esc(uInit(u))}</span><span class="notr">${esc(u.me?st.name:u.name)}</span></button>`).join('')}
 function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('#pw').value='';
-  if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText='';$('#lName').textContent=u.name}else applyUser();
-  $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';lockUsers();if(locked()&&lock.classList.contains('auth'))$('#pw').focus()}
+  if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lName').textContent=u.name}else applyUser();
+  $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockUsers();if(locked()&&lock.classList.contains('auth'))$('#pw').focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
-function lockNow(){hideAll();toCurtain();lock.classList.add('show')}
+function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show')}
 async function unlock(){
   const v=$('#pw').value;
   if(!v&&(H||st.pass)){$('#perr').textContent='Şifreni yaz';kick($('#pwBox'),'shake');$('#pw').focus();return}
@@ -2204,10 +2257,13 @@ async function unlock(){
     $('#perr').textContent=r&&r.error==='wrong'?'Şifre yanlış':'Bu hesaba geçilemedi';$('#pw').select();kick($('#pwBox'),'shake');return}
   const ok=H?await H.unlock(v).catch(()=>false):st.pass?(await sha(v))===st.pass:true;
   if(!ok){$('#perr').textContent='Şifre yanlış';$('#pw').select();kick($('#pwBox'),'shake');return}
-  lock.classList.remove('show');setTimeout(toCurtain,300);
+  unlocked()}
+function unlocked(){lock.classList.remove('show');setTimeout(toCurtain,300);fpMiss=0;
   let fr=null;try{fr=localStorage.getItem('hama:firstrun')}catch{}if(!fr&&!st.live){try{localStorage.setItem('hama:firstrun','1')}catch{}}
   if(first){first=false}
 }
+// Kilit ekranı görününce parmak izi okuyucu dinlenir, kapanınca bırakılır
+new MutationObserver(()=>{if(locked())fpLoop();else fpStop()}).observe(lock,{attributes:true,attributeFilter:['class']});
 $('#curtain').addEventListener('click',e=>{if(!$('#lpm').hidden){$('#lpm').hidden=true;return}toAuth()});
 /* ---------- Güç ---------- */
 const bo=$('#blackout');

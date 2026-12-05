@@ -823,11 +823,38 @@ function users() {
     const uid = parseInt(f[2], 10);
     if (!(uid >= 1000 && uid < 60000) || /(nologin|false)$/.test(f[6]) || !f[6]) continue;
     const gecos = f[4].split(',')[0].trim();
-    out.push({ user: f[0], name: gecos || f[0].charAt(0).toLocaleUpperCase('tr') + f[0].slice(1), admin: sudo.includes(f[0]), me: f[0] === ME });
+    const pr = profileOf(f[0], uid);
+    out.push({ user: f[0], name: pr.name || gecos || f[0].charAt(0).toLocaleUpperCase('tr') + f[0].slice(1), color: pr.color || '', admin: sudo.includes(f[0]), me: f[0] === ME });
   }
   return out;
 }
 const isAdmin = () => groupMembers('sudo').includes(ME);
+// Kilit ekranında diğer hesapların rengi ve adı: herkes kendi dosyasını /var/lib/hama/profiles/<ad> yazar.
+// Klasör herkese yazılabilir (1777); bu yüzden sadece sahibi o kullanıcı olan dosyaya güvenilir.
+const PROF_DIR = '/var/lib/hama/profiles';
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+const cleanName = (n) => String(n || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40);
+function profileOf(user, uid) {
+  try {
+    const f = path.join(PROF_DIR, user), s = fs.lstatSync(f);
+    if (!s.isFile() || s.uid !== uid || s.size > 2048) return {};
+    const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+    return { color: COLOR_RE.test(j.color) ? j.color : '', name: cleanName(j.name) };
+  } catch { return {}; }
+}
+let lastProf = '';
+function profileSave(o) {
+  if (isLive()) return false;
+  const j = JSON.stringify({ color: COLOR_RE.test(o && o.color) ? o.color : '', name: cleanName(o && o.name) });
+  if (j === lastProf) return true;
+  const C = fs.constants;
+  try {
+    // Bağlantı (symlink) izlenmez: başkasının koyduğu bir bağlantı üzerinden başka dosyaya yazılmasın
+    const fd = fs.openSync(path.join(PROF_DIR, ME), C.O_WRONLY | C.O_CREAT | C.O_TRUNC | C.O_NOFOLLOW, 0o644);
+    try { fs.writeSync(fd, j); } finally { fs.closeSync(fd); }
+    lastProf = j; return true;
+  } catch { return false; }
+}
 const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
 const USER_ERR = { 2: 'fail', 3: 'denied', 4: 'invalid', 5: 'exists', 6: 'wrong', 7: 'busy', 8: 'fail', 9: 'live' };
 async function rootRequest(kind, lines) {
@@ -858,12 +885,91 @@ async function userDel(user, own) {
   if (!own) return { error: 'wrong' };
   return rootRequest('users', ['del', b64(own), user, '', '', '0']);
 }
+async function userAdmin(user, admin, own) {
+  if (isLive()) return { error: 'live' };
+  user = String(user || '');
+  if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
+  if (!own) return { error: 'wrong' };
+  return rootRequest('users', ['admin', b64(own), user, '', '', admin ? '1' : '0']);
+}
 // Başka kullanıcıya geç: şifre doğruysa masaüstü kapanır, hama-login o kullanıcıyla açar
 async function switchUser(user, pw) {
   user = String(user || '');
   if (!USER_RE.test(user) || user === ME || !users().some((u) => u.user === user)) return { error: 'invalid' };
   if (!pw) return { error: 'wrong' };
   return rootRequest('switch', [user, b64(pw)]);
+}
+
+// ---------------- Parmak izi (fprintd) ----------------
+// Okuyucu fprintd ile kullanılır (libfprint'in desteklediği okuyucular). Parmak izleri /var/lib/fprint'te durur.
+const FINGERS = ['right-index-finger', 'left-index-finger', 'right-thumb', 'left-thumb', 'right-middle-finger', 'left-middle-finger',
+  'right-ring-finger', 'left-ring-finger', 'right-little-finger', 'left-little-finger'];
+const fpCmd = (c, args) => (fs.existsSync('/usr/bin/stdbuf') ? ['/usr/bin/stdbuf', ['-oL', '-eL', c, ...args]] : [c, args]);
+const runAll = (cmd, args, timeout = 8000) => new Promise((resolve) => {
+  execFile(cmd, args, { timeout, env: CMD_ENV }, (err, out, er) => resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, out: `${out || ''}${er || ''}` }));
+});
+let fpProc = null;
+async function fpStatus() {
+  if (isLive() || !fs.existsSync('/usr/bin/fprintd-list')) return { device: false };
+  const r = await runAll('fprintd-list', [ME], 10000);
+  if (/No devices available/i.test(r.out) || !/found [1-9]\d* devices?/i.test(r.out)) return { device: false };
+  const fingers = [...r.out.matchAll(/^\s*-\s*#\d+:\s*([a-z-]+)/gm)].map((m) => m[1]).filter((f) => FINGERS.includes(f));
+  return { device: true, fingers };
+}
+function fpCancel() { const p = fpProc; fpProc = null; if (p) { try { p.kill('SIGTERM'); } catch { /* bitti */ } } return true; }
+// Kilit ekranı: bir parmak okutulana kadar bekler. Sonuç: match, nomatch, none (okuyucu ya da kayıtlı parmak yok), cancel, error
+function fpVerify() {
+  fpCancel();
+  if (isLive() || !fs.existsSync('/usr/bin/fprintd-verify')) return Promise.resolve('none');
+  return new Promise((resolve) => {
+    const [c, a] = fpCmd('fprintd-verify', [ME]);
+    let p; try { p = spawn(c, a, { env: CMD_ENV }); } catch { resolve('error'); return; }
+    fpProc = p; let out = '', done = false;
+    const fin = (r) => { if (done) return; done = true; if (fpProc === p) fpProc = null; if (r !== 'cancel') { try { p.kill('SIGTERM'); } catch { /* */ } } resolve(r); };
+    const on = (d) => { out += d; if (out.length > 20000) out = out.slice(-5000); if (/verify-match/.test(out)) fin('match'); else if (/verify-no-match/.test(out)) fin('nomatch'); };
+    p.stdout.on('data', on); p.stderr.on('data', on);
+    p.on('error', () => fin('error'));
+    p.on('exit', (code, sig) => {
+      if (done) return;
+      if (sig) return fin('cancel');
+      if (/NoEnrolledPrints|no fingers enrolled|has no fingers|No devices available|NoSuchDevice/i.test(out)) return fin('none');
+      fin('error');
+    });
+  });
+}
+// Yeni parmak kaydı: okuyucuya birkaç kez dokunulur; her adım onEv ile kabuğa bildirilir
+async function fpEnroll(onEv) {
+  const s = await fpStatus();
+  if (!s.device) return { error: 'nodevice' };
+  const finger = FINGERS.find((f) => !s.fingers.includes(f));
+  if (!finger) return { error: 'full' };
+  fpCancel();
+  return new Promise((resolve) => {
+    const [c, a] = fpCmd('fprintd-enroll', ['-f', finger, ME]);
+    let p; try { p = spawn(c, a, { env: CMD_ENV }); } catch { resolve({ error: 'fail' }); return; }
+    fpProc = p; let buf = '', all = '', done = false, stage = 0;
+    const t = setTimeout(() => fin({ error: 'timeout' }), 180000);
+    const fin = (r) => { if (done) return; done = true; clearTimeout(t); if (fpProc === p) fpProc = null; try { p.kill('SIGTERM'); } catch { /* */ } resolve(r); };
+    const on = (d) => {
+      buf += d; all += d; const lines = buf.split('\n'); buf = lines.pop();
+      for (const l of lines) {
+        const m = l.match(/Enroll result:\s*([a-z-]+)/); if (!m) continue;
+        const res = m[1];
+        if (res === 'enroll-stage-passed') { stage++; onEv({ stage }); }
+        else if (res === 'enroll-completed') { fin({ ok: true, finger }); return; }
+        else if (/retry|too-short|not-centered|remove-and-retry/.test(res)) onEv({ retry: res.replace(/^enroll-/, '') });
+        else { fin({ error: res.replace(/^enroll-/, '') }); return; }
+      }
+    };
+    p.stdout.on('data', on); p.stderr.on('data', on);
+    p.on('error', () => fin({ error: 'fail' }));
+    p.on('exit', (code, sig) => fin(sig ? { error: 'cancel' } : code === 0 ? { ok: true, finger } : { error: /PermissionDenied|Not Authorized/i.test(all) ? 'denied' : 'fail' }));
+  });
+}
+async function fpDelete() {
+  fpCancel();
+  if (!fs.existsSync('/usr/bin/fprintd-delete')) return false;
+  return (await runAll('fprintd-delete', [ME], 15000)).code === 0;
 }
 
 // ---------------- Yazdırma (CUPS) ----------------
@@ -1026,5 +1132,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { users, userAdd, userDel, switchUser, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

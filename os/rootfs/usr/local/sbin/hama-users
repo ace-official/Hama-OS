@@ -1,7 +1,7 @@
 #!/bin/bash
 # Ayarlar > Hesap > Kullanıcılar (root). hama-users@<isteyen kullanıcı>.service başlatır.
 # Sadece yönetici (sudo grubu) kullanıcı ekleyip silebilir; kendi şifresini de yazması gerekir.
-# İstek: /run/user/<uid>/hama-users satırları: işlem (add|del), base64 kendi şifresi, kullanıcı adı,
+# İstek: /run/user/<uid>/hama-users satırları: işlem (add|del|admin), base64 kendi şifresi, kullanıcı adı,
 #        base64 görünen ad, base64 yeni şifre, yönetici mi (1|0)
 # Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 5 zaten var, 6 şifre yanlış, 7 oturumu açık, 8 başarısız, 9 canlı USB
 set -uo pipefail
@@ -39,6 +39,8 @@ if [ "$OP" = add ]; then
   for g in $GR; do getent group "$g" >/dev/null && G="$G,$g"; done
   useradd -m -s /bin/bash -c "${FULL:-$U}" ${G:+-G "${G#,}"} "$U" || exit 8
   if ! printf '%s:%s\n' "$U" "$PASS" | chpasswd; then userdel -r "$U" 2>/dev/null; exit 8; fi
+  # Biri bu ad için önceden profil dosyası bıraktıysa sil (kilit ekranındaki renk ve ad)
+  rm -f "/var/lib/hama/profiles/$U"
   H=$(getent passwd "$U" | cut -d: -f6)
   [ -d "$H" ] && touch "$H/.hushlogin" && chown "$U:" "$H/.hushlogin"
   echo "$(date) $REQ kullanıcı ekledi: $U$([ "${L[5]:-0}" = 1 ] && echo ' (yönetici)')" >> "$LOG"
@@ -57,7 +59,25 @@ if [ "$OP" = del ]; then
   userdel -r "$U" >/dev/null 2>&1
   getent passwd "$U" >/dev/null && exit 8
   [ "$(head -c 64 /var/lib/hama/last-user 2>/dev/null | tr -d ' \n')" = "$U" ] && rm -f /var/lib/hama/last-user
+  rm -f "/var/lib/hama/profiles/$U"; rm -rf "/var/lib/fprint/$U"
   echo "$(date) $REQ kullanıcı sildi: $U" >> "$LOG"
+  exit 0
+fi
+
+# Yönetici yap / yöneticilikten çıkar (değişiklik o hesabın bir sonraki girişinde geçerli olur)
+if [ "$OP" = admin ]; then
+  E=$(getent passwd "$U") || exit 4
+  IFS=: read -r _ _ TUID _ <<<"$E"
+  [ "$TUID" -ge 1000 ] && [ "$TUID" -lt 60000 ] || exit 4
+  # Kendi yetkisini kaldıramaz (yöneticisiz kalınmasın)
+  [ "$U" != "$REQ" ] || exit 4
+  if [ "${L[5]:-0}" = 1 ]; then
+    for g in sudo lpadmin systemd-journal; do getent group "$g" >/dev/null && { gpasswd -a "$U" "$g" >/dev/null || exit 8; }; done
+    echo "$(date) $REQ yönetici yaptı: $U" >> "$LOG"
+  else
+    for g in sudo lpadmin systemd-journal; do id -nG "$U" | grep -qw "$g" && { gpasswd -d "$U" "$g" >/dev/null || exit 8; }; done
+    echo "$(date) $REQ yöneticilikten çıkardı: $U" >> "$LOG"
+  fi
   exit 0
 fi
 exit 4

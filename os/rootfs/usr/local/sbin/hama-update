@@ -96,6 +96,7 @@ echo "$NEW" > "$HAMA/VERSION"
 mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; rm -f "$HAMA/state/skip"; chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
 # Her kullanıcının masaüstü "sorunsuz açıldım" işaretini yazabilsin (/tmp gibi: herkes kendi dosyasını siler)
 chmod 1777 "$HAMA/state"
+install -d -m 1777 /var/lib/hama/profiles
 # Açılış menüsüne "Hama OS (önceki sürüm)" seçeneği (/etc/grub.d/42_hama_prev). Olmazsa güncelleme yine biter.
 if [ -x /etc/grub.d/42_hama_prev ] && command -v update-grub >/dev/null; then
   status running "Açılış menüsü güncelleniyor" 95

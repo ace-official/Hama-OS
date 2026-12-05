@@ -65,3 +65,19 @@ Object.assign(EN,{'Kullanıcılar':'Users','Geçince açık uygulamalar kapanır
 'Şifre en az 4 karakter olmalı.':'The password must be at least 4 characters.','Bu hesap şu an açık. Bilgisayarı yeniden başlatıp tekrar dene.':'This account is in use. Restart the computer and try again.',
 'Bunu sadece yönetici hesabı yapabilir.':'Only an administrator account can do this.','Canlı USB\'de kullanıcı eklenemez.':'Users can\'t be added on the live USB.','Sistem işlemi tamamlayamadı. Tekrar dene.':'The system couldn\'t complete this. Try again.',
 'Güncellemeleri yönetici hesabı kurar.':'Updates are installed by an administrator account.'});
+// Kullanıcılar (2) ve parmak izi
+Object.assign(EN,{'Yönetici yap':'Make administrator','Yöneticiliği kaldır':'Remove administrator','Kaldır':'Remove','Hesap değiştirildi':'Account changed',
+'Güncelleme kurabilir, kullanıcı ekleyip silebilir.':'Can install updates and add or remove users.','Güncelleme kuramaz, kullanıcıları yönetemez.':'Can\'t install updates or manage users.',
+'Değişiklik bu hesabın bir sonraki girişinde geçerli olur.':'The change applies the next time this account signs in.',
+'Parmak izi':'Fingerprint','Kilit ekranını parmağını okutarak aç. Şifren de her zaman çalışır.':'Unlock the lock screen with your finger. Your password always works too.',
+'Kayıtlı parmak:':'Enrolled fingers:','Kayıtlı parmak izi yok':'No fingerprints enrolled','Parmak izi ekle':'Add fingerprint','Tümünü sil':'Delete all',
+'Başlamak için şifreni yaz.':'Enter your password to start.','Başla':'Start','Şifreni yaz.':'Enter your password.','Parmağını okuyucuya koy, sonra kaldır. Birkaç kez tekrarlanacak.':'Place your finger on the reader, then lift it. This repeats a few times.',
+'Güzel, tekrar okut':'Good, scan again','Tekrar okut':'Scan again','Biraz daha yavaş kaydır':'Swipe a bit slower','Parmağını ortala':'Center your finger','Parmağını kaldırıp tekrar koy':'Lift your finger and place it again',
+'Parmak izi eklendi. Artık kilit ekranında parmağını okutabilirsin.':'Fingerprint added. You can now unlock with your finger.','Tekrar dene':'Try again','Şifre yanlış.':'Wrong password.',
+'Parmak izi okuyucu bulunamadı.':'No fingerprint reader found.','Bütün parmaklar zaten kayıtlı.':'All fingers are already enrolled.','Bu parmak zaten kayıtlı. Başka bir parmak dene.':'This finger is already enrolled. Try another finger.',
+'Okuyucunun hafızası dolu.':'The reader\'s memory is full.','Okuyucu çıkarıldı.':'The reader was disconnected.','Süre doldu. Tekrar dene.':'Timed out. Try again.','Sistem izin vermedi.':'The system didn\'t allow it.',
+'Parmak izi kaydedilemedi. Tekrar dene.':'Couldn\'t enroll the fingerprint. Try again.','Parmak izlerini sil':'Delete fingerprints',
+'Bu hesabın kayıtlı bütün parmak izleri silinir. Kilidi yine şifrenle açabilirsin.':'All fingerprints of this account will be deleted. You can still unlock with your password.',
+'Silinemedi':'Couldn\'t delete','Parmak izleri silinemedi. Tekrar dene.':'Couldn\'t delete the fingerprints. Try again.','Parmak izleri silindi':'Fingerprints deleted',
+'Parmak izi tanınmadı':'Fingerprint not recognized','Şifreni yaz':'Enter your password','Parmak izi de kullanabilirsin':'You can also use your fingerprint',
+'Açmak için tıkla, bir tuşa bas ya da parmağını okut':'Click, press a key or scan your finger to unlock'});

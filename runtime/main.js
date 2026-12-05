@@ -519,6 +519,17 @@ handle('hama:restartShell', () => { endShell(200); return true; });
 handle('hama:users', () => sys.users());
 handle('hama:userAdd', (o) => sys.userAdd(o));
 handle('hama:userDel', (u, own) => sys.userDel(u, own));
+handle('hama:userAdmin', (u, on, own) => sys.userAdmin(u, on, own));
+handle('hama:profileSave', (o) => sys.profileSave(o));
+// Parmak izi: kayıt için önce hesabın şifresi doğrulanır (açık bırakılan masaüstünde başkası parmağını eklemesin)
+handle('hama:fpStatus', () => sys.fpStatus());
+handle('hama:fpVerify', () => sys.fpVerify());
+handle('hama:fpCancel', () => sys.fpCancel());
+handle('hama:fpDelete', () => sys.fpDelete());
+handle('hama:fpEnroll', async (pw) => {
+  if (!(await sys.checkPassword(pw))) return { error: 'wrong' };
+  return sys.fpEnroll((ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:fp', ev); });
+});
 handle('hama:switchUser', async (u, pw) => {
   const r = await sys.switchUser(u, pw);
   if (r && r.ok) endShell(900);
@@ -572,7 +583,7 @@ function watchInput() {
     p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
-app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); });
+app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
 // Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
 // Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
 function tabletState() {
