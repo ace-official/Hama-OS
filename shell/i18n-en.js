@@ -132,3 +132,18 @@ Object.assign(EN,{'Oyunlar':'Games','Oyun':'Game',
 'Sayı bulmacası':'Number puzzle','Kart oyunu':'Card game','Satranç':'Chess','Bilgisayara ya da arkadaşına karşı':'Against the computer or a friend','Mayınlara basmadan temizle':'Clear the field without hitting a mine'});
 // Cam görünüm
 Object.assign(EN,{'Her şey cam gibi':'Glass everywhere','Raf, pencere başlıkları, başlatıcı, hızlı ayarlar ve paneller buzlu cam olur':'The shelf, window title bars, launcher, quick settings and panels turn into frosted glass'});
+// Oh my Shell
+Object.assign(EN,{'Masaüstünü baştan sona özelleştir':'Customise your whole desktop',
+'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.':'Oh my Shell lets you change the whole look of Hama: any accent colour, a frosted glass look, corner roundness, window shadows, where the shelf sits and how it is laid out, wallpaper dimming and the font. Every change applies instantly, and one click takes you back to the defaults.',
+'Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam':'Glass everywhere: shelf, window title bars, launcher and panels in frosted glass','İstediğin vurgu rengi':'Any accent colour you like',
+'Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu':'Corner roundness, window shadow and a slim title bar','Raf: konum, renk, boyut, uygulamalar ortada':'Shelf: position, colour, size, centred apps',
+'Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi':'Wallpaper dimming and blur, font choice','Tek tıkla varsayılana döndür':'Back to defaults in one click',
+'Bu sürümde Oh my Shell çalışmıyor. Hama OS\'u güncelle.':'Oh my Shell doesn\'t work on this version. Update Hama OS.','Her şey anında uygulanır.':'Everything applies instantly.','Varsayılana döndür':'Reset to defaults',
+'Aç/kapat':'Toggle','Renkler':'Colours','Vurgu rengi':'Accent colour','Butonlar, seçili öğeler ve ikonlar. Gökkuşağı düğmesiyle istediğin rengi seç.':'Buttons, selected items and icons. Pick any colour with the rainbow button.','Özel renk':'Custom colour',
+'Kilit ekranı saati':'Lock screen clock','Cam':'Glass','Camın yoğunluğu':'Glass density','Düşük değerde arkası daha çok görünür':'Lower values show more of what\'s behind','Bulanıklık':'Blur',
+'Pencereler':'Windows','Köşe yuvarlaklığı':'Corner roundness','Pencereler, menüler ve butonlar':'Windows, menus and buttons','Gölge':'Shadow','Yok':'None','Hafif':'Light','Güçlü':'Strong',
+'Başlık çubuğu':'Title bar','İnce':'Slim','Raf':'Shelf','Konum':'Position','Renk':'Colour','Boyut':'Size','Uygulamalar':'Apps','Solda':'Left','Ortada':'Centre','Uygulama ikonları':'App icons',
+'Başlatıcı ve raftaki Hama uygulamaları':'Hama apps in the launcher and on the shelf','Daire':'Circle','Yuvarlak kare':'Rounded square','Masaüstü':'Desktop',
+'Duvar kağıdını karart':'Dim the wallpaper','Açık renkli resimlerde ikonlar ve yazılar daha iyi okunur':'Icons and text are easier to read on bright pictures','Duvar kağıdını bulanıklaştır':'Blur the wallpaper',
+'Yazı ve saat':'Text and clock','Yazı tipi':'Font','Masaüstü, menüler ve Hama uygulamaları':'Desktop, menus and Hama apps','Varsayılana döndürülsün mü?':'Reset to defaults?',
+'Renkler, cam, pencereler, raf, masaüstü ve yazı tipi ilk haline döner. Duvar kağıdın ve uygulamaların değişmez.':'Colours, glass, windows, shelf, desktop and font go back to how they were at first. Your wallpaper and apps stay as they are.'});

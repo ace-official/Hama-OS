@@ -339,8 +339,7 @@ function renderSettings(el){
         <div class="row crow"><span>Köşeler</span><span class="seg">${[['keskin','Keskin'],['normal','Normal'],['yuvarlak','Yuvarlak']].map(([k,n])=>`<button class="${on((st.radius||'normal')===k)}" data-crad="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Raf boyutu</span><span class="seg">${[['kucuk','Küçük'],['normal','Normal'],['buyuk','Büyük']].map(([k,n])=>`<button class="${on((st.barSize||'normal')===k)}" data-csz="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Saat</span><span class="seg">${[['24','24 saat'],['12','12 saat']].map(([k,n])=>`<button class="${on((st.h12?'12':'24')===k)}" data-ch12="${k}">${n}</button>`).join('')}</span></div>
-        <div class="row crow"><span>Animasyonlar</span><span class="seg">${[['acik','Açık'],['kapali','Kapalı']].map(([k,n])=>`<button class="${on((st.anim===false?'kapali':'acik')===k)}" data-canim="${k}">${n}</button>`).join('')}</span></div>
-        <div class="row crow"><span>Her şey cam gibi<small>Raf, pencere başlıkları, başlatıcı, hızlı ayarlar ve paneller buzlu cam olur</small></span><span class="seg">${[['kapali','Kapalı'],['acik','Açık']].map(([k,n])=>`<button class="${on((st.glass?'acik':'kapali')===k)}" data-cglass="${k}">${n}</button>`).join('')}</span></div></div>
+        <div class="row crow"><span>Animasyonlar</span><span class="seg">${[['acik','Açık'],['kapali','Kapalı']].map(([k,n])=>`<button class="${on((st.anim===false?'kapali':'acik')===k)}" data-canim="${k}">${n}</button>`).join('')}</span></div></div>
       <div class="csec"><b>Arka plan</b><small>Renkler internetsiz de çalışır.${st.wallBy?` Şu anki fotoğraf: ${esc(st.wallBy)} / Unsplash`:''}</small><div class="cgrid">${bgs}${own}${H?`<button class="sw2" id="sWallPick" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim</button>`:`<label class="sw2" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim<input type="file" id="sWallFile" accept="image/*" hidden></label>`}</div></div>
       <div class="csec"><b>Unsplash fotoğrafları</b><small>Fotoğraflar Unsplash'ten, Picsum aracılığıyla gelir.</small>${un}</div>
       <div class="csec"><b>Vurgu rengi</b><small>Butonlar, seçili öğeler ve ikonlar</small><div class="cgrid">${Object.entries(ACC).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.accent===k)}" data-acc="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>
@@ -1055,7 +1054,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass'];
+const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 // 0.9.5: tek "Oyunlar" uygulaması dört ayrı oyuna bölündü
 {const G4=['sudoku','solitaire','chess','mines'],sw=a=>Array.isArray(a)&&a.includes('oyunlar')?a.flatMap(x=>x==='oyunlar'?G4.filter(g=>!a.includes(g)):[x]):a;
@@ -1190,9 +1189,29 @@ function applyWall(){const r=document.documentElement.style;
   if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall();syncSettings()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
   const u=(st.wall==='custom'||st.wall==='unsplash')&&st.wallData?wallBlobURL():'';r.setProperty('--wall',u?`url("${u}")`:'none')
   const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
-function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
+function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel'&&/^#[0-9a-f]{6}$/i.test(st.accentHex||'')?customAcc(st.accentHex):ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
-  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust')}
+  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust');applyLook()}
+// Oh my Shell ayarları (varsayılanda hiçbiri etkin değil)
+const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
+const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
+  glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire'};
+function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
+  if(st.radPx!=null&&Number.isFinite(+st.radPx))bs.setProperty('--r',(+st.radPx)+'px');else bs.removeProperty('--r');
+  b.dataset.wsh=st.winShadow||'normal';b.classList.toggle('wt-slim',!!st.wtSlim);b.classList.toggle('bar-center',!!st.barCenter);b.classList.toggle('ico-sq',st.icoShape==='kare');
+  const ga=Math.min(95,Math.max(20,num(st.glassA,62)));bs.setProperty('--glu-a',ga+'%');bs.setProperty('--glu-b',Math.max(15,ga-4)+'%');bs.setProperty('--glu-blur',Math.min(60,Math.max(0,num(st.glassBlur,26)))+'px');
+  const wd=Math.min(80,Math.max(0,num(st.wallDim,0))),wb=Math.min(30,Math.max(0,num(st.wallBlur,0)));r.setProperty('--wall-dim',wd/100);r.setProperty('--wall-blur',wb+'px');r.setProperty('--wall-sc',wb?1+wb/200:1);
+  const f=FONTS[st.font];if(f&&st.font!=='ubuntu')r.setProperty('--font',`${f},"Ubuntu",system-ui,sans-serif`);else r.removeProperty('--font')}
+// Kullanıcının seçtiği rengi okunur bir vurgu rengine çevirir (beyaz yazı üstünde okunur kalır)
+function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n>>8&255)/255,B=(n&255)/255,mx=Math.max(R,G,B),mn=Math.min(R,G,B);let h=0,s2=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn;s2=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===R?(G-B)/d+(G<B?6:0):mx===G?(B-R)/d+2:(R-G)/d+4;h*=60}
+  const toHex=(hh,ss,ll)=>{const k=x=>(x+hh/30)%12,a2=ss*Math.min(ll,1-ll),f=x=>ll-a2*Math.max(-1,Math.min(k(x)-3,9-k(x),1));return '#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')};
+  // WCAG kontrastına göre koyulaştır: buton beyaz yazıyı, yazı tonları açık paneli taşısın
+  const lum=hx=>{const v=[1,3,5].map(i=>{const c=parseInt(hx.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},
+    con=(x,y)=>{const a=lum(x),b=lum(y);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)},
+    fit=(ss,ll,bg,min)=>{let L2=ll;while(L2>.05&&con(toHex(h,ss,L2),bg)<min)L2-=.01;return toHex(h,ss,L2)};
+  const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
+  return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
 async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
@@ -1208,8 +1227,8 @@ function settingsExtra(el){
     if(ck){st.clock=ck.dataset.clk;save();applyTheme();renderSettings(el)}
     if(bp){st.barPos=bp.dataset.bpos;save();applyTheme();renderSettings(el)}
     if(bs){st.barStyle=bs.dataset.bsty;save();applyTheme();renderSettings(el)}
-    const cg=e.target.closest('[data-cth],[data-crad],[data-csz],[data-ch12],[data-canim],[data-cglass]');
-    if(cg){const d=cg.dataset;if(d.cth)st.theme=d.cth;if(d.crad)st.radius=d.crad;if(d.csz)st.barSize=d.csz;if(d.ch12)st.h12=d.ch12==='12';if(d.canim)st.anim=d.canim==='acik';if(d.cglass)st.glass=d.cglass==='acik';save();applyTheme();tick();renderSettings(el)}
+    const cg=e.target.closest('[data-cth],[data-crad],[data-csz],[data-ch12],[data-canim]');
+    if(cg){const d=cg.dataset;if(d.cth)st.theme=d.cth;if(d.crad){st.radius=d.crad;st.radPx=null}if(d.csz)st.barSize=d.csz;if(d.ch12)st.h12=d.ch12==='12';if(d.canim)st.anim=d.canim==='acik';save();applyTheme();tick();renderSettings(el)}
     if(up)setPhoto(up.dataset.uid,up.dataset.by,el);
     if(e.target.id==='uMore')loadPhotos(m,true);
     if(e.target.id==='sPassBtn'){const v=m.querySelector('#sPass').value;st.pass=v?await sha(v):'';save();renderSettings(el);hint(v?'Kilit şifresi kaydedildi':'Kilit şifresi kaldırıldı')}
@@ -1530,31 +1549,40 @@ const NATIVE=[
    ic:flatTile('#2563C9','<path stroke-width="1.6" d="M12 6.8l4.4 2.4v5L12 16.6l-4.4-2.4v-5zM7.6 9.2 12 11.6l4.4-2.4M12 11.6v5"/><ellipse stroke-width="1.2" opacity=".65" cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-18 12 12)"/>'),
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
+  {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
+   ic:flatTile('#7A4FD0','<rect stroke-width="1.25" x="6.2" y="6.8" width="11.6" height="10.4" rx="1.8"/><path stroke-width="1.25" d="M6.2 14.4h11.6"/><circle stroke="none" fill="#fff" cx="9.4" cy="10.2" r="1.15"/><circle stroke="none" fill="#fff" opacity=".7" cx="12" cy="10.2" r="1.15"/><circle stroke="none" fill="#fff" opacity=".45" cx="14.6" cy="10.2" r="1.15"/>'),
+   long:'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.',
+   feats:['Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam','İstediğin vurgu rengi','Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu','Raf: konum, renk, boyut, uygulamalar ortada','Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi','Tek tıkla varsayılana döndür']},
   {id:'sudoku',n:'Sudoku',c:'Hama',g:'Oyun',hex:'#2F6FB8',d:'Sayı bulmacası',w:880,h:720,
-   ic:flatTile('#2F6FB8','<rect stroke-width="1.6" x="5" y="5" width="14" height="14" rx="2.2"/><path stroke-width="1.15" d="M9.67 5v14M14.33 5v14M5 9.67h14M5 14.33h14"/>'),
+   ic:flatTile('#2F6FB8','<rect stroke-width="1.25" x="6.8" y="6.8" width="10.4" height="10.4" rx="1.6"/><path stroke-width=".85" d="M10.27 6.8v10.4M13.73 6.8v10.4M6.8 10.27h10.4M6.8 13.73h10.4"/>'),
    long:'Sudoku; her seferinde yeni üretilen, tek çözümlü bulmacalar sunar. Not alabilir, ipucu isteyebilir, hamlelerini geri alabilirsin. Yarım bıraktığın oyun kaldığı yerden sürer.',
    feats:['Kolay, orta ve zor; her bulmacanın tek çözümü var','Not alma, ipucu ve geri alma','Aynı sayılar ve hatalar vurgulanır','Klavyeyle de oynanır','En iyi süren saklanır']},
   {id:'solitaire',n:'Solitaire',c:'Hama',g:'Oyun',hex:'#1F7A4D',d:'Kart oyunu',w:980,h:720,
-   ic:flatTile('#1F7A4D','<rect stroke-width="1.5" x="9.6" y="4.6" width="8.4" height="12" rx="1.6" transform="rotate(12 13.8 10.6)"/><rect stroke-width="1.5" x="6" y="7.4" width="8.4" height="12" rx="1.6" fill="#1F7A4D"/><path stroke="none" fill="#fff" d="M10.2 11.2l-1.7 2.2 1.7 2.2 1.7-2.2z"/>'),
+   ic:flatTile('#1F7A4D','<rect stroke-width="1.2" x="10.4" y="6.4" width="6.2" height="8.8" rx="1.2" transform="rotate(12 13.5 10.8)"/><rect stroke-width="1.2" x="7.4" y="8.4" width="6.2" height="8.8" rx="1.2" fill="#1F7A4D"/><path stroke="none" fill="#fff" d="M10.5 11.2l-1.25 1.6 1.25 1.6 1.25-1.6z"/>'),
    long:'Solitaire (Klondike); kartları sürükleyip bırakarak ya da tıklayarak oynanır. 1 ya da 3 kart çekme seçeneği, sınırsız geri alma ve otomatik bitirme vardır.',
    feats:['1 ya da 3 kart çekme','Sürükle bırak ya da tıklayarak taşı','Sınırsız geri alma','Otomatik bitirme','En iyi süren saklanır']},
   {id:'chess',n:'Chess',c:'Hama',g:'Oyun',hex:'#5B4636',d:'Bilgisayara ya da arkadaşına karşı',w:960,h:740,
-   ic:flatTile('#5B4636','<path stroke-width="1.5" d="M6.5 19.3h11M8 16.6h8M9 16.6l.7-6.1h4.6l.7 6.1M7.5 4.7v3.4l1.5 2.4h6l1.5-2.4V4.7h-2.2v1.6h-1.5V4.7h-1.6v1.6H9.7V4.7z"/>'),
+   ic:flatTile('#5B4636','<path stroke-width="1.2" d="M8.3 17.3h7.4M9.4 15.4h5.2M9.9 15.4l.5-4.6h3.2l.5 4.6M9 6.7v2.4l1.3 1.7h3.4L15 9.1V6.7h-1.4v1.1h-1v-1.1h-1.2v1.1h-1V6.7z"/>'),
    long:'Chess; üç seviyeli bilgisayara karşı ya da aynı bilgisayarda iki kişi oynanır. Bilgisayar arka planda düşünür, arayüz takılmaz. Tüm kurallar geçerlidir: rok, geçerken alma, terfi ve beraberlik kuralları.',
    feats:['Üç seviyeli bilgisayar ya da iki kişilik oyun','Beyaz ya da siyahla başla','Geçerli hamleler gösterilir','Hamle listesi, alınan taşlar ve geri alma','Şah mat, pat ve beraberlik kuralları']},
   {id:'mines',n:'Mines',c:'Hama',g:'Oyun',hex:'#C2413B',d:'Mayınlara basmadan temizle',w:860,h:660,
-   ic:flatTile('#C2413B','<circle stroke="none" fill="#fff" cx="12" cy="12.4" r="4.9"/><path stroke-width="1.5" d="M12 5v2.1M12 17.7v2.1M4.6 12.4h2.1M17.3 12.4h2.1M6.8 7.2l1.5 1.5M15.7 16.1l1.5 1.5M17.2 7.2l-1.5 1.5M8.3 16.1l-1.5 1.5"/><circle stroke="none" fill="#C2413B" cx="10.4" cy="10.8" r="1.2"/>'),
+   ic:flatTile('#C2413B','<circle stroke="none" fill="#fff" cx="12" cy="12.2" r="3.5"/><path stroke-width="1.15" d="M12 6.6v1.5M12 16.3v1.5M6.4 12.2h1.5M16.1 12.2h1.5M8 8.2l1.1 1.1M14.9 15.1l1.1 1.1M16 8.2l-1.1 1.1M9.1 15.1 8 16.2"/><circle stroke="none" fill="#C2413B" cx="10.9" cy="11.1" r=".85"/>'),
    long:'Mines; mayınlara basmadan tüm kareleri açmaya çalıştığın klasik bulmacadır. İlk tıklama her zaman güvenlidir. Sağ tık ya da uzun basma ile bayrak koyarsın.',
    feats:['Kolay, orta ve zor','İlk tıklama her zaman güvenli','Sağ tık ya da uzun basma ile bayrak','Açık sayıya tıklayarak hızlı açma','En iyi süren saklanır']},
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
+// Oh my Shell'in kabuğa erişimi: ayarları okur, değiştirir, varsayılana döndürür
+const SHELLAPI={get:k=>st[k],ACC,CLK,BARS,FONTS,DEF:LOOKDEF,customAcc:h=>customAcc(h),
+  preview(p){Object.assign(st,p);applyTheme()},
+  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings()},
+  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings()}};
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
 const GAMEAPPS=['sudoku','solitaire','chess','mines'];
 const appLib=id=>loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
-  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,pmode:()=>pmode(),setPMode:m=>setPMode(m),
+  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,
     setTitle:t=>{const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(win)win._beforeClose=fn},api:o=>{if(win)win._api=o},lib:loadScript};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
