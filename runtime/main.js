@@ -246,7 +246,7 @@ handle('hama:updateStatus', () => sys.updateStatus());
 handle('hama:healthy', () => sys.healthy());
 handle('hama:rollback', () => sys.rollback());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
-handle('hama:setKeyboard', (id) => sys.setKeyboard(id));
+handle('hama:setKeyboard', (id, id2) => sys.setKeyboard(id, id2));
 handle('hama:setTimezone', (tz) => sys.setTimezone(tz));
 handle('hama:changePassword', (o, n) => sys.changePassword(o, n));
 handle('hama:report', () => sys.report());

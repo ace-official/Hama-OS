@@ -176,7 +176,7 @@ async function status() {
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
-    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), profile: profile(), tz: timezone() };
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -429,21 +429,26 @@ function sysLang() {
   const l = process.env.LANG || readKV('/etc/default/locale').LANG || 'en_US.UTF-8';
   return /^tr/.test(l) ? 'tr' : 'en';
 }
-function keyboard() {
+function kbIds() {
   const u = readKV(path.join(CONF, 'keyboard'));
   const sys = readKV('/etc/default/keyboard');
-  const layout = u.XKB_DEFAULT_LAYOUT || sys.XKBLAYOUT || 'us', variant = u.XKB_DEFAULT_VARIANT || sys.XKBVARIANT || '';
-  return Object.keys(LAYOUTS).find((k) => LAYOUTS[k][0] === layout && LAYOUTS[k][1] === variant) || 'us';
+  const ls = (u.XKB_DEFAULT_LAYOUT || sys.XKBLAYOUT || 'us').split(','), vs = (u.XKB_DEFAULT_VARIANT || sys.XKBVARIANT || '').split(',');
+  return ls.slice(0, 2).map((l, i) => Object.keys(LAYOUTS).find((k) => LAYOUTS[k][0] === l && LAYOUTS[k][1] === (vs[i] || '')) || (i ? '' : 'us'));
 }
+function keyboard() { return kbIds()[0]; }
+// İkinci düzen (Super+Boşluk ile geçilir); yoksa boş
+function keyboard2() { return kbIds()[1] || ''; }
 function profile() { try { return JSON.parse(fs.readFileSync(path.join(CONF, 'profile.json'), 'utf8')); } catch { return null; } }
 
 // Klavye: kullanıcının ayarı (oturum açılırken cage'e verilir) + sistem geneli (konsol, kurulu sistem)
-async function setKeyboard(id) {
+async function setKeyboard(id, id2) {
   const l = LAYOUTS[id];
   if (!l) return false;
+  const l2 = id2 && id2 !== id ? LAYOUTS[id2] : null;
+  const lay = l2 ? `${l[0]},${l2[0]}` : l[0], vari = l2 ? `${l[1]},${l2[1]}` : l[1], opt = l2 ? 'grp:win_space_toggle' : '';
   fs.mkdirSync(CONF, { recursive: true });
-  fs.writeFileSync(path.join(CONF, 'keyboard'), `XKB_DEFAULT_LAYOUT=${l[0]}\nXKB_DEFAULT_VARIANT=${l[1]}\n`);
-  if (!isLive()) await run('localectl', ['set-x11-keymap', l[0], '', l[1]], 10000);
+  fs.writeFileSync(path.join(CONF, 'keyboard'), `XKB_DEFAULT_LAYOUT=${lay}\nXKB_DEFAULT_VARIANT=${vari}\nXKB_DEFAULT_OPTIONS=${opt}\n`);
+  if (!isLive()) await run('localectl', ['set-x11-keymap', lay, '', vari, opt], 10000);
   return true;
 }
 // Sistem dili: sonraki oturumda geçerli olur (LibreOffice gibi programlar da bu dili kullanır)

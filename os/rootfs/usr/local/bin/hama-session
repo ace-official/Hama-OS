@@ -5,9 +5,11 @@ export XDG_SESSION_TYPE=wayland
 if [ -r "$HOME/.config/hama/keyboard" ]; then
   . "$HOME/.config/hama/keyboard"
 elif [ -r /etc/default/keyboard ]; then
-  . /etc/default/keyboard; XKB_DEFAULT_LAYOUT=$XKBLAYOUT; XKB_DEFAULT_VARIANT=$XKBVARIANT
+  . /etc/default/keyboard; XKB_DEFAULT_LAYOUT=$XKBLAYOUT; XKB_DEFAULT_VARIANT=$XKBVARIANT; XKB_DEFAULT_OPTIONS=$XKBOPTIONS
 fi
 export XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}" XKB_DEFAULT_VARIANT="${XKB_DEFAULT_VARIANT:-}"
+# İki düzen seçildiyse Super+Boşluk aralarında geçer (grp:win_space_toggle)
+export XKB_DEFAULT_OPTIONS="${XKB_DEFAULT_OPTIONS:-}"
 # Dil: kullanıcının seçimi geçerli (canlı USB'de sistem dili değiştirilemez)
 [ -r "$HOME/.config/hama/locale" ] && . "$HOME/.config/hama/locale" && export LANG
 export ELECTRON_OZONE_PLATFORM_HINT=wayland
