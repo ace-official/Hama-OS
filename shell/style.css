@@ -1037,3 +1037,6 @@ body.noanim .clip{transition:none}
 .emrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}
 .emo{height:38px;font-size:23px;border-radius:6px;line-height:1;transition:background .1s,transform .12s}
 .emo:hover,.emo:focus-visible{background:var(--panel-2);transform:scale(1.12)}
+/* Kilit ekranı: şifresiz giriş (misafir) */
+.login .pw[hidden],.lgo[hidden]{display:none}
+.lgo{width:min(290px,100vw - 48px);height:44px;border-radius:6px;font-size:15px;box-shadow:var(--shadow)}

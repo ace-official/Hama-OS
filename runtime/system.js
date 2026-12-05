@@ -173,7 +173,7 @@ async function hasWifiCard() {
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone() };
@@ -914,11 +914,28 @@ function users() {
     if (f.length < 7 || !USER_RE.test(f[0])) continue;
     const uid = parseInt(f[2], 10);
     if (!(uid >= 1000 && uid < 60000) || /(nologin|false)$/.test(f[6]) || !f[6]) continue;
+    if (f[0] === 'misafir' && isGuestHome(f[5])) continue;
     const gecos = f[4].split(',')[0].trim();
     const pr = profileOf(f[0], uid);
     out.push({ user: f[0], name: pr.name || gecos || f[0].charAt(0).toLocaleUpperCase('tr') + f[0].slice(1), color: pr.color || '', admin: sudo.includes(f[0]), me: f[0] === ME });
   }
+  // Misafir (yönetici açtıysa): kilit ekranından şifresiz girilir
+  if (guestOn() || isGuest()) out.push({ user: 'misafir', name: 'Misafir', color: '#8E8A99', admin: false, me: isGuest(), guest: true });
   return out;
+}
+// Misafir hesabı: Hama'nın oluşturduğu (ev klasöründe root'a ait .hama-guest işareti olan) "misafir" kullanıcısı
+const GUEST_FLAG = '/var/lib/hama/guest';
+function guestOn() { return fs.existsSync(GUEST_FLAG); }
+function isGuestHome(h) { try { const s = fs.lstatSync(path.join(h, '.hama-guest')); return s.isFile() && s.uid === 0; } catch { return false; } }
+function isGuest() { return ME === 'misafir' && isGuestHome(HOME); }
+async function guestSet(on, own) {
+  if (isLive()) return { error: 'live' };
+  if (!own) return { error: 'wrong' };
+  return rootRequest('users', ['guest', b64(own), 'misafir', '', '', on ? '1' : '0']);
+}
+async function guestLogout() {
+  if (!isGuest()) return { error: 'invalid' };
+  return rootRequest('switch', ['-', '']);
 }
 const isAdmin = () => groupMembers('sudo').includes(ME);
 // Kilit ekranında diğer hesapların rengi ve adı: herkes kendi dosyasını /var/lib/hama/profiles/<ad> yazar.
@@ -988,6 +1005,7 @@ async function userAdmin(user, admin, own) {
 async function switchUser(user, pw) {
   user = String(user || '');
   if (!USER_RE.test(user) || user === ME || !users().some((u) => u.user === user)) return { error: 'invalid' };
+  if (user === 'misafir' && guestOn()) return rootRequest('switch', ['misafir', '']);
   if (!pw) return { error: 'wrong' };
   return rootRequest('switch', [user, b64(pw)]);
 }
@@ -1275,5 +1293,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

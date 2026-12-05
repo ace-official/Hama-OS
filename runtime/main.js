@@ -573,6 +573,8 @@ handle('hama:users', () => sys.users());
 handle('hama:userAdd', (o) => sys.userAdd(o));
 handle('hama:userDel', (u, own) => sys.userDel(u, own));
 handle('hama:userAdmin', (u, on, own) => sys.userAdmin(u, on, own));
+handle('hama:guestSet', (on, own) => sys.guestSet(!!on, String(own || '')));
+handle('hama:guestLogout', async () => { const r = await sys.guestLogout(); if (r && r.ok) endShell(900); return r; });
 handle('hama:profileSave', (o) => sys.profileSave(o));
 // Depolama: tarayıcı ve web uygulamalarının önbellek klasörleri de "Önbellek" sayılır
 function cacheDirs() {

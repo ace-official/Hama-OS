@@ -26,7 +26,7 @@ fi
 [[ $U =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || exit 4
 
 if [ "$OP" = add ]; then
-  case "$U" in root|hama-*|admin|sudo|nobody|daemon|bin|sys|sync|games|man|lp|mail|news|uucp|proxy|backup|list|irc|www-data|systemd-*|messagebus|syslog) exit 4 ;; esac
+  case "$U" in root|hama-*|misafir|guest|admin|sudo|nobody|daemon|bin|sys|sync|games|man|lp|mail|news|uucp|proxy|backup|list|irc|www-data|systemd-*|messagebus|syslog) exit 4 ;; esac
   getent passwd "$U" >/dev/null || getent group "$U" >/dev/null && exit 5
   # Görünen ad: /etc/passwd'yi bozacak karakterler (: , satır sonu) atılır
   FULL=$(printf '%s' "${L[3]:-}" | base64 -d 2>/dev/null | tr -d ':,\n\r\000-\037' | head -c 64)
@@ -61,6 +61,26 @@ if [ "$OP" = del ]; then
   [ "$(head -c 64 /var/lib/hama/last-user 2>/dev/null | tr -d ' \n')" = "$U" ] && rm -f /var/lib/hama/last-user
   rm -f "/var/lib/hama/profiles/$U"; rm -rf "/var/lib/fprint/$U"
   echo "$(date) $REQ kullanıcı sildi: $U" >> "$LOG"
+  exit 0
+fi
+
+# Misafir hesabını aç/kapat (kilit ekranında "Misafir"). Kapatınca hesap ve dosyaları silinir.
+if [ "$OP" = guest ]; then
+  [ "$U" = misafir ] || exit 4
+  GH=$(getent passwd misafir | cut -d: -f6)
+  GUESTMADE=""; [ -n "$GH" ] && [ -f "$GH/.hama-guest" ] && [ "$(stat -c %u "$GH/.hama-guest")" = 0 ] && GUESTMADE=1
+  if [ "${L[5]:-0}" = 1 ]; then
+    # Aynı adda gerçek bir hesap varsa misafir açılamaz
+    [ -n "$GH" ] && [ -z "$GUESTMADE" ] && exit 5
+    mkdir -p /var/lib/hama && touch /var/lib/hama/guest
+    echo "$(date) $REQ misafir hesabını açtı" >> "$LOG"
+  else
+    rm -f /var/lib/hama/guest
+    if [ -n "$GUESTMADE" ] && ! loginctl show-user misafir >/dev/null 2>&1; then
+      pkill -KILL -u misafir 2>/dev/null; userdel -r -f misafir >/dev/null 2>&1; rm -f /var/lib/hama/profiles/misafir
+    fi
+    echo "$(date) $REQ misafir hesabını kapattı" >> "$LOG"
+  fi
   exit 0
 fi
 

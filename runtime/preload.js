@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('hama', {
   users: () => ipcRenderer.invoke('hama:users'),
   userAdd: (o) => ipcRenderer.invoke('hama:userAdd', { user: String(o.user || ''), name: String(o.name || ''), pw: String(o.pw || ''), own: String(o.own || ''), admin: !!o.admin }),
   userDel: (user, own) => ipcRenderer.invoke('hama:userDel', String(user), String(own)),
+  guestSet: (on, own) => ipcRenderer.invoke('hama:guestSet', !!on, String(own || '')),
+  guestLogout: () => ipcRenderer.invoke('hama:guestLogout'),
   userAdmin: (user, on, own) => ipcRenderer.invoke('hama:userAdmin', String(user), !!on, String(own)),
   clipList: () => ipcRenderer.invoke('hama:clipList'),
   clipDel: (id) => ipcRenderer.invoke('hama:clipDel', id),

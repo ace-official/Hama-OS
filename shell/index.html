@@ -11,6 +11,7 @@
   <form class="login" id="login" autocomplete="off">
     <div class="avatar" id="lAv">H</div><div class="uname" id="lName">Hama</div>
     <label class="pw" id="pwBox"><input id="pw" type="password" placeholder="Şifre" aria-label="Şifre"><button type="submit" aria-label="Kilidi aç"><span class="ic-next"></span></button></label>
+    <button type="button" class="sbtn lgo" id="lGo" hidden>Devam et</button>
     <div class="perr" id="perr" aria-live="polite"></div>
     <div class="lnote" id="lNote"></div>
     <div class="lfp" id="lFp" hidden></div>
@@ -285,12 +286,13 @@ function renderSettings(el){
   const SEC={acc:()=>`<div class="mh">Hesap</div><div class="acc"><div class="avatar sm" style="${avStyle()}">${initial()}</div><div><b style="font-weight:500;font-size:16px">${esc(st.name)}</b><small style="display:block;color:#7A7290">${H?'Sistem hesabı':'Yerel hesap'}</small></div></div>
       <div class="set"><span>Ad</span><input class="tin" id="sName" value="${esc(st.name)}" maxlength="24" autocomplete="off"></div>
       <div class="set"><span>Profil rengi</span><span class="cols">${AVC.map(c=>`<button class="col ${st.color===c?'on':''}" data-col="${c}" style="background:${c}" aria-label="Renk ${c}"></button>`).join('')}</span></div>
-      ${H?(st.live?'<div class="set"><span>Şifre<small>Canlı USB şifresi: hama</small></span></div>':`<div class="csec"><b>Şifreyi değiştir</b><small>Kilit ekranında ve sistemde bu şifre kullanılır.</small>
+      ${H?(st.live?'<div class="set"><span>Şifre<small>Canlı USB şifresi: hama</small></span></div>':st.guest?'<div class="csec"><b>Misafir oturumu</b><small>Bu oturumda kaydettiğin dosyalar ve ayarlar oturumu kapatınca silinir.</small><div class="row" style="margin-top:10px"><button class="sbtn ghost" id="gOut">Misafir oturumunu kapat</button></div></div>':`<div class="csec"><b>Şifreyi değiştir</b><small>Kilit ekranında ve sistemde bu şifre kullanılır.</small>
         <div class="iform" style="margin-top:10px"><label>Şu anki şifre<input class="tin" id="pwOld" type="password" autocomplete="current-password"></label><label>Yeni şifre<input class="tin" id="pwNew" type="password" autocomplete="new-password"></label><label>Yeni şifre (tekrar)<input class="tin" id="pwNew2" type="password" autocomplete="new-password"></label></div>
         <div class="row" style="margin-top:10px"><button class="sbtn" id="sPwGo">Şifreyi değiştir</button></div></div>`):`<div class="set"><span>Kilit şifresi<small>${st.pass?'Şifre ayarlı':'Şifre yok'}</small></span><span class="row" style="gap:8px"><input class="tin" id="sPass" type="password" placeholder="Yeni şifre" style="width:150px" autocomplete="new-password"><button class="sbtn" id="sPassBtn" style="padding:8px 14px">Kaydet</button></span></div>`}
       ${H&&!st.live?`<div class="csec"><b>Kullanıcılar</b><small>${st.admin?'Kilit ekranından hesaplar arasında geçilir. Her hesabın kendi dosyaları ve ayarları olur.':'Kilit ekranından hesaplar arasında geçilir. Hesapları yönetici ekleyip siler.'}</small>
-        <div class="ulist">${userRows()}</div>${st.admin?'<div class="row" style="margin-top:10px"><button class="sbtn ghost" id="uAdd">Kullanıcı ekle</button></div>':''}</div>`:''}
-      ${H&&!st.live&&st.fp&&st.fp.device?`<div class="csec"><b>Parmak izi</b><small>Kilit ekranını parmağını okutarak aç. Şifren de her zaman çalışır.</small>
+        <div class="ulist">${userRows()}</div>${st.admin?'<div class="row" style="margin-top:10px"><button class="sbtn ghost" id="uAdd">Kullanıcı ekle</button></div>':''}</div>
+        ${st.admin&&st.users?`<div class="set"><span>Misafir hesabı<small>Kilit ekranından şifresiz girilir. Oturum kapanınca dosyaları ve ayarları silinir.</small></span><button class="sw" data-guest aria-pressed="${st.users.some(u=>u.guest)}" aria-label="Aç/kapat"></button></div>`:''}`:''}
+      ${H&&!st.live&&!st.guest&&st.fp&&st.fp.device?`<div class="csec"><b>Parmak izi</b><small>Kilit ekranını parmağını okutarak aç. Şifren de her zaman çalışır.</small>
         <div class="set" style="margin-top:10px"><span class="row" style="gap:12px;align-items:center"><span class="fpmini">${I.fp}</span><span>${st.fp.fingers.length?`<span>Kayıtlı parmak:</span> <b class="notr">${st.fp.fingers.length}</b>`:'<span>Kayıtlı parmak izi yok</span>'}</span></span>
         <span class="row" style="gap:6px"><button class="sbtn ${st.fp.fingers.length?'ghost':''}" id="fpAdd">Parmak izi ekle</button>${st.fp.fingers.length?'<button class="sbtn ghost" id="fpDel">Tümünü sil</button>':''}</span></div></div>`:''}`,
     net:()=>`<div class="mh">Ağ</div>${st.eth&&st.eth.present?`<div class="set"><span>Kablolu<small>${st.eth.connected?(st.online?'Bağlı':'Bağlı, internet yok'):'Kablo takılı değil'}</small></span></div>`:''}<div class="set"><span>Wi-Fi<small>${netText()}</small></span>${sw('wifi')}</div><div class="set"><span>Uçak modu<small>Tüm kablosuz bağlantıları kapatır</small></span>${sw('air')}</div>${st.wifi&&!st.air?NETS().map(n=>`<div class="set" style="display:block"><button class="net" data-ssid="${esc(n.ssid)}"><span>${esc(n.ssid)}<small>${n.active?'Bağlı':n.secure?'Güvenli':'Açık ağ'}${n.signal!=null?' · sinyal %'+n.signal:''}</small></span>${n.active?'':'<span class="sbtn ghost" style="padding:6px 12px;font-size:13px">Bağlan</span>'}</button></div>`).join(''):''}${netExtraHtml()}`,
@@ -751,7 +753,7 @@ async function filesInit(el){const D=await H.userDirs();
   load()}
 /* Ayarlar > Hesap > Kullanıcılar */
 const userRows=()=>{const us=st.users;if(!us)return '<div class="empty">Yükleniyor...</div>';
-  return us.map(u=>`<div class="set urow"><span class="row" style="gap:12px;align-items:center"><span class="avatar xs" style="${uAv(u)}">${esc(uInit(u))}</span><span><b class="notr">${esc(u.me?st.name:u.name)}</b><small><span class="notr">${esc(u.user)}</span>${u.admin?' · <span>Yönetici</span>':''}${u.me?' · <span>Bu hesap</span>':''}</small></span></span>
+  return us.filter(u=>!u.guest).map(u=>`<div class="set urow"><span class="row" style="gap:12px;align-items:center"><span class="avatar xs" style="${uAv(u)}">${esc(uInit(u))}</span><span><b class="notr">${esc(u.me?st.name:u.name)}</b><small><span class="notr">${esc(u.user)}</span>${u.admin?' · <span>Yönetici</span>':''}${u.me?' · <span>Bu hesap</span>':''}</small></span></span>
     ${st.admin&&!u.me?`<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sbtn ghost" data-uadm="${esc(u.user)}" data-on="${u.admin?0:1}">${u.admin?'Yöneticiliği kaldır':'Yönetici yap'}</button>${u.user!=='hama'?`<button class="sbtn ghost" data-udel="${esc(u.user)}">Sil</button>`:''}</span>`:''}</div>`).join('')};
 const USERR={wrong:'Senin şifren yanlış.',exists:'Bu kullanıcı adı zaten var. Başka bir ad seç.',invalid:'Kullanıcı adı geçersiz. Küçük harf, rakam ve - kullan; harfle başlasın.',short:'Şifre en az 4 karakter olmalı.',busy:'Bu hesap şu an açık. Bilgisayarı yeniden başlatıp tekrar dene.',denied:'Bunu sadece yönetici hesabı yapabilir.',live:'Canlı USB\'de kullanıcı eklenemez.',fail:'Sistem işlemi tamamlayamadı. Tekrar dene.'};
 const slugUser=n=>{const m={ç:'c',ğ:'g',ı:'i',İ:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i',û:'u'};let x=String(n).toLocaleLowerCase('tr').replace(/[çğıİöşüâîû]/g,c=>m[c]||c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'').replace(/[^a-z0-9_-]/g,'');x=x.replace(/^[^a-z]+/,'');return x.slice(0,32)};
@@ -1128,7 +1130,7 @@ function applyWall(){const r=document.documentElement.style;
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
   document.body.dataset.bar=st.barStyle||'acik';document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust')}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 function settingsExtra(el){
@@ -1169,7 +1171,8 @@ function settingsExtra(el){
       keyCapture=c=>{keyCapture=null;if(c){const k={...(st.keys||{})};for(const [x,v] of Object.entries(keyMap()))if(v===c&&x!==a)k[x]='';k[a]=c;st.keys=k;save()}renderSettings(el)}}
     if(e.target.id==='kReset'){st.keys=null;save();renderSettings(el)}
     if(e.target.id==='sPwGo')changePw(m);
-    if(e.target.id==='uAdd')userAddBox();const ud=e.target.closest('[data-udel]');if(ud)userDelBox(ud.dataset.udel);
+    if(e.target.id==='uAdd')userAddBox();if(e.target.id==='gOut')guestOut();
+    const gs=e.target.closest('[data-guest]');if(gs){const on=gs.getAttribute('aria-pressed')!=='true';ownPwBox(on?'Misafir hesabı açılsın mı?':'Misafir hesabı kapatılsın mı?',on?'Kilit ekranında <b>Misafir</b> görünür; şifre sormadan girilir. Misafir senin dosyalarını göremez.':'Misafir hesabı ve içindeki dosyalar silinir.','Tamam',false,own=>H.guestSet(on,own),on?'Misafir hesabı açıldı':'Misafir hesabı kapatıldı')}const ud=e.target.closest('[data-udel]');if(ud)userDelBox(ud.dataset.udel);
     const ua=e.target.closest('[data-uadm]');if(ua)userAdminBox(ua.dataset.uadm,ua.dataset.on==='1');
     if(e.target.closest('#fpAdd'))fpEnrollBox();if(e.target.closest('#fpDel'))fpDeleteAll();
     if(e.target.id==='btScan')btScan(m);
@@ -1214,7 +1217,7 @@ function show(name){
   if(name==='quick')renderQuick();
   if(name==='center'){renderCenter();st.unread=false;syncBell()}
   if(name==='cal'){calMonth=new Date();renderCal()}
-  if(name==='power')$('#power').innerHTML=`<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
+  if(name==='power')$('#power').innerHTML=`${st.guest?`<button class="pwi" data-pw="logout">${I.user}Misafir oturumunu kapat</button><div class="pwsep"></div>`:''}<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
 }
 function hideAll(){const fp=$('#fpop');if(fp)fp.remove();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
 ['launcher','quick','center','cal'].forEach(k=>btns[k].addEventListener('click',e=>{e.stopPropagation();show(openPop==='power'&&k==='quick'?'power':k)}));
@@ -2420,7 +2423,7 @@ setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-la
 if(!H||st.lang){curLang=LANG();applyLang()}
 const lock=$('#lock');let first=true;
 function locked(){return lock.classList.contains('show')}
-function toAuth(ch){if(lock.classList.contains('auth'))return;lock.classList.add('auth');$('#perr').textContent='';const p=$('#pw');if(ch)p.value=ch;p.focus();setTimeout(()=>p.focus(),120);
+function toAuth(ch){if(lock.classList.contains('auth'))return;lock.classList.add('auth');$('#perr').textContent='';lockMode();const p=lockNoPw()?$('#lGo'):$('#pw');if(ch&&p.id==='pw')p.value=ch;p.focus();setTimeout(()=>p.focus(),120);
   lockUsers();loadUsers().then(lockUsers)}
 function toCurtain(){lock.classList.remove('auth');$('#pw').value='';$('#pw').blur();if(lockSel)selectLockUser(null)}
 /* Kullanıcılar: kilit ekranında diğer hesaplar listelenir; birine geçince masaüstü kapanıp o hesapla açılır */
@@ -2428,12 +2431,23 @@ async function loadUsers(){if(!H||st.live||!H.users)return st.users||[];try{st.u
 function lockUsers(){const box=$('#lUsers'),us=st.users||[];if(!H||st.live||us.length<2){box.innerHTML='';return}
   const cur=lockSel?lockSel.user:(us.find(u=>u.me)||{}).user;
   box.innerHTML=us.filter(u=>u.user!==cur).map(u=>`<button type="button" class="luser" data-luser="${esc(u.user)}"><span class="avatar" style="${uAv(u)}">${esc(uInit(u))}</span><span class="notr">${esc(u.me?st.name:u.name)}</span></button>`).join('')}
+// Şifresiz giriş: misafir hesabına geçiş ya da misafir oturumunun kendi kilidi
+function lockNoPw(){return !!H&&((lockSel&&lockSel.guest)||(!lockSel&&!!st.guest))}
+function lockMode(){const np=lockNoPw(),g=$('#lGo');$('#pwBox').hidden=np;g.hidden=!np;g.textContent=lockSel&&lockSel.guest?'Misafir olarak gir':'Devam et';
+  if(np&&lockSel&&lockSel.guest)$('#lNote').textContent='Misafir oturumu kapanınca dosyaları silinir'}
+$('#lGo').addEventListener('click',()=>unlock());
+async function guestOut(){if(!H||!st.guest)return;
+  if(!await confirmBox('Misafir oturumu kapatılsın mı?','Bu oturumda kaydedilen dosyalar ve ayarlar silinir.','Oturumu kapat'))return;
+  const r=await H.guestLogout().catch(()=>({error:'fail'}));if(r&&r.ok){hideAll();boot('Oturum kapatılıyor...');return}
+  errBox('Oturum kapatılamadı','Bilgisayarı yeniden başlatırsan misafir oturumu da kapanır.')}
 function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('#pw').value='';
   if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lName').textContent=u.name}else applyUser();
-  $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockUsers();if(locked()&&lock.classList.contains('auth'))$('#pw').focus()}
+  $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockMode();lockUsers();if(locked()&&lock.classList.contains('auth'))(lockNoPw()?$('#lGo'):$('#pw')).focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
 function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show')}
 async function unlock(){
+  if(lockNoPw()){if(lockSel){const r=await H.switchUser(lockSel.user,'').catch(()=>({error:'fail'}));if(r&&r.ok){boot('Oturum açılıyor...');return}$('#perr').textContent='Misafir oturumu açılamadı';return}
+    unlocked();return}
   const v=$('#pw').value;
   if(!v&&(H||st.pass)){$('#perr').textContent='Şifreni yaz';kick($('#pwBox'),'shake');$('#pw').focus();return}
   if(!v){$('#perr').textContent='Şifreni yaz';kick($('#pwBox'),'shake');$('#pw').focus();return}
@@ -2456,6 +2470,7 @@ function boot(msg){bo.innerHTML=`<div class="spin"></div>${msg}`;bo.classList.ad
 function power(a){
   hideAll();$('#lpm').hidden=true;
   if(a==='lock')return lockNow();
+  if(a==='logout')return guestOut();
   if(H){boot(a==='suspend'?'':a==='reboot'?'Yeniden başlatılıyor...':'Kapatılıyor...');if(a==='suspend')bo.innerHTML='';
     H.power(a).catch(()=>{});if(a==='suspend')setTimeout(()=>{lockNow();bo.classList.remove('show')},2500);return}
   const closeAll=()=>Object.keys(wins).forEach(id=>{wins[id].remove();delete wins[id]});

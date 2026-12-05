@@ -3,7 +3,30 @@
 # masaüstü kilit ekranıyla başlar, kilidi o kullanıcının şifresi açar.
 # Hangi kullanıcı: kilit ekranından geçiş istendiyse (hama-switch, şifre orada doğrulandı) o kullanıcı,
 # yoksa en son giriş yapan, o da yoksa "hama".
+# Misafir: yönetici açtıysa (/var/lib/hama/guest) kilit ekranından şifresiz girilir. Hesap her girişte
+# sıfırdan oluşturulur, başka biri girince (ya da açılışta) dosyalarıyla birlikte silinir.
 export LC_ALL=C
+GUEST_FLAG=/var/lib/hama/guest
+GUEST_GROUPS="video audio input render netdev bluetooth plugdev"
+# Sadece Hama'nın oluşturduğu misafir hesabı silinir (aynı adda gerçek bir hesap varsa dokunulmaz)
+isguest() { local h; h=$(getent passwd misafir | cut -d: -f6); [ -n "$h" ] && [ -f "$h/.hama-guest" ] && [ "$(stat -c %u "$h/.hama-guest")" = 0 ]; }
+guest_clean() {
+  isguest || return 0
+  local gid; gid=$(id -u misafir)
+  pkill -KILL -u misafir 2>/dev/null; sleep 0.3
+  userdel -r -f misafir >/dev/null 2>&1
+  [ -n "$gid" ] && find /tmp /var/tmp /dev/shm -xdev -uid "$gid" -delete 2>/dev/null
+  rm -f /var/lib/hama/profiles/misafir
+}
+guest_make() {
+  getent passwd misafir >/dev/null && return 1
+  local G="" g h
+  for g in $GUEST_GROUPS; do getent group "$g" >/dev/null && G="$G,$g"; done
+  useradd -m -s /bin/bash -c Misafir ${G:+-G "${G#,}"} misafir || return 1
+  h=$(getent passwd misafir | cut -d: -f6)
+  install -o root -g root -m 644 /dev/null "$h/.hama-guest"
+  touch "$h/.hushlogin" && chown misafir: "$h/.hushlogin"
+}
 okuser() {
   local e n uid home sh
   [[ $1 =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || return 1
@@ -12,19 +35,30 @@ okuser() {
   [ "$n" = "$1" ] && [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home" ] || return 1
   case "$sh" in ""|*/nologin|*/false) return 1 ;; esac
 }
-U=""; AUTH=""
+U=""; AUTH=""; GUEST=""
 SW=/run/hama/switch-to
 if [ -f "$SW" ] && [ ! -L "$SW" ] && [ "$(stat -c %u "$SW")" = 0 ]; then
-  read -r T TS < "$SW"
+  read -r T TS MODE < "$SW"
   NOW=$(date +%s)
-  if [[ ${TS:-} =~ ^[0-9]+$ ]] && [ $((NOW - TS)) -lt 120 ] && [ $((NOW - TS)) -gt -10 ] && okuser "${T:-}"; then
-    U=$T; AUTH=1
+  if [[ ${TS:-} =~ ^[0-9]+$ ]] && [ $((NOW - TS)) -lt 120 ] && [ $((NOW - TS)) -gt -10 ]; then
+    if [ "${T:-}" = misafir ] && [ -e "$GUEST_FLAG" ]; then
+      GUEST=1
+    elif [ "${T:-}" != misafir ] && okuser "${T:-}"; then
+      # noauth: misafir oturumunu kapattı, sıradaki hesap kilit ekranıyla açılır
+      U=$T; [ "${MODE:-}" = noauth ] || AUTH=1
+    fi
   fi
 fi
 rm -f "$SW"
+guest_clean
+if [ -n "$GUEST" ]; then
+  if guest_make; then
+    exec env -i TERM="${TERM:-linux}" HAMA_AUTHED=1 /bin/login -p -f misafir
+  fi
+fi
 if [ -z "$U" ]; then
   L=$(head -c 64 /var/lib/hama/last-user 2>/dev/null | tr -d ' \n')
-  okuser "$L" && U=$L
+  [ "$L" != misafir ] && okuser "$L" && U=$L
 fi
 [ -z "$U" ] && okuser hama && U=hama
 if [ -z "$U" ]; then
