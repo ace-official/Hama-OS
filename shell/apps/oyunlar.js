@@ -1,4 +1,4 @@
-/* Oyunlar: Sudoku, Solitaire, Satranç, Mayın Avı ve Kristal Yolu (3D).
+/* Oyunlar: Sudoku, Solitaire, Chess, Mines ve Kristallager (3D).
    Hepsi kabuğun içinde çizilir: tema renkleri, koyu mod ve ekran ölçeği (HiDPI) kendiliğinden uyar. */
 (function () {
   'use strict';
@@ -110,7 +110,7 @@ body.noanim .kc{transition:none}
 .ch-promo{display:flex;gap:6px}.ch-promo button{width:58px;height:58px;border-radius:12px;background:var(--w-field);font-size:40px;font-family:"DejaVu Sans",sans-serif;color:var(--w-fg)}
 .ch-promo button:hover{background:var(--btn);color:var(--btn-fg)}
 
-/* Mayın Avı */
+/* Mines */
 .mn{position:absolute;inset:0;display:grid;place-items:center;padding:14px}
 .mn-g{display:grid;gap:2px;padding:6px;border-radius:12px;background:var(--w-line)}
 .mn-c{width:var(--cs);height:var(--cs);border-radius:calc(var(--cs) * .18);display:grid;place-items:center;font-size:calc(var(--cs) * .56);font-weight:700;background:color-mix(in srgb,var(--btn) 20%,var(--w-card));cursor:pointer;font-variant-numeric:tabular-nums;transition:background .1s,transform .1s;padding:0}
@@ -123,7 +123,7 @@ body.noanim .kc{transition:none}
 body[data-theme=koyu] .mn-c.n1{color:#78A6F2}body[data-theme=koyu] .mn-c.n2{color:#5EC489}body[data-theme=koyu] .mn-c.n3{color:#F2788A}body[data-theme=koyu] .mn-c.n4{color:#B39BF2}body[data-theme=koyu] .mn-c.n5{color:#E3A06F}body[data-theme=koyu] .mn-c.n6{color:#5FD0D0}body[data-theme=koyu] .mn-c.n7{color:#ddd}
 body.noanim .mn-c.o{animation:none}
 
-/* Kristal Yolu */
+/* Kristallager */
 .kr{position:absolute;inset:0;background:#120F1C;touch-action:none}
 .kr canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .kr-hud{position:absolute;left:16px;top:14px;display:flex;gap:10px;pointer-events:none}
@@ -713,7 +713,7 @@ body.noanim .mn-c.o{animation:none}
     };
   }
 
-  /* ---------------- Mayın Avı ---------------- */
+  /* ---------------- Mines ---------------- */
   const MN_LV = { kolay: [9, 9, 10], orta: [16, 16, 40], zor: [30, 16, 99] };
   function Mines(ctx) {
     const { t, stage, ctl, status } = ctx;
@@ -787,7 +787,7 @@ body.noanim .mn-c.o{animation:none}
     return { destroy() { tm.dispose(); ro.disconnect(); } };
   }
 
-  /* ---------------- Kristal Yolu (3D) ----------------
+  /* ---------------- Kristallager (3D) ----------------
      Üç şeritli yolda kayan top: engellerden kaç, kristal topla. Performans modunda gölgeler ve tam çözünürlük açılır. */
   function Crystal(ctx) {
     const { t, stage, ctl, status, UI } = ctx;
@@ -858,7 +858,7 @@ body.noanim .mn-c.o{animation:none}
       const score = () => Math.floor(dist) + gems * 10;
       const startScreen = () => {
         state = 'ready';
-        const o = overlay(stage, t('Kristal Yolu'), t('Engellerden kaç, kristalleri topla. Sol/sağ ok ile şerit değiştir, boşluk ya da yukarı ok ile zıpla. Dokunmatik ekranda kaydır.'), [[t('Başla'), () => { reset(); state = 'run'; root.focus && ctx.focus(); }]], best() ? `${t('En iyi')}: ${best()}` : null);
+        const o = overlay(stage, 'Kristallager', t('Engellerden kaç, kristalleri topla. Sol/sağ ok ile şerit değiştir, boşluk ya da yukarı ok ile zıpla. Dokunmatik ekranda kaydır.'), [[t('Başla'), () => { reset(); state = 'run'; root.focus && ctx.focus(); }]], best() ? `${t('En iyi')}: ${best()}` : null);
         if (!hi && UI.setPMode) { const b = el('button', 'sbtn ghost'); b.textContent = t('Performans moduna geç'); b.onclick = () => { o.remove(); UI.setPMode('perf'); setTimeout(() => ctx.reopen(), 900); }; o.querySelector('.row').appendChild(b); const p = el('p', 'kr-q'); p.textContent = t('Performans modunda gölgeler ve daha keskin görüntü açılır.'); o.querySelector('.oy-card').appendChild(p); }
       };
       const crash = () => {
@@ -930,11 +930,11 @@ body.noanim .mn-c.o{animation:none}
     if (!styled) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); styled = true; }
     const t = UI.t;
     const GAMES = [
-      ['sudoku', t('Sudoku'), t('Sayı bulmacası'), IC.sudoku, Sudoku],
-      ['kart', t('Solitaire'), t('Kart oyunu'), IC.kart, Solitaire],
-      ['satranc', t('Satranç'), t('Bilgisayara ya da arkadaşına karşı'), IC.satranc, Chess],
-      ['mayin', t('Mayın Avı'), t('Mayınlara basmadan temizle'), IC.mayin, Mines],
-      ['kristal', t('Kristal Yolu'), t('3D koşu oyunu'), IC.kristal, Crystal],
+      ['sudoku', 'Sudoku', t('Sayı bulmacası'), IC.sudoku, Sudoku],
+      ['kart', 'Solitaire', t('Kart oyunu'), IC.kart, Solitaire],
+      ['satranc', 'Chess', t('Bilgisayara ya da arkadaşına karşı'), IC.satranc, Chess],
+      ['mayin', 'Mines', t('Mayınlara basmadan temizle'), IC.mayin, Mines],
+      ['kristal', 'Kristallager', t('3D koşu oyunu'), IC.kristal, Crystal],
     ];
     host.innerHTML = `<div class="oy" tabindex="0"><nav class="oy-side">${GAMES.map(([id, n, d, ic]) => `<button data-g="${id}"><span class="gi">${ic}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</nav>
       <section class="oy-main"><div class="oy-bar"><b class="oy-title"></b><span class="oy-ctl"></span><span class="sp"></span><span class="oy-st"></span></div><div class="oy-stage"></div></section></div>`;

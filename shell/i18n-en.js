@@ -111,18 +111,18 @@ Object.assign(EN,{'Erişilebilirlik':'Accessibility','Görme':'Vision','Yüksek 
 'Büyüteç':'Magnifier','İmlecin çevresini büyüten mercek. ':'A lens that enlarges the area around the pointer. ',' ile de açılıp kapanır.':' also turns it on or off.','Büyütme':'Zoom','Hareket':'Motion',
 'Animasyonları azalt':'Reduce animations','Pencere ve menü geçişleri hareketsiz olur':'Windows and menus open without motion','Büyüteç açık':'Magnifier on','Büyüteç kapalı':'Magnifier off'});
 // Oyunlar
-Object.assign(EN,{'Oyunlar':'Games','Oyun':'Game','Sudoku, Solitaire, Satranç ve daha fazlası':'Sudoku, Solitaire, Chess and more',
-'Oyunlar; Hama\'nın görünümüne uyan beş oyun içerir: Sudoku, Solitaire, Satranç, Mayın Avı ve 3D koşu oyunu Kristal Yolu. İnternet gerekmez, rekorların saklanır.':'Games includes five games that match the look of Hama: Sudoku, Solitaire, Chess, Mine Hunt and the 3D runner Crystal Road. No internet needed, and your records are kept.',
+Object.assign(EN,{'Oyunlar':'Games','Oyun':'Game','Sudoku, Solitaire, Chess ve daha fazlası':'Sudoku, Solitaire, Chess and more',
+'Oyunlar; Hama\'nın görünümüne uyan beş oyun içerir: Sudoku, Solitaire, Chess, Mines ve 3D koşu oyunu Kristallager. İnternet gerekmez, rekorların saklanır.':'Games includes five games that match the look of Hama: Sudoku, Solitaire, Chess, Mines and the 3D runner Kristallager. No internet needed, and your records are kept.',
 'Sudoku: üç zorluk, not alma, ipucu ve geri alma':'Sudoku: three difficulties, notes, hints and undo','Solitaire: 1 ya da 3 kart çekme, sürükle bırak, otomatik bitirme':'Solitaire: draw 1 or 3, drag and drop, auto-finish',
-'Satranç: üç seviyeli bilgisayar ya da iki kişilik oyun':'Chess: a computer with three levels, or two players','Mayın Avı: üç zorluk, bayrak ve hızlı açma':'Mine Hunt: three difficulties, flags and quick reveal',
-'Kristal Yolu: 3D koşu; Performans modunda gölgeler ve daha keskin görüntü':'Crystal Road: 3D runner; shadows and a sharper picture in Performance mode',
+'Chess: üç seviyeli bilgisayar ya da iki kişilik oyun':'Chess: a computer with three levels, or two players','Mines: üç zorluk, bayrak ve hızlı açma':'Mines: three difficulties, flags and quick reveal',
+'Kristallager: 3D koşu; Performans modunda gölgeler ve daha keskin görüntü':'Kristallager: 3D runner; shadows and a sharper picture in Performance mode',
 'Not':'Notes','İpucu':'Hint','Kolay':'Easy','Orta':'Medium','Zor':'Hard','Yeni oyun':'New game','Süre':'Time','Yeni rekor!':'New record!','Tebrikler!':'Well done!','En iyi':'Best',
 'Bitir':'Finish','1 kart':'Draw 1','3 kart':'Draw 3','Hamle':'Moves','hamle':'moves','Alınan taşlar':'Captured pieces','Bilgisayara karşı':'Vs computer','İki kişi':'Two players',
 'Şah mat! Siyah kazandı.':'Checkmate! Black wins.','Şah mat! Beyaz kazandı.':'Checkmate! White wins.','Pat. Oyun berabere.':'Stalemate. The game is a draw.','50 hamle kuralı: berabere.':'50-move rule: draw.',
 'Üç kez aynı konum: berabere.':'Same position three times: draw.','Mat edecek taş kalmadı: berabere.':'Not enough pieces to checkmate: draw.','Kazandın!':'You won!','Kaybettin':'You lost','Oyun bitti':'Game over','Tahtaya bak':'Look at the board',
 'Bilgisayar düşünüyor':'Computer is thinking','Sıra sende':'Your move','Sıra bilgisayarda':'Computer\'s move','Sıra beyazda':'White to move','Sıra siyahta':'Black to move','Şah!':'Check!','Piyon neye dönüşsün?':'Promote the pawn to?',
 'Bayrak koy':'Place flags','Mayına bastın':'You hit a mine','Bir dahaki sefere şansın açık olsun.':'Better luck next time.','Yüksek kalite (Performans modu)':'High quality (Performance mode)','Normal kalite':'Normal quality',
-'3D çalışmıyor':'3D isn\'t working','Bu bilgisayarda 3D çizim açılamadı.':'3D rendering couldn\'t start on this computer.','Kristal Yolu':'Crystal Road',
+'3D çalışmıyor':'3D isn\'t working','Bu bilgisayarda 3D çizim açılamadı.':'3D rendering couldn\'t start on this computer.',
 'Engellerden kaç, kristalleri topla. Sol/sağ ok ile şerit değiştir, boşluk ya da yukarı ok ile zıpla. Dokunmatik ekranda kaydır.':'Dodge the obstacles and collect crystals. Change lanes with the left/right arrows, jump with space or the up arrow. On a touchscreen, swipe.',
 'Performans moduna geç':'Switch to Performance mode','Performans modunda gölgeler ve daha keskin görüntü açılır.':'Performance mode turns on shadows and a sharper picture.','kristal':'crystals','Tekrar oyna':'Play again',
-'Sayı bulmacası':'Number puzzle','Kart oyunu':'Card game','Satranç':'Chess','Bilgisayara ya da arkadaşına karşı':'Against the computer or a friend','Mayın Avı':'Mine Hunt','Mayınlara basmadan temizle':'Clear the field without hitting a mine','3D koşu oyunu':'3D running game'});
+'Sayı bulmacası':'Number puzzle','Kart oyunu':'Card game','Satranç':'Chess','Bilgisayara ya da arkadaşına karşı':'Against the computer or a friend','Mayınlara basmadan temizle':'Clear the field without hitting a mine','3D koşu oyunu':'3D running game'});
