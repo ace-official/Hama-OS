@@ -246,11 +246,30 @@ function checkPassword(pw) {
   });
 }
 
+// Wi-Fi'ye bağlan. Şifre komut satırına yazılmaz (orada diğer kullanıcılar ve programlar görebilir);
+// nmcli --ask ile standart girişten verilir.
 async function connect(ssid, pw) {
   if (typeof ssid !== 'string' || !ssid || ssid.length > 64) return false;
-  const args = ['device', 'wifi', 'connect', ssid];
-  if (pw) args.push('password', String(pw));
-  return (await run('nmcli', args, 30000)) !== null;
+  if (!pw) return (await run('nmcli', ['device', 'wifi', 'connect', ssid], 30000)) !== null;
+  pw = String(pw);
+  if (/[\r\n]/.test(pw) || pw.length > 128) return false;
+  // Bu ağın kayıtlı profili varsa nmcli eski şifreyi kullanıp yenisini sormaz: yeni şifre yazıldıysa eskisi silinir
+  const list = await run('nmcli', ['-t', '-f', 'UUID,TYPE', 'connection', 'show'], 8000);
+  for (const l of (list || '').split('\n')) {
+    const [uuid, type] = splitTerse(l);
+    if (type !== '802-11-wireless' || !/^[0-9a-f-]{36}$/i.test(uuid || '')) continue;
+    const id = ((await run('nmcli', ['-g', '802-11-wireless.ssid', 'connection', 'show', 'uuid', uuid], 5000)) || '').replace(/\n+$/, '').replace(/\\(.)/g, '$1');
+    if (id === ssid) await run('nmcli', ['connection', 'delete', 'uuid', uuid], 10000);
+  }
+  return new Promise((resolve) => {
+    let p;
+    try { p = spawn('nmcli', ['--ask', 'device', 'wifi', 'connect', ssid], { env: CMD_ENV, stdio: ['pipe', 'ignore', 'ignore'] }); } catch { resolve(false); return; }
+    const t = setTimeout(() => { try { p.kill(); } catch { /* */ } }, 45000);
+    p.on('error', () => { clearTimeout(t); resolve(false); });
+    p.on('exit', (code) => { clearTimeout(t); resolve(code === 0); });
+    p.stdin.on('error', () => {});
+    p.stdin.end(`${pw}\n`);
+  });
 }
 
 // ---------------- Sürüm, canlı oturum ----------------

@@ -362,7 +362,15 @@ function loadOuts(force){if(!H||!H.audioOuts||(!force&&Date.now()-aT<2500))retur
   H.audioOuts().then(o=>{if(!o)return;const ch=JSON.stringify(o.list)!==JSON.stringify(aOuts&&aOuts.list);aOuts=o;if(ch&&wins.settings&&wins.settings.dataset.sec==='snd')renderSettings(wins.settings)}).catch(()=>{})}
 if(H&&H.onAudio)H.onAudio(i=>{if(!i)return;aT=0;loadOuts(true);setTimeout(pull,400);if(i.reason==='list')return;
   $('#osdIco').innerHTML=I[AOI[i.kind]]||I.speaker;$('#osdTxt').textContent=String(i.name||'');$('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),2200)});
-function syncSettings(){if(wins.settings)renderSettings(wins.settings)}
+// Arka plan yenilemesi (her 5 sn) Ayarlar'ı baştan çizer. Kullanıcı bir şey yazıyorsa ya da bir alanı
+// değiştirip henüz uygulamadıysa (Wi-Fi şifresi, şifre değiştirme, açılır listeler) çizilmez; yazılan silinmesin.
+function editing(m){if(!m)return false;const a=document.activeElement;
+  if(a&&m.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'||(a.tagName==='INPUT'&&!/^(range|checkbox|radio|button|submit|color|file)$/.test(a.type))))return true;
+  for(const i of m.querySelectorAll('input,textarea'))if(i._ed&&i.id!=='sName'&&i.value!==''&&!/^(range|checkbox|radio|color|file)$/.test(i.type))return true;
+  return false}
+// Sadece kullanıcının yazdığı alanlar sayılır (programın doldurduğu değerler değil)
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#sm'))t._ed=1},true);
+function syncSettings(){const w=wins.settings;if(!w)return;if(editing(w.querySelector('#sm')))return;renderSettings(w)}
 const PINS0=['acetalk','linkedin','x','instagram','discord'];
 const pins=()=>(st.pins||PINS0).filter(id=>/^f_/.test(id)?!!layoutGet().find(x=>typeof x!=='string'&&x.id===id):APPS[id]&&avail(id));
 const avail=id=>(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
@@ -1069,7 +1077,7 @@ function settingsExtra(el){
       const f=box.querySelector('.netpw');f.querySelector('input').focus();
       f.addEventListener('submit',async ev=>{ev.preventDefault();const pw=f.querySelector('input').value,ssid=n.dataset.ssid;
         if(!H){st.ssid=ssid;st.nets=NETS().map(x=>({...x,active:x.ssid===ssid}));renderSettings(el);hint(ssid+' ağına bağlandı');return}
-        f.querySelector('button').textContent='Bağlanıyor...';const ok=await H.connect(ssid,pw).catch(()=>false);if(ok)hint(ssid+' ağına bağlandı');else errBox('Wi-Fi bağlantısı kurulamadı',`${ssid} ağına bağlanılamadı. Şifreyi kontrol edip tekrar dene.`);pull()})}
+        const btn=f.querySelector('button');btn.textContent='Bağlanıyor...';btn.disabled=true;const ok=await H.connect(ssid,pw).catch(()=>false);f.remove();if(ok)hint(ssid+' ağına bağlandı');else errBox('Wi-Fi bağlantısı kurulamadı',`${ssid} ağına bağlanılamadı. Şifreyi kontrol edip tekrar dene.`);pull()})}
   });
   m.addEventListener('click',e=>{const sl=e.target.closest('[data-slang]');if(sl){m.querySelectorAll('[data-slang]').forEach(x=>x.classList.toggle('on',x===sl));m.dataset.pl=sl.dataset.slang}
     if(e.target.id==='sLangGo')applyLangKb(m.dataset.pl||LANG(),m.querySelector('#sKb').value,null,null,m.querySelector('#sKb2').value);
