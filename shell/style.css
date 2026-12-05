@@ -1040,3 +1040,17 @@ body.noanim .clip{transition:none}
 /* Kilit ekranı: şifresiz giriş (misafir) */
 .login .pw[hidden],.lgo[hidden]{display:none}
 .lgo{width:min(290px,100vw - 48px);height:44px;border-radius:6px;font-size:15px;box-shadow:var(--shadow)}
+/* Erişilebilirlik: yüksek kontrast (açık: siyah yazı beyaz zemin, koyu: beyaz yazı siyah zemin) */
+body.hc{--panel:#fff;--panel-2:#E4E4E4;--panel-3:#F2F2F2;--ink:#000;--ink-2:#1A1A1A;--sep:#000;--btn:#2A0E63;--btn-fg:#fff;--fill:#2A0E63;--fill-fg:#fff;
+  --w-bg:#fff;--w-fg:#000;--w-card:#fff;--w-line:#000;--w-field:#fff;--w-bar:#fff;--w-ic:#000;--w-side:#EFEFEF;--bar:#fff;--bar-fg:#000;--bar-sep:#000;--bar-hover:rgba(0,0,0,.14);--hc:#000}
+body.hc[data-theme=koyu]{--panel:#000;--panel-2:#2A2A2A;--panel-3:#151515;--ink:#fff;--ink-2:#F0F0F0;--sep:#fff;--btn:#FFD84D;--btn-fg:#000;--fill:#FFD84D;--fill-fg:#000;
+  --w-bg:#000;--w-fg:#fff;--w-card:#000;--w-line:#fff;--w-field:#000;--w-bar:#000;--w-ic:#fff;--w-side:#111;--bar:#000;--bar-fg:#fff;--bar-sep:#fff;--bar-hover:rgba(255,255,255,.2);--hc:#fff}
+body.hc .bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 0 0 2px var(--hc)}
+body.hc .win,body.hc .pop,body.hc .clip,body.hc .mbox,body.hc #picker .pbox{box-shadow:0 0 0 2px var(--hc),var(--shadow)!important}
+body.hc .set,body.hc .csec,body.hc .stbox,body.hc .citem,body.hc .tin,body.hc .seg{box-shadow:inset 0 0 0 1.5px var(--hc)}
+body.hc small,body.hc .fine,body.hc .set small,body.hc .csec>small,body.hc .emh,body.hc .sth{color:var(--ink-2)!important}
+body.hc .sbtn.ghost{box-shadow:inset 0 0 0 2px var(--hc);background:transparent;color:var(--w-fg)}
+body.hc .seg button.on{box-shadow:inset 0 0 0 2px var(--hc)}
+body.hc .sw{box-shadow:inset 0 0 0 2px var(--hc)}
+body.hc :focus-visible{outline:3px solid #FFB000!important;outline-offset:2px}
+body.hc a{text-decoration:underline}

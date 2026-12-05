@@ -77,6 +77,8 @@ contextBridge.exposeInMainWorld('hama', {
   guestSet: (on, own) => ipcRenderer.invoke('hama:guestSet', !!on, String(own || '')),
   guestLogout: () => ipcRenderer.invoke('hama:guestLogout'),
   userAdmin: (user, on, own) => ipcRenderer.invoke('hama:userAdmin', String(user), !!on, String(own)),
+  mag: (on, level) => ipcRenderer.invoke('hama:mag', !!on, Number(level)),
+  magPos: (x, y) => ipcRenderer.send('hama:magPos', x, y),
   clipList: () => ipcRenderer.invoke('hama:clipList'),
   clipDel: (id) => ipcRenderer.invoke('hama:clipDel', id),
   clipClear: () => ipcRenderer.invoke('hama:clipClear'),

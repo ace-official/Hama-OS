@@ -107,3 +107,6 @@ Object.assign(EN,{'Misafir':'Guest','Misafir oturumu':'Guest session','Bu oturum
 'Devam et':'Continue','Misafir olarak gir':'Sign in as guest','Misafir oturumu kapanınca dosyaları silinir':'Guest files are deleted when the session ends','Misafir oturumu açılamadı':'Couldn\'t start the guest session',
 'Misafir oturumu kapatılsın mı?':'Sign out of the guest session?','Bu oturumda kaydedilen dosyalar ve ayarlar silinir.':'Files and settings saved in this session will be deleted.','Oturumu kapat':'Sign out','Oturum kapatılıyor...':'Signing out...',
 'Oturum kapatılamadı':'Couldn\'t sign out','Bilgisayarı yeniden başlatırsan misafir oturumu da kapanır.':'Restarting the computer also ends the guest session.'});
+Object.assign(EN,{'Erişilebilirlik':'Accessibility','Görme':'Vision','Yüksek kontrast':'High contrast','Yazılar, kenarlar ve odak çerçevesi daha belirgin olur':'Makes text, edges and the focus outline stand out',
+'Büyüteç':'Magnifier','İmlecin çevresini büyüten mercek. ':'A lens that enlarges the area around the pointer. ',' ile de açılıp kapanır.':' also turns it on or off.','Büyütme':'Zoom','Hareket':'Motion',
+'Animasyonları azalt':'Reduce animations','Pencere ve menü geçişleri hareketsiz olur':'Windows and menus open without motion','Büyüteç açık':'Magnifier on','Büyüteç kapalı':'Magnifier off'});

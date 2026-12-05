@@ -1,6 +1,6 @@
 'use strict';
 // Hama OS kabuğu: shell/index.html'i tam ekran açar ve gerçek sisteme köprü kurar.
-const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents, screen } = require('electron');
 const path = require('path');
 // Açılışta beklenmeyen bir hata olursa Electron görünmez bir hata kutusuyla asılı kalıyor ve ekran siyah
 // kalıyordu. Pencere açılmadan önceki hatalarda kapanılır; hama-session da güncellemeyi geri alır.
@@ -204,6 +204,71 @@ const handle = (name, fn) => ipcMain.handle(name, async (e, ...args) => {
   if (!win || e.sender !== win.webContents) throw new Error('izin yok');
   return fn(...args);
 });
+// ---------------- Büyüteç (Erişilebilirlik) ----------------
+// İmlecin çevresi kabuğun görüntüsünden (web sayfaları dahil) alınıp ayrı bir katmanda büyütülerek gösterilir.
+// Mercek imlecin sağ altında durur, kenara gelince öbür yana geçer; imleç merceğin üstüne hiç gelmez.
+const MAG_W = 380, MAG_H = 230;
+let mag = null;
+const MAG_HTML = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+#b{position:fixed;inset:4px;border-radius:14px;overflow:hidden;background:#111;box-shadow:0 0 0 3px #fff,0 0 0 5px #3b2a55,0 10px 30px rgba(0,0,0,.45)}
+img{width:100%;height:100%;display:block}#c{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
+#c:before,#c:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #000}#c:before{left:8px;top:0;width:2px;height:18px}#c:after{top:8px;left:0;height:2px;width:18px}</style>
+<div id="b"><img id="i" alt=""><div id="c"></div></div>`;
+function magStop() {
+  if (!mag) return;
+  clearInterval(mag.timer);
+  try { win.contentView.removeChildView(mag.view); } catch { /* */ }
+  try { mag.view.webContents.close(); } catch { /* */ }
+  mag = null;
+}
+async function magTick() {
+  if (!mag || mag.busy || !win || win.isDestroyed()) return;
+  const b = win.getContentBounds();
+  let p = null;
+  try { const c = screen.getCursorScreenPoint(); p = { x: c.x - b.x, y: c.y - b.y }; } catch { /* */ }
+  // Sistem konumu değişmediyse kabuğun bildirdiği (daha yeni) konum kullanılır
+  if (p && mag.sys && p.x === mag.sys.x && p.y === mag.sys.y && mag.shell && mag.shell.t > mag.sysT) p = { x: mag.shell.x, y: mag.shell.y };
+  else if (p && (!mag.sys || p.x !== mag.sys.x || p.y !== mag.sys.y)) { mag.sys = p; mag.sysT = Date.now(); }
+  if (!p) p = mag.shell || { x: b.width / 2, y: b.height / 2 };
+  const now = Date.now(), moved = !mag.last || mag.last.x !== p.x || mag.last.y !== p.y || mag.last.l !== mag.level;
+  if (!moved && now - mag.at < 250) return;
+  mag.busy = true;
+  try {
+    const sw = Math.round(MAG_W / mag.level), sh = Math.round(MAG_H / mag.level);
+    const sx = Math.max(0, Math.min(b.width - sw, Math.round(p.x - sw / 2))), sy = Math.max(0, Math.min(b.height - sh, Math.round(p.y - sh / 2)));
+    // Mercek: imlecin sağ altı, sığmazsa sol/üst
+    let vx = p.x + 28, vy = p.y + 28;
+    if (vx + MAG_W > b.width) vx = p.x - 28 - MAG_W;
+    if (vy + MAG_H > b.height) vy = p.y - 28 - MAG_H;
+    vx = Math.max(0, Math.min(b.width - MAG_W, vx)); vy = Math.max(0, Math.min(b.height - MAG_H, vy));
+    const img = await win.webContents.capturePage({ x: sx, y: sy, width: sw, height: sh });
+    if (!mag) return;
+    const url = img.toDataURL();
+    await mag.view.webContents.executeJavaScript(`document.getElementById('i').src=${JSON.stringify(url)};0`);
+    if (!mag) return;
+    mag.view.setBounds({ x: Math.round(vx), y: Math.round(vy), width: MAG_W, height: MAG_H });
+    // Sonradan açılan açılır pencerelerin (giriş pencereleri) de üstünde kalsın
+    if (mag.top !== win.contentView.children.length) { win.contentView.addChildView(mag.view); mag.top = win.contentView.children.length; }
+    mag.last = { ...p, l: mag.level }; mag.at = now;
+  } catch { /* sayfa yükleniyor */ } finally { if (mag) mag.busy = false; }
+}
+handle('hama:mag', (on, level) => {
+  const l = [1.5, 2, 3, 4].includes(+level) ? +level : 2;
+  if (!on) { magStop(); return true; }
+  if (mag) { mag.level = l; return true; }
+  const view = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  view.setBackgroundColor('#00000000');
+  view.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(MAG_HTML));
+  view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+  win.contentView.addChildView(view);
+  mag = { view, level: l, timer: setInterval(magTick, 40), busy: false, at: 0, last: null, sys: null, sysT: 0, shell: null, top: win.contentView.children.length };
+  return true;
+});
+ipcMain.on('hama:magPos', (e, x, y) => {
+  if (!mag || !win || e.sender !== win.webContents || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  mag.shell = { x: x * SCALE, y: y * SCALE, t: Date.now() };
+});
+
 // ---------------- Pano geçmişi (Super+V) ----------------
 // Kopyalanan metinler (ve resimler) sadece bellekte tutulur; oturum kapanınca silinir.
 const { clipboard, nativeImage } = require('electron');
