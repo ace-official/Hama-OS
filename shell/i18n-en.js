@@ -111,18 +111,24 @@ Object.assign(EN,{'Erişilebilirlik':'Accessibility','Görme':'Vision','Yüksek 
 'Büyüteç':'Magnifier','İmlecin çevresini büyüten mercek. ':'A lens that enlarges the area around the pointer. ',' ile de açılıp kapanır.':' also turns it on or off.','Büyütme':'Zoom','Hareket':'Motion',
 'Animasyonları azalt':'Reduce animations','Pencere ve menü geçişleri hareketsiz olur':'Windows and menus open without motion','Büyüteç açık':'Magnifier on','Büyüteç kapalı':'Magnifier off'});
 // Oyunlar
-Object.assign(EN,{'Oyunlar':'Games','Oyun':'Game','Sudoku, Solitaire, Chess ve daha fazlası':'Sudoku, Solitaire, Chess and more',
-'Oyunlar; Hama\'nın görünümüne uyan beş oyun içerir: Sudoku, Solitaire, Chess, Mines ve 3D koşu oyunu Kristallager. İnternet gerekmez, rekorların saklanır.':'Games includes five games that match the look of Hama: Sudoku, Solitaire, Chess, Mines and the 3D runner Kristallager. No internet needed, and your records are kept.',
-'Sudoku: üç zorluk, not alma, ipucu ve geri alma':'Sudoku: three difficulties, notes, hints and undo','Solitaire: 1 ya da 3 kart çekme, sürükle bırak, otomatik bitirme':'Solitaire: draw 1 or 3, drag and drop, auto-finish',
-'Chess: üç seviyeli bilgisayar ya da iki kişilik oyun':'Chess: a computer with three levels, or two players','Mines: üç zorluk, bayrak ve hızlı açma':'Mines: three difficulties, flags and quick reveal',
-'Kristallager: 3D koşu; Performans modunda gölgeler ve daha keskin görüntü':'Kristallager: 3D runner; shadows and a sharper picture in Performance mode',
+Object.assign(EN,{'Oyunlar':'Games','Oyun':'Game',
+'Sudoku; her seferinde yeni üretilen, tek çözümlü bulmacalar sunar. Not alabilir, ipucu isteyebilir, hamlelerini geri alabilirsin. Yarım bıraktığın oyun kaldığı yerden sürer.':'Sudoku gives you freshly generated puzzles, each with a single solution. You can take notes, ask for a hint and undo your moves. A game you leave half-way continues where you left it.',
+'Kolay, orta ve zor; her bulmacanın tek çözümü var':'Easy, medium and hard; every puzzle has one solution','Not alma, ipucu ve geri alma':'Notes, hints and undo','Aynı sayılar ve hatalar vurgulanır':'Matching numbers and mistakes are highlighted',
+'Klavyeyle de oynanır':'Can be played with the keyboard too','En iyi süren saklanır':'Your best time is kept',
+'Solitaire (Klondike); kartları sürükleyip bırakarak ya da tıklayarak oynanır. 1 ya da 3 kart çekme seçeneği, sınırsız geri alma ve otomatik bitirme vardır.':'Solitaire (Klondike) is played by dragging and dropping cards or by clicking them. You can draw 1 or 3 cards, undo without limit and auto-finish.',
+'1 ya da 3 kart çekme':'Draw 1 or 3 cards','Sürükle bırak ya da tıklayarak taşı':'Move by drag and drop or by clicking','Sınırsız geri alma':'Unlimited undo','Otomatik bitirme':'Auto-finish',
+'Chess; üç seviyeli bilgisayara karşı ya da aynı bilgisayarda iki kişi oynanır. Bilgisayar arka planda düşünür, arayüz takılmaz. Tüm kurallar geçerlidir: rok, geçerken alma, terfi ve beraberlik kuralları.':'Play Chess against a computer with three levels, or with two people on the same computer. The computer thinks in the background, so nothing freezes. All the rules apply: castling, en passant, promotion and draw rules.',
+'Üç seviyeli bilgisayar ya da iki kişilik oyun':'A computer with three levels, or two players','Beyaz ya da siyahla başla':'Start as white or black','Geçerli hamleler gösterilir':'Legal moves are shown','Hamle listesi, alınan taşlar ve geri alma':'Move list, captured pieces and undo',
+'Şah mat, pat ve beraberlik kuralları':'Checkmate, stalemate and draw rules',
+'Mines; mayınlara basmadan tüm kareleri açmaya çalıştığın klasik bulmacadır. İlk tıklama her zaman güvenlidir. Sağ tık ya da uzun basma ile bayrak koyarsın.':'Mines is the classic puzzle where you open every square without stepping on a mine. The first click is always safe. Right-click or long-press to place a flag.',
+'Kolay, orta ve zor':'Easy, medium and hard','İlk tıklama her zaman güvenli':'The first click is always safe','Sağ tık ya da uzun basma ile bayrak':'Flag with right-click or long-press','Açık sayıya tıklayarak hızlı açma':'Click an open number to reveal quickly',
 'Not':'Notes','İpucu':'Hint','Kolay':'Easy','Orta':'Medium','Zor':'Hard','Yeni oyun':'New game','Süre':'Time','Yeni rekor!':'New record!','Tebrikler!':'Well done!','En iyi':'Best',
 'Bitir':'Finish','1 kart':'Draw 1','3 kart':'Draw 3','Hamle':'Moves','hamle':'moves','Alınan taşlar':'Captured pieces','Bilgisayara karşı':'Vs computer','İki kişi':'Two players',
 'Şah mat! Siyah kazandı.':'Checkmate! Black wins.','Şah mat! Beyaz kazandı.':'Checkmate! White wins.','Pat. Oyun berabere.':'Stalemate. The game is a draw.','50 hamle kuralı: berabere.':'50-move rule: draw.',
 'Üç kez aynı konum: berabere.':'Same position three times: draw.','Mat edecek taş kalmadı: berabere.':'Not enough pieces to checkmate: draw.','Kazandın!':'You won!','Kaybettin':'You lost','Oyun bitti':'Game over','Tahtaya bak':'Look at the board',
 'Bilgisayar düşünüyor':'Computer is thinking','Sıra sende':'Your move','Sıra bilgisayarda':'Computer\'s move','Sıra beyazda':'White to move','Sıra siyahta':'Black to move','Şah!':'Check!','Piyon neye dönüşsün?':'Promote the pawn to?',
-'Bayrak koy':'Place flags','Mayına bastın':'You hit a mine','Bir dahaki sefere şansın açık olsun.':'Better luck next time.','Yüksek kalite (Performans modu)':'High quality (Performance mode)','Normal kalite':'Normal quality',
-'3D çalışmıyor':'3D isn\'t working','Bu bilgisayarda 3D çizim açılamadı.':'3D rendering couldn\'t start on this computer.',
-'Engellerden kaç, kristalleri topla. Sol/sağ ok ile şerit değiştir, boşluk ya da yukarı ok ile zıpla. Dokunmatik ekranda kaydır.':'Dodge the obstacles and collect crystals. Change lanes with the left/right arrows, jump with space or the up arrow. On a touchscreen, swipe.',
-'Performans moduna geç':'Switch to Performance mode','Performans modunda gölgeler ve daha keskin görüntü açılır.':'Performance mode turns on shadows and a sharper picture.','kristal':'crystals','Tekrar oyna':'Play again',
-'Sayı bulmacası':'Number puzzle','Kart oyunu':'Card game','Satranç':'Chess','Bilgisayara ya da arkadaşına karşı':'Against the computer or a friend','Mayınlara basmadan temizle':'Clear the field without hitting a mine','3D koşu oyunu':'3D running game'});
+'Bayrak koy':'Place flags','Mayına bastın':'You hit a mine','Bir dahaki sefere şansın açık olsun.':'Better luck next time.',
+'Tekrar oyna':'Play again',
+'Sayı bulmacası':'Number puzzle','Kart oyunu':'Card game','Satranç':'Chess','Bilgisayara ya da arkadaşına karşı':'Against the computer or a friend','Mayınlara basmadan temizle':'Clear the field without hitting a mine'});
+// Cam görünüm
+Object.assign(EN,{'Her şey cam gibi':'Glass everywhere','Raf, pencere başlıkları, başlatıcı, hızlı ayarlar ve paneller buzlu cam olur':'The shelf, window title bars, launcher, quick settings and panels turn into frosted glass'});

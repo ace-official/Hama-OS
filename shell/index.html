@@ -339,7 +339,8 @@ function renderSettings(el){
         <div class="row crow"><span>Köşeler</span><span class="seg">${[['keskin','Keskin'],['normal','Normal'],['yuvarlak','Yuvarlak']].map(([k,n])=>`<button class="${on((st.radius||'normal')===k)}" data-crad="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Raf boyutu</span><span class="seg">${[['kucuk','Küçük'],['normal','Normal'],['buyuk','Büyük']].map(([k,n])=>`<button class="${on((st.barSize||'normal')===k)}" data-csz="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Saat</span><span class="seg">${[['24','24 saat'],['12','12 saat']].map(([k,n])=>`<button class="${on((st.h12?'12':'24')===k)}" data-ch12="${k}">${n}</button>`).join('')}</span></div>
-        <div class="row crow"><span>Animasyonlar</span><span class="seg">${[['acik','Açık'],['kapali','Kapalı']].map(([k,n])=>`<button class="${on((st.anim===false?'kapali':'acik')===k)}" data-canim="${k}">${n}</button>`).join('')}</span></div></div>
+        <div class="row crow"><span>Animasyonlar</span><span class="seg">${[['acik','Açık'],['kapali','Kapalı']].map(([k,n])=>`<button class="${on((st.anim===false?'kapali':'acik')===k)}" data-canim="${k}">${n}</button>`).join('')}</span></div>
+        <div class="row crow"><span>Her şey cam gibi<small>Raf, pencere başlıkları, başlatıcı, hızlı ayarlar ve paneller buzlu cam olur</small></span><span class="seg">${[['kapali','Kapalı'],['acik','Açık']].map(([k,n])=>`<button class="${on((st.glass?'acik':'kapali')===k)}" data-cglass="${k}">${n}</button>`).join('')}</span></div></div>
       <div class="csec"><b>Arka plan</b><small>Renkler internetsiz de çalışır.${st.wallBy?` Şu anki fotoğraf: ${esc(st.wallBy)} / Unsplash`:''}</small><div class="cgrid">${bgs}${own}${H?`<button class="sw2" id="sWallPick" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim</button>`:`<label class="sw2" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim<input type="file" id="sWallFile" accept="image/*" hidden></label>`}</div></div>
       <div class="csec"><b>Unsplash fotoğrafları</b><small>Fotoğraflar Unsplash'ten, Picsum aracılığıyla gelir.</small>${un}</div>
       <div class="csec"><b>Vurgu rengi</b><small>Butonlar, seçili öğeler ve ikonlar</small><div class="cgrid">${Object.entries(ACC).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.accent===k)}" data-acc="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>
@@ -1054,8 +1055,11 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode'];
+const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
+// 0.9.5: tek "Oyunlar" uygulaması dört ayrı oyuna bölündü
+{const G4=['sudoku','solitaire','chess','mines'],sw=a=>Array.isArray(a)&&a.includes('oyunlar')?a.flatMap(x=>x==='oyunlar'?G4.filter(g=>!a.includes(g)):[x]):a;
+ st.apps=sw(st.apps);if(Array.isArray(st.pins))st.pins=st.pins.includes('sudoku')?st.pins.filter(x=>x!=='oyunlar'):st.pins.map(x=>x==='oyunlar'?'sudoku':x);if(Array.isArray(st.layout))st.layout=sw(st.layout).map(x=>x&&typeof x==='object'&&Array.isArray(x.a)?{...x,a:sw(x.a)}:x)}
 let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);
   // Büyük arka plan resmi dosyada duruyorsa her kayıtta localStorage'a yazılmaz (açılışta dosyadan okunur)
   if(o.wallData&&st.wallFile&&o.wallData.length>3e5)o.wallData='';try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
@@ -1115,7 +1119,7 @@ ENRX.push([/^Renk (#[0-9A-Fa-f]{3,8})$/,'Colour $1'],[/^(Bağlı|Güvenli|Açık
   [/^(\d+) sn önce: (.*)$/,(m,n,x)=>`${n} s ago: ${x.replace(/%(\d+)/g,'$1%')}`],[/^Şimdi: (.*)$/,(m,x)=>'Now: '+x.replace(/%(\d+)/g,'$1%')],[/^(.+) çıkarılabilir$/,'$1 can be removed'],
   [/^(.*?) ?sana bildirim göndermek istiyor(\.?)$/,(m,h,d)=>h?`${h} wants to send you notifications${d}`:'Wants to send you notifications'+d],
   [/^(.*?) ?((?:kameranı|mikrofonunu)(?: ve (?:kameranı|mikrofonunu))?) kullanmak istiyor(\.?)$/,(m,h,w,d)=>{const x=w.split(' ve ').map(y=>PERMW[y]).join(' and ');return h?`${h} wants to use ${x}${d}`:`Wants to use ${x}${d}`}],
-  [/^([^:]+): ([\d.,]+ (?:B|KB|MB|GB|TB))$/,(m,a,b)=>`${EN[a]||a}: ${b}`],[/^(.+) – Oyunlar$/,(m,a)=>`${EN[a]||a} – Games`]);
+  [/^([^:]+): ([\d.,]+ (?:B|KB|MB|GB|TB))$/,(m,a,b)=>`${EN[a]||a}: ${b}`]);
 function trText(v){const k=v.trim();if(!k)return null;
   if(Object.prototype.hasOwnProperty.call(EN,k))return v.replace(k,EN[k]);
   for(const [r,t] of ENRX)if(r.test(k))return v.replace(k,k.replace(r,t));return null}
@@ -1188,7 +1192,7 @@ function applyWall(){const r=document.documentElement.style;
   const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
-  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust')}
+  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust')}
 async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
@@ -1204,8 +1208,8 @@ function settingsExtra(el){
     if(ck){st.clock=ck.dataset.clk;save();applyTheme();renderSettings(el)}
     if(bp){st.barPos=bp.dataset.bpos;save();applyTheme();renderSettings(el)}
     if(bs){st.barStyle=bs.dataset.bsty;save();applyTheme();renderSettings(el)}
-    const cg=e.target.closest('[data-cth],[data-crad],[data-csz],[data-ch12],[data-canim]');
-    if(cg){const d=cg.dataset;if(d.cth)st.theme=d.cth;if(d.crad)st.radius=d.crad;if(d.csz)st.barSize=d.csz;if(d.ch12)st.h12=d.ch12==='12';if(d.canim)st.anim=d.canim==='acik';save();applyTheme();tick();renderSettings(el)}
+    const cg=e.target.closest('[data-cth],[data-crad],[data-csz],[data-ch12],[data-canim],[data-cglass]');
+    if(cg){const d=cg.dataset;if(d.cth)st.theme=d.cth;if(d.crad)st.radius=d.crad;if(d.csz)st.barSize=d.csz;if(d.ch12)st.h12=d.ch12==='12';if(d.canim)st.anim=d.canim==='acik';if(d.cglass)st.glass=d.cglass==='acik';save();applyTheme();tick();renderSettings(el)}
     if(up)setPhoto(up.dataset.uid,up.dataset.by,el);
     if(e.target.id==='uMore')loadPhotos(m,true);
     if(e.target.id==='sPassBtn'){const v=m.querySelector('#sPass').value;st.pass=v?await sha(v):'';save();renderSettings(el);hint(v?'Kilit şifresi kaydedildi':'Kilit şifresi kaldırıldı')}
@@ -1526,15 +1530,28 @@ const NATIVE=[
    ic:flatTile('#2563C9','<path stroke-width="1.6" d="M12 6.8l4.4 2.4v5L12 16.6l-4.4-2.4v-5zM7.6 9.2 12 11.6l4.4-2.4M12 11.6v5"/><ellipse stroke-width="1.2" opacity=".65" cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-18 12 12)"/>'),
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
-  {id:'oyunlar',n:'Oyunlar',c:'Hama',g:'Oyun',hex:'#6A47C9',d:'Sudoku, Solitaire, Chess ve daha fazlası',w:1060,h:740,
-   ic:flatTile('#6A47C9','<path stroke-width="1.7" d="M8.2 8.5h7.6a3.6 3.6 0 0 1 3.5 2.8l.9 4a2.3 2.3 0 0 1-3.9 2.1L14.6 15.5H9.4l-1.7 1.9a2.3 2.3 0 0 1-3.9-2.1l.9-4a3.6 3.6 0 0 1 3.5-2.8z"/><path stroke-width="1.6" d="M8.4 10.7v2.6M7.1 12h2.6"/><circle cx="15.4" cy="11.2" r=".5" fill="#fff"/><circle cx="16.9" cy="12.7" r=".5" fill="#fff"/>'),
-   long:'Oyunlar; Hama\'nın görünümüne uyan beş oyun içerir: Sudoku, Solitaire, Chess, Mines ve 3D koşu oyunu Kristallager. İnternet gerekmez, rekorların saklanır.',
-   feats:['Sudoku: üç zorluk, not alma, ipucu ve geri alma','Solitaire: 1 ya da 3 kart çekme, sürükle bırak, otomatik bitirme','Chess: üç seviyeli bilgisayar ya da iki kişilik oyun','Mines: üç zorluk, bayrak ve hızlı açma','Kristallager: 3D koşu; Performans modunda gölgeler ve daha keskin görüntü']},
+  {id:'sudoku',n:'Sudoku',c:'Hama',g:'Oyun',hex:'#2F6FB8',d:'Sayı bulmacası',w:880,h:720,
+   ic:flatTile('#2F6FB8','<rect stroke-width="1.6" x="5" y="5" width="14" height="14" rx="2.2"/><path stroke-width="1.15" d="M9.67 5v14M14.33 5v14M5 9.67h14M5 14.33h14"/>'),
+   long:'Sudoku; her seferinde yeni üretilen, tek çözümlü bulmacalar sunar. Not alabilir, ipucu isteyebilir, hamlelerini geri alabilirsin. Yarım bıraktığın oyun kaldığı yerden sürer.',
+   feats:['Kolay, orta ve zor; her bulmacanın tek çözümü var','Not alma, ipucu ve geri alma','Aynı sayılar ve hatalar vurgulanır','Klavyeyle de oynanır','En iyi süren saklanır']},
+  {id:'solitaire',n:'Solitaire',c:'Hama',g:'Oyun',hex:'#1F7A4D',d:'Kart oyunu',w:980,h:720,
+   ic:flatTile('#1F7A4D','<rect stroke-width="1.5" x="9.6" y="4.6" width="8.4" height="12" rx="1.6" transform="rotate(12 13.8 10.6)"/><rect stroke-width="1.5" x="6" y="7.4" width="8.4" height="12" rx="1.6" fill="#1F7A4D"/><path stroke="none" fill="#fff" d="M10.2 11.2l-1.7 2.2 1.7 2.2 1.7-2.2z"/>'),
+   long:'Solitaire (Klondike); kartları sürükleyip bırakarak ya da tıklayarak oynanır. 1 ya da 3 kart çekme seçeneği, sınırsız geri alma ve otomatik bitirme vardır.',
+   feats:['1 ya da 3 kart çekme','Sürükle bırak ya da tıklayarak taşı','Sınırsız geri alma','Otomatik bitirme','En iyi süren saklanır']},
+  {id:'chess',n:'Chess',c:'Hama',g:'Oyun',hex:'#5B4636',d:'Bilgisayara ya da arkadaşına karşı',w:960,h:740,
+   ic:flatTile('#5B4636','<path stroke-width="1.5" d="M6.5 19.3h11M8 16.6h8M9 16.6l.7-6.1h4.6l.7 6.1M7.5 4.7v3.4l1.5 2.4h6l1.5-2.4V4.7h-2.2v1.6h-1.5V4.7h-1.6v1.6H9.7V4.7z"/>'),
+   long:'Chess; üç seviyeli bilgisayara karşı ya da aynı bilgisayarda iki kişi oynanır. Bilgisayar arka planda düşünür, arayüz takılmaz. Tüm kurallar geçerlidir: rok, geçerken alma, terfi ve beraberlik kuralları.',
+   feats:['Üç seviyeli bilgisayar ya da iki kişilik oyun','Beyaz ya da siyahla başla','Geçerli hamleler gösterilir','Hamle listesi, alınan taşlar ve geri alma','Şah mat, pat ve beraberlik kuralları']},
+  {id:'mines',n:'Mines',c:'Hama',g:'Oyun',hex:'#C2413B',d:'Mayınlara basmadan temizle',w:860,h:660,
+   ic:flatTile('#C2413B','<circle stroke="none" fill="#fff" cx="12" cy="12.4" r="4.9"/><path stroke-width="1.5" d="M12 5v2.1M12 17.7v2.1M4.6 12.4h2.1M17.3 12.4h2.1M6.8 7.2l1.5 1.5M15.7 16.1l1.5 1.5M17.2 7.2l-1.5 1.5M8.3 16.1l-1.5 1.5"/><circle stroke="none" fill="#C2413B" cx="10.4" cy="10.8" r="1.2"/>'),
+   long:'Mines; mayınlara basmadan tüm kareleri açmaya çalıştığın klasik bulmacadır. İlk tıklama her zaman güvenlidir. Sağ tık ya da uzun basma ile bayrak koyarsın.',
+   feats:['Kolay, orta ve zor','İlk tıklama her zaman güvenli','Sağ tık ya da uzun basma ile bayrak','Açık sayıya tıklayarak hızlı açma','En iyi süren saklanır']},
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
-const appLib=id=>loadScript(`apps/${id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
+const GAMEAPPS=['sudoku','solitaire','chess','mines'];
+const appLib=id=>loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
   const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,pmode:()=>pmode(),setPMode:m=>setPMode(m),

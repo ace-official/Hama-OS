@@ -1053,3 +1053,18 @@ body.hc .seg button.on{box-shadow:inset 0 0 0 2px var(--hc)}
 body.hc .sw{box-shadow:inset 0 0 0 2px var(--hc)}
 body.hc :focus-visible{outline:3px solid #FFB000!important;outline-offset:2px}
 body.hc a{text-decoration:underline}
+
+/* Her şey cam gibi: raf, pencere başlıkları, başlatıcı, hızlı ayarlar ve diğer paneller yarı saydam ve buzlu.
+   Pil tasarrufunda bulanıklık kapanır, o yüzden yüzeyler neredeyse opak olur. Yüksek kontrastta kapalıdır. */
+body.glass:not(.hc){--gl-a:62%;--gl-b:58%;--gl-blur:blur(26px) saturate(1.6);--panel-2s:var(--panel-2);--panel-3s:var(--panel-3)}
+body.glass.saver:not(.hc){--gl-a:94%;--gl-b:92%}
+body.glass:not(.hc) .bar{background:color-mix(in srgb,var(--bar) var(--gl-b),transparent);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur)}
+body.glass:not(.hc) .pop,body.glass:not(.hc) .clip,body.glass:not(.hc) .ctx{background:color-mix(in srgb,var(--panel) var(--gl-a),transparent);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);
+  box-shadow:var(--shadow),inset 0 0 0 1px rgba(255,255,255,.22)}
+body.glass:not(.hc):not(.saver) .pop,body.glass:not(.hc):not(.saver) .clip{--panel-2:rgb(from var(--panel-2s) r g b / .55);--panel-3:rgb(from var(--panel-3s) r g b / .5)}
+body.glass:not(.hc) .win{background:transparent}
+body.glass:not(.hc) .wb{background:var(--w-bg)}
+body.glass:not(.hc) .wt{background:color-mix(in srgb,var(--panel) var(--gl-a),transparent);backdrop-filter:var(--gl-blur);-webkit-backdrop-filter:var(--gl-blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+body.glass[data-theme=koyu]:not(.hc) .pop,body.glass[data-theme=koyu]:not(.hc) .clip,body.glass[data-theme=koyu]:not(.hc) .ctx{box-shadow:var(--shadow),inset 0 0 0 1px rgba(255,255,255,.1)}
+body.glass[data-theme=koyu]:not(.hc) .wt{box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.crow>span:first-child small{display:block;font-size:11.5px;color:var(--ink-2);max-width:300px;line-height:1.35;margin-top:1px}

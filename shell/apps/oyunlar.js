@@ -1,21 +1,12 @@
-/* Oyunlar: Sudoku, Solitaire, Chess, Mines ve Kristallager (3D).
+/* Hama oyunları: Sudoku, Solitaire, Chess ve Mines. Her biri mağazada ayrı bir uygulamadır.
    Hepsi kabuğun içinde çizilir: tema renkleri, koyu mod ve ekran ölçeği (HiDPI) kendiliğinden uyar. */
 (function () {
   'use strict';
   const CSS = `
 .oy{display:flex;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:14px;outline:none;user-select:none;-webkit-user-select:none}
-.oy-side{width:196px;flex:none;background:var(--w-side);padding:14px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--w-line);overflow:auto}
-.oy-side button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;text-align:left;color:var(--w-fg)}
-.oy-side button:hover{background:color-mix(in srgb,var(--btn) 12%,transparent)}
-.oy-side button.on{background:var(--btn);color:var(--btn-fg)}
-.oy-side .gi{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--btn) 14%,var(--w-card));color:var(--btn)}
-.oy-side button.on .gi{background:rgba(255,255,255,.18);color:inherit}
-.oy-side .gi svg{width:19px;height:19px}
-.oy-side b{font-weight:500;display:block}.oy-side small{display:block;font-size:11.5px;opacity:.72;margin-top:1px}
 .oy-main{flex:1;display:flex;flex-direction:column;min-width:0}
 .oy-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--w-line);background:var(--w-bar);min-height:54px;flex-wrap:wrap}
 .oy-bar .sp{flex:1}
-.oy-title{font-size:15px;font-weight:600;margin-right:4px}
 .oy-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .oy-ctl .sbtn{padding:7px 13px;font-size:13px}
 .oy-st{font-variant-numeric:tabular-nums;display:flex;gap:14px;align-items:center;font-size:13.5px}
@@ -30,10 +21,8 @@
 .oy-card .big{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--btn)}
 @keyframes oyIn{from{opacity:0}}@keyframes oyPop{from{transform:scale(.92);opacity:0}}
 body.noanim .oy-over,body.noanim .oy-card{animation:none}
-body[data-theme=koyu] .oy-side .gi,body[data-theme=koyu] .sd-c,body[data-theme=koyu] .oy-card .big{color:color-mix(in srgb,var(--btn) 38%,#fff)}
 body[data-theme=koyu] .sd-c.g{color:var(--w-fg)}body[data-theme=koyu] .sd-c.bad{color:#F2788A}
-body.tablet .oy-side button{padding:12px 10px}body.tablet .oy-seg button{padding:9px 14px}
-
+body.tablet 
 /* Sudoku */
 .sd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:28px;padding:18px}
 .sd.col{flex-direction:column;gap:16px}
@@ -111,26 +100,18 @@ body.noanim .kc{transition:none}
 .ch-promo button:hover{background:var(--btn);color:var(--btn-fg)}
 
 /* Mines */
-.mn{position:absolute;inset:0;display:grid;place-items:center;padding:14px}
-.mn-g{display:grid;gap:2px;padding:6px;border-radius:12px;background:var(--w-line)}
-.mn-c{width:var(--cs);height:var(--cs);border-radius:calc(var(--cs) * .18);display:grid;place-items:center;font-size:calc(var(--cs) * .56);font-weight:700;background:color-mix(in srgb,var(--btn) 20%,var(--w-card));cursor:pointer;font-variant-numeric:tabular-nums;transition:background .1s,transform .1s;padding:0}
-.mn-c:hover{background:color-mix(in srgb,var(--btn) 30%,var(--w-card))}
-.mn-c.o{background:var(--w-card);cursor:default;animation:mnOpen .18s}
+.oy-mn{position:absolute;inset:0;display:grid;place-items:center;padding:14px}
+.oy-mn-g{display:grid;gap:2px;padding:6px;border-radius:12px;background:var(--w-line)}
+.oy-mn-c{width:var(--cs);height:var(--cs);border-radius:calc(var(--cs) * .18);display:grid;place-items:center;font-size:calc(var(--cs) * .56);font-weight:700;background:color-mix(in srgb,var(--btn) 20%,var(--w-card));cursor:pointer;font-variant-numeric:tabular-nums;transition:background .1s,transform .1s;padding:0}
+.oy-mn-c:hover{background:color-mix(in srgb,var(--btn) 30%,var(--w-card))}
+.oy-mn-c.o{background:var(--w-card);cursor:default;animation:mnOpen .18s}
 @keyframes mnOpen{from{transform:scale(.7);opacity:.4}}
-.mn-c svg{width:62%;height:62%}
-.mn-c.f{color:#D23B4E}.mn-c.boom{background:#E5485F!important;color:#fff}.mn-c.x{color:var(--w-fg);opacity:.55}
-.mn-c.n1{color:#2F6FD0}.mn-c.n2{color:#2B8A4E}.mn-c.n3{color:#D23B4E}.mn-c.n4{color:#5B3FB8}.mn-c.n5{color:#A4532A}.mn-c.n6{color:#1F8A8A}.mn-c.n7{color:#333}.mn-c.n8{color:#777}
-body[data-theme=koyu] .mn-c.n1{color:#78A6F2}body[data-theme=koyu] .mn-c.n2{color:#5EC489}body[data-theme=koyu] .mn-c.n3{color:#F2788A}body[data-theme=koyu] .mn-c.n4{color:#B39BF2}body[data-theme=koyu] .mn-c.n5{color:#E3A06F}body[data-theme=koyu] .mn-c.n6{color:#5FD0D0}body[data-theme=koyu] .mn-c.n7{color:#ddd}
-body.noanim .mn-c.o{animation:none}
+.oy-mn-c svg{width:62%;height:62%}
+.oy-mn-c.f{color:#D23B4E}.oy-mn-c.boom{background:#E5485F!important;color:#fff}.oy-mn-c.x{color:var(--w-fg);opacity:.55}
+.oy-mn-c.n1{color:#2F6FD0}.oy-mn-c.n2{color:#2B8A4E}.oy-mn-c.n3{color:#D23B4E}.oy-mn-c.n4{color:#5B3FB8}.oy-mn-c.n5{color:#A4532A}.oy-mn-c.n6{color:#1F8A8A}.oy-mn-c.n7{color:#333}.oy-mn-c.n8{color:#777}
+body[data-theme=koyu] .oy-mn-c.n1{color:#78A6F2}body[data-theme=koyu] .oy-mn-c.n2{color:#5EC489}body[data-theme=koyu] .oy-mn-c.n3{color:#F2788A}body[data-theme=koyu] .oy-mn-c.n4{color:#B39BF2}body[data-theme=koyu] .oy-mn-c.n5{color:#E3A06F}body[data-theme=koyu] .oy-mn-c.n6{color:#5FD0D0}body[data-theme=koyu] .oy-mn-c.n7{color:#ddd}
+body.noanim .oy-mn-c.o{animation:none}
 
-/* Kristallager */
-.kr{position:absolute;inset:0;background:#120F1C;touch-action:none}
-.kr canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-.kr-hud{position:absolute;left:16px;top:14px;display:flex;gap:10px;pointer-events:none}
-.kr-hud span{background:rgba(20,16,32,.55);color:#fff;border-radius:10px;padding:6px 11px;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center}
-.kr-hud svg{width:15px;height:15px}
-.kr-fps{position:absolute;right:14px;top:14px;color:rgba(255,255,255,.6);font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
-.kr-q{font-size:12.5px;opacity:.75}
 `;
   let styled = false;
   const KEY = 'hama:oyunlar';
@@ -145,18 +126,12 @@ body.noanim .mn-c.o{animation:none}
   const VS = '︎';
   const SV = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
   const IC = {
-    sudoku: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>'),
-    kart: SV('<rect x="8" y="3.5" width="11" height="15" rx="2" transform="rotate(10 13.5 11)"/><rect x="4.5" y="5.5" width="11" height="15" rx="2" fill="var(--w-card)"/><path d="M10 10.5l-2 2.6 2 2.6 2-2.6z" fill="currentColor"/>'),
-    satranc: SV('<path d="M6.5 20.5h11M8 17.5h8M9 17.5l.7-7h4.6l.7 7M7.5 4v3.5l1.5 3h6l1.5-3V4h-2.2v1.6h-1.5V4h-1.6v1.6H9.7V4z"/>'),
-    mayin: SV('<circle cx="12" cy="13" r="5.5"/><path d="M12 4v2.5M12 19.5V22M3 13h2.5M18.5 13H21M5.6 6.6l1.8 1.8M16.6 17.6l1.8 1.8M18.4 6.6l-1.8 1.8M7.4 17.6l-1.8 1.8"/><path d="M10 11.2a2 2 0 0 1 2-1.4"/>'),
-    kristal: SV('<path d="M12 3l6 6.5-6 11.5-6-11.5z"/><path d="M6 9.5h12M12 3l-2.2 6.5L12 21l2.2-11.5z"/>'),
     undo: SV('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
     pen: SV('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
     erase: SV('<path d="M20 20H9L4.5 15.5a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L12 18.8"/>'),
     bulb: SV('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'),
     flag: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 21V4h1.8v1h10.4l-2.4 4.5 2.4 4.5H7.8v7z"/></svg>',
     mine: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/><path d="M11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8L7 8.4zM16.6 17.6 18 16.2l2.8 2.8-1.4 1.4zM18 4.2l1.4 1.4-2.8 2.8L15.2 7zM5.6 19.8 4.2 18.4 7 15.6l1.4 1.4z"/><circle cx="10" cy="10" r="1.6" fill="#fff" opacity=".7"/></svg>',
-    gem: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l6 6.5-6 11.5-6-11.5z"/></svg>',
     recycle: SV('<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>'),
   };
 
@@ -718,7 +693,7 @@ body.noanim .mn-c.o{animation:none}
   function Mines(ctx) {
     const { t, stage, ctl, status } = ctx;
     let lv = store.get('mayinLv', 'kolay'), W, H, M, mine, open, flag, num, started, over, flagMode = false, openCount;
-    const root = el('div', 'mn'), g = el('div', 'mn-g'); root.appendChild(g); stage.appendChild(root);
+    const root = el('div', 'oy-mn'), g = el('div', 'oy-mn-g'); root.appendChild(g); stage.appendChild(root);
     const st = el('span'); status.append(st);
     const tm = clock(ctx, () => drawStatus());
     const fb = btn('', () => { flagMode = !flagMode; fb.classList.toggle('ghost', !flagMode); }, true); fb.innerHTML = `<span style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;margin-right:6px">${IC.flag}</span>${t('Bayrak koy')}`;
@@ -728,7 +703,7 @@ body.noanim .mn-c.o{animation:none}
       mine = new Uint8Array(N); open = new Uint8Array(N); flag = new Uint8Array(N); num = new Uint8Array(N); started = false; over = false; openCount = 0;
       tm.reset(); stage.querySelectorAll('.oy-over').forEach((o) => o.remove());
       g.style.gridTemplateColumns = `repeat(${W},var(--cs))`; g.innerHTML = '';
-      for (let i = 0; i < N; i++) { const c = el('button', 'mn-c'); c.dataset.i = i; g.appendChild(c); }
+      for (let i = 0; i < N; i++) { const c = el('button', 'oy-mn-c'); c.dataset.i = i; g.appendChild(c); }
       layout(); drawStatus();
     }
     const nb = (i) => { const x = i % W, y = (i / W) | 0, o = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H) o.push(ny * W + nx); } return o; };
@@ -740,8 +715,8 @@ body.noanim .mn-c.o{animation:none}
     }
     function cell(i) {
       const c = g.children[i]; if (!c) return;
-      if (open[i]) { c.className = 'mn-c o' + (mine[i] ? '' : num[i] ? ' n' + num[i] : ''); c.innerHTML = mine[i] ? IC.mine : num[i] || ''; }
-      else { c.className = 'mn-c' + (flag[i] ? ' f' : ''); c.innerHTML = flag[i] ? IC.flag : ''; }
+      if (open[i]) { c.className = 'oy-mn-c o' + (mine[i] ? '' : num[i] ? ' n' + num[i] : ''); c.innerHTML = mine[i] ? IC.mine : num[i] || ''; }
+      else { c.className = 'oy-mn-c' + (flag[i] ? ' f' : ''); c.innerHTML = flag[i] ? IC.flag : ''; }
     }
     function reveal(i) {
       const q = [i]; while (q.length) { const j = q.pop(); if (open[j] || flag[j]) continue; open[j] = 1; openCount++; cell(j); if (!num[j] && !mine[j]) for (const k of nb(j)) if (!open[k]) q.push(k); }
@@ -773,12 +748,12 @@ body.noanim .mn-c.o{animation:none}
     function drawStatus() { const f = flag ? flag.reduce((a, b) => a + b, 0) : 0; st.innerHTML = `<span><span style="display:inline-flex;width:15px;height:15px;color:#D23B4E">${IC.flag}</span>${M - f}</span><span><i>${t('Süre')}</i>${fmtT(tm.sec)}</span>`; }
     let lp = null;
     g.addEventListener('pointerdown', (e) => {
-      const c = e.target.closest('.mn-c'); if (!c) return; const i = +c.dataset.i;
+      const c = e.target.closest('.oy-mn-c'); if (!c) return; const i = +c.dataset.i;
       if (e.button === 2) { e.preventDefault(); toggleFlag(i); return; }
       if (e.button !== 0) return;
       lp = { i, done: false, tm: setTimeout(() => { if (lp && !open[i]) { lp.done = true; toggleFlag(i); } }, 450) };
     });
-    g.addEventListener('pointerup', (e) => { if (!lp) return; clearTimeout(lp.tm); const c = e.target.closest('.mn-c'); if (!lp.done && c && +c.dataset.i === lp.i) click(lp.i); lp = null; });
+    g.addEventListener('pointerup', (e) => { if (!lp) return; clearTimeout(lp.tm); const c = e.target.closest('.oy-mn-c'); if (!lp.done && c && +c.dataset.i === lp.i) click(lp.i); lp = null; });
     g.addEventListener('pointerleave', () => { if (lp) { clearTimeout(lp.tm); lp = null; } });
     g.addEventListener('contextmenu', (e) => e.preventDefault());
     const layout = () => { const SW = stage.clientWidth - 40, SH = stage.clientHeight - 40; if (!W || SW <= 0) return; const cs = Math.max(18, Math.min(46, Math.floor(Math.min((SW - 12) / W - 2, (SH - 12) / H - 2)))); root.style.setProperty('--cs', cs + 'px'); };
@@ -787,179 +762,28 @@ body.noanim .mn-c.o{animation:none}
     return { destroy() { tm.dispose(); ro.disconnect(); } };
   }
 
-  /* ---------------- Kristallager (3D) ----------------
-     Üç şeritli yolda kayan top: engellerden kaç, kristal topla. Performans modunda gölgeler ve tam çözünürlük açılır. */
-  function Crystal(ctx) {
-    const { t, stage, ctl, status, UI } = ctx;
-    const root = el('div', 'kr'); stage.appendChild(root);
-    const hud = el('div', 'kr-hud', `<span class="d">0 m</span><span class="g"><span style="display:inline-flex;color:#F2C46B">${IC.gem}</span><b>0</b></span>`), fpsEl = el('div', 'kr-fps');
-    root.append(hud, fpsEl);
-    const hi = !!(UI.pmode && UI.pmode() === 'perf');
-    const q = el('span', 'kr-q'); q.textContent = hi ? t('Yüksek kalite (Performans modu)') : t('Normal kalite');
-    status.append(q);
-    let disposed = false, raf = 0, ro = null, renderer = null;
-    const destroyFns = [];
-    const best = () => store.get('kristalBest', 0);
-    (async () => {
-      try { await UI.lib('lib/three-bundle.js'); } catch { /* */ }
-      if (disposed) return;
-      const X = window.HAMA3D;
-      if (!X || !X.THREE) { overlay(stage, t('3D çalışmıyor'), t('3D kütüphanesi yüklenemedi.'), [[t('Tamam'), null]]); return; }
-      const T = X.THREE;
-      try { renderer = new T.WebGLRenderer({ antialias: hi, powerPreference: hi ? 'high-performance' : 'default' }); }
-      catch { overlay(stage, t('3D çalışmıyor'), t('Bu bilgisayarda 3D çizim açılamadı.'), [[t('Tamam'), null]]); return; }
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, hi ? 2 : 1.25));
-      renderer.shadowMap.enabled = hi; renderer.shadowMap.type = T.PCFSoftShadowMap;
-      root.prepend(renderer.domElement);
-      const acc = (getComputedStyle(root).getPropertyValue('--btn') || '#6B4FD1').trim();
-      const accC = new T.Color(); try { accC.set(acc); } catch { accC.set('#6B4FD1'); }
-      const sky = new T.Color('#1B1530').lerp(accC, 0.18);
-      const scene = new T.Scene(); scene.background = sky; scene.fog = new T.Fog(sky, 28, 92);
-      const cam = new T.PerspectiveCamera(62, 1, 0.1, 200); cam.position.set(0, 3.3, 6.6); cam.lookAt(0, 0.4, -7);
-      scene.add(new T.HemisphereLight(0xdcd6ff, 0x2a2140, 1.1));
-      const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 10, 4); sun.castShadow = hi;
-      if (hi) { sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -30, near: 1, far: 40 }); sun.target.position.set(0, 0, -8); scene.add(sun.target); }
-      scene.add(sun);
-      const LANE = 1.7;
-      // Yol: kayan şerit dokusu
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const g2 = cv.getContext('2d');
-      const base = new T.Color('#2B2440').lerp(accC, 0.25), lineC = new T.Color('#ffffff');
-      g2.fillStyle = '#' + base.getHexString(); g2.fillRect(0, 0, 256, 256);
-      g2.fillStyle = 'rgba(255,255,255,.05)'; g2.fillRect(0, 0, 256, 128);
-      g2.fillStyle = '#' + lineC.getHexString(); g2.globalAlpha = 0.35; g2.fillRect(84, 0, 3, 80); g2.fillRect(169, 0, 3, 80); g2.globalAlpha = 1;
-      const tex = new T.CanvasTexture(cv); tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(1, 30); tex.colorSpace = T.SRGBColorSpace;
-      if (hi) tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const road = new T.Mesh(new T.PlaneGeometry(LANE * 3 + 0.6, 160), new T.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
-      road.rotation.x = -Math.PI / 2; road.position.z = -70; road.receiveShadow = hi; scene.add(road);
-      const railM = new T.MeshStandardMaterial({ color: accC, emissive: accC, emissiveIntensity: 0.9 });
-      for (const s of [-1, 1]) { const r = new T.Mesh(new T.BoxGeometry(0.12, 0.12, 160), railM); r.position.set(s * (LANE * 1.5 + 0.36), 0.06, -70); scene.add(r); }
-      // Uzaktaki yıldızlar
-      const sp = new Float32Array(900); for (let i = 0; i < 300; i++) { sp[i * 3] = (Math.random() - 0.5) * 160; sp[i * 3 + 1] = 4 + Math.random() * 50; sp[i * 3 + 2] = -40 - Math.random() * 120; }
-      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
-      scene.add(new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0.7, fog: false })));
-      const ball = new T.Mesh(new T.SphereGeometry(0.42, 32, 20), new T.MeshStandardMaterial({ color: accC.clone().lerp(new T.Color('#ffffff'), 0.25), roughness: 0.25, metalness: 0.3, emissive: accC, emissiveIntensity: 0.25 }));
-      ball.castShadow = hi; scene.add(ball);
-      const stripe = new T.Mesh(new T.TorusGeometry(0.42, 0.04, 8, 32), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }));
-      stripe.rotation.y = Math.PI / 2; ball.add(stripe);
-      const blockG = new T.BoxGeometry(LANE * 0.78, 1.1, 0.9), wallG = new T.BoxGeometry(LANE * 3 + 0.4, 0.42, 0.45), gemG = new T.OctahedronGeometry(0.3);
-      const blockM = new T.MeshStandardMaterial({ color: new T.Color('#3D3554').lerp(accC, 0.2), roughness: 0.5, emissive: accC, emissiveIntensity: 0.08 });
-      const wallM = new T.MeshStandardMaterial({ color: 0xE8743F, roughness: 0.4, emissive: 0xE8743F, emissiveIntensity: 0.25 });
-      const gemM = new T.MeshStandardMaterial({ color: 0xF2C46B, roughness: 0.15, metalness: 0.4, emissive: 0x8a6510, emissiveIntensity: 0.6 });
-      let objs = [], state = 'ready', lane = 0, bx = 0, by = 0.42, vy = 0, speed = 14, dist = 0, gems = 0, nextZ = -30, shake = 0;
-      const spawnRow = (z) => {
-        const d = Math.random();
-        if (d < 0.18 && dist > 120) { const m = new T.Mesh(wallG, wallM); m.position.set(0, 0.21, z); m.castShadow = hi; scene.add(m); objs.push({ m, k: 'wall', z }); return; }
-        const lanes = shuffle([-1, 0, 1]), n = dist < 80 ? 1 : Math.random() < 0.45 ? 2 : 1;
-        for (let i = 0; i < n; i++) { const m = new T.Mesh(blockG, blockM); m.position.set(lanes[i] * LANE, 0.55, z); m.castShadow = hi; m.receiveShadow = hi; scene.add(m); objs.push({ m, k: 'block', l: lanes[i], z }); }
-        if (Math.random() < 0.75) { const gl = lanes[n]; for (let j = 0; j < 3; j++) { const m = new T.Mesh(gemG, gemM); m.position.set(gl * LANE, 0.75, z - 3 - j * 1.6); m.castShadow = hi; scene.add(m); objs.push({ m, k: 'gem', l: gl, z: z - 3 - j * 1.6 }); } }
-      };
-      const reset = () => { objs.forEach((o) => scene.remove(o.m)); objs = []; lane = 0; bx = 0; by = 0.42; vy = 0; speed = 14; dist = 0; gems = 0; nextZ = -30; ball.position.set(0, by, 0); hudDraw(); };
-      const hudDraw = () => { hud.querySelector('.d').textContent = Math.floor(dist) + ' m'; hud.querySelector('.g b').textContent = gems; };
-      const score = () => Math.floor(dist) + gems * 10;
-      const startScreen = () => {
-        state = 'ready';
-        const o = overlay(stage, 'Kristallager', t('Engellerden kaç, kristalleri topla. Sol/sağ ok ile şerit değiştir, boşluk ya da yukarı ok ile zıpla. Dokunmatik ekranda kaydır.'), [[t('Başla'), () => { reset(); state = 'run'; root.focus && ctx.focus(); }]], best() ? `${t('En iyi')}: ${best()}` : null);
-        if (!hi && UI.setPMode) { const b = el('button', 'sbtn ghost'); b.textContent = t('Performans moduna geç'); b.onclick = () => { o.remove(); UI.setPMode('perf'); setTimeout(() => ctx.reopen(), 900); }; o.querySelector('.row').appendChild(b); const p = el('p', 'kr-q'); p.textContent = t('Performans modunda gölgeler ve daha keskin görüntü açılır.'); o.querySelector('.oy-card').appendChild(p); }
-      };
-      const crash = () => {
-        state = 'over'; shake = 0.5; const sc = score(), bs = best(), rec = sc > bs; if (rec) store.set('kristalBest', sc);
-        setTimeout(() => { if (!disposed) overlay(stage, rec ? t('Yeni rekor!') : t('Oyun bitti'), `${Math.floor(dist)} m · ${gems} ${t('kristal')}${!rec && bs ? ` · ${t('En iyi')}: ${bs}` : ''}`, [[t('Tekrar oyna'), () => { reset(); state = 'run'; ctx.focus(); }]], String(sc)); }, 650);
-      };
-      const resize = () => { const w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1 ? 75 : 62; cam.updateProjectionMatrix(); };
-      ro = new ResizeObserver(resize); ro.observe(root); resize();
-      let prev = performance.now(), fpsN = 0, fpsT = 0;
-      const loop = (now) => {
-        raf = requestAnimationFrame(loop);
-        let dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-        if (ctx.hidden()) return;
-        fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
-        if (state === 'pause') dt = 0;
-        if (state === 'run') {
-          speed = Math.min(34, speed + dt * 0.32); const dz = speed * dt; dist += dz;
-          tex.offset.y += dz / (160 / 30);
-          bx += (lane * LANE - bx) * (1 - Math.exp(-dt * 14));
-          if (by > 0.42 || vy > 0) { vy -= 26 * dt; by += vy * dt; if (by <= 0.42) { by = 0.42; vy = 0; } }
-          ball.position.set(bx, by, 0); ball.rotation.x -= dz / 0.42; ball.rotation.z = (bx - lane * LANE) * 0.25;
-          nextZ += dz; while (nextZ > -95) { spawnRow(nextZ - 0); nextZ -= Math.max(7, 15 - dist / 120) + Math.random() * 4; }
-          for (const o of objs) {
-            o.z += dz; o.m.position.z = o.z;
-            if (o.k === 'gem') o.m.rotation.y += dt * 3;
-            if (o.dead) continue;
-            const near = Math.abs(o.z) < (o.k === 'wall' ? 0.6 : o.k === 'gem' ? 0.7 : 0.85);
-            if (!near) continue;
-            if (o.k === 'gem' && Math.abs(bx - o.l * LANE) < LANE * 0.55 && by < 1.6) { o.dead = true; scene.remove(o.m); gems++; }
-            else if (o.k === 'block' && Math.abs(bx - o.l * LANE) < LANE * 0.62 && by - 0.42 < 1.02) { crash(); break; }
-            else if (o.k === 'wall' && by - 0.42 < 0.36) { crash(); break; }
-          }
-          objs = objs.filter((o) => { if (o.z > 9 || o.dead) { if (!o.dead) scene.remove(o.m); return false; } return true; });
-          hudDraw();
-        } else if (state === 'ready') { tex.offset.y += dt * 0.6; ball.rotation.x -= dt * 1.5; }
-        if (shake > 0) { shake = Math.max(0, shake - dt); cam.position.x = (Math.random() - 0.5) * shake * 0.6; cam.position.y = 3.3 + (Math.random() - 0.5) * shake * 0.6; } else { cam.position.x += (bx * 0.35 - cam.position.x) * Math.min(1, dt * 4); cam.position.y = 3.3; }
-        cam.lookAt(cam.position.x * 0.5, 0.4, -7);
-        renderer.render(scene, cam);
-      };
-      raf = requestAnimationFrame(loop);
-      const left = () => { if (state === 'run') lane = Math.max(-1, lane - 1); }, right = () => { if (state === 'run') lane = Math.min(1, lane + 1); }, jump = () => { if (state === 'run' && by <= 0.43) vy = 8.6; };
-      Crystal.keys = (e) => {
-        const k = e.key;
-        if (k === 'ArrowLeft' || k === 'a' || k === 'A') { left(); e.preventDefault(); }
-        else if (k === 'ArrowRight' || k === 'd' || k === 'D') { right(); e.preventDefault(); }
-        else if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W') { jump(); e.preventDefault(); }
-        else if (k === 'p' || k === 'P') { if (state === 'run') state = 'pause'; else if (state === 'pause') state = 'run'; }
-      };
-      let pd = null;
-      root.addEventListener('pointerdown', (e) => { pd = { x: e.clientX, y: e.clientY }; });
-      root.addEventListener('pointerup', (e) => {
-        if (!pd) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y; pd = null;
-        if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) (dx < 0 ? left : right)();
-        else if (dy < -30) jump();
-        else if (Math.hypot(dx, dy) < 10) { const r = root.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; if (x < 0.33) left(); else if (x > 0.67) right(); else jump(); }
-      });
-      destroyFns.push(() => { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); tex.dispose(); renderer.dispose(); });
-      startScreen();
-    })();
-    return {
-      key(e) { if (Crystal.keys) Crystal.keys(e); },
-      destroy() { disposed = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); Crystal.keys = null; destroyFns.forEach((f) => { try { f(); } catch { /* */ } }); },
-    };
-  }
-
   /* ---------------- Uygulama ---------------- */
   window.HamaApps = window.HamaApps || {};
-  window.HamaApps.oyunlar = function (host, UI) {
+  const mount = (Game) => function (host, UI) {
     if (!styled) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); styled = true; }
     const t = UI.t;
-    const GAMES = [
-      ['sudoku', 'Sudoku', t('Sayı bulmacası'), IC.sudoku, Sudoku],
-      ['kart', 'Solitaire', t('Kart oyunu'), IC.kart, Solitaire],
-      ['satranc', 'Chess', t('Bilgisayara ya da arkadaşına karşı'), IC.satranc, Chess],
-      ['mayin', 'Mines', t('Mayınlara basmadan temizle'), IC.mayin, Mines],
-      ['kristal', 'Kristallager', t('3D koşu oyunu'), IC.kristal, Crystal],
-    ];
-    host.innerHTML = `<div class="oy" tabindex="0"><nav class="oy-side">${GAMES.map(([id, n, d, ic]) => `<button data-g="${id}"><span class="gi">${ic}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</nav>
-      <section class="oy-main"><div class="oy-bar"><b class="oy-title"></b><span class="oy-ctl"></span><span class="sp"></span><span class="oy-st"></span></div><div class="oy-stage"></div></section></div>`;
-    const root = host.querySelector('.oy'), stage = host.querySelector('.oy-stage'), ctl = host.querySelector('.oy-ctl'), status = host.querySelector('.oy-st'), title = host.querySelector('.oy-title');
+    host.innerHTML = `<div class="oy" tabindex="0"><section class="oy-main"><div class="oy-bar"><span class="oy-ctl"></span><span class="sp"></span><span class="oy-st"></span></div><div class="oy-stage"></div></section></div>`;
+    const root = host.querySelector('.oy'), stage = host.querySelector('.oy-stage'), ctl = host.querySelector('.oy-ctl'), status = host.querySelector('.oy-st');
     const win = host.closest('.win');
-    let cur = null, curId = '';
+    let cur = null;
     const ctx = {
       t, UI, stage, ctl, status,
       hidden: () => !host.isConnected || !!(win && win.classList.contains('min')) || document.hidden,
       noanim: () => document.body.classList.contains('noanim'),
       focus: () => root.focus({ preventScroll: true }),
-      reopen: () => open(curId),
     };
-    function open(id) {
-      const G = GAMES.find((g) => g[0] === id) || GAMES[0];
-      if (cur && cur.destroy) try { cur.destroy(); } catch { /* */ }
-      stage.innerHTML = ''; ctl.innerHTML = ''; status.innerHTML = '';
-      curId = G[0]; title.textContent = G[1]; store.set('last', curId); UI.setTitle(G[1]);
-      root.querySelectorAll('.oy-side button').forEach((b) => b.classList.toggle('on', b.dataset.g === curId));
-      cur = G[4](ctx); ctx.focus();
-    }
-    root.querySelector('.oy-side').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b && b.dataset.g !== curId) open(b.dataset.g); });
     root.addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('input,textarea,select')) return; if (cur && cur.key) cur.key(e); });
     stage.addEventListener('pointerdown', () => { if (document.activeElement !== root && !root.contains(document.activeElement)) ctx.focus(); });
     UI.beforeClose(() => { if (cur && cur.destroy) try { cur.destroy(); } catch { /* */ } cur = null; return true; });
-    open(store.get('last', 'sudoku'));
+    cur = Game(ctx); ctx.focus();
   };
+  window.HamaApps.sudoku = mount(Sudoku);
+  window.HamaApps.solitaire = mount(Solitaire);
+  window.HamaApps.chess = mount(Chess);
+  window.HamaApps.mines = mount(Mines);
 })();
