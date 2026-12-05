@@ -47,7 +47,7 @@ mkdir "$W/x"
 tar -xzf "$W/src.tgz" -C "$W/x" --strip-components=1 || fail "İndirilen paket bozuk"
 NEW=$(tr -d ' \n' < "$W/x/VERSION" 2>/dev/null || true)
 [ -n "$NEW" ] || fail "Pakette sürüm bilgisi yok"
-for f in shell/index.html runtime/main.js runtime/preload.js runtime/system.js os/rootfs/usr/local/bin/hama-session; do
+for f in shell/index.html shell/style.css shell/i18n-en.js runtime/main.js runtime/preload.js runtime/system.js os/rootfs/usr/local/bin/hama-session; do
   [ -f "$W/x/$f" ] || fail "Paket eksik: $f"
 done
 if ! dpkg --compare-versions "$NEW" gt "$CUR"; then status done "Zaten güncel" 100 "$CUR"; exit 0; fi

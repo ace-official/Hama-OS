@@ -14,6 +14,7 @@ const SESSION = path.join(CONF_DIR, 'schnell.session');
 const SETTINGS = path.join(CONF_DIR, 'schnell.json');
 const PORT = 6807;
 const SECRET = crypto.randomBytes(18).toString('hex');
+const RPC_CONF = path.join(CONF_DIR, '.schnell-rpc.conf');
 const DEF = { dir: '', down: 0, up: 0, ratio: 1, seed: true, max: 5, dht: true };
 
 let proc = null, starting = null, onEvent = () => {}, watchT = null;
@@ -74,7 +75,7 @@ async function start(dirs) {
     const s = settings(); const dir = s.dir && fs.existsSync(s.dir) ? s.dir : defaultDir(dirs);
     try { fs.mkdirSync(dir, { recursive: true }); } catch { /* */ }
     const args = [
-      '--enable-rpc', `--rpc-listen-port=${PORT}`, '--rpc-listen-all=false', `--rpc-secret=${SECRET}`, '--rpc-max-request-size=64M',
+      '--enable-rpc', `--rpc-listen-port=${PORT}`, '--rpc-listen-all=false', `--conf-path=${RPC_CONF}`, '--rpc-max-request-size=64M',
       `--dir=${dir}`, '--continue=true', `--input-file=${SESSION}`, `--save-session=${SESSION}`, '--save-session-interval=20', '--force-save=false',
       '--rpc-save-upload-metadata=true', '--bt-save-metadata=true', '--bt-load-saved-metadata=true', '--follow-torrent=mem',
       `--max-concurrent-downloads=${s.max}`, `--seed-ratio=${s.seed ? s.ratio || 0 : 0}`, ...(s.seed ? [] : ['--seed-time=0']),
@@ -84,10 +85,13 @@ async function start(dirs) {
       '--max-connection-per-server=8', '--split=8', '--min-split-size=4M', `--stop-with-process=${process.pid}`,
       '--console-log-level=warn', '--summary-interval=0', '--quiet=true',
     ];
+    // RPC şifresi komut satırında (işlem listesinde) görünmesin: sadece kullanıcının okuyabildiği dosyadan okunur
+    try { fs.rmSync(RPC_CONF, { force: true }); fs.writeFileSync(RPC_CONF, `rpc-secret=${SECRET}\n`, { mode: 0o600 }); } catch { return false; }
     proc = spawn('aria2c', args, { stdio: 'ignore', detached: false });
     proc.on('exit', () => { proc = null; });
     proc.on('error', () => { proc = null; });
     const ok = await ready();
+    try { fs.rmSync(RPC_CONF, { force: true }); } catch { /* */ }
     if (!ok) { try { proc && proc.kill(); } catch { /* */ } proc = null; return false; }
     watch();
     return true;
