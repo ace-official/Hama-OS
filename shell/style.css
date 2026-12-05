@@ -946,3 +946,21 @@ body .sw::after,body .seg button,body .fmenu button,body .pw button,body .cg spa
 body input[type=range],body #osd .track,body .smini,body .rh,body .qbar,body .ibar,body .smbar,body .smbar i{border-radius:var(--r-x)}
 body .ico.folder{border-radius:calc(var(--r) * 1.2)}
 body.tablet .wt button{border-radius:var(--r)}body.tablet .tgi{border-radius:calc(var(--r) * 1.2)}
+/* Kullanıcılar: kilit ekranında hesap seçimi, Ayarlar > Hesap listesi */
+.lnote{min-height:16px;font-size:12.5px;opacity:.75;margin-top:-10px}
+.lusers{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s;max-height:60vh;overflow:auto}
+#lock.auth .lusers{opacity:1;pointer-events:auto;transform:none}
+.luser{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:12px;color:var(--btn-fg);background:rgba(200,209,217,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:14px;text-align:left;transition:background .15s}
+.luser:hover,.luser:focus-visible{background:rgba(238,233,245,.26)}
+.luser .avatar{width:34px;height:34px;font-size:15px;box-shadow:none;flex:none}
+.avatar.xs{width:36px;height:36px;font-size:16px;box-shadow:none;flex:none}
+.ulist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.ulist .set small{display:block}
+.uform{margin:12px 0 2px;text-align:left;gap:10px}
+.uform .tin{max-width:none}
+.uchk{flex-direction:row!important;align-items:flex-start;gap:10px!important;cursor:pointer}
+.uchk input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent,var(--btn))}
+.uchk small{display:block;opacity:.7;font-size:12px}
+.mbox .perr{color:#B03F63;min-height:0;margin-top:4px}
+.mbox .perr:empty{display:none}
+.sbtn.danger{background:#B83D63;color:#fff}

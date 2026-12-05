@@ -2,17 +2,17 @@
 # Ayarlar > Hesap > Şifreyi değiştir (root). Sadece isteği yazan kullanıcının şifresini değiştirir.
 # İstek: /tmp/hama-passwd-request (kullanıcının yazdığı iki satır: base64 eski şifre, base64 yeni şifre)
 # Eski şifre burada, root olarak da doğrulanır: kullanıcı adına çalışan başka bir program
-# şifreyi bilmeden değiştirip yönetici (sudo) yetkisi alamasın.
+# şifreyi bilmeden değiştiremesin (yönetici hesabında bu, sudo yetkisi demek).
 set -uo pipefail
 export LC_ALL=C
 REQF=/tmp/hama-passwd-request
 [ -f "$REQF" ] && [ ! -L "$REQF" ] || exit 2
 OWNER=$(stat -c %U "$REQF"); OUID=$(stat -c %u "$REQF")
-[ "$OUID" -ge 1000 ] && id -nG "$OWNER" | grep -qw sudo || { rm -f "$REQF"; exit 3; }
+[ "$OUID" -ge 1000 ] && [ "$OUID" -lt 60000 ] || { rm -f "$REQF"; exit 3; }
 mapfile -t L < <(head -c 8192 "$REQF"); rm -f "$REQF"
 OLD=$(printf '%s' "${L[0]:-}" | base64 -d 2>/dev/null)
 PASS=$(printf '%s' "${L[1]:-}" | base64 -d 2>/dev/null)
-[ ${#PASS} -ge 4 ] || exit 4
+[ ${#PASS} -ge 4 ] && [[ $PASS != *$'\n'* ]] || exit 4
 HASH=$(getent shadow "$OWNER" | cut -d: -f2)
 # Şifre komut satırında görünmesin diye ortam değişkeniyle verilir
 if [ -z "$OLD" ] || [ -z "$HASH" ] || ! OLDPW="$OLD" HASH="$HASH" perl -e 'exit(crypt($ENV{OLDPW}, $ENV{HASH}) eq $ENV{HASH} ? 0 : 1)'; then

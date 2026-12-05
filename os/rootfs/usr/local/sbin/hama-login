@@ -1,0 +1,43 @@
+#!/bin/bash
+# 1. konsol (tty1) girişi (root, agetty çalıştırır). Şifre sormadan kullanıcı oturumu açılır;
+# masaüstü kilit ekranıyla başlar, kilidi o kullanıcının şifresi açar.
+# Hangi kullanıcı: kilit ekranından geçiş istendiyse (hama-switch, şifre orada doğrulandı) o kullanıcı,
+# yoksa en son giriş yapan, o da yoksa "hama".
+export LC_ALL=C
+okuser() {
+  local e n uid home sh
+  [[ $1 =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || return 1
+  e=$(getent passwd "$1") || return 1
+  IFS=: read -r n _ uid _ _ home sh <<<"$e"
+  [ "$n" = "$1" ] && [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] && [ -d "$home" ] || return 1
+  case "$sh" in ""|*/nologin|*/false) return 1 ;; esac
+}
+U=""; AUTH=""
+SW=/run/hama/switch-to
+if [ -f "$SW" ] && [ ! -L "$SW" ] && [ "$(stat -c %u "$SW")" = 0 ]; then
+  read -r T TS < "$SW"
+  NOW=$(date +%s)
+  if [[ ${TS:-} =~ ^[0-9]+$ ]] && [ $((NOW - TS)) -lt 120 ] && [ $((NOW - TS)) -gt -10 ] && okuser "${T:-}"; then
+    U=$T; AUTH=1
+  fi
+fi
+rm -f "$SW"
+if [ -z "$U" ]; then
+  L=$(head -c 64 /var/lib/hama/last-user 2>/dev/null | tr -d ' \n')
+  okuser "$L" && U=$L
+fi
+[ -z "$U" ] && okuser hama && U=hama
+if [ -z "$U" ]; then
+  U=$(getent passwd | awk -F: '$3>=1000 && $3<60000 {print $1; exit}')
+  okuser "$U" || U=""
+fi
+# Hiç uygun kullanıcı yoksa normal giriş ekranı
+[ -n "$U" ] || exec /bin/login
+if [ -n "$AUTH" ]; then
+  mkdir -p /var/lib/hama && printf '%s\n' "$U" > /var/lib/hama/last-user.tmp && mv -f /var/lib/hama/last-user.tmp /var/lib/hama/last-user
+fi
+# HAMA_AUTHED: şifre geçişte doğrulandı, masaüstü kilit ekranını bir kez atlar
+if [ -n "$AUTH" ]; then
+  exec env -i TERM="${TERM:-linux}" HAMA_AUTHED=1 /bin/login -p -f "$U"
+fi
+exec env -i TERM="${TERM:-linux}" /bin/login -p -f "$U"

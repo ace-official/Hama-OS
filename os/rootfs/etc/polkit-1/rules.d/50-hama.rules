@@ -1,27 +1,28 @@
-// Masaüstü kullanıcısı (sudo grubunda, aktif yerel oturumda) sadece bu Hama OS servislerini şifresiz başlatabilir.
+// Hama OS masaüstü kullanıcıları (aktif yerel oturumda) sadece bu servisleri şifresiz başlatabilir.
+// Yönetici: sudo grubundaki kullanıcı. Diğer kullanıcılar sadece kendi işlerini yapabilir.
 polkit.addRule(function (action, subject) {
-  if (action.id == "org.freedesktop.systemd1.manage-units" &&
-      ["hama-install.service", "hama-update.service", "hama-rollback.service", "hama-passwd.service", "hama-packages.service"].indexOf(action.lookup("unit")) >= 0 &&
-      action.lookup("verb") == "start" &&
-      subject.isInGroup("sudo") && subject.local && subject.active) {
+  var unit = action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" ? (action.lookup("unit") || "") : "";
+  var here = subject.local && subject.active;
+  var admin = here && subject.isInGroup("sudo");
+  // Kurulum, güncelleme, eski sürüme dönme, sistem paketleri: sadece yönetici
+  if (admin && ["hama-install.service", "hama-update.service", "hama-rollback.service", "hama-packages.service"].indexOf(unit) >= 0) {
     return polkit.Result.YES;
   }
+  // Kendi şifresini değiştirme (betik eski şifreyi ayrıca doğrular): herkes
+  if (here && unit == "hama-passwd.service") return polkit.Result.YES;
+  // Kilit ekranından başka kullanıcıya geçme: herkes, sadece kendi adına (betik hedefin şifresini doğrular)
+  if (here && unit == "hama-switch@" + subject.user + ".service") return polkit.Result.YES;
+  // Kullanıcı ekleme/silme: yönetici, kendi adına (betik yöneticinin şifresini de doğrular)
+  if (admin && unit == "hama-users@" + subject.user + ".service") return polkit.Result.YES;
   // Dosyalar: USB bellek bağlama/çıkarma (betik sadece çıkarılabilir aygıtları kabul eder)
-  if (action.id == "org.freedesktop.systemd1.manage-units" &&
-      /^hama-(u?mount)@[a-z0-9]+\.service$/.test(action.lookup("unit") || "") &&
-      action.lookup("verb") == "start" &&
-      subject.isInGroup("sudo") && subject.local && subject.active) {
-    return polkit.Result.YES;
-  }
+  if (here && /^hama-(u?mount)@[a-z0-9]+\.service$/.test(unit)) return polkit.Result.YES;
   // Pil tasarrufu: işlemci güç profili
-  if ((action.id == "net.hadess.PowerProfiles.switch-profile" || action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile") &&
-      subject.isInGroup("sudo") && subject.local && subject.active) {
+  if ((action.id == "net.hadess.PowerProfiles.switch-profile" || action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile") && here) {
     return polkit.Result.YES;
   }
-  // Ayarlar > Dil ve klavye: sistem dili ve klavye düzeni
+  // Ayarlar > Dil ve klavye: sistem dili, klavye düzeni ve saat dilimi (yönetici)
   if ((action.id == "org.freedesktop.locale1.set-locale" || action.id == "org.freedesktop.locale1.set-keyboard" ||
-       action.id == "org.freedesktop.timedate1.set-timezone") &&
-      subject.isInGroup("sudo") && subject.local && subject.active) {
+       action.id == "org.freedesktop.timedate1.set-timezone") && admin) {
     return polkit.Result.YES;
   }
 });

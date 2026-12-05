@@ -66,7 +66,7 @@ status running "Yedekleniyor" 60
 rm -rf "$HAMA/prev"; mkdir -p "$HAMA/prev"
 cp -a "$HAMA/shell" "$HAMA/runtime" "$HAMA/VERSION" "$HAMA/prev/" || fail "Yedek alınamadı"
 tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/sbin etc/systemd/system/hama-*.service \
-  etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh 2>/dev/null || true
+  etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh etc/systemd/system/getty@tty1.service.d 2>/dev/null || true
 
 status running "Kuruluyor" 80
 rm -rf "$HAMA/shell.new"; cp -a "$W/x/shell" "$HAMA/shell.new" && rm -rf "$HAMA/shell" && mv "$HAMA/shell.new" "$HAMA/shell" || fail "Kabuk kurulamadı"
@@ -75,6 +75,13 @@ for f in "$W"/x/runtime/*.js "$W"/x/runtime/*.json; do [ -f "$f" ] && install -m
 # Sistem dosyaları (betikler, servisler). Otomatik giriş ayarı kullanıcıya özel, ona dokunulmaz.
 tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
+# 0.9.2.11: tty1 girişi hama-login ile (çoklu kullanıcı). Sadece Hama'nın eski otomatik giriş ayarı değiştirilir;
+# elle değiştirilmiş bir ayara dokunulmaz.
+GT=/etc/systemd/system/getty@tty1.service.d/hama-autologin.conf
+GN="$W/x/os/rootfs/etc/systemd/system/getty@tty1.service.d/hama-autologin.conf"
+if [ -f "$GN" ] && [ -x /usr/local/sbin/hama-login ] && { [ ! -e "$GT" ] || grep -q -- '--autologin hama ' "$GT"; }; then
+  install -D -m 644 "$GN" "$GT"
+fi
 systemctl daemon-reload
 # Yeni sürümün istediği sistem paketleri (yazdırma vb.). İnternet sorunu güncellemeyi durdurmaz;
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
@@ -87,6 +94,8 @@ fi
 systemctl restart NetworkManager 2>/dev/null || true
 echo "$NEW" > "$HAMA/VERSION"
 mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; rm -f "$HAMA/state/skip"; chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
+# Her kullanıcının masaüstü "sorunsuz açıldım" işaretini yazabilsin (/tmp gibi: herkes kendi dosyasını siler)
+chmod 1777 "$HAMA/state"
 # Açılış menüsüne "Hama OS (önceki sürüm)" seçeneği (/etc/grub.d/42_hama_prev). Olmazsa güncelleme yine biter.
 if [ -x /etc/grub.d/42_hama_prev ] && command -v update-grub >/dev/null; then
   status running "Açılış menüsü güncelleniyor" 95

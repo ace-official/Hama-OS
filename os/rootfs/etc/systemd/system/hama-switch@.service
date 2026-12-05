@@ -1,0 +1,7 @@
+[Unit]
+Description=Hama OS kullanıcı değiştirme (%i)
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-switch %i

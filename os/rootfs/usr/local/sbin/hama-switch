@@ -1,0 +1,28 @@
+#!/bin/bash
+# Kilit ekranı > başka kullanıcıya geç (root). hama-switch@<isteyen kullanıcı>.service başlatır.
+# İstek: /run/user/<uid>/hama-switch (isteyen kullanıcının yazdığı iki satır: hedef kullanıcı adı, base64 şifre)
+# Şifre doğruysa /run/hama/switch-to yazılır; masaüstü kapanınca hama-login o kullanıcıyla oturum açar.
+set -uo pipefail
+export LC_ALL=C
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+F=/run/user/$RUID/hama-switch
+[ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
+mapfile -t L < <(head -c 8192 "$F"); rm -f "$F"
+T=${L[0]:-}
+PW=$(printf '%s' "${L[1]:-}" | base64 -d 2>/dev/null)
+[[ $T =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && [ "$T" != "$REQ" ] || exit 4
+E=$(getent passwd "$T") || exit 4
+IFS=: read -r TN _ TUID _ _ THOME TSH <<<"$E"
+[ "$TN" = "$T" ] && [ "$TUID" -ge 1000 ] && [ "$TUID" -lt 60000 ] && [ -d "$THOME" ] || exit 4
+case "$TSH" in ""|*/nologin|*/false) exit 4 ;; esac
+HASH=$(getent shadow "$T" | cut -d: -f2)
+# Şifre komut satırında görünmesin diye ortam değişkeniyle verilir
+if [ -z "$PW" ] || [ -z "$HASH" ] || ! PWV="$PW" HASH="$HASH" perl -e 'exit(crypt($ENV{PWV}, $ENV{HASH}) eq $ENV{HASH} ? 0 : 1)'; then
+  echo "$(date) $REQ -> $T: şifre yanlış" >> /var/log/hama-users.log
+  sleep 2; exit 6
+fi
+mkdir -p /run/hama; chmod 755 /run/hama
+printf '%s %s\n' "$T" "$(date +%s)" > /run/hama/switch-to.tmp && mv -f /run/hama/switch-to.tmp /run/hama/switch-to || exit 8
+echo "$(date) $REQ -> $T geçişi" >> /var/log/hama-users.log

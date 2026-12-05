@@ -1,0 +1,63 @@
+#!/bin/bash
+# Ayarlar > Hesap > Kullanıcılar (root). hama-users@<isteyen kullanıcı>.service başlatır.
+# Sadece yönetici (sudo grubu) kullanıcı ekleyip silebilir; kendi şifresini de yazması gerekir.
+# İstek: /run/user/<uid>/hama-users satırları: işlem (add|del), base64 kendi şifresi, kullanıcı adı,
+#        base64 görünen ad, base64 yeni şifre, yönetici mi (1|0)
+# Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 5 zaten var, 6 şifre yanlış, 7 oturumu açık, 8 başarısız, 9 canlı USB
+set -uo pipefail
+export LC_ALL=C
+LOG=/var/log/hama-users.log
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+F=/run/user/$RUID/hama-users
+[ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
+mapfile -t L < <(head -c 16384 "$F"); rm -f "$F"
+grep -qw boot=casper /proc/cmdline && exit 9
+[ "$RUID" -ge 1000 ] && id -nG "$REQ" | grep -qw sudo || exit 3
+OP=${L[0]:-}
+OWN=$(printf '%s' "${L[1]:-}" | base64 -d 2>/dev/null)
+U=${L[2]:-}
+HASH=$(getent shadow "$REQ" | cut -d: -f2)
+if [ -z "$OWN" ] || [ -z "$HASH" ] || ! PWV="$OWN" HASH="$HASH" perl -e 'exit(crypt($ENV{PWV}, $ENV{HASH}) eq $ENV{HASH} ? 0 : 1)'; then
+  echo "$(date) $REQ: kullanıcı işlemi, şifre yanlış" >> "$LOG"
+  sleep 2; exit 6
+fi
+[[ $U =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || exit 4
+
+if [ "$OP" = add ]; then
+  case "$U" in root|hama-*|admin|sudo|nobody|daemon|bin|sys|sync|games|man|lp|mail|news|uucp|proxy|backup|list|irc|www-data|systemd-*|messagebus|syslog) exit 4 ;; esac
+  getent passwd "$U" >/dev/null || getent group "$U" >/dev/null && exit 5
+  # Görünen ad: /etc/passwd'yi bozacak karakterler (: , satır sonu) atılır
+  FULL=$(printf '%s' "${L[3]:-}" | base64 -d 2>/dev/null | tr -d ':,\n\r\000-\037' | head -c 64)
+  PASS=$(printf '%s' "${L[4]:-}" | base64 -d 2>/dev/null)
+  [ ${#PASS} -ge 4 ] || exit 4
+  [[ $PASS == *$'\n'* ]] && exit 4
+  G=""
+  GR="video audio input render netdev bluetooth plugdev"
+  [ "${L[5]:-0}" = 1 ] && GR="$GR sudo lpadmin systemd-journal"
+  for g in $GR; do getent group "$g" >/dev/null && G="$G,$g"; done
+  useradd -m -s /bin/bash -c "${FULL:-$U}" ${G:+-G "${G#,}"} "$U" || exit 8
+  if ! printf '%s:%s\n' "$U" "$PASS" | chpasswd; then userdel -r "$U" 2>/dev/null; exit 8; fi
+  H=$(getent passwd "$U" | cut -d: -f6)
+  [ -d "$H" ] && touch "$H/.hushlogin" && chown "$U:" "$H/.hushlogin"
+  echo "$(date) $REQ kullanıcı ekledi: $U$([ "${L[5]:-0}" = 1 ] && echo ' (yönetici)')" >> "$LOG"
+  exit 0
+fi
+
+if [ "$OP" = del ]; then
+  E=$(getent passwd "$U") || exit 4
+  IFS=: read -r _ _ TUID _ <<<"$E"
+  [ "$TUID" -ge 1000 ] && [ "$TUID" -lt 60000 ] || exit 4
+  # Kendini ve ilk kullanıcıyı (hama) silemez
+  [ "$U" != "$REQ" ] && [ "$U" != hama ] || exit 4
+  # Oturumu açıksa (ya da arka planda süreçleri varsa) silinmez
+  loginctl show-user "$U" >/dev/null 2>&1 && exit 7
+  pgrep -u "$U" >/dev/null && exit 7
+  userdel -r "$U" >/dev/null 2>&1
+  getent passwd "$U" >/dev/null && exit 8
+  [ "$(head -c 64 /var/lib/hama/last-user 2>/dev/null | tr -d ' \n')" = "$U" ] && rm -f /var/lib/hama/last-user
+  echo "$(date) $REQ kullanıcı sildi: $U" >> "$LOG"
+  exit 0
+fi
+exit 4

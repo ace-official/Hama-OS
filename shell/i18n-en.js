@@ -53,3 +53,15 @@ const EN={'Yükleniyor...':'Loading...','Çıkış':'Output','Kulaklık takınca
 'Gece':'Night',
 'Kurulum isteği bulunamadı':'Installation request not found','Kurulum dosyası bulunamadı':'Installation file not found','Bölüm biçimlendirilemedi':'Couldn\'t format the partition','Dosyalar kopyalanamadı':'Couldn\'t copy the files','Açılış yöneticisi kurulamadı':'Couldn\'t install the boot manager','Kurulum sadece canlı USB\'den yapılabilir':'Installation only works from the live USB','Canlı USB\'nin kendisine kurulamaz':'Can\'t install onto the live USB itself',
 };
+// Kullanıcılar
+Object.assign(EN,{'Kullanıcılar':'Users','Geçince açık uygulamalar kapanır':'Switching closes open apps','Bu hesaba geçilemedi':'Couldn\'t switch to this account','Oturum açılıyor...':'Signing in...',
+'Kilit ekranından hesaplar arasında geçilir. Her hesabın kendi dosyaları ve ayarları olur.':'Switch accounts from the lock screen. Each account has its own files and settings.',
+'Kilit ekranından hesaplar arasında geçilir. Hesapları yönetici ekleyip siler.':'Switch accounts from the lock screen. An administrator adds and removes accounts.',
+'Kullanıcı ekle':'Add user','Yönetici':'Administrator','Bu hesap':'This account','Sil':'Delete','Kullanıcı adı':'Username','Ad':'Name','Şifre':'Password','Şifre (tekrar)':'Password (again)',
+'Güncelleme kurabilir, kullanıcı ekleyip silebilir':'Can install updates and add or remove users','Senin şifren':'Your password','Ekle':'Add','Ekleniyor...':'Adding...','Kullanıcı eklendi':'User added',
+'Kullanıcıyı sil':'Delete user','Hesabı, dosyaları ve ayarları silinir. Bu geri alınamaz.':'The account, its files and settings will be deleted. This can\'t be undone.','Kullanıcı silindi':'User deleted',
+'Bir ad yaz.':'Enter a name.','Şifreler aynı değil.':'The passwords don\'t match.','Kendi şifreni yaz.':'Enter your own password.','Senin şifren yanlış.':'Your password is wrong.',
+'Bu kullanıcı adı zaten var. Başka bir ad seç.':'This username is taken. Choose another one.','Kullanıcı adı geçersiz. Küçük harf, rakam ve - kullan; harfle başlasın.':'Invalid username. Use lowercase letters, digits and -, starting with a letter.',
+'Şifre en az 4 karakter olmalı.':'The password must be at least 4 characters.','Bu hesap şu an açık. Bilgisayarı yeniden başlatıp tekrar dene.':'This account is in use. Restart the computer and try again.',
+'Bunu sadece yönetici hesabı yapabilir.':'Only an administrator account can do this.','Canlı USB\'de kullanıcı eklenemez.':'Users can\'t be added on the live USB.','Sistem işlemi tamamlayamadı. Tekrar dene.':'The system couldn\'t complete this. Try again.',
+'Güncellemeleri yönetici hesabı kurar.':'Updates are installed by an administrator account.'});

@@ -173,7 +173,7 @@ async function hasWifiCard() {
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone() };
@@ -417,7 +417,9 @@ async function rollback() {
 
 // Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
 function healthy() {
-  try { fs.writeFileSync(path.join(HAMA_DIR, 'state', `ok-${version()}`), new Date().toISOString()); return true; } catch { return false; }
+  const f = path.join(HAMA_DIR, 'state', `ok-${version()}`);
+  // Başka bir kullanıcı daha önce yazdıysa dosya onundur (yazılamaz) ama işaret yerinde
+  try { fs.writeFileSync(f, new Date().toISOString()); return true; } catch { return fs.existsSync(f); }
 }
 
 // ---------------- Dil ve klavye ----------------
@@ -802,6 +804,68 @@ async function changePassword(oldPw, newPw) {
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
 }
 
+// ---------------- Kullanıcılar ----------------
+// Hesaplar /etc/passwd'den okunur. Ekleme, silme ve kullanıcı değiştirme root servisleriyle yapılır
+// (hama-users@, hama-switch@); istek, kullanıcının kendi /run/user/<uid> klasörüne yazılır.
+const USER_RE = /^[a-z_][a-z0-9_-]{0,31}$/;
+const ME = os.userInfo().username;
+function groupMembers(g) {
+  try { const l = fs.readFileSync('/etc/group', 'utf8').split('\n').find((x) => x.startsWith(g + ':')); return l ? (l.split(':')[3] || '').split(',').filter(Boolean) : []; } catch { return []; }
+}
+function users() {
+  let pw = '';
+  try { pw = fs.readFileSync('/etc/passwd', 'utf8'); } catch { return []; }
+  const sudo = groupMembers('sudo');
+  const out = [];
+  for (const l of pw.split('\n')) {
+    const f = l.split(':');
+    if (f.length < 7 || !USER_RE.test(f[0])) continue;
+    const uid = parseInt(f[2], 10);
+    if (!(uid >= 1000 && uid < 60000) || /(nologin|false)$/.test(f[6]) || !f[6]) continue;
+    const gecos = f[4].split(',')[0].trim();
+    out.push({ user: f[0], name: gecos || f[0].charAt(0).toLocaleUpperCase('tr') + f[0].slice(1), admin: sudo.includes(f[0]), me: f[0] === ME });
+  }
+  return out;
+}
+const isAdmin = () => groupMembers('sudo').includes(ME);
+const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
+const USER_ERR = { 2: 'fail', 3: 'denied', 4: 'invalid', 5: 'exists', 6: 'wrong', 7: 'busy', 8: 'fail', 9: 'live' };
+async function rootRequest(kind, lines) {
+  const dir = process.env.XDG_RUNTIME_DIR || `/run/user/${os.userInfo().uid}`;
+  const file = path.join(dir, `hama-${kind}`);
+  const unit = `hama-${kind}@${ME}.service`;
+  try { fs.rmSync(file, { force: true }); fs.writeFileSync(file, lines.join('\n') + '\n', { mode: 0o600, flag: 'wx' }); } catch { return { error: 'fail' }; }
+  const ok = (await run('systemctl', ['start', unit], 30000)) !== null;
+  try { fs.rmSync(file, { force: true }); } catch { /* servis sildi */ }
+  if (ok) return { ok: true };
+  const code = parseInt(await run('systemctl', ['show', '-p', 'ExecMainStatus', '--value', unit]) || '', 10);
+  return { error: USER_ERR[code] || 'fail' };
+}
+async function userAdd(o) {
+  if (isLive()) return { error: 'live' };
+  o = o || {};
+  const user = String(o.user || ''), name = String(o.name || '').slice(0, 64), pw = String(o.pw || ''), own = String(o.own || '');
+  if (!/^[a-z][a-z0-9_-]{0,31}$/.test(user) || /[\n\r]/.test(name)) return { error: 'invalid' };
+  if (pw.length < 4 || /\n/.test(pw)) return { error: 'short' };
+  if (!own) return { error: 'wrong' };
+  if (users().some((u) => u.user === user)) return { error: 'exists' };
+  return rootRequest('users', ['add', b64(own), user, b64(name), b64(pw), o.admin ? '1' : '0']);
+}
+async function userDel(user, own) {
+  if (isLive()) return { error: 'live' };
+  user = String(user || '');
+  if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
+  if (!own) return { error: 'wrong' };
+  return rootRequest('users', ['del', b64(own), user, '', '', '0']);
+}
+// Başka kullanıcıya geç: şifre doğruysa masaüstü kapanır, hama-login o kullanıcıyla açar
+async function switchUser(user, pw) {
+  user = String(user || '');
+  if (!USER_RE.test(user) || user === ME || !users().some((u) => u.user === user)) return { error: 'invalid' };
+  if (!pw) return { error: 'wrong' };
+  return rootRequest('switch', [user, b64(pw)]);
+}
+
 // ---------------- Yazdırma (CUPS) ----------------
 // Bütün işler lp/lpstat/lpadmin ile, argümanlar dizi olarak (kabuk yok). Yazıcı adları sıkı denetlenir.
 const runE = (cmd, args, timeout = 8000) => new Promise((resolve) => {
@@ -962,5 +1026,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { users, userAdd, userDel, switchUser, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

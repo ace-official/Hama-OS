@@ -106,7 +106,7 @@ cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"
 cp "$ROOT_DIR/runtime/"*.js "$ROOT_DIR/runtime/package.json" "$CHROOT/opt/hama/runtime/"
 cp "$ROOT_DIR/VERSION" "$CHROOT/opt/hama/VERSION"
-mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state
+mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state; chmod 1777 "$CHROOT/opt/hama/state"
 
 if [ ! -x "$CHROOT/opt/hama/electron/electron" ]; then
   log "Electron $ELECTRON_VERSION indiriliyor"

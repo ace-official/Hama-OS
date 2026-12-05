@@ -9,6 +9,10 @@ process.on('uncaughtException', (e) => {
   console.error('hama: yakalanmamış hata', e);
   if (!started) app.exit(1);
 });
+// hama-login, kilit ekranından geçişte şifre doğrulandıysa HAMA_AUTHED=1 verir. Kabuk yeniden
+// başlatılınca (dil değişimi vb.) tekrar kullanılmasın diye ortamdan hemen silinir.
+let AUTHED = process.env.HAMA_AUTHED === '1';
+delete process.env.HAMA_AUTHED;
 const sys = require('./system');
 const audio = require('./audio');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
@@ -503,14 +507,25 @@ handle('hama:browserTab', (id, on, find, pop) => {
 });
 // Kabuğu yeniden başlat: önce Fn okuyucuları, sonra cage kapatılır (cage kapanınca oturum baştan açılır).
 // Sadece Electron'dan çıkmak yetmiyordu: geride bir süreç kalırsa cage beklemeye devam edip ekranı donduruyordu.
-handle('hama:restartShell', () => {
+function endShell(ms) {
   setTimeout(() => {
     for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }
     try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() === 'cage') process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
     app.exit(0);
-  }, 200);
-  return true;
+  }, ms);
+}
+handle('hama:restartShell', () => { endShell(200); return true; });
+// Kullanıcılar. Başka kullanıcıya geçiş onaylanınca masaüstü kapanır; oturum yeni kullanıcıyla açılır.
+handle('hama:users', () => sys.users());
+handle('hama:userAdd', (o) => sys.userAdd(o));
+handle('hama:userDel', (u, own) => sys.userDel(u, own));
+handle('hama:switchUser', async (u, pw) => {
+  const r = await sys.switchUser(u, pw);
+  if (r && r.ok) endShell(900);
+  return r;
 });
+// Kilit ekranından geçişte şifre zaten doğrulandı: yeni oturumun masaüstü kilitsiz açılır (bir kez)
+handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer

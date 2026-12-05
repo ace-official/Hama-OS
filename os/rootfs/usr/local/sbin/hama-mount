@@ -8,8 +8,11 @@ OP=${1:-}; DEV=${2:-}
 B=/dev/$DEV
 [ -b "$B" ] || exit 2
 
-# Masaüstü kullanıcısı
-U=$(stat -c %U /opt/hama/state 2>/dev/null || true)
+# Masaüstü kullanıcısı: ekranda (seat0) etkin oturumun sahibi; bulunamazsa ilk kullanıcı
+U=""
+SES=$(loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null || true)
+[ -n "$SES" ] && U=$(loginctl show-session "$SES" -p Name --value 2>/dev/null || true)
+[ -n "$U" ] && [ "$(id -u "$U" 2>/dev/null || echo 0)" -ge 1000 ] || U=$(stat -c %U /opt/hama/state 2>/dev/null || true)
 [ -n "$U" ] && [ "$(id -u "$U" 2>/dev/null || echo 0)" -ge 1000 ] || U=$(id -nu 1000 2>/dev/null || true)
 [ -n "$U" ] || exit 3
 UID_=$(id -u "$U"); GID_=$(id -g "$U")

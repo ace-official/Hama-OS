@@ -79,6 +79,10 @@ LD_PRELOAD="$PRE" cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
 RAN=$(( $(date +%s) - START ))
 [ -n "$WD" ] && kill "$WD" 2>/dev/null
 
+# Kilit ekranından başka kullanıcıya geçildi: masaüstü bilerek kapandı (çökme sayılmaz).
+# Oturum biter, hama-login yeni kullanıcıyla açar.
+if [ -e /run/hama/switch-to ]; then rm -f "$WAITED"; exit 0; fi
+
 # Yeni güncellemeden sonra masaüstü hemen kapandıysa ya da zamanında hazır olmadıysa eski sürüme dön.
 if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ] && { [ "$RAN" -lt 30 ] || [ -e "$WAITED" ]; }; then
   echo "$(date) güncelleme sonrası açılmadı, eski sürüme dönülüyor" >>"$LOG"
