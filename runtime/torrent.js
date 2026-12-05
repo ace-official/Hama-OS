@@ -161,15 +161,25 @@ function watch() {
 function insideHome(p) {
   try { const r = fs.realpathSync(p); const h = fs.realpathSync(HOME); return r === h || r.startsWith(h + path.sep); } catch { return false; }
 }
+// Silinecek yol indirme klasörünün içinde olmalı (torrentteki adlara güvenilmez: "..", "/" vb.)
+function insideDir(p, d) {
+  try { const r = fs.realpathSync(p), b = fs.realpathSync(d); return r.startsWith(b + path.sep) && insideHome(b); } catch { return false; }
+}
 async function deleteFiles(gid) {
   let t; try { t = await rpc('tellStatus', [gid, ['dir', 'files', 'bittorrent']]); } catch { return false; }
   const dir = t.dir || '';
+  if (!dir) return false;
   const rm = new Set();
-  for (const f of t.files || []) if (f.path && insideHome(f.path)) { rm.add(f.path); rm.add(f.path + '.aria2'); }
-  // Çok dosyalı torrentin klasörü
-  const root = t.bittorrent && t.bittorrent.info && t.bittorrent.info.name && (t.files || []).length > 1 ? path.join(dir, t.bittorrent.info.name) : null;
+  for (const f of t.files || []) if (f.path && insideDir(f.path, dir)) { rm.add(f.path); rm.add(f.path + '.aria2'); }
+  // Çok dosyalı torrentin klasörü: tek parça bir ad olmalı ve indirme klasörünün hemen içinde durmalı
+  const name = t.bittorrent && t.bittorrent.info && t.bittorrent.info.name;
+  const okName = typeof name === 'string' && name && name !== '.' && name !== '..' && !/[\/\\\0]/.test(name);
+  const root = okName && (t.files || []).length > 1 ? path.join(dir, name) : null;
   for (const f of rm) { try { fs.rmSync(f, { force: true }); } catch { /* */ } }
-  if (root && insideHome(root) && root !== dir) { try { fs.rmSync(root + '.aria2', { force: true }); } catch { /* */ } try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* */ } }
+  if (root && insideDir(root, dir) && path.dirname(fs.realpathSync(root)) === fs.realpathSync(dir)) {
+    try { fs.rmSync(root + '.aria2', { force: true }); } catch { /* */ }
+    try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* */ }
+  }
   return true;
 }
 

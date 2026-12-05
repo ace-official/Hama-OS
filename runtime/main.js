@@ -619,6 +619,12 @@ handle('hama:dlAct', (id, act) => {
 
 app.whenReady().then(() => {
   // Ekran kaydı: sadece kabuk kendi penceresini kaydedebilir (web siteleri ayrı oturumda, bu izni alamaz)
+  // Kabuk kodu sadece kendi dosyalarından çalışır: ekrana yazılan bir metinden (ör. Wi-Fi adı) bir şey
+  // sızsa bile internetten betik, çerçeve ya da eklenti yükleyemesin. Siteler (webview) bundan etkilenmez.
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (d, cb) => {
+    const fromShell = win && !win.isDestroyed() && d.webContentsId === win.webContents.id;
+    cb({ cancel: !!fromShell && ['script', 'subFrame', 'object', 'webSocket'].includes(d.resourceType) });
+  });
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
     if (win && req.frame === win.webContents.mainFrame) cb({ video: win.webContents.mainFrame }); else cb({});
   });

@@ -1915,7 +1915,7 @@ function applyLang(){$('#quick')._h=null;document.documentElement.lang=LANG();tr
 
 const initial=()=>(st.name.trim()[0]||'H').toLocaleUpperCase('tr');
 const avStyle=()=>`background:${st.color};color:${st.color==='#C8D1D9'?'var(--ink)':'#fff'}`;
-const netText=()=>st.eth&&st.eth.connected&&!st.ssid&&!st.air?(st.online?'Kablolu bağlantı':'Kablolu bağlı (internet yok)'):st.air?'Uçak modu açık':!st.cap.wifi?(st.online?'Kablolu bağlantı':'Wi-Fi kartı bulunamadı, internet yok'):!st.wifi?'Wi-Fi kapalı':st.ssid?`${st.ssid} ağına bağlı${st.online?'':' (internet yok)'}`:H?(st.online?'İnternete bağlı':'Bağlı değil, internet yok'):'Ev_5G ağına bağlı';
+const netText=()=>st.eth&&st.eth.connected&&!st.ssid&&!st.air?(st.online?'Kablolu bağlantı':'Kablolu bağlı (internet yok)'):st.air?'Uçak modu açık':!st.cap.wifi?(st.online?'Kablolu bağlantı':'Wi-Fi kartı bulunamadı, internet yok'):!st.wifi?'Wi-Fi kapalı':st.ssid?`${esc(st.ssid)} ağına bağlı${st.online?'':' (internet yok)'}`:H?(st.online?'İnternete bağlı':'Bağlı değil, internet yok'):'Ev_5G ağına bağlı';
 const NETS=()=>st.nets||[{ssid:'Ev_5G',active:true,secure:true,signal:82},{ssid:'Kafe_Misafir',secure:false,signal:41},{ssid:'Komsu_2.4G',secure:true,signal:23}];
 const toUrl=v=>{v=v.trim();if(/^https?:\/\//i.test(v))return v;if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v))return 'https://'+v;return 'https://yandex.com.tr/search/?text='+encodeURIComponent(v)};
 let sysT={},dragging=false;const PEND={};

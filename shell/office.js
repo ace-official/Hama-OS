@@ -565,18 +565,30 @@
     return { items: [] };
   };
   // Bir slaydı HTML olarak çiz (düzenleyici, küçük resim, sunum ve PDF aynı çizimi kullanır)
+  // Slayt verisi dosyadan gelir (pptx, kayıtlı sunum): HTML'e yazılmadan önce her değer denetlenir
+  const cssv = (v, def) => (typeof v === 'string' && v && v.length < 300 && !/["'<>;\\{}]|url\s*\(|expression|@import|javascript:/i.test(v) ? v : def);
+  const numv = (v, def) => (Number.isFinite(+v) ? Math.round(+v * 100) / 100 : def);
+  const IMG_SRC = /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[A-Za-z0-9+/=]+$/;
+  const htmlCache = new Map();
+  const safeHtml = (h) => {
+    h = String(h || ''); if (!h) return '';
+    let v = htmlCache.get(h); if (v === undefined) { v = sanitize(h); if (htmlCache.size > 500) htmlCache.clear(); htmlCache.set(h, v); }
+    return v;
+  };
   function slideHtml(sl, d, opt = {}) {
     const th = THEMES[d.theme] || THEMES.acik;
-    return sl.items.map((it) => {
-      const box = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
+    return (sl.items || []).map((it) => {
+      const box = `left:${numv(it.x, 0)}px;top:${numv(it.y, 0)}px;width:${numv(it.w, 100)}px;height:${numv(it.h, 100)}px`;
       const sel = opt.sel === it.id ? ' sel' : '';
-      if (it.t === 'img') return `<div class="sit${sel}" data-id="${it.id}" style="${box}"><img src="${it.src}" alt="" draggable="false">${sel ? '<span class="rh"></span>' : ''}</div>`;
-      if (it.t === 'rect' || it.t === 'ellipse') return `<div class="sit${sel}" data-id="${it.id}" style="${box}"><div class="shp" style="background:${it.fill || '#5A4672'};${it.t === 'ellipse' ? 'border-radius:50%' : ''}"></div>${sel ? '<span class="rh"></span>' : ''}</div>`;
-      const st = `font-size:${it.fs || 24}px;color:${it.color || th.fg};text-align:${it.align || 'left'};${it.b ? 'font-weight:700;' : ''}${it.i ? 'font-style:italic;' : ''}${it.u ? 'text-decoration:underline;' : ''}${it.fill ? `background:${it.fill};` : ''}`;
-      return `<div class="sit${sel}" data-id="${it.id}" style="${box}"><div class="stx" style="${st}">${it.html || ''}</div>${sel ? '<span class="rh"></span>' : ''}</div>`;
+      const id = esc(it.id);
+      if (it.t === 'img') return `<div class="sit${sel}" data-id="${id}" style="${box}"><img src="${IMG_SRC.test(String(it.src || '')) ? it.src : ''}" alt="" draggable="false">${sel ? '<span class="rh"></span>' : ''}</div>`;
+      if (it.t === 'rect' || it.t === 'ellipse') return `<div class="sit${sel}" data-id="${id}" style="${box}"><div class="shp" style="background:${cssv(it.fill, '#5A4672')};${it.t === 'ellipse' ? 'border-radius:50%' : ''}"></div>${sel ? '<span class="rh"></span>' : ''}</div>`;
+      const al = ['left', 'center', 'right', 'justify'].includes(it.align) ? it.align : 'left';
+      const st = `font-size:${numv(it.fs, 24)}px;color:${cssv(it.color, th.fg)};text-align:${al};${it.b ? 'font-weight:700;' : ''}${it.i ? 'font-style:italic;' : ''}${it.u ? 'text-decoration:underline;' : ''}${cssv(it.fill, '') ? `background:${cssv(it.fill, '')};` : ''}`;
+      return `<div class="sit${sel}" data-id="${id}" style="${box}"><div class="stx" style="${st}">${safeHtml(it.html)}</div>${sel ? '<span class="rh"></span>' : ''}</div>`;
     }).join('');
   }
-  const slideBg = (sl, d) => sl.bg || (THEMES[d.theme] || THEMES.acik).bg;
+  const slideBg = (sl, d) => cssv(sl.bg, '') || (THEMES[d.theme] || THEMES.acik).bg;
 
   // ---- PPTX dışa aktarma (PptxGenJS)
   async function deckToPptx(d) {
@@ -645,11 +657,11 @@
     const themeTarget = Object.values(prel).find((t) => /theme/.test(t));
     const thx = themeTarget ? xml(resolve('ppt/presentation.xml', themeTarget)) : null;
     const cs = q1(thx, 'clrScheme');
-    if (cs) for (const c of cs.children) { const v = q1(c, 'srgbClr') || q1(c, 'sysClr'); if (v) scheme[c.localName] = '#' + (v.getAttribute('val') === 'windowText' ? '000000' : v.getAttribute('val') === 'window' ? 'FFFFFF' : (v.getAttribute('lastClr') || v.getAttribute('val'))); }
+    if (cs) for (const c of cs.children) { const v = q1(c, 'srgbClr') || q1(c, 'sysClr'); if (v) { const h = v.getAttribute('val') === 'windowText' ? '000000' : v.getAttribute('val') === 'window' ? 'FFFFFF' : (v.getAttribute('lastClr') || v.getAttribute('val') || ''); if (/^[0-9a-f]{6}$/i.test(h)) scheme[c.localName] = '#' + h; } }
     const ALIAS = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
     const colorOf = (n) => {
       if (!n) return null;
-      const s = kid(n, 'srgbClr'); if (s) return '#' + s.getAttribute('val');
+      const s = kid(n, 'srgbClr'); if (s) { const v = s.getAttribute('val') || ''; return /^[0-9a-f]{6}$/i.test(v) ? '#' + v : null; }
       const k = kid(n, 'schemeClr'); if (k) { const v = k.getAttribute('val'); return scheme[ALIAS[v] || v] || null; }
       return null;
     };

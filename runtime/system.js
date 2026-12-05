@@ -796,7 +796,7 @@ async function changePassword(oldPw, newPw) {
   if (typeof newPw !== 'string' || newPw.length < 4) return { error: 'short' };
   if (!(await checkPassword(oldPw))) return { error: 'wrong' };
   const file = '/tmp/hama-passwd-request';
-  try { fs.rmSync(file, { force: true }); fs.writeFileSync(file, Buffer.from(newPw, 'utf8').toString('base64'), { mode: 0o600 }); } catch { return { error: 'fail' }; }
+  try { fs.rmSync(file, { force: true }); fs.writeFileSync(file, `${Buffer.from(String(oldPw), 'utf8').toString('base64')}\n${Buffer.from(newPw, 'utf8').toString('base64')}\n`, { mode: 0o600 }); } catch { return { error: 'fail' }; }
   const ok = (await run('systemctl', ['start', 'hama-passwd.service'], 20000)) !== null;
   try { fs.rmSync(file, { force: true }); } catch { /* servis sildi */ }
   return ok && (await checkPassword(newPw)) ? { ok: true } : { error: 'fail' };
