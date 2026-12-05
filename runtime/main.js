@@ -10,6 +10,7 @@ process.on('uncaughtException', (e) => {
   if (!started) app.exit(1);
 });
 const sys = require('./system');
+const audio = require('./audio');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
@@ -233,6 +234,8 @@ handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.w
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
 
 handle('hama:status', () => sys.status());
+handle('hama:audioOuts', () => audio.outputs());
+handle('hama:audioSelect', (sink, port) => audio.select(sink, port));
 handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => sys.power(a));
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
@@ -554,7 +557,7 @@ function watchInput() {
     p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
-app.on('will-quit', () => { for (const p of watching.values()) p.kill(); });
+app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); });
 // Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
 // Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
 function tabletState() {
@@ -699,5 +702,7 @@ app.whenReady().then(() => {
   for (const s of [web, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload);
   app.on('session-created', (s) => { if (![web, session.defaultSession].includes(s)) s.on('will-download', onDownload); });
   createWindow();
+  // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
+  audio.start((info) => { if (win) win.webContents.send('hama:audio', info); });
 });
 app.on('window-all-closed', () => app.quit());

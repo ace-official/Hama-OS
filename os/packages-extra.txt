@@ -16,3 +16,5 @@ printer-driver-escpr
 power-profiles-daemon
 # Schnell (torrent indirici) motoru
 aria2
+# Bluetooth hoparlör ve kulaklıklardan ses (PipeWire Bluetooth eklentisi)
+libspa-0.2-bluetooth
