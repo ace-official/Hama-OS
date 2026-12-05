@@ -87,6 +87,8 @@ const F='fill="currentColor"', L='fill="none" stroke="currentColor" stroke-width
 
 const I={
   fp:S('<path d="M12 11.5v2.5a7 7 0 0 1-1.6 4.4"/><path d="M8.6 9.8A3.5 3.5 0 0 1 15.5 11v2.6a10 10 0 0 1-1.1 4.6"/><path d="M5.7 15.6c.5-1.2.8-2.6.8-4a5.5 5.5 0 0 1 9.1-4.2"/><path d="M18.3 9.6c.2.6.2 1.3.2 2v1.5c0 1.6-.3 3.2-.8 4.6"/><path d="M4.2 8.6A9 9 0 0 1 19.7 7"/><path d="M7.8 20.2a12 12 0 0 0 1.6-3"/>',L),
+  gauge:S('<path d="M12 4a10 10 0 0 0-8.66 15l1.74-1A8 8 0 1 1 18.92 18l1.74 1A10 10 0 0 0 12 4zm4.6 4.2-5.66 4.25a1.6 1.6 0 1 0 2.26 2.26z"/>',F),
+  bolt:S('<path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z"/>',F),
   leaf:S('<path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/>',F),
   tablet:S('<path fill-rule="evenodd" d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2zm0 2a.5.5 0 0 0-.5.5v15a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-15A.5.5 0 0 0 17 4H7zm3.5 13h3v1.5h-3z"/>',F),
   pencil:S('<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',F),
@@ -604,12 +606,22 @@ function batWatch(){const b=st.bat;if(b==null)return;if(st.charging){batDone.cle
    Ekranı kısar (%60), bulanıklık efektlerini kapatır (kısa pencere animasyonları kalır), sistem durumunu daha seyrek yoklar,
    işlemciyi güç tasarrufu profiline alır (power-profiles-daemon). */
 const SAVER_AUTO=15;
-function setSaver(on,auto=false){on=!!on;if(!!st.saver===on)return;st.saver=on;st.saverAuto=on&&auto;
+function setSaver(on,auto=false,quiet=false){on=!!on;if(!!st.saver===on)return;st.saver=on;st.saverAuto=on&&auto;
   if(on){if(st.bri>60){st.saverBri=st.bri;setBri(60)}}else{if(st.saverBri&&st.bri===60)setBri(st.saverBri);st.saverBri=null}
-  applySaver();save();if(openPop==='quick')renderQuick();syncSettings();if(!auto)hint(on?'Pil tasarrufu açık':'Pil tasarrufu kapalı')}
+  applySaver();save();if(openPop==='quick')renderQuick();syncSettings();if(!auto&&!quiet)hint(on?'Pil tasarrufu açık':'Pil tasarrufu kapalı')}
+/* Güç modu: Hızlı Ayarlar'daki düğmeye her basışta Pil tasarrufu → Dengeli → Performans.
+   Pil tasarrufu kendiliğinden açılıp kapanınca (%15 / şarj) önceki mod (dengeli ya da performans) geri gelir. */
+const PMODES=[['saver','leaf','Pil tasarrufu'],['balanced','gauge','Dengeli'],['perf','bolt','Performans']];
+const pmode=()=>st.saver?'saver':st.pmode==='perf'?'perf':'balanced';
+function setPMode(m){if(m==='saver')return setSaver(true);st.pmode=m;save();
+  if(st.saver)setSaver(false,false,true);else{applySaver();if(openPop==='quick')renderQuick();syncSettings()}
+  hint(m==='perf'?'Performans modu':'Dengeli mod')}
+function cyclePMode(){const o=PMODES.map(x=>x[0]);setPMode(o[(o.indexOf(pmode())+1)%o.length])}
 var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:5000)}
 function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
-  if(H&&H.saver)H.saver(!!st.saver).catch(()=>{});if(pullT)restartPull()}
+  if(H&&H.profile){const m=pmode();H.profile(m).then(r=>{if(!r||r.ok||r.missing||m!=='perf'||pmode()!=='perf')return;
+    st.pmode='balanced';save();applySaver();if(openPop==='quick')renderQuick();errBox('Performans modu yok','Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.',{info:1})}).catch(()=>{})}
+  if(pullT)restartPull()}
 /* ---------- Kamera ---------- */
 function cameraInit(el){
   const v=el.querySelector('video'),msg=el.querySelector('.cammsg'),shut=el.querySelector('.camshut'),thumb=el.querySelector('.camthumb'),recEl=el.querySelector('.camrec');
@@ -1041,7 +1053,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel'];
+const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
@@ -1086,7 +1098,8 @@ Object.assign(EN,{'Rafa sabitle':'Pin to shelf','Raftan kaldır':'Unpin from she
 'Başlatıcıyı aç':'Open launcher','Ekranı kilitle':'Lock screen','Pencereyi kapat':'Close window','Pencereyi küçült':'Minimise window','Tam ekran (pencere)':'Maximise window','Tam ekran (raf gizli)':'Full screen (shelf hidden)','Sonraki pencere':'Next window','Sesi aç':'Volume up','Sesi kıs':'Volume down','Boşluk':'Space',
 'Şifreyi değiştir':'Change password','Kilit ekranında ve sistemde bu şifre kullanılır.':'This password is used on the lock screen and by the system.','Şu anki şifre':'Current password','Yeni şifre (tekrar)':'New password (again)','Değiştiriliyor...':'Changing...','Şifre değiştirildi':'Password changed','Şifre değiştirilemedi':'Couldn\'t change the password','Şu anki şifre yanlış.':'The current password is wrong.',
 'Sistem şifreyi değiştiremedi. Bilgisayarı yeniden başlatıp tekrar dene.':'The system couldn\'t change the password. Restart the computer and try again.','Canlı USB şifresi: hama':'Live USB password: hama'});
-Object.assign(EN,{'Aç/kapat':'Toggle','Altı çizili':'Underline','Fotografine ile düzenle':'Edit in Fotografine','Türkçe Q':'Turkish Q','Türkçe F':'Turkish F',
+Object.assign(EN,{'Güç modu':'Power mode','Dengeli':'Balanced','Performans':'Performance','Dengeli mod':'Balanced mode','Performans modu':'Performance mode','Performans modu yok':'No performance mode',
+'Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.':'This computer\'s processor doesn\'t support performance mode. Switched back to balanced.','Aç/kapat':'Toggle','Altı çizili':'Underline','Fotografine ile düzenle':'Edit in Fotografine','Türkçe Q':'Turkish Q','Türkçe F':'Turkish F',
 'Schnell\'i aç':'Open Schnell','Schnell ile aç':'Open with Schnell','Torrent indiricisi bul':'Find a torrent downloader','Yandex araması':'Yandex search','Dosya silinmiş ya da taşınmış':'File deleted or moved',
 'Kapalı. Siteler reklamlarıyla birlikte açılır.':'Off. Sites open with their ads.','Açık. Sayfalardaki reklamlar ve izleyiciler engellenir.':'On. Ads and trackers on pages are blocked.','Bu sitede kapalı.':'Off on this site.',
 'Açık. Bu sayfada engellenecek bir şey bulunmadı.':'On. Nothing to block on this page.','Çıkarılamadı':'Couldn\'t eject','Bellekteki bir dosya hâlâ açık olabilir. Açık dosyaları kapatıp tekrar dene.':'A file on the drive may still be open. Close open files and try again.',
@@ -1131,7 +1144,7 @@ let sysT={},dragging=false;const PEND={};
 document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matches('input[type=range]'))dragging=true},true);
 document.addEventListener('pointerup',()=>{dragging=false},true);
 function sysSet(k,v){if(!H)return;PEND[k]=Date.now();clearTimeout(sysT[k]);sysT[k]=setTimeout(()=>{H.set(k,v).then(()=>setTimeout(pull,600)).catch(()=>{})},150)}
-function toggle(k){if(k==='saver')return setSaver(!st.saver);st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}if(k==='night')applyNight();if(k==='tablet')applyTablet();if(k==='hc')applyTheme();if(k==='mag')applyMag(true);
+function toggle(k){if(k==='saver')return setSaver(!st.saver);if(k==='pmode')return cyclePMode();st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}if(k==='night')applyNight();if(k==='tablet')applyTablet();if(k==='hc')applyTheme();if(k==='mag')applyMag(true);
   if(k==='air'||k==='wifi'||k==='bt')sysSet(k,st[k]);save();if(openPop==='quick')renderQuick();syncSettings();refreshStatus()}
 function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
@@ -1596,13 +1609,14 @@ function renderQuick(){
   const q=$('#quick');
   if(st.broken){st.broken=false;setTimeout(()=>errBox('Hızlı ayarlar yüklenemedi','Beklenmeyen bir hata oluştu.',{retry:()=>renderQuick()}));}
   const NA={wifi:!st.cap.wifi,bt:!st.cap.bt};
-  const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi-Fi kartı bulunamadı':'Bluetooth bulunamadı'}"><span class="tgi">${I[ic]}</span>${n}</button>`:`<button class="tg ${st[k]?'act':''}" data-t="${k}" aria-pressed="${st[k]}"><span class="tgi">${I[ic]}</span>${n}</button>`;
+  const pmTile=()=>{const [m,ic,n]=PMODES.find(x=>x[0]===pmode());return `<button class="tg ${m!=='balanced'?'act':''}" data-t="pmode" data-pm="${m}" title="Güç modu"><span class="tgi">${I[ic]}</span>${n}</button>`};
+const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi-Fi kartı bulunamadı':'Bluetooth bulunamadı'}"><span class="tgi">${I[ic]}</span>${n}</button>`:`<button class="tg ${st[k]?'act':''}" data-t="${k}" aria-pressed="${st[k]}"><span class="tgi">${I[ic]}</span>${n}</button>`;
   const html=`
   <div class="qhead"><span class="qbat ${batText()?'':'na'}" title="${batText()?(st.charging?'Şarj oluyor':''):'Pil bulunamadı'}">${I.batt(st.bat,st.charging)}<b>${batText()||'Pil yok'}</b>${st.charging?'<small style="font-size:12px;opacity:.75">Şarj oluyor</small>':''}</span>
     <span class="qact"><button class="sq" data-act="shot" aria-label="Ekran görüntüsü" title="Ekran görüntüsü">${I.camera}</button><button class="sq" data-act="lock" aria-label="Kilitle" title="Kilitle">${I.lock}</button>
     <button class="sq" data-act="settings" aria-label="Ayarlar" title="Ayarlar">${I.settings}</button>
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
-  <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}${tg('saver','leaf','Pil tasarrufu')}</div>
+  <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}${pmTile()}</div>
   <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
   <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>
   <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
@@ -1887,7 +1901,7 @@ function hwKey(k){lastAct=Date.now();
 if(H){pull().then(async()=>{
   // Kilit ekranından başka hesaba geçildi (şifre orada doğrulandı): kilit bir kez atlanır
   if(!st.live&&H.authed&&await H.authed().catch(()=>false))lock.classList.remove('show');
-  $('#lock').style.visibility='';loadUsers();fpRefresh();if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.mag)applyMag(false);if(st.saver)applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+  $('#lock').style.visibility='';loadUsers();fpRefresh();if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.mag)applyMag(false);if(st.saver||st.pmode==='perf')applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Web sayfası yüklenemezse ---------- */
 function wvError(w,host){
   const show=(code,desc,url)=>{let o=host.querySelector('.wverr');if(!o){o=document.createElement('div');o.className='wverr';host.appendChild(o)}

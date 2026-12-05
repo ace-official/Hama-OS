@@ -461,19 +461,18 @@ handle('hama:printCancel', (id) => sys.printCancel(id));
 // Schnell (torrent): aria2 yönetimi runtime/torrent.js'te
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
-// Pil tasarrufu: power-profiles-daemon varsa işlemciyi güç tasarrufu profiline alır, kapanınca önceki profile döner.
-let saverPrev = null;
+// Güç modu (pil tasarrufu / dengeli / performans): power-profiles-daemon ile işlemci profili.
 const ppctl = (args) => new Promise((res) => {
   let out = ''; const p = spawn('powerprofilesctl', args, { stdio: ['ignore', 'pipe', 'ignore'] });
   p.stdout.on('data', (d) => { out += d; }); p.on('error', () => res(null)); p.on('exit', (c) => res(c === 0 ? out.trim() : null));
 });
-handle('hama:saver', async (on) => {
-  if (on) {
-    const cur = await ppctl(['get']); if (cur == null) return { cpu: false };
-    if (cur !== 'power-saver') saverPrev = cur;
-    return { cpu: (await ppctl(['set', 'power-saver'])) != null };
-  }
-  const ok = (await ppctl(['set', saverPrev || 'balanced'])) != null; saverPrev = null; return { cpu: ok };
+handle('hama:profile', async (m) => {
+  const P = { saver: 'power-saver', balanced: 'balanced', perf: 'performance' }[m];
+  if (!P) return { ok: false };
+  const cur = await ppctl(['get']); if (cur == null) return { ok: false, missing: true };
+  if (cur === P) return { ok: true };
+  // Performans profili her işlemcide yok (listede yoksa ayarlanamaz)
+  return { ok: (await ppctl(['set', P])) != null };
 });
 handle('hama:openOffice', (p) => sys.openWithOffice(p));
 handle('hama:btDevices', (scan) => sys.btDevices(!!scan));

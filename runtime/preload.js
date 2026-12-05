@@ -57,7 +57,7 @@ contextBridge.exposeInMainWorld('hama', {
   printerAdd: (o) => ipcRenderer.invoke('hama:printerAdd', o),
   printerOp: (op, n) => ipcRenderer.invoke('hama:printerOp', op, n),
   printCancel: (id) => ipcRenderer.invoke('hama:printCancel', id),
-  saver: (on) => ipcRenderer.invoke('hama:saver', !!on),
+  profile: (m) => ipcRenderer.invoke('hama:profile', String(m)),
   tor: (op, a) => ipcRenderer.invoke('hama:tor', String(op), a || {}),
   onTorEvent: (cb) => ipcRenderer.on('hama:torEvent', (_e, d) => cb(d)),
   onMagnet: (cb) => ipcRenderer.on('hama:magnet', (_e, u) => cb(String(u))),
