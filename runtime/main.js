@@ -359,7 +359,7 @@ handle('hama:status', () => sys.status());
 handle('hama:audioOuts', () => audio.outputs());
 handle('hama:audioSelect', (sink, port) => audio.select(sink, port));
 handle('hama:set', (k, v) => sys.set(k, v));
-handle('hama:power', (a) => sys.power(a));
+handle('hama:power', (a) => { flushStore(); return sys.power(a); });
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
 handle('hama:connect', (ssid, pw, hidden) => sys.connect(ssid, pw, !!hidden));
 handle('hama:disks', () => sys.disks());
@@ -625,8 +625,11 @@ handle('hama:browserTab', (id, on, find, pop) => {
 });
 // Kabuğu yeniden başlat: önce Fn okuyucuları, sonra cage kapatılır (cage kapanınca oturum baştan açılır).
 // Sadece Electron'dan çıkmak yetmiyordu: geride bir süreç kalırsa cage beklemeye devam edip ekranı donduruyordu.
+// app.exit localStorage'ı diske yazmadan çıkıyordu (ör. dil ayarı kayboluyordu): önce yazdır.
+function flushStore() { try { session.defaultSession.flushStorageData(); } catch { /* */ } }
 function endShell(ms) {
   setTimeout(() => {
+    flushStore();
     for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }
     try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() === 'cage') process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
     app.exit(0);

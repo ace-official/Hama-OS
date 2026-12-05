@@ -563,7 +563,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
     if(!q&&(cat==='Keşfet'||cat==='Kendi'))html+=`<div class="shsec"><h3>${trUI('Kendi web uygulamanı ekle')}</h3></div><form class="shadd" id="shAdd"><input class="tin" id="shN" placeholder="Ad" maxlength="30" required><input class="tin" id="shU" placeholder="Adres (örnek: example.com)" required><button class="sbtn">Ekle</button></form>`;
     list.innerHTML=html;list.scrollTop=top};
   const show=id=>{detail=id;el.querySelector('#shQ').value='';draw();el.querySelector('#shList').scrollTop=0};
-  el._show=show;
+  el._show=show;el._redraw=draw;LANGHOOK.add(el);
   el.querySelector('#shQ').oninput=()=>{detail=null;draw()};
   const install=async(id,b)=>{const a=byId(id);if(!a)return;
     if(a.hama){if(b){b.classList.add('busy');b.textContent=trUI('Yükleniyor…')}
@@ -892,7 +892,7 @@ const zoneTime=tz=>{try{return new Date().toLocaleTimeString(LOC(),{timeZone:tz,
 const defaultTz=()=>st.tz&&!/^(Etc\/)?UTC$/.test(st.tz)?st.tz:LANG()==='tr'?'Europe/Istanbul':'Europe/London';
 async function applyLangKb(lang,kb,tz,resumeStep,kb2){
   if(kb2===undefined)kb2=st.keyboard2||'';if(kb2===kb)kb2='';
-  const changedKb=(kb||'us')!==(st.keyboard||'us')||kb2!==(st.keyboard2||'');st.lang=lang;st.kb=kb;save();
+  const changedKb=(kb||'us')!==(st.keyboard||'us')||kb2!==(st.keyboard2||'');st.lang=lang;st.kb=kb;saveNow();
   try{if(resumeStep)localStorage.setItem('hama:resume',resumeStep)}catch{}
   if(tz&&H)await H.setTimezone(tz).catch(()=>{});if(tz)st.tz=tz;
   if(H){await H.setLocale(lang).catch(()=>{});await H.setKeyboard(kb,kb2).catch(()=>{});
@@ -1043,11 +1043,14 @@ const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
 const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
-let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}},250)}
+let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
 /* ---------- Dil: Türkçe kaynak, İngilizce çeviri (DOM üzerinde) ---------- */
 const LANG=()=>st.lang||st.sysLang||(H?'en':'tr');
 const LOC=()=>LANG()==='en'?'en-GB':'tr-TR';
 let curLang='tr';
+// Metni çizerken çeviren pencereler (Mağaza) dil değişince yeniden çizilir
+const LANGHOOK=new Set();
 
 const ENRX=[[/^İndiriliyor: (\d+)$/,'Downloading: $1'],[/^(?=.*(?:^Duraklatıldı · |^Durdu · |\/sn| kaldı$)).*$/,m=>m.replace(/^Duraklatıldı/,'Paused').replace(/^Durdu/,'Stopped').replace(/(\d) sn\b/g,'$1 s').replace(/(\d) dk\b/g,'$1 min').replace(/(\d) sa\b/g,'$1 h').replace(/\/sn/g,'/s').replace(/ kaldı$/,' left')],[/^Son güncellemeden önceki sürüm: (.+)\. Dosyaların ve ayarların korunur\.$/,'The version before the last update: $1. Your files and settings are kept.'],[/^Hama OS (.+) sürümüne dönülecek ve masaüstü yeniden başlayacak\. Dosyaların ve ayarların korunur\.$/,'Hama OS will go back to version $1 and the desktop will restart. Your files and settings are kept.'],[/^(Açılıyor|Yedekleniyor|Kuruluyor|İndiriliyor|Sistem paketleri kuruluyor|Açılış menüsü güncelleniyor|Başlıyor\.\.\.) %(\d+)$/,(m,a,n)=>`${EN[a]||a} ${n}%`],[/^(.+) \((.*)\) Hama'da kendi penceresinde, ayrı bir uygulama gibi açılır\. Bildirimleri Hama'nın bildirim merkezine gelir, indirdiklerin İndirilenler klasörüne kaydedilir\.$/,'$1 ($2) opens in its own window on Hama, like a separate app. Its notifications go to Hama\'s notification center and downloads are saved to your Downloads folder.'],[/^(.+), (.+) adresini kendi penceresinde açar\.$/,'$1 opens $2 in its own window.'],[/^(.+) yazıcısına gönderildi$/,'Sent to $1'],[/^(\d+) sayfa$/,'$1 pages'],
 [/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^Otomatik \(%(\d+)\)$/,'Automatic ($1%)'],[/^(\d+) sözcük$/,'$1 words'],[/^(.+) değiştirilsin mi\?$/,'Replace $1?'],[/^(.+) – Belge$/,'$1 – Document'],[/^(.+) – Tablo$/,'$1 – Spreadsheet'],[/^(.+) – Sunum$/,'$1 – Presentation'],[/^Slayt (\d+) \/ (\d+)$/,'Slide $1 / $2'],[/^Slayt (\d+)$/,'Slide $1'],[/^Yandex'te ara: “(.*)”$/,'Search Yandex for “$1”'],[/^(.+) – Tarayıcı$/,'$1 – Browser'],[/^(.+) yüklendi$/,'$1 installed'],[/^(.+) kaldırıldı$/,'$1 removed'],[/^(.+) eklendi$/,'$1 added'],[/^(\d+) dosya seçildi$/,'$1 files selected'],[/^%(\d+)$/,'$1%'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
@@ -1083,17 +1086,40 @@ Object.assign(EN,{'Rafa sabitle':'Pin to shelf','Raftan kaldır':'Unpin from she
 'Başlatıcıyı aç':'Open launcher','Ekranı kilitle':'Lock screen','Pencereyi kapat':'Close window','Pencereyi küçült':'Minimise window','Tam ekran (pencere)':'Maximise window','Tam ekran (raf gizli)':'Full screen (shelf hidden)','Sonraki pencere':'Next window','Sesi aç':'Volume up','Sesi kıs':'Volume down','Boşluk':'Space',
 'Şifreyi değiştir':'Change password','Kilit ekranında ve sistemde bu şifre kullanılır.':'This password is used on the lock screen and by the system.','Şu anki şifre':'Current password','Yeni şifre (tekrar)':'New password (again)','Değiştiriliyor...':'Changing...','Şifre değiştirildi':'Password changed','Şifre değiştirilemedi':'Couldn\'t change the password','Şu anki şifre yanlış.':'The current password is wrong.',
 'Sistem şifreyi değiştiremedi. Bilgisayarı yeniden başlatıp tekrar dene.':'The system couldn\'t change the password. Restart the computer and try again.','Canlı USB şifresi: hama':'Live USB password: hama'});
+Object.assign(EN,{'Aç/kapat':'Toggle','Altı çizili':'Underline','Fotografine ile düzenle':'Edit in Fotografine','Türkçe Q':'Turkish Q','Türkçe F':'Turkish F',
+'Schnell\'i aç':'Open Schnell','Schnell ile aç':'Open with Schnell','Torrent indiricisi bul':'Find a torrent downloader','Yandex araması':'Yandex search','Dosya silinmiş ya da taşınmış':'File deleted or moved',
+'Kapalı. Siteler reklamlarıyla birlikte açılır.':'Off. Sites open with their ads.','Açık. Sayfalardaki reklamlar ve izleyiciler engellenir.':'On. Ads and trackers on pages are blocked.','Bu sitede kapalı.':'Off on this site.',
+'Açık. Bu sayfada engellenecek bir şey bulunmadı.':'On. Nothing to block on this page.','Çıkarılamadı':'Couldn\'t eject','Bellekteki bir dosya hâlâ açık olabilir. Açık dosyaları kapatıp tekrar dene.':'A file on the drive may still be open. Close open files and try again.',
+'Açılamadı':'Couldn\'t open','Bu bellek okunamadı. Çıkarıp yeniden takmayı dene.':'This drive couldn\'t be read. Remove it and plug it in again.','uygulama':'apps','Engelle':'Block','İzin ver':'Allow'});
+// Başında/sonunda boşluk olan anahtarlar da eşleşsin (trText metni kırparak arar)
+for(const k of Object.keys(EN)){const t=k.trim();if(t&&t!==k&&!Object.prototype.hasOwnProperty.call(EN,t))EN[t]=EN[k].trim()}
+const PERMW={'kameranı':'your camera','mikrofonunu':'your microphone'};
+ENRX.push([/^Renk (#[0-9A-Fa-f]{3,8})$/,'Colour $1'],[/^(Bağlı|Güvenli|Açık ağ) · sinyal %(\d+)$/,(m,a,n)=>`${EN[a]} · signal ${n}%`],[/^Disk (\d+)% dolu$/,'Disk $1% full'],
+  [/^(\d+) uygulama$/,(m,n)=>n==='1'?'1 app':`${n} apps`],[/^(\d+) çekirdek$/,(m,n)=>n==='1'?'1 core':`${n} cores`],[/^(.+) içinden$/,'of $1'],[/^(.+) boş · (.+)$/,'$1 free · $2'],
+  [/^(\d+) sn önce: (.*)$/,(m,n,x)=>`${n} s ago: ${x.replace(/%(\d+)/g,'$1%')}`],[/^Şimdi: (.*)$/,(m,x)=>'Now: '+x.replace(/%(\d+)/g,'$1%')],[/^(.+) çıkarılabilir$/,'$1 can be removed'],
+  [/^(.*?) ?sana bildirim göndermek istiyor(\.?)$/,(m,h,d)=>h?`${h} wants to send you notifications${d}`:'Wants to send you notifications'+d],
+  [/^(.*?) ?((?:kameranı|mikrofonunu)(?: ve (?:kameranı|mikrofonunu))?) kullanmak istiyor(\.?)$/,(m,h,w,d)=>{const x=w.split(' ve ').map(y=>PERMW[y]).join(' and ');return h?`${h} wants to use ${x}${d}`:`Wants to use ${x}${d}`}],
+  [/^([^:]+): ([\d.,]+ (?:B|KB|MB|GB|TB))$/,(m,a,b)=>`${EN[a]||a}: ${b}`]);
 function trText(v){const k=v.trim();if(!k)return null;
   if(Object.prototype.hasOwnProperty.call(EN,k))return v.replace(k,EN[k]);
   for(const [r,t] of ENRX)if(r.test(k))return v.replace(k,k.replace(r,t));return null}
+// Çevrilen her metnin aslı saklanır: Türkçeye dönünce ekrandaki İngilizce metinler geri alınır
+const trMem=new WeakMap();let trRefs=[];
+function trKeep(n,key,o,t){let m=trMem.get(n);if(!m){m={};trMem.set(n,m);trRefs.push(new WeakRef(n));if(trRefs.length>40000)trRefs=trRefs.filter(r=>r.deref())}m[key]={o,t}}
+function trAttrs(e){for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute&&e.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v){trKeep(e,a,v,t);e.setAttribute(a,t)}}}}
+function trRevert(){for(const r of trRefs){const n=r.deref();if(!n)continue;const m=trMem.get(n);if(!m)continue;
+    for(const k in m){const {o,t}=m[k];if(k==='#'){if(n.nodeValue===t)n.nodeValue=o}else if(n.getAttribute(k)===t)n.setAttribute(k,o)}trMem.delete(n)}
+  trRefs=[]}
 function trNode(n){if(curLang!=='en')return;
-  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,.notr,textarea'))return;const t=trText(n.nodeValue);if(t!==null&&t!==n.nodeValue)n.nodeValue=t;return}
+  if(n.nodeType===3){const p=n.parentElement;if(!p||p.closest('script,style,.notr,textarea'))return;const v=n.nodeValue,t=trText(v);if(t!==null&&t!==v){trKeep(n,'#',v,t);n.nodeValue=t}return}
   if(n.nodeType!==1||n.closest('.notr'))return;
-  for(const a of ['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v)n.setAttribute(a,t)}}
-  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===3)trNode(c);else for(const a of ['placeholder','title','aria-label']){const v=c.getAttribute(a);if(v){const t=trText(v);if(t!==null&&t!==v)c.setAttribute(a,t)}}}}
+  trAttrs(n);
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===3)trNode(c);else trAttrs(c)}}
 const trObs=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else m.addedNodes.forEach(trNode)}});
 function applyLang(){$('#quick')._h=null;document.documentElement.lang=LANG();trObs.disconnect();
   if(curLang==='en'){trNode(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})}
+  else trRevert();
+  LANGHOOK.forEach(e=>{if(!e.isConnected)return LANGHOOK.delete(e);try{e._redraw()}catch{}});
   tick&&tick();renderLauncher&&renderLauncher();if(openPop==='quick')renderQuick();syncSettings()}
 
 const initial=()=>(st.name.trim()[0]||'H').toLocaleUpperCase('tr');
