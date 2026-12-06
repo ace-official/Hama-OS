@@ -32,7 +32,7 @@ svg{display:block}
 
 #desk{position:fixed;inset:0;background:#1a1230;overflow:hidden;overflow:clip}
 .wall,.lwall,.wp{background:var(--wall) center/cover no-repeat,var(--bg)}
-.wall{position:absolute;inset:0}body.wall-blur .wall{filter:blur(var(--wall-blur,0px));transform:scale(var(--wall-sc,1))}
+.wall{position:absolute;inset:0}body.wall-fx .wall{filter:saturate(var(--wall-sat,1)) blur(var(--wall-blur,0px));transform:scale(var(--wall-sc,1))}
 .wall::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--wall-dim,0);pointer-events:none}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-12deg) scale(.7)}}
 @keyframes fade{to{opacity:.85}}
@@ -1119,3 +1119,13 @@ body.osk-lock.osk #lock .login{transform:translateY(calc(var(--oskh,0px) / -2.2)
 .gcard small{color:var(--ink-2);font-size:12.5px}
 body.tablet .gnav{width:96px}
 body.tablet .gtab .ico{width:46px;height:46px}
+/* Oh my Shell: ek görünüm ayarları */
+body[data-isz=kucuk] #lbody .ico{width:46px;height:46px}body[data-isz=kucuk] #lbody .ico:not(.brand):not(.folder) svg{width:22px;height:22px}
+body[data-isz=buyuk] #lbody .ico{width:64px;height:64px}body[data-isz=buyuk] #lbody .ico:not(.brand):not(.folder) svg{width:30px;height:30px}
+body[data-isz=buyuk] #lbody .ico.folder span{width:21px;height:21px}
+body.no-lbl #lbody .app .lbl{display:none}
+body.wt-acc .win .wt{background:var(--btn);color:var(--btn-fg)}
+body.wt-acc .win .wt button:hover{background:rgba(255,255,255,.16)}
+body.win-border .win{outline:1px solid color-mix(in srgb,var(--ink) 22%,transparent);outline-offset:-1px}
+#bClock.dated{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:17px}
+#bClock.dated small{font-size:11.5px;opacity:.75;letter-spacing:0}

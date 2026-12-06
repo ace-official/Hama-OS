@@ -37,6 +37,7 @@
     raf: SV('<rect x="3" y="15" width="18" height="5" rx="2"/><path d="M7 17.5h.01M11 17.5h.01M15 17.5h.01"/><path d="M6 11V5h12v6"/>'),
     masa: SV('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M3 13l5-4 4 3 3-2 6 4"/>'),
     yazi: SV('<path d="M5 19l5.5-14h1L17 19M7.2 13.5h8.6"/><path d="M19 9v10"/>'),
+    bas: SV('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>'),
     geri: SV('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>'),
   };
 
@@ -69,6 +70,7 @@
         ${card('renk', 'Renkler', [
           row('Tema', '', seg('theme', [['acik', 'Açık'], ['koyu', 'Koyu']])),
           row('Vurgu rengi', 'Butonlar, seçili öğeler ve ikonlar. Gökkuşağı düğmesiyle istediğin rengi seç.', `<span class="oms-sw">${accents}</span>`),
+          row('İkonlara vurgu rengi', 'Sistem uygulamalarının ikonları vurgu rengine doğru boyanır', rng('icoTint', 0, 60, 1, '%')),
           row('Kilit ekranı saati', '', `<span class="oms-sw">${clocks}</span>`),
         ])}
         ${card('cam', 'Cam', [
@@ -80,6 +82,8 @@
           row('Köşe yuvarlaklığı', 'Pencereler, menüler ve butonlar', rng('radPx', 0, 24, 1, 'px', radNow())),
           row('Gölge', '', seg('winShadow', [['yok', 'Yok'], ['hafif', 'Hafif'], ['normal', 'Normal'], ['guclu', 'Güçlü']])),
           row('Başlık çubuğu', '', seg('wtSlim', [['false', 'Normal'], ['true', 'İnce']], String(!!g('wtSlim')))),
+          row('Başlık çubuğu vurgu renginde', '', tog('wtAccent')),
+          row('İnce kenarlık', 'Pencerelerin etrafında belirgin bir çizgi', tog('winBorder')),
           row('Animasyonlar', '', tog('anim')),
         ])}
         ${card('raf', 'Raf', [
@@ -87,11 +91,17 @@
           row('Renk', '', seg('barStyle', Object.entries(S.BARS))),
           row('Boyut', '', seg('barSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),
           row('Uygulamalar', '', seg('barCenter', [['false', 'Solda'], ['true', 'Ortada']], String(!!g('barCenter')))),
+          row('Saatin altında tarih', '', tog('barDate')),
+        ])}
+        ${card('bas', 'Başlatıcı', [
+          row('İkon boyutu', '', seg('icoSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),
+          row('Uygulama adları', '', tog('lbl')),
           row('Uygulama ikonları', 'Başlatıcı ve raftaki Hama uygulamaları', seg('icoShape', [['daire', 'Daire'], ['kare', 'Yuvarlak kare']])),
         ])}
         ${card('masa', 'Masaüstü', [
           row('Duvar kağıdını karart', 'Açık renkli resimlerde ikonlar ve yazılar daha iyi okunur', rng('wallDim', 0, 80, 1, '%')),
           row('Duvar kağıdını bulanıklaştır', '', rng('wallBlur', 0, 30, 1, 'px')),
+          row('Renk canlılığı', '0 siyah beyaz, 100 olduğu gibi, 200 daha canlı', rng('wallSat', 0, 200, 5, '%')),
         ])}
         ${card('yazi', 'Yazı ve saat', [
           `<div class="oms-row"><span>${esc(t('Yazı tipi'))}<small>${esc(t('Masaüstü, menüler ve Hama uygulamaları'))}</small></span><div class="oms-fonts">${fonts}</div></div>`,
@@ -120,7 +130,7 @@
       const ck = e.target.closest('[data-clk]');
       if (ck) { S.set({ clock: ck.dataset.clk }); render(); return; }
       if (e.target.closest('#omsReset')) {
-        const ok = await UI.confirm(t('Varsayılana döndürülsün mü?'), t('Renkler, cam, pencereler, raf, masaüstü ve yazı tipi ilk haline döner. Duvar kağıdın ve uygulamaların değişmez.'), t('Varsayılana döndür'));
+        const ok = await UI.confirm(t('Varsayılana döndürülsün mü?'), t('Renkler, cam, pencereler, raf, başlatıcı, masaüstü ve yazı tipi ilk haline döner. Duvar kağıdın ve uygulamaların değişmez.'), t('Varsayılana döndür'));
         if (ok) { S.reset(); render(); }
       }
     });
