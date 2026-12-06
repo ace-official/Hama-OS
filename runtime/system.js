@@ -170,13 +170,40 @@ async function hasWifiCard() {
   return !!o && o.split('\n').some((l) => l.trim() === 'wifi');
 }
 
+// Dahili ekranın paneli: EDID'deki ad ve metinlerden OLED olup olmadığı anlaşılır (Her zaman açık ekran için)
+let panelCache = null;
+function edidTexts(buf) {
+  const out = [];
+  if (!buf || buf.length < 128) return out;
+  for (let o = 54; o <= 108; o += 18) {
+    if (buf[o] === 0 && buf[o + 1] === 0 && [0xFC, 0xFE, 0xFF].includes(buf[o + 3])) out.push(buf.slice(o + 5, o + 18).toString('latin1').replace(/[\n\r\0]+.*$/s, '').trim());
+  }
+  return out.filter(Boolean);
+}
+function panel() {
+  if (panelCache) return panelCache;
+  let res = { oled: false, name: '' };
+  try {
+    for (const c of fs.readdirSync('/sys/class/drm')) {
+      if (!/-(eDP|LVDS|DSI)-/i.test(c)) continue;
+      let buf = null; try { buf = fs.readFileSync(`/sys/class/drm/${c}/edid`); } catch {}
+      const tx = edidTexts(buf); if (!tx.length) continue;
+      const all = tx.join(' ');
+      // Samsung Display OLED panelleri ATNA/ATNB adıyla gelir; bazı üreticiler doğrudan "OLED" yazar
+      res = { oled: /OLED|\bATN[AB]\d/i.test(all), name: all.slice(0, 60) };
+      break;
+    }
+  } catch {}
+  panelCache = res; return res;
+}
+
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
-    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone() };
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);

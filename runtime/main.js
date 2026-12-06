@@ -720,7 +720,7 @@ handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup' };
+const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power' };
 const { spawn } = require('child_process');
 const watching = new Map();
 const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
@@ -731,6 +731,16 @@ let lastActivity = 0;
 // Her aygıt ayrı bir "cat" işlemiyle okunur; veri boru üzerinden gelir, iş parçacığı kilitlenmez.
 // EV_KEY (0x2): tuşlar; EV_SW (0x20): kapak anahtarı
 const hasKeys = (n) => { try { return (parseInt(fs.readFileSync(`/sys/class/input/${n}/device/capabilities/ev`, 'utf8'), 16) & 0x22) !== 0; } catch { return false; } };
+// Güç tuşunu kabuk yönetsin: logind'in varsayılanı (kapat) devre dışı kalır. Kabuk OLED'de AOD'ye geçer,
+// değilse uyutur. Kilit süreç yaşadıkça geçerli; kabuk ölürse (pdeathsig) logind eski davranışına döner.
+let powerHold = null;
+function holdPowerKey() {
+  if (powerHold || !['/usr/bin/systemd-inhibit', '/bin/systemd-inhibit'].some((f) => fs.existsSync(f))) return;
+  const args = ['--what=handle-power-key', '--who=Hama OS', '--why=Güç tuşunu Hama OS yönetiyor', '--mode=block', 'sleep', 'infinity'];
+  try { powerHold = spawn(HAS_SETPRIV ? 'setpriv' : 'systemd-inhibit', HAS_SETPRIV ? ['--pdeathsig', 'KILL', 'systemd-inhibit', ...args] : args, { stdio: 'ignore' }); } catch { powerHold = null; return; }
+  powerHold.on('error', () => {});
+  powerHold.on('exit', () => { powerHold = null; setTimeout(holdPowerKey, 30000); });
+}
 function watchInput() {
   let names = [];
   try { names = fs.readdirSync('/dev/input').filter((n) => /^event\d+$/.test(n)); } catch { return; }
@@ -749,7 +759,8 @@ function watchInput() {
         const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
         buf = buf.subarray(24);
         if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
-        if (type === 1 && value > 0 && HWKEYS[code] && win) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        // Güç tuşu basılı tutulunca tekrar gelmesin (value 2): bir basış = bir olay
+        if (type === 1 && value > 0 && HWKEYS[code] && win && !(code === 116 && value !== 1)) win.webContents.send('hama:hwkey', HWKEYS[code]);
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
@@ -834,6 +845,7 @@ app.whenReady().then(() => {
     if (win && req.frame === win.webContents.mainFrame) cb({ video: win.webContents.mainFrame }); else cb({});
   });
   watchInput();
+  holdPowerKey();
   // Uyku: kapak kapanınca sistem uyursa uyanırken ekran kilitli olsun
   const { powerMonitor } = require('electron');
   powerMonitor.on('suspend', () => win && win.webContents.send('hama:hwkey', 'lid'));

@@ -302,6 +302,7 @@ function renderSettings(el){
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Çözünürlük<small class="notr">${resText()}</small></span></div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>${scaleRow()}${cursorRow()}
+      <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken siyah ekranda saat, tarih, pil ve bildirimler görünür.':'Kilitliyken siyah ekranda saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
       <div class="set"><span>Ekranı kilitle<small>Boşta kalınca</small></span><select class="tin" id="sIdle" style="width:150px">${[[2,'2 dakika'],[5,'5 dakika'],[10,'10 dakika'],[30,'30 dakika'],[0,'Hiçbir zaman']].map(([v,n])=>`<option value="${v}" ${st.idle===v?'selected':''}>${n}</option>`).join('')}</select></div>`,
     inp:()=>{const d=INP||{cfg:{}},c=d.cfg,on=k=>`<button class="sw" data-ik="${k}" aria-pressed="${c[k]>0}" aria-label="Aç/kapat"></button>`,
         rng=(k,n)=>{const v=Math.round(((c[k]||0)+1)*50);return `<div class="set"><span>${n}</span><span class="row irng"><small>Yavaş</small><input type="range" data-ir="${k}" min="0" max="100" value="${v}" style="--v:${v}%" aria-label="${n}"><small>Hızlı</small></span></div>`};
@@ -1060,7 +1061,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate'];
+const SKEY='hama:v1',KEEP=['gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
 if(st.barStyle==='koyu')st.barStyle='acik';
@@ -1231,12 +1232,13 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
     fit=(ss,ll,bg,min)=>{let L2=ll;while(L2>.05&&con(toHex(h,ss,L2),bg)<min)L2-=.01;return toHex(h,ss,L2)};
   const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 function settingsExtra(el){
   const m=el.querySelector('#sm');
   m.addEventListener('click',async e=>{
+    if(e.target.closest('[data-aod]')){st.aod=!aodOn();save();renderSettings(el);return}
     const c=e.target.closest('[data-col]'),wb=e.target.closest('[data-wall]'),n=e.target.closest('[data-ssid]');
     if(c){st.color=c.dataset.col;try{localStorage.setItem(SKEY+':colored','1')}catch{}save();applyUser();renderSettings(el)}
     const bg=e.target.closest('[data-bg]'),ac=e.target.closest('[data-acc]'),ck=e.target.closest('[data-clk]'),bp=e.target.closest('[data-bpos]'),bs=e.target.closest('[data-bsty]'),up=e.target.closest('[data-uid]');
@@ -2013,7 +2015,15 @@ function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.
 const DOMHW={AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle'};
 window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(!locked()||/^vol|mute|bri/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
-function hwKey(k){lastAct=Date.now();
+let pwrAt=-1e9;
+function hwKey(k){
+  // Güç tuşu: OLED + Her zaman açık ekran -> kilitle ve AOD; tekrar basınca uyan. Değilse uyku.
+  // performance.now() uykuda ilerlemez: uyandıran basış (uyanınca gelen olay) yeniden uyutmasın
+  if(k==='power'){const t=performance.now();if(t-pwrAt<1500||st.live||$('#welcome').classList.contains('show'))return;pwrAt=t;
+    if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide();return}
+    if(aodOn()){hideAll();if(!locked())lockNow();else toCurtain();lastAct=0;aodShow();return}
+    power('suspend');return}
+  lastAct=Date.now();
   if(k==='print'){setTimeout(()=>{if(Date.now()-lastDomPrint>500)takeShot()},150);return}
   if(k==='lid'){if(!st.live&&!locked()&&!$('#welcome').classList.contains('show'))lockNow();return}
   if(k==='tablet-on'||k==='tablet-off'){st.tablet=k==='tablet-on';applyTablet();if(openPop==='quick')renderQuick();return}
@@ -2674,6 +2684,30 @@ let lastAct=Date.now();
 setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-lastAct,lim=st.idle*60000;
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
+/* ---------- Her zaman açık ekran ---------- */
+// Kilitliyken bir süre dokunulmazsa siyah ekranda saat, tarih, pil ve bildirimler görünür. OLED'de siyah pikseller yanmaz,
+// bu yüzden pil harcamaz. İçerik her dakika biraz yer değiştirir (iz kalmasın), parlaklık düşürülür; dokununca kilit ekranı gelir.
+const aodOn=()=>st.aod===undefined||st.aod===null?!!st.oled:!!st.aod;
+let aodTick=0,aodNotes=0;
+const aodEl=()=>{let a=$('#aod');if(!a){a=document.createElement('div');a.id='aod';a.setAttribute('aria-hidden','true');a.innerHTML='<div class="aod-in"><div class="aod-t"></div><div class="aod-d"></div><div class="aod-s"></div><div class="aod-n"></div></div>';document.body.appendChild(a)}return a};
+function aodDraw(move){const a=$('#aod');if(!a)return;const n=new Date();
+  a.querySelector('.aod-t').textContent=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});
+  a.querySelector('.aod-d').textContent=n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
+  a.querySelector('.aod-s').innerHTML=st.bat!=null?`${I.batt(st.bat,!!st.charging)}<span class="notr">%${Math.round(st.bat)}</span>`:'';
+  const nn=st.notes.slice(0,Math.max(0,st.notes.length-aodNotes)),apps=[...new Set(nn.map(x=>x.app))].filter(x=>I[x]).slice(0,5);
+  a.querySelector('.aod-n').innerHTML=apps.map(x=>`<span>${I[x]}</span>`).join('')+(nn.length>apps.length?`<b class="notr">${nn.length}</b>`:'');
+  if(move){const i=a.querySelector('.aod-in');i.style.transform=`translate(${Math.round((Math.random()-.5)*80)}px,${Math.round((Math.random()-.5)*60)}px)`}}
+function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aodNotes=Math.min(aodNotes||st.notes.length,st.notes.length);
+  document.body.classList.add('aod');aodDraw(true);clearInterval(aodTick);aodTick=setInterval(()=>aodDraw(new Date().getSeconds()<10),10000);
+  // Parlaklık kısılır; eski değer kaydedilir (yeniden başlatılsa bile geri gelir)
+  if(st.cap.bri&&H&&st.aodBri==null){st.aodBri=st.bri;save();sysSet('bri',Math.min(st.bri,12))}}
+function aodHide(){if(!document.body.classList.contains('aod'))return;document.body.classList.remove('aod');clearInterval(aodTick);aodRestore()}
+function aodRestore(){if(st.aodBri==null)return;const v=st.aodBri;st.aodBri=null;st.bri=v;PEND.bri=0;sysSet('bri',v);save()}
+setTimeout(aodRestore,1500);
+// Uyandırma: ilk dokunuş/tuş sadece ekranı açar, kilit ekranına gitmez
+['pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,e=>{if(!document.body.classList.contains('aod'))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();lastAct=Date.now();aodHide()},{capture:true}));
+setInterval(()=>{if(!aodOn()||!locked()||lock.classList.contains('auth')||$('#welcome').classList.contains('show')||bo.classList.contains('show')){aodHide();return}
+  if(Date.now()-lastAct>20000)aodShow()},2000);
 /* ---------- Kilit ---------- */
 // Gerçek sistemde dil, sistemden gelince uygulanır (önce yanlış dile çevrilmesin)
 if(!H||st.lang){curLang=LANG();applyLang()}
@@ -2700,7 +2734,7 @@ function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('
   if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lName').textContent=u.name}else applyUser();
   $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockMode();lockUsers();if(locked()&&lock.classList.contains('auth'))(lockNoPw()?$('#lGo'):$('#pw')).focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
-function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show')}
+function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length}
 async function unlock(){
   if(lockNoPw()){if(lockSel){const r=await H.switchUser(lockSel.user,'').catch(()=>({error:'fail'}));if(r&&r.ok){boot('Oturum açılıyor...');return}$('#perr').textContent='Misafir oturumu açılamadı';return}
     unlocked();return}

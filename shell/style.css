@@ -1129,3 +1129,22 @@ body.wt-acc .win .wt button:hover{background:rgba(255,255,255,.16)}
 body.win-border .win{outline:1px solid color-mix(in srgb,var(--ink) 22%,transparent);outline-offset:-1px}
 #bClock.dated{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:17px}
 #bClock.dated small{font-size:11.5px;opacity:.75;letter-spacing:0}
+/* Ayarlar kenar çubuğundaki ikonlar vurgu rengine doğru boyanır (Oh my Shell > İkonlara vurgu rengi) */
+.side svg{color:color-mix(in srgb,var(--btn) calc(var(--ico-tint,25%) * 2),var(--ink-2))}
+.side button.on svg{color:var(--btn)}
+body[data-theme=koyu] .side svg{color:color-mix(in srgb,var(--fill,var(--btn)) calc(var(--ico-tint,25%) * 2),var(--ink-2))}
+/* Her zaman açık ekran */
+#aod{position:fixed;inset:0;z-index:9500;background:#000;color:#A9A9B2;display:none;align-items:center;justify-content:center;cursor:none;user-select:none}
+body.aod #aod{display:flex;animation:aodIn .6s ease-out}
+@keyframes aodIn{from{opacity:0}}
+.aod-in{display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform 2s ease}
+.aod-t{font-size:96px;font-weight:300;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1}
+.aod-d{font-size:19px;opacity:.8}
+.aod-s{display:flex;align-items:center;gap:6px;font-size:15px;opacity:.75;margin-top:8px}.aod-s:empty{display:none}
+.aod-s svg{width:22px;height:22px}
+.aod-n{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:26px}
+.aod-n span{width:26px;height:26px;display:grid;place-items:center;filter:grayscale(1) brightness(.8);opacity:.85}
+.aod-n span svg{width:24px;height:24px}
+.aod-n b{font-size:13px;font-weight:500;opacity:.7}
+body.aod #osk{display:none}
+body[data-theme=koyu] .side button.on svg{color:var(--fill)}
