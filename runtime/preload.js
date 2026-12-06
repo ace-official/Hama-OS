@@ -85,6 +85,7 @@ contextBridge.exposeInMainWorld('hama', {
   clipUse: (id, target, paste) => ipcRenderer.invoke('hama:clipUse', id, target, paste),
   typeText: (target, text) => ipcRenderer.invoke('hama:typeText', target, text),
   typeKey: (target, key) => ipcRenderer.invoke('hama:typeKey', target, key),
+  hideCursor: (on) => ipcRenderer.invoke('hama:hideCursor', on),
   netExtra: () => ipcRenderer.invoke('hama:netExtra'),
   netForget: (u) => ipcRenderer.invoke('hama:netForget', u),
   hotspot: (on, s, p) => ipcRenderer.invoke('hama:hotspot', on, s, p),

@@ -322,6 +322,23 @@ handle('hama:typeText', (target, text) => {
   const wc = typeTarget(target); if (!wc || typeof text !== 'string' || text.length > 64) return false;
   wc.insertText(text); return true;
 });
+// Tablet modunda imleç gizlenir: kabukta CSS ile, sayfalarda (webview) buradan eklenen stil ile
+let hideCursor = false;
+const CUR_CSS = '*,*::before,*::after{cursor:none!important}';
+const curKeys = new Map();
+async function cursorTo(wc) {
+  if (!wc || wc.isDestroyed() || wc.getType() !== 'webview') return;
+  const k = curKeys.get(wc.id);
+  if (hideCursor && !k) { try { curKeys.set(wc.id, await wc.insertCSS(CUR_CSS)); } catch {} }
+  else if (!hideCursor && k) { curKeys.delete(wc.id); try { await wc.removeInsertedCSS(k); } catch {} }
+}
+app.on('web-contents-created', (_e, c) => {
+  if (c.getType() !== 'webview') return;
+  c.on('did-navigate', () => curKeys.delete(c.id));
+  c.on('dom-ready', () => cursorTo(c));
+  c.once('destroyed', () => curKeys.delete(c.id));
+});
+handle('hama:hideCursor', (on) => { hideCursor = !!on; webContents.getAllWebContents().forEach(cursorTo); return true; });
 // Ekran klavyesinin özel tuşları (silme, Enter, oklar...) odaktaki alana gerçek tuş olarak gider
 const OSK_KEYS = new Set(['Backspace', 'Enter', 'Tab', 'Left', 'Right', 'Up', 'Down', 'Delete', 'Home', 'End']);
 handle('hama:typeKey', (target, key) => {

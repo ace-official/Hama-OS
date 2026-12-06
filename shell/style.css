@@ -85,13 +85,13 @@ svg{display:block}
 .search{display:flex;align-items:center;gap:10px;background:var(--btn);color:var(--btn-fg);border-radius:6px;transition:box-shadow .2s;padding:0 14px;height:42px;flex:none}
 .search:focus-within{box-shadow:0 0 0 3px rgba(90,70,114,.3)}
 .search svg{width:16px;height:16px;opacity:.8;flex:none}
-.search input{flex:1;min-width:0;background:none;border:0;color:var(--btn-fg);font:italic 14px var(--font);outline:none}
+.search input{flex:1;min-width:0;background:none;border:0;color:var(--btn-fg);font:14px var(--font);outline:none}
 .search input::placeholder{color:rgba(238,233,245,.75)}
 .grid-wrap{flex:1;overflow:auto;margin-top:18px;padding:2px;scrollbar-width:none}.grid-wrap::-webkit-scrollbar{display:none}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px}
 .app{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px;border-radius:8px;font-size:12.5px;text-align:center;color:var(--ink)}
 .app:hover{background:rgba(var(--acc-rgb),.09)}
-.ico{width:54px;height:54px;border-radius:50%;background:var(--panel-3);color:#fff;display:grid;place-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12),0 1px 3px rgba(40,20,70,.25);transition:transform .25s cubic-bezier(.3,1.7,.6,1),box-shadow .2s}
+.ico{width:54px;height:54px;border-radius:50%;background:var(--panel-3);color:#fff;display:grid;place-items:center;box-shadow:none;transition:transform .25s cubic-bezier(.3,1.7,.6,1),box-shadow .2s}
 .ico svg{width:26px;height:26px}
 .ico.folder{border-radius:12px;background:var(--panel-2);box-shadow:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;place-items:center}
 .ico.folder span{width:17px;height:17px;border-radius:50%;background:var(--panel-3);color:#fff;display:grid;place-items:center}
@@ -117,7 +117,7 @@ body.dnd,body.dnd *{cursor:grabbing!important}#dghost{position:fixed;z-index:999
 .empty{color:var(--ink-2);font-size:13px;padding:6px 4px}
 
 /* Hata kutusu (skeçteki metin + eylem) */
-.err{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:10px 24px;font-style:italic;font-size:17px;line-height:1.45;text-wrap:balance}
+.err{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:10px 24px;font-size:17px;line-height:1.45;text-wrap:balance}
 .row{display:flex;gap:10px}
 .sbtn{background:var(--btn);color:var(--btn-fg);border-radius:6px;padding:8px 20px;font-size:14px;font-style:normal;transition:filter .15s,transform .2s cubic-bezier(.3,1.7,.6,1)}
 .sbtn:hover{filter:brightness(1.15)}
@@ -209,7 +209,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;back
 body[data-theme=koyu] .ntp{--nb:#17151C;--n1:#E2C21A;--n2:#D01BC8;--n3:#4FA81B;--n4:#E8457E;--nfg:#fff;--nfg2:rgba(255,255,255,.72);--nglass:rgba(255,255,255,.08);--nglass2:rgba(255,255,255,.06);--nline:rgba(255,255,255,.22);--nlogo:#fff}
 .nhead{display:flex;align-items:center;margin-bottom:30px;color:var(--nlogo);opacity:.88}.nhead .logo{width:54px;height:54px}
 .nsearch{position:relative;display:flex;align-items:center;gap:8px;width:min(760px,100%);height:60px;border-radius:30px;background:#fff;box-shadow:0 8px 30px rgba(20,10,40,.14);padding:0 7px 0 22px;color:#1C1A22}
-.nsearch::before{content:"";position:absolute;inset:-14px -26px;border-radius:60px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#FF7A45 0%,#E2457E 30%,rgb(var(--acc-rgb)) 62%,#6A5BFF 100%);filter:blur(30px);opacity:.75;transition:opacity .3s}
+.nsearch::before{content:none}
 /* Pencere açılır/küçülürken bulanık parıltı her karede yeniden çizilmesin (yüksek çözünürlükte kasma yapıyordu) */
 .win.opening .nsearch::before,.win.wanim .nsearch::before,.win.min .nsearch::before,.win.snapping .nsearch::before{opacity:0;filter:none;transition:none}
 body[data-theme=koyu] .nsearch::before{opacity:.9}
@@ -1083,11 +1083,10 @@ body.ico-sq .ico:not(.brand):not(.folder){border-radius:28%}
 /* Dokunmatik: basılı tutulan ikon sürüklemeye hazır olduğunu gösterir */
 .dhold .ico,.ti.dhold svg{transform:scale(1.12);transition:transform .18s cubic-bezier(.3,1.6,.6,1)}
 /* Ekran klavyesi (tablet modu) */
-#osk{position:fixed;left:0;right:0;bottom:var(--barh);z-index:99990;background:var(--panel);color:var(--ink);padding:8px 10px 10px;box-shadow:0 -6px 24px rgba(20,10,40,.18);border-top:1px solid var(--sep);
+#osk{position:fixed;left:0;right:0;bottom:0;z-index:99990;background:var(--panel);color:var(--ink);padding:8px 10px 10px;box-shadow:0 -6px 24px rgba(20,10,40,.18);border-top:1px solid var(--sep);
   --ku:calc(min(100vw - 20px,1180px) / var(--cols,10));display:flex;flex-direction:column;gap:7px;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;
-  transform:translateY(calc(100% + var(--barh)));visibility:hidden;transition:transform .24s cubic-bezier(.2,.9,.25,1),visibility 0s .24s}
+  transform:translateY(100%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.9,.25,1),visibility 0s .24s}
 #osk.show{transform:none;visibility:visible;transition:transform .24s cubic-bezier(.2,.9,.25,1)}
-body.bar-top #osk,body.osk-lock #osk{bottom:0}
 #osk .okr{display:flex;gap:6px;justify-content:center;width:100%}
 #osk .ok{flex:0 0 calc(var(--ku) * var(--w,1) - 6px);height:52px;border-radius:10px;background:var(--panel-3);display:grid;place-items:center;font-size:21px;line-height:1;box-shadow:0 1px 0 rgba(0,0,0,.14);cursor:default;transition:background .08s,transform .08s}
 #osk .ok.fn{background:var(--panel-2);font-size:15px;font-weight:600}
@@ -1095,5 +1094,8 @@ body.bar-top #osk,body.osk-lock #osk{bottom:0}
 #osk .ok.k-en{background:var(--btn);color:var(--btn-fg)}
 #osk .ok.k-sh.on{background:var(--btn);color:var(--btn-fg)}
 #osk .ok.down{transform:scale(.94);background:rgba(var(--acc-rgb),.28)}
-body.osk .win.max{height:calc(100% - var(--barh) - var(--oskh,0px))!important}
+body.osk:not(.bar-top) .win.max{height:calc(100% - var(--oskh,0px))!important}
+body.osk.bar-top .win.max{height:calc(100% - var(--barh) - var(--oskh,0px))!important}
+/* Tablet modunda imleç yok */
+body.tablet,body.tablet *,body.tablet *::before,body.tablet *::after{cursor:none!important}
 body.osk-lock.osk #lock .login{transform:translateY(calc(var(--oskh,0px) / -2.2));transition:opacity .2s,transform .24s}
