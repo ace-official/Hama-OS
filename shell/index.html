@@ -302,7 +302,7 @@ function renderSettings(el){
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Çözünürlük<small class="notr">${resText()}</small></span></div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>${scaleRow()}${cursorRow()}
-      <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken siyah ekranda saat, tarih, pil ve bildirimler görünür.':'Kilitliyken siyah ekranda saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
+      <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür.':'Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
       <div class="set"><span>Ekranı kilitle<small>Boşta kalınca</small></span><select class="tin" id="sIdle" style="width:150px">${[[2,'2 dakika'],[5,'5 dakika'],[10,'10 dakika'],[30,'30 dakika'],[0,'Hiçbir zaman']].map(([v,n])=>`<option value="${v}" ${st.idle===v?'selected':''}>${n}</option>`).join('')}</select></div>`,
     inp:()=>{const d=INP||{cfg:{}},c=d.cfg,on=k=>`<button class="sw" data-ik="${k}" aria-pressed="${c[k]>0}" aria-label="Aç/kapat"></button>`,
         rng=(k,n)=>{const v=Math.round(((c[k]||0)+1)*50);return `<div class="set"><span>${n}</span><span class="row irng"><small>Yavaş</small><input type="range" data-ir="${k}" min="0" max="100" value="${v}" style="--v:${v}%" aria-label="${n}"><small>Hızlı</small></span></div>`};
@@ -1061,7 +1061,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri'];
+const SKEY='hama:v1',KEEP=['icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
 if(st.barStyle==='koyu')st.barStyle='acik';
@@ -1383,7 +1383,16 @@ const EMO=[
 ['Seyahat','🚗','🚗 araba;🚕 taksi;🚙 cip;🚌 otobüs;🚎 troleybüs;🏎️ yarış arabası;🚓 polis arabası;🚑 ambulans;🚒 itfaiye;🚚 kamyon;🚜 traktör;🛵 motosiklet;🚲 bisiklet;🛴 scooter;🚂 tren;🚆 tren;🚇 metro;🚊 tramvay;✈️ uçak;🛫 kalkış;🛬 iniş;🚀 roket;🛸 ufo;🚁 helikopter;⛵ yelkenli;🚤 sürat teknesi;🛳️ gemi;⚓ çapa;⛽ benzin;🚦 trafik ışığı;🗺️ harita;🧭 pusula;🏔️ dağ;⛰️ dağ;🏕️ kamp;🏖️ plaj;🏝️ ada;🏠 ev;🏡 bahçeli ev;🏢 bina ofis;🏥 hastane;🏦 banka;🏫 okul;🏰 kale;🕌 cami;⛪ kilise;🗼 kule;🗽 özgürlük heykeli;🌉 köprü;🎡 dönme dolap;🎢 lunapark'],
 ['Nesneler','💡','⌚ saat;📱 telefon;💻 bilgisayar laptop;⌨️ klavye;🖥️ masaüstü monitör;🖨️ yazıcı;🖱️ fare;💾 disket kaydet;💿 cd;📷 fotoğraf makinesi;🎥 kamera;📺 televizyon;📻 radyo;🔋 pil batarya;🔌 fiş;💡 ampul fikir;🔦 el feneri;🕯️ mum;🧯 yangın söndürücü;💸 para uçan;💵 dolar;💶 avro;💳 kredi kartı;💎 elmas;⚖️ terazi;🔧 anahtar;🔨 çekiç;🛠️ alet;⚙️ ayar dişli;🔩 vida;🧲 mıknatıs;🔫 su tabancası;💣 bomba;🔪 bıçak;🛡️ kalkan;🔒 kilit;🔓 açık kilit;🔑 anahtar;🚪 kapı;🛏️ yatak;🛋️ koltuk;🚿 duş;🧸 oyuncak ayı;🛒 alışveriş arabası;🎒 sırt çantası;👓 gözlük;👕 tişört;👖 kot;👗 elbise;👟 ayakkabı;👑 taç;💄 ruj;💍 yüzük;📦 kutu paket;✉️ zarf mektup;📧 e-posta;📅 takvim;📌 raptiye;📎 ataş;✂️ makas;📝 not;✏️ kalem;🖊️ tükenmez;📚 kitaplar;📖 kitap;🔍 büyüteç ara;📊 grafik;📈 artış;📉 düşüş;🗑️ çöp'],
 ['Semboller','❤️','❤️ kalp aşk;🧡 turuncu kalp;💛 sarı kalp;💚 yeşil kalp;💙 mavi kalp;💜 mor kalp;🖤 siyah kalp;🤍 beyaz kalp;🤎 kahverengi kalp;💔 kırık kalp;❣️ kalp;💕 iki kalp;💞 dönen kalpler;💓 atan kalp;💗 büyüyen kalp;💖 parlayan kalp;💘 ok kalp;💝 hediye kalp;💯 yüz tam;💢 öfke;💥 çarpışma;💫 baş dönmesi;💦 ter damla;💨 hız;💬 konuşma balonu;💭 düşünce;💤 uyku zzz;✅ tamam onay;☑️ onay kutusu;✔️ onay;❌ çarpı hayır;❎ çarpı;➕ artı;➖ eksi;➗ bölme;✖️ çarpı;❓ soru;❔ soru;❗ ünlem;❕ ünlem;‼️ çift ünlem;⚠️ uyarı;🚫 yasak;⛔ giriş yok;🔞 on sekiz;♻️ geri dönüşüm;🔴 kırmızı daire;🟠 turuncu daire;🟡 sarı daire;🟢 yeşil daire;🔵 mavi daire;🟣 mor daire;⚫ siyah daire;⚪ beyaz daire;🟥 kırmızı kare;🟩 yeşil kare;🟦 mavi kare;⬆️ yukarı ok;⬇️ aşağı ok;⬅️ sol ok;➡️ sağ ok;🔄 yenile;🔁 tekrar;▶️ oynat;⏸️ duraklat;⏹️ durdur;🎵 müzik nota;🔔 zil bildirim;🔕 sessiz;📢 duyuru;🆗 ok;🆕 yeni;🆓 ücretsiz;🔝 en iyi;©️ telif;®️ tescilli;™️ marka;#️⃣ diyez;🇹🇷 türkiye bayrak;🏳️ beyaz bayrak;🏴 siyah bayrak;🏁 bitiş bayrağı;🏳️‍🌈 gökkuşağı bayrak']];
-const EMOJI=EMO.map(([n,ic,s])=>[n,ic,s.split(';').map(x=>{const i=x.indexOf(' ');return i<0?[x,'']:[x.slice(0,i),x.slice(i+1)]})]);
+let EMOJI=EMO.map(([n,ic,s])=>[n,ic,s.split(';').map(x=>{const i=x.indexOf(' ');return i<0?[x,'']:[x.slice(0,i),x.slice(i+1)]})]);
+// Tam liste (Unicode'daki bütün emojiler, bayraklar, ten renkleri) emoji sekmesi ilk açılınca lib/emoji.js'ten yüklenir;
+// yüklenemezse yukarıdaki kısa liste kullanılır.
+let emoFull=false;
+function emoLoad(){if(emoFull)return;loadScript('lib/emoji.js').then(()=>{const D=window.HAMA_EMOJI;if(!Array.isArray(D)||emoFull)return;
+  EMOJI=D.map(([n,ic,rows])=>[n,ic,rows.split('\n').map(r=>{const f=r.split('\t');return [f[0],f[1]||'',f[2]?f[2].split(' '):null]})]);emoFull=true;
+  const p=$('#clip');if(p&&clipTab==='emoji'){const c=p.querySelector('.emcats');if(c)c.innerHTML=emoCats();renderEmoji()}}).catch(()=>{})}
+const SKINS=['#FFC83D','#F7DECE','#F3D2A2','#D5AB88','#AF7E57','#7C533E'];
+const emoSkin=()=>Math.max(0,Math.min(5,+st.emojiSkin||0));
+const emoCats=()=>[['Son kullanılanlar','🕘'],...EMOJI].map(([n,ic],i)=>`<button data-ecat="${i-1}" title="${n}" aria-label="${n}" class="notr">${ic}</button>`).join('');
 let clipTgt=null,clipTab='clip',clipItems=[],clipSel=0,emoCat=-1;
 function clipOpen(){return !!$('#clip')}
 function openClip(tab){
@@ -1408,7 +1417,7 @@ async function renderClip(first){const p=$('#clip');if(!p)return;
   p.querySelectorAll('[data-ctab]').forEach(b=>b.classList.toggle('on',b.dataset.ctab===clipTab));
   p.querySelector('.clipx').hidden=clipTab!=='clip';
   const b=p.querySelector('.clipbody');
-  if(clipTab==='emoji'){b.innerHTML=`<label class="emq">${I.search}<input id="emq" type="text" placeholder="Emoji ara" autocomplete="off" spellcheck="false"></label><div class="emcats">${[['Son kullanılanlar','🕘'],...EMOJI].map(([n,ic],i)=>`<button data-ecat="${i-1}" title="${n}" aria-label="${n}" class="notr">${ic}</button>`).join('')}</div><div class="emgrid"></div>`;renderEmoji();setTimeout(()=>{const q=$('#emq');if(q)q.focus()},30);return}
+  if(clipTab==='emoji'){b.innerHTML=`<div class="emtop"><label class="emq">${I.search}<input id="emq" type="text" placeholder="Emoji ara" autocomplete="off" spellcheck="false"></label><span class="emskin" role="radiogroup" aria-label="Ten rengi">${SKINS.map((c,i)=>`<button data-skin="${i}" role="radio" aria-checked="${i===emoSkin()}" aria-label="Ten rengi ${i+1}" title="Ten rengi" style="background:${c}"></button>`).join('')}</span></div><div class="emcats">${emoCats()}</div><div class="emgrid"></div>`;renderEmoji();emoLoad();setTimeout(()=>{const q=$('#emq');if(q)q.focus()},30);return}
   clipItems=H?await H.clipList().catch(()=>[]):[];if(!$('#clip')||clipTab!=='clip')return;
   p.querySelector('.clipx').disabled=!clipItems.length;
   if(!clipItems.length){b.innerHTML=`<div class="clipempty">${I.clip}<b>Pano geçmişi boş</b><small>Kopyaladığın metin ve resimler burada görünür. Bilgisayar kapanınca silinir.</small></div>`;p.focus();return}
@@ -1419,8 +1428,8 @@ function emoRecent(){return Array.isArray(st.emojiRecent)?st.emojiRecent.slice(0
 function renderEmoji(){const p=$('#clip');if(!p)return;const g=p.querySelector('.emgrid');if(!g)return;
   const q=(p.querySelector('#emq').value||'').trim().toLocaleLowerCase('tr');
   p.querySelectorAll('[data-ecat]').forEach(b=>b.classList.toggle('on',!q&&+b.dataset.ecat===emoCat));
-  const cell=e=>`<button class="emo notr" data-emo="${e[0]}" title="${esc(e[1]||'')}">${e[0]}</button>`;
-  if(q){const r=[];EMOJI.forEach(c=>c[2].forEach(e=>{const k=e[1].toLocaleLowerCase('tr');if(!k.includes(q)&&e[0]!==q)return;const w=k.split(' ');r.push([w.includes(q)?0:w.some(x=>x.startsWith(q))?1:2,r.length,e])}));
+  const sk=emoSkin(),cell=e=>{const v=sk&&e[2]?e[2][sk-1]||e[0]:e[0];return `<button class="emo notr" data-emo="${v}" title="${esc((e[1]||'').split(' ').slice(0,4).join(' '))}">${v}</button>`};
+  if(q){const r=[];EMOJI.forEach(c=>c[2].forEach(e=>{const k=e[1].toLocaleLowerCase('tr');if(!k.includes(q)&&e[0]!==q)return;const w=k.split(' ');r.push([w[0]===q?-1:w.includes(q)?0:w.some(x=>x.startsWith(q))?1:2,r.length,e])}));
     r.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);r.forEach((x,i)=>r[i]=x[2]);
     g.innerHTML=r.length?`<div class="emrow">${r.slice(0,160).map(cell).join('')}</div>`:'<div class="clipempty small"><small>Bulunamadı</small></div>';return}
   const rec=emoRecent();
@@ -1440,6 +1449,7 @@ async function emoUse(e,keep){st.emojiRecent=[e,...emoRecent().filter(x=>x!==e)]
   if(H)await H.typeText(t.id,e).catch(()=>{});else if(t.el.setRangeText){t.el.setRangeText(e,t.el.selectionStart,t.el.selectionEnd,'end');t.el.dispatchEvent(new Event('input',{bubbles:true}))}
   if(keep){const q=$('#emq');if(q)q.focus()}}
 function clipClick(e){const tb=e.target.closest('[data-ctab]');if(tb){if(clipTab!==tb.dataset.ctab){clipTab=tb.dataset.ctab;renderClip(true)}return}
+  const skb=e.target.closest('[data-skin]');if(skb){st.emojiSkin=+skb.dataset.skin;save();$('#clip').querySelectorAll('[data-skin]').forEach(b=>b.setAttribute('aria-checked',String(b===skb)));const g=$('#clip .emgrid'),y=g?g.scrollTop:0;renderEmoji();if(g)g.scrollTop=y;return}
   const dl=e.target.closest('[data-cdel]');if(dl){e.stopPropagation();const id=+dl.dataset.cdel;const it=dl.closest('.citem');it.classList.add('gone');setTimeout(()=>{H.clipDel(id).then(()=>renderClip())},160);return}
   if(e.target.closest('[data-cact="clear"]')){H.clipClear().then(()=>renderClip());return}
   const ci=e.target.closest('[data-ci]');if(ci){clipUse(+ci.dataset.ci);return}
@@ -2687,7 +2697,7 @@ setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-la
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
 /* ---------- Her zaman açık ekran ---------- */
-// Kilitliyken bir süre dokunulmazsa siyah ekranda saat, tarih, pil ve bildirimler görünür. OLED'de siyah pikseller yanmaz,
+// Kilitliyken bir süre dokunulmazsa kararmış kilit ekranında saat, tarih, pil ve bildirimler görünür. OLED'de siyah pikseller yanmaz,
 // bu yüzden pil harcamaz. İçerik her dakika biraz yer değiştirir (iz kalmasın), parlaklık düşürülür; dokununca kilit ekranı gelir.
 const aodOn=()=>st.aod===undefined||st.aod===null?!!st.oled:!!st.aod;
 let aodTick=0,aodNotes=0;
