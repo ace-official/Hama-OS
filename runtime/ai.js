@@ -61,7 +61,7 @@ function status() {
   const r = ram(), m = installed();
   return {
     ram: r, ok: r >= MIN_RAM, installed: !!m, model: m ? m.name : '',
-    installing: !!job && !job.error, job: job ? { phase: job.phase, got: job.got, total: job.total, error: job.error || '' } : null,
+    installing: !!job && !job.error, job: job ? { phase: job.phase, got: job.got, total: job.total, rate: job.rate || 0, error: job.error || '' } : null,
     running: !!srv, ready: !!srv && srv._ready === true,
   };
 }
@@ -69,27 +69,66 @@ const emit = (e) => { try { onEvent(e); } catch {} };
 const progress = () => emit({ t: 'progress', ...status() });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function fetchTo(url, part, ctl, phase) {
+// İndirme kaydı: sorun olursa ~/.local/share/hama/ai/install.log bakılabilsin
+function log(...a) {
+  try {
+    const f = path.join(DIR, 'install.log');
+    try { if (fs.statSync(f).size > 256 * 1024) fs.renameSync(f, f + '.1'); } catch {}
+    fs.appendFileSync(f, `${new Date().toISOString()} ${a.join(' ')}\n`);
+  } catch {}
+}
+const host = (u) => { try { const x = new URL(u); return x.host + x.pathname.split('/').slice(0, 3).join('/'); } catch { return u; } };
+const STALL_MS = Number(process.env.HAMA_AI_STALL_MS) || 45e3;
+// Bir deneme. 45 sn hiç veri gelmezse bağlantı donmuş sayılır, kesilip kaldığı yerden yeniden denenir.
+// Döndürdüğü: bu denemede inen bayt
+async function fetchTo(url, part, ctl, phase, expect) {
   let have = 0; try { have = fs.statSync(part).size; } catch {}
-  const res = await fetch(url, { signal: ctl.signal, redirect: 'follow', headers: have ? { Range: `bytes=${have}-` } : {} });
-  if (res.status === 416) return;
-  if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
-  if (res.status !== 206) have = 0;
-  const len = Number(res.headers.get('content-length')) || 0;
-  job.phase = phase; job.got = have; job.total = len ? have + len : 0; progress();
-  let last = 0;
-  const src = Readable.fromWeb(res.body);
-  src.on('data', (c) => { job.got += c.length; const n = Date.now(); if (n - last > 400) { last = n; progress(); } });
-  await pipeline(src, fs.createWriteStream(part, { flags: have ? 'a' : 'w' }), { signal: ctl.signal });
-  if (len && fs.statSync(part).size !== have + len) throw new Error('short');
+  if (expect && expect.size && have === expect.size) return 0;
+  const stall = new AbortController(), sig = AbortSignal.any([ctl.signal, stall.signal]);
+  let stallT = null; const kick = () => { clearTimeout(stallT); stallT = setTimeout(() => stall.abort(new Error('stall')), STALL_MS); };
+  let got = 0;
+  try {
+    kick();
+    const res = await fetch(url, { signal: sig, redirect: 'follow', headers: have ? { Range: `bytes=${have}-` } : {} });
+    log(phase, host(url), 'HTTP', res.status, 'have', have, 'len', res.headers.get('content-length') || '?');
+    if (res.status === 416) return 0;
+    if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
+    if (res.status !== 206) have = 0;
+    const len = Number(res.headers.get('content-length')) || 0;
+    // Sunucu boyut vermezse Hugging Face'in bildirdiği boyut kullanılır; çubuk yine ilerler
+    job.phase = phase; job.got = have; job.total = len ? have + len : (expect && expect.size) || 0; job.rate = 0; progress();
+    let last = 0, mark = Date.now(), markGot = have;
+    const src = Readable.fromWeb(res.body);
+    src.on('data', (c) => {
+      kick(); got += c.length; job.got += c.length;
+      const n = Date.now();
+      if (n - mark >= 2000) { job.rate = Math.round((job.got - markGot) / ((n - mark) / 1000)); mark = n; markGot = job.got; }
+      if (n - last > 400) { last = n; progress(); }
+    });
+    await pipeline(src, fs.createWriteStream(part, { flags: have ? 'a' : 'w' }), { signal: sig });
+    const size = fs.statSync(part).size;
+    if (len && size !== have + len) throw new Error('short');
+    if (!len && expect && expect.size && size < expect.size) throw new Error('short');
+    return got;
+  } catch (e) {
+    const why = stall.signal.aborted && !ctl.signal.aborted ? 'stall' : String(e && e.message || e);
+    log(phase, host(url), 'hata', why, 'inen', got);
+    const err = new Error(why); err.got = got; throw err;
+  } finally { clearTimeout(stallT); }
 }
 // Her kaynağın yarım dosyası ayrı tutulur: farklı yerlerden inen parçalar birbirine eklenip modeli bozmasın.
 // Bağlantı koparsa aynı kaynaktan kaldığı yerden birkaç kez daha dener.
 async function download(url, dest, ctl, phase, expect) {
   const part = `${dest}.${crypto.createHash('sha1').update(url).digest('hex').slice(0, 8)}.part`;
+  // Başka kaynaktan kalmış yarım dosyalar diskte yer kaplamasın
+  const base = path.basename(dest) + '.';
+  for (const f of fs.readdirSync(path.dirname(dest))) if (f.startsWith(base) && f.endsWith('.part') && path.join(path.dirname(dest), f) !== part) fs.rmSync(path.join(path.dirname(dest), f), { force: true });
+  // İlerleme oldukça (en az 1 MB inmişse) deneme sayacı sıfırlanır; yavaş ama akan bağlantı yarıda bırakılmaz
   for (let tries = 0; ; tries++) {
-    try { await fetchTo(url, part, ctl, phase); break; } catch (e) {
-      if (ctl.signal.aborted || tries >= 4 || /^HTTP 4/.test(e.message)) throw e;
+    try { await fetchTo(url, part, ctl, phase, expect); break; } catch (e) {
+      if (ctl.signal.aborted || /^HTTP 4/.test(e.message)) throw e;
+      if (e.got > 1024 * 1024) tries = 0;
+      if (tries >= 4) throw e;
       await sleep(2000 * (tries + 1));
     }
   }
@@ -112,8 +151,15 @@ async function verifyFile(def, file, signal) {
   if (!shas.size) return 'unknown';
   return shas.has(await sha256(file)) ? 'ok' : 'bad';
 }
+// Doğrulama sırasında da çubuk ilerlesin
 const sha256 = (f) => new Promise((res, rej) => {
-  const h = crypto.createHash('sha256'); fs.createReadStream(f).on('data', (d) => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej);
+  const h = crypto.createHash('sha256');
+  let last = 0;
+  if (job) { try { job.total = fs.statSync(f).size; } catch { job.total = 0; } job.got = 0; job.rate = 0; }
+  fs.createReadStream(f, { highWaterMark: 1 << 20 }).on('data', (d) => {
+    h.update(d);
+    if (job) { job.got += d.length; const n = Date.now(); if (n - last > 400) { last = n; progress(); } }
+  }).on('end', () => res(h.digest('hex'))).on('error', rej);
 });
 const isGguf = (f) => { try { const fd = fs.openSync(f, 'r'); const b = Buffer.alloc(4); fs.readSync(fd, b, 0, 4, 0); fs.closeSync(fd); return b.toString() === 'GGUF'; } catch { return false; } };
 const untar = (file, dir) => new Promise((res, rej) => execFile('tar', ['-xzf', file, '-C', dir], (e) => (e ? rej(e) : res())));
@@ -149,12 +195,15 @@ async function install() {
       }
       for (const u of m.urls) {
         const info = await remoteInfo(u, ctl.signal);
+        log('model', host(u), 'sha', info.sha || '?', 'size', info.size || '?');
         if (ctl.signal.aborted) throw new Error('cancel');
         try { await download(u, dest, ctl, 'model', info); } catch (e) { if (ctl.signal.aborted) throw e; continue; }
         if (isGguf(dest)) {
           if (!info.sha) { pick = m; break; }
           job.phase = 'mverify'; progress();
-          if ((await sha256(dest)) === info.sha) { pick = m; verified = true; break; }
+          const got = await sha256(dest);
+          if (got === info.sha) { pick = m; verified = true; break; }
+          log('model', host(u), 'sha uyuşmadı', got);
         }
         fs.rmSync(dest, { force: true });
       }
@@ -164,8 +213,8 @@ async function install() {
     fs.writeFileSync(META, JSON.stringify({ name: pick.name, file: pick.file, bin: path.relative(DIR, bin), engine: ENGINE.tag, at: Date.now(), verified }));
     // Başka modellerden kalan yarım dosyalar
     for (const f of fs.readdirSync(DIR)) if (f.endsWith('.part') || (f.endsWith('.gguf') && f !== pick.file)) fs.rmSync(path.join(DIR, f), { force: true });
-  })().then(() => { job = null; emit({ t: 'done', ...status() }); },
-    (e) => { if (!job) return; job.error = ctl.signal.aborted ? 'cancel' : String(e && e.message || e).slice(0, 80); emit({ t: 'error', ...status() }); });
+  })().then(() => { log('kurulum bitti'); job = null; emit({ t: 'done', ...status() }); },
+    (e) => { log('kurulum hatası', e && e.message); if (!job) return; job.error = ctl.signal.aborted ? 'cancel' : String(e && e.message || e).slice(0, 80); emit({ t: 'error', ...status() }); });
   return status();
 }
 function cancel() { if (job && job.ctl) job.ctl.abort(); return true; }

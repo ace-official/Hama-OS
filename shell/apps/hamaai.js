@@ -109,7 +109,7 @@
         <p>${err ? t(ERR[err] || 'Bir sorun çıktı. İnternet bağlantını kontrol edip tekrar dene.') : t('İlk kurulumda yaklaşık 2,5 GB indirilir. İndirme arka planda sürer, pencereyi kapatabilirsin.')}</p>
         ${err ? '' : `<div class="hai-steps">${step('engine', 'Yapay zeka motoru')}${step('model', 'Dil modeli')}</div>
         <div class="hai-bar${j.total ? '' : ' ind'}"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <div class="hai-st"><span>${t(ph === 'verify' || ph === 'mverify' ? 'Doğrulanıyor…' : ph === 'model' ? 'Dil modeli indiriliyor' : ph === 'engine' ? 'Motor indiriliyor' : 'Hazırlanıyor…')}</span><span class="notr">${j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : ''}</span></div>`}
+        <div class="hai-st"><span>${t(ph === 'verify' || ph === 'mverify' ? 'Doğrulanıyor…' : ph === 'model' ? 'Dil modeli indiriliyor' : ph === 'engine' ? 'Motor indiriliyor' : 'Hazırlanıyor…')}</span><span class="notr">${j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : j.got ? fmtMB(j.got) : ''}${j.rate && (ph === 'model' || ph === 'engine') ? ` · ${(j.rate / 1024 ** 2).toFixed(1)} MB/s` : ''}</span></div>`}
         ${err ? `<button class="sbtn" data-retry>${t(err === 'cancel' ? 'Sürdür' : 'Tekrar dene')}</button>` : `<button class="sbtn ghost" data-cancel>${t('Durdur')}</button>`}</div>`;
     }
     function drawChat() {
