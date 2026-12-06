@@ -1568,7 +1568,7 @@ const BUILTIN_WEB={acetalk:'Sosyal',linkedin:'Sosyal',x:'Sosyal',instagram:'Sosy
 const flatTile=(hex,inner)=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="${hex}"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
 const NATIVE=[
   {id:'gear',n:'Hama Gear',c:'Hama',g:'Araçlar',hex:'#2E3138',d:'Fotoğraf, 3D ve indirme araçları tek yerde',w:1180,h:760,
-   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2E3138"/><path fill="#fff" fill-rule="evenodd" d="M17.64 10.26 L19.49 10.71 L19.49 13.29 L17.64 13.74 L17.22 14.75 L18.21 16.39 L16.39 18.21 L14.75 17.22 L13.74 17.64 L13.29 19.49 L10.71 19.49 L10.26 17.64 L9.25 17.22 L7.61 18.21 L5.79 16.39 L6.78 14.75 L6.36 13.74 L4.51 13.29 L4.51 10.71 L6.36 10.26 L6.78 9.25 L5.79 7.61 L7.61 5.79 L9.25 6.78 L10.26 6.36 L10.71 4.51 L13.29 4.51 L13.74 6.36 L14.75 6.78 L16.39 5.79 L18.21 7.61 L17.22 9.25Z M14.7 12 A2.7 2.7 0 1 0 9.3 12 A2.7 2.7 0 1 0 14.7 12Z"/></svg>',
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2E3138"/><path d="M12 12.0 L19 15.6 L12 19.2 L5 15.6Z" fill="#E8572A" stroke="#2E3138" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 8.4 L19 12 L12 15.6 L5 12Z" fill="#2563C9" stroke="#2E3138" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 4.800000000000001 L19 8.4 L12 12.0 L5 8.4Z" fill="#fff" stroke="#2E3138" stroke-width="1.1" stroke-linejoin="round"/></svg>',
    long:'Hama Gear; üç aracı tek pencerede toplar. Fotografine ile fotoğraflarını düzenler, Maksimumi ile 3D modellere bakar, Schnell ile torrent ve bağlantıları indirirsin. Soldaki çubuktan araçlar arasında geçersin; her araç kaldığı yerden devam eder.',
    feats:['Fotografine: ışık, renk, filtre, kırpma, çizim ve katmanlar','Maksimumi: GLB, OBJ, STL ve diğer 3D modelleri görüntüleme','Schnell: torrent, magnet ve doğrudan bağlantı indirme','Araçlar arasında tek dokunuşla geçiş','Fotoğraf, 3D model ve torrent dosyaları doğrudan doğru araçta açılır']},
   {id:'schnell',gear:1,n:'Schnell',c:'Hama',g:'Araçlar',hex:'#E8572A',d:'Torrent ve bağlantı indirici',w:960,h:620,
@@ -1584,7 +1584,7 @@ const NATIVE=[
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
   {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
-   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#7A4FD0"/><g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M5.5 7.6h13M5.5 12h13M5.5 16.4h13"/></g><g fill="#7A4FD0" stroke="#fff" stroke-width="1.6"><circle cx="9" cy="7.6" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="10.5" cy="16.4" r="2.1"/></g></svg>',
+   circle:1,ic:'<svg viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 6h17M3.5 12h17M3.5 18h17"/></g><g fill="#7A4FD0" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="10" cy="18" r="2.5"/></g></svg>',
    long:'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.',
    feats:['Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam','İstediğin vurgu rengi','Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu','Raf: konum, renk, boyut, uygulamalar ortada','Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi','Tek tıkla varsayılana döndür']},
   {id:'sudoku',n:'Sudoku',c:'Hama',g:'Oyun',hex:'#2F6FB8',d:'Sayı bulmacası',w:880,h:720,
@@ -1627,7 +1627,7 @@ function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
 function suggestApp(id){const a=NATIVE.find(x=>x.id===(GEAR.includes(id)?'gear':id));if(!a)return;id=a.id;
   choiceBox(a.n,`${trUI('Bunu açmak için')} ${a.n} ${trUI('gerekiyor. Uygulama Mağazası\'ndan ücretsiz yükleyebilirsin.')}`,[['0','Vazgeç','ghost'],['1','Mağazada göster','']]).then(v=>{if(v==='1')openStoreAt(id)})}
 function openStoreAt(id){APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
-for(const a of NATIVE){I[a.id]=a.ic;if(!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
+for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;runApp(a.id,el.querySelector('.ahost'),f)}}}
 
