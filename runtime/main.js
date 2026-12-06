@@ -488,12 +488,8 @@ handle('hama:printCancel', (id) => sys.printCancel(id));
 // Schnell (torrent): aria2 yönetimi runtime/torrent.js'te
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
-// Hama OS AI Plugin: yerel dil modeli (runtime/ai.js)
-const ai = require('./ai');
-ai.setOnEvent((ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:aiEvent', ev); });
-handle('hama:ai', (op, a) => ai.call(String(op), a && typeof a === 'object' ? a : {}));
-handle('hama:aiChat', (id, msgs, o) => ai.chat(id, msgs, o));
-app.on('will-quit', () => ai.shutdown());
+// Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir
+require('fs').promises.rm(path.join(require('os').homedir(), '.local', 'share', 'hama', 'ai'), { recursive: true, force: true }).catch(() => {});
 // Güç modu (pil tasarrufu / dengeli / performans): power-profiles-daemon ile işlemci profili.
 const ppctl = (args) => new Promise((res) => {
   let out = ''; const p = spawn('powerprofilesctl', args, { stdio: ['ignore', 'pipe', 'ignore'] });

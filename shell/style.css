@@ -1276,33 +1276,3 @@ body.bar-top #wtray{bottom:24px}
 .wtl .ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--acc-rgb),.12);color:var(--fill,var(--btn))}
 .wtl .ico svg{width:20px;height:20px}
 @media (max-width:760px){#wtray{flex-wrap:wrap;justify-content:center}.wth{width:100%;text-align:center}}
-/* Yapay zeka bileşenleri */
-.wg-ai,.wg-ainotif,.wg-aiclip{width:304px;padding:16px 18px}
-.waih{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:10px}
-.waih svg{width:18px;height:18px;color:var(--wgpri)}
-.waih b{font-weight:600}
-.waih span{margin-left:auto;color:var(--wgsub);font-size:12.5px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.waif{font-size:12.5px;color:var(--wgsub)}
-.wai{margin-top:10px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;user-select:text;max-height:220px;overflow:auto}
-.wai:empty{display:none}
-.wai.busy{opacity:.7}
-.waiph{margin-top:8px;font-size:13px;color:var(--wgsub);line-height:1.35}
-.waic{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.waic button{padding:6px 12px;border-radius:16px;font-size:12.5px;font-weight:500;color:var(--wgfg);background:var(--wgchip)}
-.waic button:hover{background:var(--wgchip2)}
-.waic button:disabled{opacity:.55}
-.waiform{display:flex;gap:6px;margin-top:10px}
-.waiform .tin{flex:1;min-width:0;height:36px;background:var(--wgchip)!important}
-.waiform .sbtn{width:36px;height:36px;padding:0;display:grid;place-items:center}
-.waiform .sbtn svg{width:16px;height:16px}
-.wanapps{display:flex;gap:6px;margin-top:8px}
-.wanapps span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--wgchip)}
-.wanapps svg{width:16px;height:16px}
-.wacs{font-size:13px;line-height:1.4;padding:9px 12px;border-radius:16px;background:var(--wgchip);max-height:76px;overflow:hidden;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.wnai{position:absolute;right:10px;bottom:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:inherit;background:rgba(0,0,0,.08)}
-body[data-theme=koyu] .wnai{background:rgba(255,255,255,.12)}
-.wnai:hover{background:rgba(0,0,0,.14)}
-.wnai svg{width:15px;height:15px}
-.wg-note.aibusy .wnt{opacity:.65}
-.wg-note.aibusy .wnai{pointer-events:none;opacity:.5}
-.waist{margin-top:10px}
