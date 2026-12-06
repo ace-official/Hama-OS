@@ -1278,4 +1278,17 @@ body.bar-top #wtray{bottom:24px}
 .waiform .tin::placeholder{color:rgba(255,255,255,.6)}
 .waiform .sbtn{width:34px;height:34px;padding:0;display:grid;place-items:center}
 .waiform .sbtn svg{width:16px;height:16px}
+.wg-ainotif,.wg-aiclip{width:304px;padding:14px 16px}
+.wg-ainotif .waih svg,.wg-aiclip .waih svg{color:#fff;opacity:.9}
+.wanapps{display:flex;gap:6px;margin-top:8px}
+.wanapps span{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+.wanapps svg{width:16px;height:16px}
+.wai{max-height:220px;overflow:auto}
+.waic button:disabled{opacity:.55}
+.wacs{font-size:13px;line-height:1.4;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);max-height:72px;overflow:hidden;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.wnai{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#3b3210;background:rgba(59,50,16,.1)}
+.wnai:hover{background:rgba(59,50,16,.18)}
+.wnai svg{width:15px;height:15px}
+.wg-note.aibusy .wnt{opacity:.65}
+.wg-note.aibusy .wnai{pointer-events:none;opacity:.5}
 .waist{margin-top:10px}

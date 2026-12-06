@@ -1861,7 +1861,7 @@ document.addEventListener('keydown',e=>{if(front&&wins[front]&&wins[front]._key&
 
 /* ---------- Bildirimler ---------- */
 function syncBell(){$('#bBell').classList.toggle('has-unread',st.unread)}
-function renderCenter(){
+function renderCenter(){if(wgReady)wgUpd('ainotif');
   $('#clist').innerHTML=st.notes.length?st.notes.map((n,i)=>`<button class="card" data-n="${i}">${I[n.app]}<div><b>${APPS[n.app].n}<i>${n.t}</i></b><p>${esc(n.m)}</p></div></button>`).join(''):'<div class="empty">Yeni bildirim yok.</div>';
 }
 $('#clist').addEventListener('click',e=>{const c=e.target.closest('[data-n]');if(!c)return;const n=st.notes[+c.dataset.n];hideAll();if(n.app!=='battery')openApp(n.app)});
@@ -1951,7 +1951,44 @@ async function aiwAsk(w,q){const el=$(`#wgs [data-wg="${w.id}"]`);if(!el||!q)ret
     {max:220,onLoading:()=>{if(!out.dataset.got)out.textContent=trUI('Model açılıyor, ilk cevap biraz sürer…')},onText:t=>{out.dataset.got=1;out.textContent=aiPlain(t);out.classList.remove('busy')}});
   aiwJobs.set(w.id,job);const r=await job.done;if(aiwJobs.get(w.id)===job)aiwJobs.delete(w.id);delete out.dataset.got;out.classList.remove('busy');
   if(r.ok&&r.text){w.ans=aiPlain(r.text).trim();w.ansQ=q;out.textContent=w.ans;save()}else if(!r.aborted)out.textContent=trUI('Cevap alınamadı. Hama OS AI Plugin\'i açıp kurulumu kontrol et.');
-  const W=wgList().find(x=>x.id===w.id);if(W)wgPlace(el,W)}
+  const W=wgList().find(x=>x.id===w.id);if(W){wgPlace(el,W);wgPush(el)}}
+
+// Bildirim özeti, pano yardımcısı ve akıllı not: hepsi tıklayınca çalışır. Bildirim/pano içerikleri diske yazılmaz (aiwMem yalnızca bellekte).
+var aiwMem=new Map(),aiClipAt=0;
+const AIW=['ai','ainotif','aiclip'];
+const aiL=(tr,en)=>LANG()==='en'?en:tr;
+const aiTidy=t=>aiClean(t).replace(/\*\*([^*]*)\*\*/g,'$1').replace(/\*\*/g,'').replace(/`/g,'').trim();
+const aiwM=w=>{let m=aiwMem.get(w.id);if(!m){m={};aiwMem.set(w.id,m)}return m};
+async function aiwRun(w,msgs,o){const m=aiwM(w);if(aiwJobs.has(w.id)){aiwJobs.get(w.id).stop();aiwJobs.delete(w.id)}
+  m.busy=true;m.got=0;m.res=trUI('Düşünüyor…');wgUpd(w.t,true);
+  const out=()=>$(`#wgs [data-wg="${w.id}"] .wai`),post=o.post||aiTidy;
+  const job=aiAsk(msgs,{max:o.max||400,onLoading:()=>{const e=out();if(e&&!m.got)e.textContent=trUI('Model açılıyor, ilk cevap biraz sürer…')},onText:t=>{m.got=1;const e=out();if(e){e.textContent=post(t);e.classList.remove('busy')}}});
+  aiwJobs.set(w.id,job);const r=await job.done;if(aiwJobs.get(w.id)===job)aiwJobs.delete(w.id);
+  m.busy=false;m.got=0;m.res=r.ok&&r.text?post(r.text):r.aborted?'':trUI('Cevap alınamadı. Hama OS AI Plugin\'i açıp kurulumu kontrol et.');
+  if(o.done)o.done(m,r);wgUpd(w.t,true)}
+function aiNotifSum(w){const N=st.notes.slice(0,30);if(!N.length)return;
+  const list=N.map(n=>`${n.t} ${APPS[n.app]?APPS[n.app].n:n.app}: ${String(n.m).slice(0,240)}`).join('\n');
+  aiwRun(w,[aiSys(aiL('Kullanıcının bildirimlerini özetlersin. Kısa bir paragraf yaz (en fazla 4 cümle). Önemli ya da cevap bekleyen şeyleri öne al, kimin ne istediğini söyle. Bildirimlerde olmayan bir şey uydurma.','You summarize the user\'s notifications. Write one short paragraph (at most 4 sentences). Put important things or things waiting for a reply first and say who wants what. Do not invent anything that is not in the notifications.')),
+    {role:'user',content:aiL('Bildirimler (en yenisi üstte):\n','Notifications (newest first):\n')+list}],{max:260,done:mm=>{mm.n=st.notes.length}})}
+async function aiClipPoll(force){const ws=wgList().filter(w=>w.t==='aiclip');if(!ws.length||!H||!H.clipList||!isInstalled('hamaai'))return;
+  if(!force&&Date.now()-aiClipAt<1500)return;aiClipAt=Date.now();
+  const L=await H.clipList().catch(()=>[]);const x=(L||[]).find(i=>i.type!=='image'&&i.text&&i.text.trim());const txt=x?x.text:'';
+  for(const w of ws){const m=aiwM(w);if(m.skip&&txt===m.skip)continue;if(txt!==m.src||force){if(m.busy)continue;m.src=txt;m.res='';wgUpd('aiclip',true)}}}
+function aiClipDo(w,k){const m=aiwM(w);if(!m.src)return;const src=m.src.slice(0,6000);
+  const P={tr:aiL('Aşağıdaki metin Türkçeyse İngilizceye, başka bir dildeyse Türkçeye çevir. Sadece çeviriyi yaz.','Translate the text below into English, or into Turkish if it is already in English. Write only the translation.'),
+    sum:aiL('Aşağıdaki metni 2-3 kısa cümlede, metnin kendi dilinde özetle. Sadece özeti yaz.','Summarize the text below in 2-3 short sentences, in the language of the text. Write only the summary.'),
+    fix:aiL('Aşağıdaki metnin yazım ve dilbilgisi hatalarını düzelt. Anlamı ve dili değiştirme. Sadece düzeltilmiş metni yaz.','Fix the spelling and grammar of the text below. Do not change its meaning or language. Write only the corrected text.')};
+  aiwRun(w,[aiSys(),{role:'user',content:P[k]+'\n\n'+src}],{max:Math.min(1500,200+Math.round(src.length/2))})}
+async function aiNote(w,k){const el=$(`#wgs [data-wg="${w.id}"]`),ta=el&&el.querySelector('.wnt');if(!ta)return;const src=(w.txt||'').trim();
+  if(!src){hint(trUI('Not boş'));return}if(aiwJobs.has(w.id))return;
+  const P={list:aiL('Aşağıdaki notu kısa bir yapılacaklar listesine çevir. Her madde ayrı satırda olsun ve "- " ile başlasın. Sadece listeyi yaz.','Turn the note below into a short to-do list. Put each item on its own line starting with "- ". Write only the list.'),
+    fix:aiL('Aşağıdaki notun yazım ve dilbilgisi hatalarını düzelt. Anlamı ve satır düzenini koru. Sadece düzeltilmiş notu yaz.','Fix the spelling and grammar of the note below. Keep its meaning and line layout. Write only the corrected note.'),
+    short:aiL('Aşağıdaki notu anlamını koruyarak kısalt. Sadece kısaltılmış notu yaz.','Shorten the note below without losing its meaning. Write only the shortened note.')};
+  const post=t=>{t=aiTidy(t);return k==='list'?t.split('\n').map(l=>l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'• ')).filter(l=>l.trim()).join('\n'):t};
+  ta.readOnly=true;el.classList.add('aibusy');
+  const job=aiAsk([aiSys(),{role:'user',content:P[k]+'\n\n'+src.slice(0,4000)}],{max:900,onText:t=>{ta.value=post(t)}});
+  aiwJobs.set(w.id,job);const r=await job.done;aiwJobs.delete(w.id);ta.readOnly=false;el.classList.remove('aibusy');
+  if(r.ok&&r.text.trim()){w.prevTxt=w.txt;w.txt=post(r.text).slice(0,4000);ta.value=w.txt;save();hint(trUI('Not güncellendi'))}else{ta.value=w.txt||'';if(!r.aborted)hint(trUI('Cevap alınamadı'))}}
 
 /* ---------- Masaüstü bileşenleri ---------- */
 var wgEdit=false,wgDay='',wgReady=false;
@@ -1967,7 +2004,7 @@ const WXI={sun:WXS('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v
 const wxKind=(c,day)=>c===0?(day?'sun':'moon'):c<=2?'part':c===3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=77||c===85||c===86?'snow':'storm';
 const WXN={sun:'Güneşli',moon:'Açık hava',part:'Parçalı bulutlu',cloud:'Bulutlu',fog:'Sisli',rain:'Yağmurlu',snow:'Karlı',storm:'Fırtınalı'};
 const WGT={clock:['Saat',I.clock,[248,120]],cal:['Takvim',WXS('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),[244,236]],
-  wx:['Hava durumu',WXI.part,[232,126]],note:['Yapışkan not',I.notes,[232,180]],bat:['Pil',I.battico,[160,126]],ai:['Hama AI',AISP,[304,236]]};
+  wx:['Hava durumu',WXI.part,[232,126]],note:['Yapışkan not',I.notes,[232,180]],bat:['Pil',I.battico,[160,126]],ai:['Hama AI',AISP,[304,236]],ainotif:['Bildirim özeti',I.bell,[284,170]],aiclip:['Pano yardımcısı',I.clip,[304,200]]};
 const wgList=()=>Array.isArray(st.widgets)?st.widgets:(st.widgets=[]);
 function wgArea(){const d=$('#desk'),br=$('.bar').getBoundingClientRect(),top=barTop();
   return {W:d.clientWidth||innerWidth,top,bot:document.body.classList.contains('bar-top')?(d.clientHeight||innerHeight):br.top}}
@@ -1978,7 +2015,15 @@ function wgBody(w){const n=new Date();
     return `<div class="wkh notr">${esc(n.toLocaleDateString(LOC(),{month:'long',year:'numeric'}))}</div><div class="wkg notr">${[0,1,2,3,4,5,6].map(i=>`<span class="h">${esc(new Date(2024,0,1+i).toLocaleDateString(LOC(),{weekday:'short'}).slice(0,2))}</span>`).join('')}${c}</div>`}
   if(w.t==='bat'){const b=st.bat,p=b==null?0:b,C=2*Math.PI*30;
     return `<svg class="wbr" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30"/><circle class="v${p<=15&&!st.charging?' lo':''}" cx="36" cy="36" r="30" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p/100)}"/></svg><div class="wbt"><b class="notr">${b==null?'–':'%'+b}</b><span>${b==null?'Pil yok':st.charging?'Şarj oluyor':'Pilde'}</span></div>`}
-  if(w.t==='note')return `<textarea class="wnt notr" placeholder="Not yaz…" spellcheck="false">${esc(w.txt||'')}</textarea>`;
+  if(w.t==='note')return `<textarea class="wnt notr" placeholder="Not yaz…" spellcheck="false">${esc(w.txt||'')}</textarea>${isInstalled('hamaai')?`<button class="wnai" data-noteai aria-label="Hama AI" title="Hama AI">${AISP}</button>`:''}`;
+  if(w.t==='ainotif'||w.t==='aiclip'){const [tn,ti]=WGT[w.t],m=aiwM(w),hd=`<div class="waih">${ti}<b>${tn}</b></div>`;
+    if(!isInstalled('hamaai'))return hd+`<div class="wxs">Hama OS AI Plugin kurulu değil</div><button class="sbtn waist" data-aistore>Mağazada göster</button>`;
+    const res=m.res?`<div class="wai notr${m.busy?' busy':''}">${esc(m.res)}</div>`:'';
+    if(w.t==='ainotif'){const n=st.notes.length,apps=[...new Set(st.notes.map(x=>x.app))].filter(a=>I[a]).slice(0,7);
+      return hd+(n?`<div class="waif"><span class="notr">${n} ${aiL('bildirim',n===1?'notification':'notifications')}${m.n&&n>m.n?` · ${n-m.n} ${aiL('yeni','new')}`:''}</span></div><div class="wanapps">${apps.map(a=>`<span>${I[a]}</span>`).join('')}</div>`:`<div class="waif">Yeni bildirim yok.</div>`)
+        +res+(n?`<div class="waic"><button data-aino${m.busy?' disabled':''}>${trUI(m.busy?'Özetleniyor…':m.res?'Yeniden özetle':'Özetle')}</button></div>`:'')}
+    return hd+(m.src?`<div class="wacs notr">${esc(m.src.slice(0,400))}</div><div class="waic"><button data-aic="tr">Çevir</button><button data-aic="sum">Özetle</button><button data-aic="fix">Düzelt</button></div>`:`<div class="waif">Bir metin kopyala, burada görünür.</div>`)
+      +res+(m.res&&!m.busy&&m.src?`<div class="waic"><button data-aicopy>Sonucu kopyala</button></div>`:'')}
   if(w.t==='ai'){const hd=`<div class="waih">${AISP}<b>Hama AI</b>${w.city?`<span class="notr">${esc(w.city)}</span>`:''}</div>`;
     if(!isInstalled('hamaai'))return hd+`<div class="wxs">Hama OS AI Plugin kurulu değil</div><button class="sbtn waist" data-aistore>Mağazada göster</button>`;
     if(!w.city)return hd+`<form class="wxf"><span>Hava durumuna göre öneri için şehrin</span><div><input class="tin notr" placeholder="Şehir" aria-label="Şehir"><button class="sbtn">Tamam</button></div></form>`;
@@ -1989,14 +2034,18 @@ function wgBody(w){const n=new Date();
   return ''}
 function wgPlace(el,w){const a=wgArea(),ow=el.offsetWidth,oh=el.offsetHeight;
   w.x=Math.round(Math.min(a.W-ow-12,Math.max(12,w.x)));w.y=Math.round(Math.min(a.bot-oh-12,Math.max(a.top+12,w.y)));el.style.left=w.x+'px';el.style.top=w.y+'px'}
+// Bileşen büyüyünce (yapay zeka cevabı vb.) altında kalanları aşağı it
+function wgPush(el,seen){seen=seen||new Set([el]);const t=el.offsetTop,b=t+el.offsetHeight,l=el.offsetLeft,r=l+el.offsetWidth;
+  document.querySelectorAll('#wgs .wg').forEach(o=>{if(seen.has(o))return;const ot=o.offsetTop,ol=o.offsetLeft;
+    if(ol<r+8&&ol+o.offsetWidth+8>l&&ot<b+8&&ot+o.offsetHeight>t&&ot>=t){const w=wgList().find(x=>x.id===o.dataset.wg);if(!w)return;seen.add(o);w.y=b+12;wgPlace(o,w);save();wgPush(o,seen)}})}
 function wgRender(){if(!wgReady)wgList().forEach(w=>{delete w.busy;delete w.fbusy});wgReady=true;let host=$('#wgs');if(!host){host=document.createElement('div');host.id='wgs';$('#desk .wall').after(host)}
   document.body.classList.toggle('wg-edit',wgEdit);
   host.innerHTML=wgList().map(w=>`<div class="wg wg-${w.t}" data-wg="${esc(w.id)}"><button class="wgx" data-wgx aria-label="Kaldır" title="Kaldır">${I.close}</button>${wgBody(w)}</div>`).join('');
   host.querySelectorAll('.wg').forEach(el=>{const w=wgList().find(x=>x.id===el.dataset.wg);if(w)wgPlace(el,w)});
-  wgList().forEach(w=>{if(w.t==='wx')wxFetch(w);if(w.t==='ai')aiwFetch(w)});wgDay=new Date().toDateString();renderWgTray()}
+  aiClipPoll(true);wgList().forEach(w=>{if(w.t==='wx')wxFetch(w);if(w.t==='ai')aiwFetch(w)});wgDay=new Date().toDateString();renderWgTray()}
 function wgUpd(t,full){const host=$('#wgs');if(!host)return;wgList().filter(w=>w.t===t).forEach(w=>{const el=host.querySelector(`[data-wg="${w.id}"]`);if(!el)return;if(t==='ai'&&!full){aiwDom(w);return}
-  [...el.childNodes].forEach(c=>{if(!(c.classList&&c.classList.contains('wgx')))c.remove()});el.insertAdjacentHTML('beforeend',wgBody(w))})}
-function wgTick(){if(!wgReady)return;wgUpd('clock');const d=new Date().toDateString();if(d!==wgDay){wgDay=d;wgUpd('cal')}
+  [...el.childNodes].forEach(c=>{if(!(c.classList&&c.classList.contains('wgx')))c.remove()});el.insertAdjacentHTML('beforeend',wgBody(w));if(full&&AIW.includes(t)){wgPlace(el,w);wgPush(el)}})}
+function wgTick(){if(!wgReady)return;wgUpd('clock');aiClipPoll();const d=new Date().toDateString();if(d!==wgDay){wgDay=d;wgUpd('cal')}
   wgList().forEach(w=>{if(w.t==='wx')wxFetch(w);if(w.t==='ai')aiwFetch(w)})}
 async function wxFetch(w,force){if(!w.city||w.busy)return;if(!force&&w.d&&Date.now()-w.d.at<30*60e3)return;if(!force&&w.err&&Date.now()-w.err<5*60e3)return;
   w.busy=true;try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
@@ -2014,7 +2063,7 @@ function wgDel(id){st.widgets=wgList().filter(w=>w.id!==id);save();wgRender()}
 function wgEditOn(on){wgEdit=on!==false;hideAll();wgRender()}
 function renderWgTray(){let t=$('#wtray');if(!wgEdit){if(t)t.remove();return}
   if(!t){t=document.createElement('div');t.id='wtray';t.setAttribute('role','dialog');t.setAttribute('aria-label','Bileşenler');document.body.appendChild(t)}
-  t.innerHTML=`<div class="wth"><b>Bileşenler</b><span>Eklemek için birine tıkla, yerleştirmek için sürükle</span></div><div class="wtl">${Object.entries(WGT).filter(([k])=>(k!=='bat'||st.bat!=null)&&(k!=='ai'||isInstalled('hamaai'))).map(([k,[n,ic]])=>`<button data-wgadd="${k}"><span class="ico">${ic}</span>${n}</button>`).join('')}</div><button class="sbtn" data-wgdone>Bitti</button>`}
+  t.innerHTML=`<div class="wth"><b>Bileşenler</b><span>Eklemek için birine tıkla, yerleştirmek için sürükle</span></div><div class="wtl">${Object.entries(WGT).filter(([k])=>(k!=='bat'||st.bat!=null)&&(!AIW.includes(k)||isInstalled('hamaai'))).map(([k,[n,ic]])=>`<button data-wgadd="${k}"><span class="ico">${ic}</span>${n}</button>`).join('')}</div><button class="sbtn" data-wgdone>Bitti</button>`}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-wgadd]');if(a){wgAdd(a.dataset.wgadd);return}if(e.target.closest('[data-wgdone]'))wgEditOn(false)});
 document.addEventListener('keydown',e=>{if(wgEdit&&e.key==='Escape'&&!$('#modal').classList.contains('show')){e.preventDefault();e.stopPropagation();wgEditOn(false)}},true);
 $('#desk').addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;const g=e.target.closest('.wg');
@@ -2024,7 +2073,12 @@ $('#desk').addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;const
 $('#desk').addEventListener('pointerdown',e=>{if(wgEdit&&e.target.closest('.wall')&&e.button===0)wgEditOn(false)});
 $('#desk').addEventListener('click',e=>{const x=e.target.closest('[data-wgx]');if(x){wgDel(x.closest('.wg').dataset.wg);return}
   const aq=e.target.closest('[data-aiq]');if(aq){const w=wgList().find(v=>v.id===aq.closest('.wg').dataset.wg);if(w)aiwAsk(w,trUI(aq.dataset.aiq));return}
-  if(e.target.closest('[data-aistore]'))openStoreAt('hamaai')});
+  if(e.target.closest('[data-aistore]')){openStoreAt('hamaai');return}
+  const g=e.target.closest('.wg'),W=g&&wgList().find(v=>v.id===g.dataset.wg);if(!W)return;
+  if(e.target.closest('[data-aino]')){aiNotifSum(W);return}
+  const ac=e.target.closest('[data-aic]');if(ac){aiClipDo(W,ac.dataset.aic);return}
+  if(e.target.closest('[data-aicopy]')){const m=aiwM(W);if(m.res){m.skip=m.res;navigator.clipboard.writeText(m.res).catch(()=>{});hint(trUI('Kopyalandı'))}return}
+  const nb=e.target.closest('[data-noteai]');if(nb){const r=nb.getBoundingClientRect();ctxMenu(r.left,r.bottom+4,[['Yapılacaklar listesine çevir',()=>aiNote(W,'list')],['Yazım hatalarını düzelt',()=>aiNote(W,'fix')],['Kısalt',()=>aiNote(W,'short')],...(W.prevTxt!=null?[['Geri al',()=>{const t=W.txt;W.txt=W.prevTxt;W.prevTxt=t;save();wgUpd('note',true)}]]:[])]);return}});
 $('#desk').addEventListener('input',e=>{const t=e.target.closest('.wnt');if(!t)return;const w=wgList().find(x=>x.id===t.closest('.wg').dataset.wg);if(w){w.txt=t.value.slice(0,4000);save()}});
 $('#desk').addEventListener('submit',e=>{const af=e.target.closest('.waiform');if(af){e.preventDefault();const w=wgList().find(x=>x.id===af.closest('.wg').dataset.wg),i=af.querySelector('input'),q=i.value.trim();if(w&&q){i.value='';aiwAsk(w,q)}return}
   const f=e.target.closest('.wxf');if(!f)return;e.preventDefault();const w=wgList().find(x=>x.id===f.closest('.wg').dataset.wg);if(w)wxCity(w,f.querySelector('input').value)});
