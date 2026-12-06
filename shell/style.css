@@ -859,7 +859,8 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 .pw.shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .perr{min-height:18px;font-size:13px;color:#F4D0DC}
-.lback{font-size:13px;color:var(--btn-fg);opacity:.8;padding:6px 10px;border-radius:6px}
+#login .perr:empty,#login .lnote:empty{display:none}#login .perr{min-height:0}
+.lback{font-size:13px;color:var(--btn-fg);opacity:.8;padding:6px 12px;border-radius:6px;margin-top:-4px}
 .lback:hover{opacity:1;background:rgba(238,233,245,.12)}
 .ltray{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:14px;font-size:14px;background:rgba(200,209,217,.16);padding:8px 14px;border-radius:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .ltray span{display:flex;align-items:center;gap:6px}
@@ -985,7 +986,7 @@ body.tablet .wt button{border-radius:var(--r)}body.tablet .tgi{border-radius:cal
 @keyframes fpbump{40%{transform:scale(1.12)}}
 .fpic.shake{animation:shake .4s}
 /* Raf: sabit olmayan uygulama açılınca ikon büyüyerek gelir, kapanınca küçülüp kaybolur */
-.ti.tin{animation:tiIn .32s cubic-bezier(.22,1,.36,1)}
+.ti.ti-new{animation:tiIn .32s cubic-bezier(.22,1,.36,1)}
 @keyframes tiIn{from{opacity:0;transform:scale(.55)}}
 .ti.tout{animation:tiOut .26s cubic-bezier(.5,0,.75,0) forwards;pointer-events:none}
 @keyframes tiOut{to{opacity:0;transform:scale(.55);width:0;margin-right:-6px}}
@@ -1079,3 +1080,5 @@ body.wt-slim:not(.tablet) .wt button{width:26px;height:26px}
 body.bar-center #pins{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 440px)}
 body.bar-center .bar>.sep:first-of-type{visibility:hidden}
 body.ico-sq .ico:not(.brand):not(.folder){border-radius:28%}
+/* Dokunmatik: basılı tutulan ikon sürüklemeye hazır olduğunu gösterir */
+.dhold .ico,.ti.dhold svg{transform:scale(1.12);transition:transform .18s cubic-bezier(.3,1.6,.6,1)}

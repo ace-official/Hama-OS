@@ -1454,7 +1454,7 @@ function renderPins(){
     let fresh=false;
     if(!b){b=document.createElement('button');b.className='ti';b.dataset.app=id;b.setAttribute('aria-label',APPS[id].n);b.title=APPS[id].n;b.innerHTML=I[id]+'<i class="dot"></i>';fresh=true;
       // Sabit olmayan (yeni açılan) uygulamanın ikonu büyüyerek gelir
-      if(wins[id]&&!P.includes(id)){b.classList.add('tin');b.addEventListener('animationend',()=>b.classList.remove('tin'),{once:true})}}
+      if(wins[id]&&!P.includes(id)){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
     place(b);
     // Yeni öğe: çizgi önce kapalı çizilir, sonraki karede açılır (geçiş görünsün)
     if(fresh&&wins[id]){void b.offsetWidth}
@@ -1466,6 +1466,8 @@ function renderPins(){
 function ctxMenu(x,y,items){closeCtx();const m=document.createElement('div');m.id='ctx';m.className='fmenu ctx';
   m.innerHTML=items.map((it,i)=>`<button data-i="${i}">${it[0]}</button>`).join('');m.style.left=x+'px';m.style.top=y+'px';document.body.appendChild(m);
   const r=m.getBoundingClientRect();if(r.right>innerWidth)m.style.left=(innerWidth-r.width-8)+'px';if(r.bottom>innerHeight)m.style.top=(y-r.height)+'px';
+  // Raftan açılan menü rıhtımın üstüne binmesin
+  const br=document.querySelector('.bar').getBoundingClientRect(),r2=m.getBoundingClientRect();if(y>=br.top&&y<=br.bottom)m.style.top=(document.body.classList.contains('bar-top')?br.bottom+8:br.top-r2.height-8)+'px';
   m.onclick=e=>{const b=e.target.closest('[data-i]');if(b){closeCtx();items[+b.dataset.i][1]()}}}
 function closeCtx(){const m=$('#ctx');if(m)m.remove()}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))closeCtx()},true);
@@ -1488,12 +1490,17 @@ function openDockFolder(b){const f=layoutGet().find(x=>typeof x!=='string'&&x.id
 
 /* ---------- Sürükle-bırak: başlatıcı, klasör ve raf ---------- */
 let dnd=null,dndAt=0;const dndJust=()=>Date.now()-dndAt<300;
-function dndStart(e,kind,id,from){if(e.button!==0)return;dnd={kind,id,from,sx:e.clientX,sy:e.clientY,on:false,src:e.target.closest('.app,.ti')}}
+// Dokunmatikte sürükleme basılı tutunca başlar; parmak hemen kayarsa bu bir kaydırmadır, ikon yerinden oynamaz
+function dndStart(e,kind,id,from){if(e.button!==0)return;const d=dnd={kind,id,from,sx:e.clientX,sy:e.clientY,on:false,src:e.target.closest('.app,.ti'),touch:e.pointerType==='touch'||e.pointerType==='pen'};
+  if(d.touch)d.hold=setTimeout(()=>{if(dnd===d&&!d.on){d.armed=true;d.src&&d.src.classList.add('dhold')}},380)}
+function dndDrop(){if(!dnd)return;clearTimeout(dnd.hold);dnd.src&&dnd.src.classList.remove('dhold');dnd=null}
+document.addEventListener('pointercancel',()=>{if(dnd&&!dnd.on)dndDrop()},true);
+document.addEventListener('touchmove',e=>{if(dnd&&(dnd.armed||dnd.on)&&e.cancelable)e.preventDefault()},{capture:true,passive:false});
 document.addEventListener('pointerdown',e=>{
   const a=e.target.closest('#lbody .app[data-open],#lbody .app[data-folder]');if(a){const f=a.dataset.folder;dndStart(e,f?'folder':'app',f||a.dataset.open,st.folder?'folder':'launcher');return}
   const t=e.target.closest('#pins .ti[data-app]');if(t)dndStart(e,/^f_/.test(t.dataset.app)?'folder':'app',t.dataset.app,'dock')},true);
 document.addEventListener('pointermove',e=>{if(!dnd)return;
-  if(!dnd.on){if(Math.hypot(e.clientX-dnd.sx,e.clientY-dnd.sy)<7)return;dnd.on=true;const g=document.createElement('div');g.id='dghost';const gs=dnd.src.querySelector('.ico,svg,.dfold')||dnd.src,gr=gs.getBoundingClientRect();if(dnd.src.classList.contains('tfold'))g.className='tfold';g.innerHTML=gs.outerHTML;Object.assign(g.firstElementChild.style,{width:gr.width+'px',height:gr.height+'px'});document.body.appendChild(g);document.body.classList.add('dnd');dnd.src.classList.add('dsrc')}
+  if(!dnd.on){const mv=Math.hypot(e.clientX-dnd.sx,e.clientY-dnd.sy);if(dnd.touch&&!dnd.armed){if(mv>10)dndDrop();return}if(mv<7)return;dnd.on=true;dnd.src.classList.remove('dhold');const g=document.createElement('div');g.id='dghost';const gs=dnd.src.querySelector('.ico,svg,.dfold')||dnd.src,gr=gs.getBoundingClientRect();if(dnd.src.classList.contains('tfold'))g.className='tfold';g.innerHTML=gs.outerHTML;Object.assign(g.firstElementChild.style,{width:gr.width+'px',height:gr.height+'px'});document.body.appendChild(g);document.body.classList.add('dnd');dnd.src.classList.add('dsrc')}
   const g=$('#dghost');g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';
   document.querySelectorAll('.dt-merge,.dt-before,.dt-after,.dt-out').forEach(x=>x.classList.remove('dt-merge','dt-before','dt-after','dt-out'));
   dnd.target=null;const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;
@@ -1514,7 +1521,7 @@ function dockShift(x){const items=[...$('#pins').querySelectorAll('.ti[data-app]
   dnd.target={dock:rest[k]?rest[k].id:null,side:'before'};
   if(src){const order=rest.slice();order.splice(k,0,src);order.forEach((o,i)=>{const d=(i-S.indexOf(o))*w;o.t.style.transform=d?`translateX(${d}px)`:''})}
   else S.forEach((o,i)=>{o.t.style.transform=i>=k?`translateX(${w}px)`:''})}
-document.addEventListener('pointerup',e=>{if(!dnd)return;const d=dnd;dnd=null;if(!d.on)return;dndAt=Date.now();
+document.addEventListener('pointerup',e=>{if(!dnd)return;const d=dnd;clearTimeout(d.hold);d.src&&d.src.classList.remove('dhold');dnd=null;if(!d.on){if(d.armed)dndAt=Date.now();return}dndAt=Date.now();
   {const T=d.target,its=[...$('#pins').querySelectorAll('.ti[data-app]')];
    if(T&&'dock' in T){its.forEach(t=>{t.style.transition='none';t.style.transform=''})}else its.forEach(t=>t.style.transform='');
    requestAnimationFrame(()=>its.forEach(t=>t.style.transition=''))}
@@ -1541,35 +1548,35 @@ const BUILTIN_WEB={acetalk:'Sosyal',linkedin:'Sosyal',x:'Sosyal',instagram:'Sosy
 const flatTile=(hex,inner)=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="${hex}"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
 const NATIVE=[
   {id:'schnell',n:'Schnell',c:'Hama',g:'Araçlar',hex:'#E8572A',d:'Torrent ve bağlantı indirici',w:960,h:620,
-   ic:flatTile('#E8572A','<path fill="#fff" stroke="none" transform="translate(12 12) scale(.74) translate(-12 -12.2)" d="M15.2 3.8 7.4 12.6h4.6l-1.3 3.6H7.9l4.6 4.3 4.6-4.3h-3.2l1.8-6.4h-4.1z"/>'),
+   ic:flatTile('#E8572A','<path fill="#fff" stroke="#fff" stroke-width=".8" d="M15.2 3.8 7.4 12.6h4.6l-1.3 3.6H7.9l4.6 4.3 4.6-4.3h-3.2l1.8-6.4h-4.1z"/>'),
    long:'Schnell; .torrent dosyalarını, magnet bağlantılarını ve normal indirme bağlantılarını hızlıca indirir. İndirmeler sen başka işlerle uğraşırken arka planda sürer, bitince bildirim gelir.',
    feats:['Torrent dosyası, magnet ve http/ftp bağlantıları','Tarayıcıda magnet bağlantısına tıklayınca kendiliğinden açılır','Çok dosyalı torrentlerde istediğin dosyaları seç','Duraklat, sürdür, hız sınırı, paylaşım oranı','Bilgisayar yeniden açılınca indirmeler kaldığı yerden sürer']},
   {id:'fotografine',n:'Fotografine',c:'Hama',g:'Grafik',hex:'#B8336F',d:'Gelişmiş fotoğraf düzenleme',w:1180,h:760,
-   ic:flatTile('#B8336F','<path stroke-width="1.25" d="M9.3 6.3v8.4h8.4M6.3 9.3h8.4v8.4"/><path stroke-width="1.05" d="M10.2 13.6l1.8-2 1.3 1.3.8-.8.7.7"/>'),
+   ic:flatTile('#B8336F','<path stroke-width="1.35" d="M8.5 4.5v11h11M4.5 8.5h11v11"/><path stroke-width="1.15" d="M9.6 14.2l2.3-2.6 1.6 1.7 1-1 .9.9"/>'),
    long:'Fotografine; ışık, renk ve detay ayarları, hazır filtreler, kırpma ve döndürme, çizim, metin ve şekil katmanlarıyla fotoğraflarını düzenler. Orijinal fotoğrafın hiç bozulmaz, sonucu PNG, JPEG ya da WebP olarak kaydedersin.',
    feats:['Pozlama, kontrast, vurgular, gölgeler, sıcaklık, doygunluk ve daha fazlası','12 hazır filtre, güç ayarıyla','Kırp (oran seçerek), döndür, çevir, düzleştir, yeniden boyutlandır','Fırça, silgi, metin, dikdörtgen, elips, çizgi ve ok','Katmanlar, sınırsız geri al, önce/sonra karşılaştırma, histogram']},
   {id:'maksimumi',n:'Maksimumi',c:'Hama',g:'Grafik',hex:'#2563C9',d:'3D model görüntüleyici',w:1100,h:720,
-   ic:flatTile('#2563C9','<path stroke-width="1.2" d="M12 7.8l3.6 2v4.1L12 15.9l-3.6-2V9.8zM8.4 9.8 12 11.8l3.6-2M12 11.8v4.1"/><ellipse stroke-width=".9" opacity=".65" cx="12" cy="12" rx="7.4" ry="2.8" transform="rotate(-18 12 12)"/>'),
+   ic:flatTile('#2563C9','<path stroke-width="1.6" d="M12 6.8l4.4 2.4v5L12 16.6l-4.4-2.4v-5zM7.6 9.2 12 11.6l4.4-2.4M12 11.6v5"/><ellipse stroke-width="1.2" opacity=".65" cx="12" cy="12" rx="9" ry="3.4" transform="rotate(-18 12 12)"/>'),
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
   {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
-   ic:flatTile('#7A4FD0','<rect stroke-width="1.25" x="6.2" y="6.8" width="11.6" height="10.4" rx="1.8"/><path stroke-width="1.25" d="M6.2 14.4h11.6"/><circle stroke="none" fill="#fff" cx="9.4" cy="10.2" r="1.15"/><circle stroke="none" fill="#fff" opacity=".7" cx="12" cy="10.2" r="1.15"/><circle stroke="none" fill="#fff" opacity=".45" cx="14.6" cy="10.2" r="1.15"/>'),
+   ic:flatTile('#7A4FD0','<rect stroke-width="1.7" x="4.8" y="5.6" width="14.4" height="12.8" rx="2.2"/><path stroke-width="1.7" d="M4.8 15h14.4"/><circle stroke="none" fill="#fff" cx="8.6" cy="10.2" r="1.45"/><circle stroke="none" fill="#fff" opacity=".7" cx="12" cy="10.2" r="1.45"/><circle stroke="none" fill="#fff" opacity=".45" cx="15.4" cy="10.2" r="1.45"/>'),
    long:'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.',
    feats:['Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam','İstediğin vurgu rengi','Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu','Raf: konum, renk, boyut, uygulamalar ortada','Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi','Tek tıkla varsayılana döndür']},
   {id:'sudoku',n:'Sudoku',c:'Hama',g:'Oyun',hex:'#2F6FB8',d:'Sayı bulmacası',w:880,h:720,
-   ic:flatTile('#2F6FB8','<rect stroke-width="1.25" x="6.8" y="6.8" width="10.4" height="10.4" rx="1.6"/><path stroke-width=".85" d="M10.27 6.8v10.4M13.73 6.8v10.4M6.8 10.27h10.4M6.8 13.73h10.4"/>'),
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#3272C4"/><rect x="4" y="4" width="16" height="16" rx="1.5" fill="#fff"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" stroke="#2F6FB8" stroke-width=".7"/><rect x="9.33" y="4" width="5.34" height="5.33" fill="#D9E6F7"/><path d="M11 5.6h2l-1.3 2.3" stroke="#2F6FB8" stroke-width=".8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11.2l.7-.5v3" stroke="#1E2A3A" stroke-width=".8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.2 16.3h1.9l-.9 1 .1 0c.6 0 1 .3 1 .8s-.4.8-1 .8c-.4 0-.8-.2-1-.5" stroke="#1E2A3A" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
    long:'Sudoku; her seferinde yeni üretilen, tek çözümlü bulmacalar sunar. Not alabilir, ipucu isteyebilir, hamlelerini geri alabilirsin. Yarım bıraktığın oyun kaldığı yerden sürer.',
    feats:['Kolay, orta ve zor; her bulmacanın tek çözümü var','Not alma, ipucu ve geri alma','Aynı sayılar ve hatalar vurgulanır','Klavyeyle de oynanır','En iyi süren saklanır']},
   {id:'solitaire',n:'Solitaire',c:'Hama',g:'Oyun',hex:'#1F7A4D',d:'Kart oyunu',w:980,h:720,
-   ic:flatTile('#1F7A4D','<rect stroke-width="1.2" x="10.4" y="6.4" width="6.2" height="8.8" rx="1.2" transform="rotate(12 13.5 10.8)"/><rect stroke-width="1.2" x="7.4" y="8.4" width="6.2" height="8.8" rx="1.2" fill="#1F7A4D"/><path stroke="none" fill="#fff" d="M10.5 11.2l-1.25 1.6 1.25 1.6 1.25-1.6z"/>'),
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#23804F"/><rect x="4.4" y="6.8" width="7.4" height="10.6" rx="1.1" fill="#fff" transform="rotate(-14 8.1 12.1)"/><rect x="12.2" y="6.8" width="7.4" height="10.6" rx="1.1" fill="#fff" transform="rotate(14 15.9 12.1)"/><rect x="8.3" y="5.6" width="7.4" height="10.6" rx="1.1" fill="#fff" stroke="#16603B" stroke-width=".35"/><path d="M12 5.2c-.4.9-1.6 2.2-3.4 3.8-1.4 1.3-2.1 2.4-2.1 3.6 0 1.7 1.3 2.9 2.9 2.9.9 0 1.6-.4 2.1-.9-.1 1.4-.6 2.4-1.6 3.3h4.2c-1-.9-1.5-1.9-1.6-3.3.5.5 1.2.9 2.1.9 1.6 0 2.9-1.2 2.9-2.9 0-1.2-.7-2.3-2.1-3.6C13.6 7.4 12.4 6.1 12 5.2z" fill="#1B1D22" transform="translate(12 10.8) scale(.38) translate(-12 -12)"/><path d="M12 17.6c-.3-.5-1.4-1.6-2.9-2.9-1.4-1.2-2.1-2.2-2.1-3.4 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1.1 2.5 2.6 0 1.2-.7 2.2-2.1 3.4-1.5 1.3-2.6 2.4-2.9 2.9z" fill="#D63A3A" transform="translate(5.6 9.4) rotate(-14) scale(.2) translate(-12 -12.8)"/><path d="M12 17.6c-.3-.5-1.4-1.6-2.9-2.9-1.4-1.2-2.1-2.2-2.1-3.4 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1.1 2.5 2.6 0 1.2-.7 2.2-2.1 3.4-1.5 1.3-2.6 2.4-2.9 2.9z" fill="#D63A3A" transform="translate(18.4 9.4) rotate(14) scale(.2) translate(-12 -12.8)"/></svg>',
    long:'Solitaire (Klondike); kartları sürükleyip bırakarak ya da tıklayarak oynanır. 1 ya da 3 kart çekme seçeneği, sınırsız geri alma ve otomatik bitirme vardır.',
    feats:['1 ya da 3 kart çekme','Sürükle bırak ya da tıklayarak taşı','Sınırsız geri alma','Otomatik bitirme','En iyi süren saklanır']},
   {id:'chess',n:'Chess',c:'Hama',g:'Oyun',hex:'#5B4636',d:'Bilgisayara ya da arkadaşına karşı',w:960,h:740,
-   ic:flatTile('#5B4636','<path stroke-width="1.2" d="M8.3 17.3h7.4M9.4 15.4h5.2M9.9 15.4l.5-4.6h3.2l.5 4.6M9 6.7v2.4l1.3 1.7h3.4L15 9.1V6.7h-1.4v1.1h-1v-1.1h-1.2v1.1h-1V6.7z"/>'),
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#6B4E37"/><rect x="4" y="4" width="4" height="4" fill="#F0D9B5"/><rect x="4" y="8" width="4" height="4" fill="#B58863"/><rect x="4" y="12" width="4" height="4" fill="#F0D9B5"/><rect x="4" y="16" width="4" height="4" fill="#B58863"/><rect x="8" y="4" width="4" height="4" fill="#B58863"/><rect x="8" y="8" width="4" height="4" fill="#F0D9B5"/><rect x="8" y="12" width="4" height="4" fill="#B58863"/><rect x="8" y="16" width="4" height="4" fill="#F0D9B5"/><rect x="12" y="4" width="4" height="4" fill="#F0D9B5"/><rect x="12" y="8" width="4" height="4" fill="#B58863"/><rect x="12" y="12" width="4" height="4" fill="#F0D9B5"/><rect x="12" y="16" width="4" height="4" fill="#B58863"/><rect x="16" y="4" width="4" height="4" fill="#B58863"/><rect x="16" y="8" width="4" height="4" fill="#F0D9B5"/><rect x="16" y="12" width="4" height="4" fill="#B58863"/><rect x="16" y="16" width="4" height="4" fill="#F0D9B5"/><path d="M8 18.6h8.6c.4 0 .6-.3.5-.7l-.4-1.2c1-2.3 1-4.9-.1-7.1-.9-1.9-2.6-3.2-4.6-3.6l-.5-1.3c-.1-.3-.5-.3-.6 0l-.6 1.4c-1.3.6-2.3 1.7-2.8 3l-.9 2.2c-.2.5.1 1 .6 1.1l1 .2c.4.1.8-.1 1-.4l.9-1.2c.5.1 1-.1 1.4-.4-.1 1.5-1.1 2.6-2 3.7l-.9 1.1c-.3.4-.4.8-.4 1.3l-.1.9c0 .4.2.7.6.7z" fill="#fff" stroke="#2A1E15" stroke-width=".55" stroke-linejoin="round" transform="translate(12 12) scale(.92) translate(-12 -12)"/></svg>',
    long:'Chess; üç seviyeli bilgisayara karşı ya da aynı bilgisayarda iki kişi oynanır. Bilgisayar arka planda düşünür, arayüz takılmaz. Tüm kurallar geçerlidir: rok, geçerken alma, terfi ve beraberlik kuralları.',
    feats:['Üç seviyeli bilgisayar ya da iki kişilik oyun','Beyaz ya da siyahla başla','Geçerli hamleler gösterilir','Hamle listesi, alınan taşlar ve geri alma','Şah mat, pat ve beraberlik kuralları']},
   {id:'mines',n:'Mines',c:'Hama',g:'Oyun',hex:'#C2413B',d:'Mayınlara basmadan temizle',w:860,h:660,
-   ic:flatTile('#C2413B','<circle stroke="none" fill="#fff" cx="12" cy="12.2" r="3.5"/><path stroke-width="1.15" d="M12 6.6v1.5M12 16.3v1.5M6.4 12.2h1.5M16.1 12.2h1.5M8 8.2l1.1 1.1M14.9 15.1l1.1 1.1M16 8.2l-1.1 1.1M9.1 15.1 8 16.2"/><circle stroke="none" fill="#C2413B" cx="10.9" cy="11.1" r=".85"/>'),
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#868E9B"/><rect x="4.5" y="4.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><rect x="9.5" y="4.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><rect x="14.5" y="4.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="14.5" y="4.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><rect x="4.5" y="9.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><rect x="9.5" y="9.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><path d="M11.5 11.1l.6-.5v2.6" stroke="#2F6FB8" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="14.5" y="9.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="14.5" y="9.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><rect x="4.5" y="14.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><path d="M6.1 16.1c.4-.5 1.6-.5 1.6.3 0 .6-1.6 1.3-1.6 1.8h1.7" stroke="#1F7A4D" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="14.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="9.5" y="14.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><rect x="14.5" y="14.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="14.5" y="14.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><path d="M16.3 18.1v-2.6l1.6.7-1.6.7" stroke="#C2413B" stroke-width=".55" fill="#E0463F" stroke-linejoin="round"/></svg>',
    long:'Mines; mayınlara basmadan tüm kareleri açmaya çalıştığın klasik bulmacadır. İlk tıklama her zaman güvenlidir. Sağ tık ya da uzun basma ile bayrak koyarsın.',
    feats:['Kolay, orta ve zor','İlk tıklama her zaman güvenli','Sağ tık ya da uzun basma ile bayrak','Açık sayıya tıklayarak hızlı açma','En iyi süren saklanır']},
 ];
