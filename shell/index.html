@@ -2204,13 +2204,21 @@ function deskN(){return Math.max(1,Math.min(8,+st.desks||1))}
 function deskOf(id){return +((wins[id]&&wins[id].dataset.desk)||0)}
 function onDesk(id){return deskOf(id)===(curDesk||0)}
 const deskTop=()=>Object.keys(wins).filter(k=>onDesk(k)&&!wins[k].classList.contains('min')).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];
+// Masaüstü geçişi: eski masaüstünün pencereleri ekranın bir yanından çıkar, yenileri öbür yanından girer;
+// duvar kağıdı da hafifçe kayar (boş masaüstlerinde de geçiş hissedilsin).
+const DESK_EASE='cubic-bezier(.4,0,.15,1)',DESK_MS=400;
 function deskSlide(el,from,to,ms,done){if(document.body.classList.contains('noanim')||el.classList.contains('min')){done&&done();return}
-  el.animate([{translate:from,opacity:from==='0 0'?1:0},{translate:to,opacity:to==='0 0'?1:0}],{duration:ms,easing:'cubic-bezier(.3,.7,.2,1)'}).finished.catch(()=>{}).finally(()=>done&&done())}
+  el.getAnimations().forEach(a=>{if(a.id==='desk')a.cancel()});
+  const a=el.animate([{translate:from},{translate:to}],{duration:ms,easing:DESK_EASE});a.id='desk';a.finished.catch(()=>{}).finally(()=>done&&done())}
+function deskWall(dir){const w=$('#desk .wall');if(!w||document.body.classList.contains('noanim'))return;
+  w.getAnimations().forEach(a=>{if(a.id==='desk')a.cancel()});
+  const a=w.animate([{transform:`scale(1.06) translateX(${dir*2.2}%)`,offset:0}],{duration:DESK_MS+80,easing:DESK_EASE});a.id='desk'}
 function goDesk(n,focusId){n=Math.max(0,Math.min(deskN()-1,n));
   if(n===curDesk){if(focusId&&wins[focusId])focusWin(focusId);deskOsd();return}
   const dir=n>curDesk?1:-1,old=Object.keys(wins).filter(onDesk);curDesk=n;
-  old.forEach(id=>{const el=wins[id];if(onDesk(id))return;deskSlide(el,'0 0',`${-dir*90}px 0`,200,()=>{if(wins[id]===el&&!onDesk(id))el.classList.add('offd')})});
-  Object.keys(wins).filter(onDesk).forEach(id=>{const el=wins[id];if(!el.classList.contains('offd'))return;el.classList.remove('offd');deskSlide(el,`${dir*90}px 0`,'0 0',260)});
+  const W=innerWidth+40;deskWall(dir);
+  old.forEach(id=>{const el=wins[id];if(onDesk(id))return;deskSlide(el,'0 0',`${-dir*W}px 0`,DESK_MS,()=>{if(wins[id]===el&&!onDesk(id))el.classList.add('offd')})});
+  Object.keys(wins).filter(onDesk).forEach(id=>{const el=wins[id];if(!el.classList.contains('offd'))return;el.classList.remove('offd');deskSlide(el,`${dir*W}px 0`,'0 0',DESK_MS)});
   front=null;const t=focusId&&wins[focusId]&&onDesk(focusId)?focusId:deskTop();
   if(t)focusWin(t);else{const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();renderPins()}
   deskOsd()}
