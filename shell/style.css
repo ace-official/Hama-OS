@@ -1099,3 +1099,23 @@ body.osk.bar-top .win.max{height:calc(100% - var(--barh) - var(--oskh,0px))!impo
 /* Tablet modunda imleç yok */
 body.tablet,body.tablet *,body.tablet *::before,body.tablet *::after{cursor:none!important}
 body.osk-lock.osk #lock .login{transform:translateY(calc(var(--oskh,0px) / -2.2));transition:opacity .2s,transform .24s}
+/* Hama Gear: solda araç çubuğu, sağda seçili araç */
+.gear{display:flex;height:100%;min-height:0}
+.gnav{flex:none;width:84px;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel-2);border-right:1px solid var(--sep);overflow-y:auto}
+.gtab{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:12px var(--font);cursor:pointer}
+.gtab .ico{width:40px;height:40px}
+.gtab:hover{background:var(--bar-hover)}
+.gtab.on{background:rgba(var(--acc-rgb),.18);font-weight:600}
+.gstage{flex:1;min-width:0;position:relative;overflow:hidden}
+.gstage>.ahost{position:absolute;inset:0}
+.gstage>[hidden]{display:none!important}
+.ghome{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;color:var(--ink);text-align:center}
+.ghome h2{margin:0;font-size:24px;font-weight:600}
+.ghome>p{margin:0 0 18px;color:var(--ink-2)}
+.gcards{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.gcard{width:190px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px 18px;border:1px solid var(--sep);border-radius:var(--r,12px);background:var(--panel-3);color:var(--ink);font:14px var(--font);cursor:pointer}
+.gcard:hover{border-color:rgba(var(--acc-rgb),.6)}
+.gcard .ico{width:56px;height:56px}
+.gcard small{color:var(--ink-2);font-size:12.5px}
+body.tablet .gnav{width:96px}
+body.tablet .gtab .ico{width:46px;height:46px}

@@ -462,7 +462,9 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closes
 function syncSettings(){const w=wins.settings;if(!w)return;if(editing(w.querySelector('#sm')))return;renderSettings(w)}
 const PINS0=['acetalk','linkedin','x','instagram','discord'];
 const pins=()=>(st.pins||PINS0).filter(id=>/^f_/.test(id)?!!layoutGet().find(x=>typeof x!=='string'&&x.id===id):APPS[id]&&avail(id));
-const avail=id=>(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
+// Hama Gear'ın içindeki araçlar (başlatıcıda ayrı görünmez)
+const GEAR=['fotografine','maksimumi','schnell'];
+const avail=id=>!GEAR.includes(id)&&(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
 Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('writer')}<b>Belge</b><p>Belge, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.writer._p;APPS.writer._p=null;officeOpen('docs','writer',el.querySelector('.ohost'),f)}}},lcalc:{n:'Tablo',max:1,w:H?1060:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('lcalc')}<b>Tablo</b><p>Tablo, Hama OS kurulu bilgisayarda açılır.</p></div>`,
@@ -532,7 +534,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
   const WX={acetalk:{long:'AceTalk; mesajlarını bir sunucuya uğratmadan doğrudan karşı tarafa (eşten eşe) gönderen sade bir mesajlaşma uygulamasıdır. Arkadaşını kimliğiyle ya da QR koduyla eklersin; yazışır, dosya gönderir, sesli ve görüntülü arama yaparsın.',
     feats:['Mesajlar ve dosyalar doğrudan karşı tarafa gider, arada sunucu yok','Kimlik ya da QR koduyla hızlıca bağlan','Sesli ve görüntülü arama','Dosya gönderme','Kendi durum mesajın']}};
   const WU={acetalk:WEBHOST.acetalk,linkedin:'www.linkedin.com',x:'x.com',instagram:'www.instagram.com',discord:'discord.com/app'};
-  const items=()=>[...NATIVE.map(a=>({...a,hama:1})),...Object.keys(BUILTIN_WEB).map(id=>({id,n:APPS[id].n,c:BUILTIN_WEB[id],d:WD[id],u:WEBHOST[id]||WU[id]||'',...(WX[id]||{})})),...STORE,...(st.custom||[]).map(c=>({...c,c:'Kendi',d:c.u}))];
+  const items=()=>[...NATIVE.filter(a=>!a.gear).map(a=>({...a,hama:1})),...Object.keys(BUILTIN_WEB).map(id=>({id,n:APPS[id].n,c:BUILTIN_WEB[id],d:WD[id],u:WEBHOST[id]||WU[id]||'',...(WX[id]||{})})),...STORE,...(st.custom||[]).map(c=>({...c,c:'Kendi',d:c.u}))];
   const byId=id=>items().find(a=>a.id===id);
   // Bugün öne çıkanlar: her gün sıradaki 4 uygulama (liste sabit karışık sırada döner)
   const hash=x=>{let h=2166136261;for(const ch of x)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0};
@@ -562,7 +564,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
       html=L.length?`<div class="shsec"><h3>${trUI('Arama sonuçları')}</h3><small>${L.length}</small></div><div class="shgrid">${L.map(tile).join('')}</div>`:`<div class="empty">${trUI('Bu aramaya uyan uygulama yok.')}</div>`}
     else if(cat==='Keşfet'){const d=new Date();
       html=`<div class="shsec"><h3>${trUI('Bugün öne çıkanlar')}</h3><small class="notr">${d.toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</small></div><div class="shfeat">${featured().map(featCard).join('')}</div>`+
-        `<div class="shsec"><h3>${trUI('Hama uygulamaları')}</h3></div><div class="shhama">${NATIVE.map(a=>hamaCard({...a,hama:1})).join('')}</div>`+
+        `<div class="shsec"><h3>${trUI('Hama uygulamaları')}</h3></div><div class="shhama">${NATIVE.filter(a=>!a.gear).map(a=>hamaCard({...a,hama:1})).join('')}</div>`+
         ['Sosyal','İletişim','Eğlence','Üretkenlik','Öğrenme'].map(g=>{const G=items().filter(a=>a.c===g);return G.length?`<div class="shsec"><h3>${trUI(g)}</h3><small>${G.length} ${trUI('uygulama')}</small></div><div class="shgrid">${G.map(tile).join('')}</div>`:''}).join('')}
     else{const L=items().filter(a=>cat==='Yüklü'?isInstalled(a.id):a.c===cat);
       html=cat==='Hama'?`<div class="shsec"><h3>${trUI('Hama uygulamaları')}</h3></div><div class="shhama">${L.map(hamaCard).join('')}</div>`:
@@ -577,13 +579,13 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
       const t0=Date.now();let ok=true;try{await appLib(id)}catch{ok=false}await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-t0))));
       if(!ok){draw();errBox('Yüklenemedi',`${a.n} ${trUI('dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.')}`);return}}
     st.apps=[...new Set([...installed(),id])];save();renderLauncher();draw();hint(a.n+' yüklendi');
-    if(id==='schnell'&&H){const r=await H.tor('available').catch(()=>null);if(r&&!r.available){H.printingInstall().catch(()=>{});hint(trUI('Torrent motoru arka planda kuruluyor'))}}};
+    if(id==='gear'&&H){const r=await H.tor('available').catch(()=>null);if(r&&!r.available){H.printingInstall().catch(()=>{});hint(trUI('Torrent motoru arka planda kuruluyor'))}}};
   el.addEventListener('click',e=>{const t=e.target.closest('button');const d=t?t.dataset:{};
     if(d.scat){cat=d.scat;detail=null;el.querySelector('#shQ').value='';draw();el.querySelector('#shList').scrollTop=0;return}
     if(t&&t.hasAttribute('data-sback')){detail=null;draw();return}
     if(d.sadd){install(d.sadd,t);return}
     if(d.srm){const id=d.srm;st.apps=installed().filter(x=>x!==id);if(st.pins)st.pins=st.pins.filter(x=>x!==id);if(APPS[id].custom)st.custom=(st.custom||[]).filter(c=>c.id!==id);if(wins[id])closeWin(id,true);
-      if(id==='schnell'&&H)H.tor('quit').catch(()=>{});save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
+      if(id==='gear'&&H)H.tor('quit').catch(()=>{});save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
     if(d.sopen){openApp(d.sopen);return}
     const card=e.target.closest('[data-sd]');if(card)show(card.dataset.sd)});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-sd]');if(c&&e.target===c)show(c.dataset.sd)}if(e.key==='Escape'&&detail){detail=null;draw()}});
@@ -1058,11 +1060,16 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Açık',koyu:'Koyu',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape'];
+const SKEY='hama:v1',KEEP=['gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 // 0.9.5: tek "Oyunlar" uygulaması dört ayrı oyuna bölündü
 {const G4=['sudoku','solitaire','chess','mines'],sw=a=>Array.isArray(a)&&a.includes('oyunlar')?a.flatMap(x=>x==='oyunlar'?G4.filter(g=>!a.includes(g)):[x]):a;
  st.apps=sw(st.apps);if(Array.isArray(st.pins))st.pins=st.pins.includes('sudoku')?st.pins.filter(x=>x!=='oyunlar'):st.pins.map(x=>x==='oyunlar'?'sudoku':x);if(Array.isArray(st.layout))st.layout=sw(st.layout).map(x=>x&&typeof x==='object'&&Array.isArray(x.a)?{...x,a:sw(x.a)}:x)}
+// 0.9.9: Fotografine, Maksimumi ve Schnell, Hama Gear'ın içine taşındı
+{const G3=['fotografine','maksimumi','schnell'],sw=a=>{if(!Array.isArray(a))return a;let put=false;return a.flatMap(x=>{if(!G3.includes(x))return[x];if(put||a.includes('gear'))return[];put=true;return['gear']})};
+ if(Array.isArray(st.apps)&&st.apps.some(x=>G3.includes(x)))st.apps=sw(st.apps);st.pins=sw(st.pins);
+ if(Array.isArray(st.layout)){let put=st.layout.some(x=>x==='gear'||(x&&Array.isArray(x.a)&&x.a.includes('gear')));st.layout=st.layout.flatMap(x=>{if(typeof x==='string'){if(!G3.includes(x))return[x];if(put)return[];put=true;return['gear']}
+   if(x&&Array.isArray(x.a)){const a=x.a.flatMap(y=>{if(!G3.includes(y))return[y];if(put)return[];put=true;return['gear']});return[{...x,a}]}return[x]})}}
 let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);
   // Büyük arka plan resmi dosyada duruyorsa her kayıtta localStorage'a yazılmaz (açılışta dosyadan okunur)
   if(o.wallData&&st.wallFile&&o.wallData.length>3e5)o.wallData='';try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
@@ -1560,15 +1567,19 @@ const BUILTIN_WEB={acetalk:'Sosyal',linkedin:'Sosyal',x:'Sosyal',instagram:'Sosy
 /* ---------- Hama'nın kendi uygulamaları: mağazadan yüklenir, yüklü gelmez (kodları shell/apps/) ---------- */
 const flatTile=(hex,inner)=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="${hex}"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
 const NATIVE=[
-  {id:'schnell',n:'Schnell',c:'Hama',g:'Araçlar',hex:'#E8572A',d:'Torrent ve bağlantı indirici',w:960,h:620,
+  {id:'gear',n:'Hama Gear',c:'Hama',g:'Araçlar',hex:'#2E3138',d:'Fotoğraf, 3D ve indirme araçları tek yerde',w:1180,h:760,
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2E3138"/><path fill="#fff" fill-rule="evenodd" d="M17.64 10.26 L19.49 10.71 L19.49 13.29 L17.64 13.74 L17.22 14.75 L18.21 16.39 L16.39 18.21 L14.75 17.22 L13.74 17.64 L13.29 19.49 L10.71 19.49 L10.26 17.64 L9.25 17.22 L7.61 18.21 L5.79 16.39 L6.78 14.75 L6.36 13.74 L4.51 13.29 L4.51 10.71 L6.36 10.26 L6.78 9.25 L5.79 7.61 L7.61 5.79 L9.25 6.78 L10.26 6.36 L10.71 4.51 L13.29 4.51 L13.74 6.36 L14.75 6.78 L16.39 5.79 L18.21 7.61 L17.22 9.25Z M14.7 12 A2.7 2.7 0 1 0 9.3 12 A2.7 2.7 0 1 0 14.7 12Z"/></svg>',
+   long:'Hama Gear; üç aracı tek pencerede toplar. Fotografine ile fotoğraflarını düzenler, Maksimumi ile 3D modellere bakar, Schnell ile torrent ve bağlantıları indirirsin. Soldaki çubuktan araçlar arasında geçersin; her araç kaldığı yerden devam eder.',
+   feats:['Fotografine: ışık, renk, filtre, kırpma, çizim ve katmanlar','Maksimumi: GLB, OBJ, STL ve diğer 3D modelleri görüntüleme','Schnell: torrent, magnet ve doğrudan bağlantı indirme','Araçlar arasında tek dokunuşla geçiş','Fotoğraf, 3D model ve torrent dosyaları doğrudan doğru araçta açılır']},
+  {id:'schnell',gear:1,n:'Schnell',c:'Hama',g:'Araçlar',hex:'#E8572A',d:'Torrent ve bağlantı indirici',w:960,h:620,
    ic:flatTile('#E8572A','<path fill="#fff" stroke="#fff" stroke-width=".8" d="M15.2 3.8 7.4 12.6h4.6l-1.3 3.6H7.9l4.6 4.3 4.6-4.3h-3.2l1.8-6.4h-4.1z"/>'),
    long:'Schnell; .torrent dosyalarını, magnet bağlantılarını ve normal indirme bağlantılarını hızlıca indirir. İndirmeler sen başka işlerle uğraşırken arka planda sürer, bitince bildirim gelir.',
    feats:['Torrent dosyası, magnet ve http/ftp bağlantıları','Tarayıcıda magnet bağlantısına tıklayınca kendiliğinden açılır','Çok dosyalı torrentlerde istediğin dosyaları seç','Duraklat, sürdür, hız sınırı, paylaşım oranı','Bilgisayar yeniden açılınca indirmeler kaldığı yerden sürer']},
-  {id:'fotografine',n:'Fotografine',c:'Hama',g:'Grafik',hex:'#0A0A0A',d:'Gelişmiş fotoğraf düzenleme',w:1180,h:760,
+  {id:'fotografine',gear:1,n:'Fotografine',c:'Hama',g:'Grafik',hex:'#0A0A0A',d:'Gelişmiş fotoğraf düzenleme',w:1180,h:760,
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#0A0A0A"/><g fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"><circle cx="12" cy="12" r="7.4"/><path d="M19.4 12 12.4 14.8M15.7 18.4 9.8 13.7M8.3 18.4 9.3 11M4.6 12 11.6 9.2M8.3 5.6 14.2 10.3M15.7 5.6 14.7 13"/></g></svg>',
    long:'Fotografine; ışık, renk ve detay ayarları, hazır filtreler, kırpma ve döndürme, çizim, metin ve şekil katmanlarıyla fotoğraflarını düzenler. Orijinal fotoğrafın hiç bozulmaz, sonucu PNG, JPEG ya da WebP olarak kaydedersin.',
    feats:['Pozlama, kontrast, vurgular, gölgeler, sıcaklık, doygunluk ve daha fazlası','12 hazır filtre, güç ayarıyla','Kırp (oran seçerek), döndür, çevir, düzleştir, yeniden boyutlandır','Fırça, silgi, metin, dikdörtgen, elips, çizgi ve ok','Katmanlar, sınırsız geri al, önce/sonra karşılaştırma, histogram']},
-  {id:'maksimumi',n:'Maksimumi',c:'Hama',g:'Grafik',hex:'#2563C9',d:'3D model görüntüleyici',w:1100,h:720,
+  {id:'maksimumi',gear:1,n:'Maksimumi',c:'Hama',g:'Grafik',hex:'#2563C9',d:'3D model görüntüleyici',w:1100,h:720,
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2563C9"/><path d="M12,4.4 L17.4,7.2 L12,9.4z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width=".25" stroke-linejoin="round"/><path d="M12,4.4 L12,9.4 L6.6,7.2z" fill="#E6EFFF" stroke="#E6EFFF" stroke-width=".25" stroke-linejoin="round"/><path d="M17.4,7.2 L19.2,12.6 L15.2,13.2z" fill="#B9D2FA" stroke="#B9D2FA" stroke-width=".25" stroke-linejoin="round"/><path d="M17.4,7.2 L15.2,13.2 L12,9.4z" fill="#DCE8FF" stroke="#DCE8FF" stroke-width=".25" stroke-linejoin="round"/><path d="M6.6,7.2 L12,9.4 L8.8,13.2z" fill="#F2F7FF" stroke="#F2F7FF" stroke-width=".25" stroke-linejoin="round"/><path d="M6.6,7.2 L8.8,13.2 L4.8,12.6z" fill="#CFE0FF" stroke="#CFE0FF" stroke-width=".25" stroke-linejoin="round"/><path d="M12,9.4 L15.2,13.2 L12,15.6z" fill="#C9DCFC" stroke="#C9DCFC" stroke-width=".25" stroke-linejoin="round"/><path d="M12,9.4 L12,15.6 L8.8,13.2z" fill="#E1ECFF" stroke="#E1ECFF" stroke-width=".25" stroke-linejoin="round"/><path d="M19.2,12.6 L16.4,18 L15.2,13.2z" fill="#8FB6F5" stroke="#8FB6F5" stroke-width=".25" stroke-linejoin="round"/><path d="M15.2,13.2 L16.4,18 L12,15.6z" fill="#A7C6F8" stroke="#A7C6F8" stroke-width=".25" stroke-linejoin="round"/><path d="M4.8,12.6 L8.8,13.2 L7.6,18z" fill="#BCD3F9" stroke="#BCD3F9" stroke-width=".25" stroke-linejoin="round"/><path d="M8.8,13.2 L12,15.6 L7.6,18z" fill="#D2E2FD" stroke="#D2E2FD" stroke-width=".25" stroke-linejoin="round"/><path d="M12,15.6 L16.4,18 L12,19.6z" fill="#7EA9EE" stroke="#7EA9EE" stroke-width=".25" stroke-linejoin="round"/><path d="M12,15.6 L12,19.6 L7.6,18z" fill="#9DBFF6" stroke="#9DBFF6" stroke-width=".25" stroke-linejoin="round"/><path d="M12 4.4 L17.4 7.2 L19.2 12.6 L16.4 18 L12 19.6 L7.6 18 L4.8 12.6 L6.6 7.2z" fill="none" stroke="#fff" stroke-width=".4" stroke-opacity=".6"/></svg>',
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
@@ -1602,27 +1613,48 @@ const SHELLAPI={get:k=>st[k],ACC,CLK,BARS,FONTS,DEF:LOOKDEF,customAcc:h=>customA
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
 const GAMEAPPS=['sudoku','solitaire','chess','mines'];
-const appLib=id=>loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
-async function runApp(id,host,file){const win=host.closest('.win'),APPN=APPS[id].n;
+const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))):loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
+async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
   const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,
-    setTitle:t=>{const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(win)win._beforeClose=fn},api:o=>{if(win)win._api=o},lib:loadScript};
+    setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
 function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
+  if(GEAR.includes(id)){gearGo(id,file);return}
   if(wins[id]&&wins[id]._api&&wins[id]._api.open){openApp(id);wins[id]._api.open(file);return}
   APPS[id]._p=file;openApp(id)}
-function suggestApp(id){const a=NATIVE.find(x=>x.id===id);if(!a)return;
+function suggestApp(id){const a=NATIVE.find(x=>x.id===(GEAR.includes(id)?'gear':id));if(!a)return;id=a.id;
   choiceBox(a.n,`${trUI('Bunu açmak için')} ${a.n} ${trUI('gerekiyor. Uygulama Mağazası\'ndan ücretsiz yükleyebilirsin.')}`,[['0','Vazgeç','ghost'],['1','Mağazada göster','']]).then(v=>{if(v==='1')openStoreAt(id)})}
 function openStoreAt(id){APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
 for(const a of NATIVE){I[a.id]=a.ic;if(!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;runApp(a.id,el.querySelector('.ahost'),f)}}}
 
+// Hama Gear: Fotografine, Maksimumi ve Schnell tek pencerede. Her araç ilk açıldığında yüklenir, geçişte kaldığı yerden sürer.
+const GEARD={fotografine:'Fotoğraf düzenle',maksimumi:'3D model görüntüle',schnell:'Torrent ve bağlantı indir'};
+for(const g of GEAR)APPS[g].open=()=>gearGo(g);
+APPS.gear.body=()=>H?`<div class="gear"><nav class="gnav" role="tablist" aria-label="Araçlar">${GEAR.map(g=>`<button class="gtab" role="tab" data-gt="${g}" title="${APPS[g].n}">${ICO(g)}<span class="notr">${APPS[g].n}</span></button>`).join('')}</nav><div class="gstage"><div class="ghome"><h2>Hama Gear</h2><p>${trUI('Bir araç seç')}</p><div class="gcards">${GEAR.map(g=>`<button class="gcard" data-gt="${g}">${ICO(g)}<b class="notr">${APPS[g].n}</b><small>${trUI(GEARD[g])}</small></button>`).join('')}</div></div></div></div>`:`<div class="splash">${ICO('gear')}<b>Hama Gear</b><p>Hama Gear, Hama OS kurulu bilgisayarda açılır.</p></div>`;
+APPS.gear.init=function(el){if(!H)return;const stage=el.querySelector('.gstage'),T={};let cur=null;const nm=el.querySelector('.wt .n');
+  const title=()=>{if(!nm)return;const t=cur&&T[cur];nm.textContent=!t?'Hama Gear':t.t?`${t.t} – ${APPS[cur].n}`:APPS[cur].n};
+  el._beforeClose=async()=>{for(const g of GEAR){const t=T[g];if(t&&t.close){if(cur!==g)show(g);if(!(await t.close()))return false}}return true};
+  function show(g,file){if(!GEAR.includes(g))return;
+    if(!T[g]){const h=document.createElement('div');h.className='ahost';h.dataset.tool=g;stage.appendChild(h);T[g]={h,t:'',close:null,api:null};
+      runApp(g,h,file,{title:t=>{T[g].t=t||'';title()},close:fn=>{T[g].close=fn},api:o=>{T[g].api=o}})}
+    else if(file&&T[g].api&&T[g].api.open)T[g].api.open(file);
+    cur=g;st.gearLast=g;save();
+    stage.querySelectorAll(':scope>.ahost,:scope>.ghome').forEach(x=>x.hidden=x.dataset.tool!==g);
+    el.querySelectorAll('.gtab').forEach(b=>{const on=b.dataset.gt===g;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+    title();requestAnimationFrame(()=>dispatchEvent(new Event('resize')))}
+  el._gear=show;el.addEventListener('click',e=>{const b=e.target.closest('[data-gt]');if(b)show(b.dataset.gt)});
+  const go=APPS.gear._go;APPS.gear._go=null;if(go)show(go.id,go.file);else if(st.gearLast)show(st.gearLast)};
+function gearGo(g,file){if(!isInstalled('gear')){suggestApp('gear');return}
+  if(wins.gear&&wins.gear._gear){openApp('gear');wins.gear._gear(g,file);return}
+  APPS.gear._go={id:g,file};openApp('gear')}
 const brandTile=(hex,d)=>S(`<rect width="24" height="24" rx="5.5" fill="${hex}"/><path fill="#fff" transform="translate(5 5) scale(.5833)" d="${d}"/>`);
 const letterTile=(hex,ch)=>S(`<rect width="24" height="24" rx="5.5" fill="${hex}"/><text x="12" y="16.6" text-anchor="middle" font-size="13" font-family="Ubuntu,sans-serif" font-weight="500" fill="#fff">${esc(ch)}</text>`);
 const installed=()=>st.apps||['acetalk','linkedin','x','instagram','discord'];
-const isInstalled=id=>installed().includes(id);
+const isInstalled=id=>installed().includes(GEAR.includes(id)?'gear':id);
 function addCustomApp(n,u){const cols=['#3F6AD8','#2B9A66','#D9467A','#E3A33A','#5A4672','#17907E','#EB7637'];const id='c_'+Date.now().toString(36);
   st.custom=[...(st.custom||[]),{id,n,u,color:cols[(st.custom||[]).length%cols.length]}];st.apps=[...installed(),id];registerApps();save();renderLauncher();hint(n+' eklendi');return id}
 // Bir adres yüklü bir web uygulamasına aitse onun kimliği
