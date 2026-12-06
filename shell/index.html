@@ -29,7 +29,6 @@
   <div class="wall"></div>
   <div class="hint" id="hint"></div>
 
-  <div id="scrim" aria-hidden="true"></div>
   <!-- Başlatıcı -->
   <div class="pop left above" id="launcher" role="dialog" aria-label="Uygulamalar">
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
@@ -1321,14 +1320,14 @@ function fold(c,origin){const g=$('#lbody');g.style.transformOrigin=origin;g.cla
 function kick(el,c){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
 function show(name){
   if(openPop===name){hideAll();return}
-  hideAll();openPop=name;pops[name].classList.add('open');btns[name].classList.add('on');document.body.classList.add('popon');
+  hideAll();openPop=name;pops[name].classList.add('open');btns[name].classList.add('on');
   if(name==='launcher'){st.folder=null;$('#q').value='';renderLauncher();setTimeout(()=>$('#q').focus(),60)}
   if(name==='quick')renderQuick();
   if(name==='center'){renderCenter();st.unread=false;syncBell()}
   if(name==='cal'){calMonth=new Date();renderCal()}
   if(name==='power')$('#power').innerHTML=`${st.guest?`<button class="pwi" data-pw="logout">${I.user}Misafir oturumunu kapat</button><div class="pwsep"></div>`:''}<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
 }
-function hideAll(){const fp=$('#fpop');if(fp)fp.remove();if(typeof OSK!=='undefined'&&OSK.on&&OSK.t&&!OSK.t.id&&OSK.t.el.closest&&OSK.t.el.closest('.pop'))oskHide();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;document.body.classList.remove('popon');const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
+function hideAll(){const fp=$('#fpop');if(fp)fp.remove();if(typeof OSK!=='undefined'&&OSK.on&&OSK.t&&!OSK.t.id&&OSK.t.el.closest&&OSK.t.el.closest('.pop'))oskHide();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
 ['launcher','quick','center','cal'].forEach(k=>btns[k].addEventListener('click',e=>{e.stopPropagation();show(openPop==='power'&&k==='quick'?'power':k)}));
 Object.values(pops).forEach(p=>p.addEventListener('pointerdown',e=>e.stopPropagation()));
 document.addEventListener('pointerdown',e=>{if(!openPop&&!$('#fpop'))return;const t=e.target;if(!t.closest)return;

@@ -1169,12 +1169,6 @@ body #launcher.open,body #quick.open,body #cal.open,body #center.open,body #powe
 @keyframes pinSoft{from{opacity:0;transform:translateY(8px)}}
 .pop.enter .app,.pop.enter .tile,.pop.enter .card,.pop.enter .web,.pop.enter .fhead,.pop.enter .slider,.pop.enter .qtop,.pop.enter .cg span{animation:pinSoft .38s var(--ease) both;animation-delay:calc(var(--i,0)*16ms + 40ms)}
 .ico{transition:transform .3s var(--ease),box-shadow .2s}
-/* Menü açıkken arka plan hafifçe kararır */
-#scrim{position:fixed;inset:0;z-index:5990;pointer-events:none;background:rgba(12,8,24,.16);opacity:0;visibility:hidden;transition:opacity .24s var(--ease),visibility 0s .24s}
-body.popon #scrim{opacity:1;visibility:visible;transition:opacity .3s var(--ease)}
-body[data-theme=koyu] #scrim{background:rgba(0,0,0,.28)}
-body.popon .bar{z-index:5995}
-body.noanim #scrim{transition:none}
 /* Başlatıcı: dolu renkli arama çubuğu yerine sade alan */
 .search{background:rgba(var(--acc-rgb),.09);color:var(--ink);border-radius:calc(var(--r) + 4px);height:44px}
 .search input{color:var(--ink)}.search input::placeholder{color:var(--ink-2);opacity:.85}
