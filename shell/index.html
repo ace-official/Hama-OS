@@ -7,7 +7,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#FDF497"/><stop offset=".05" stop-color="#FDF497"/><stop offset=".45" stop-color="#FD5949"/><stop offset=".6" stop-color="#D6249F"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs></svg>
 <div id="lock" class="show" aria-label="Kilit ekranı">
   <div class="lwall"></div>
-  <div class="curtain" id="curtain"><div class="lclock" id="lClock">--:--</div><div class="ldate" id="lDate"></div><div class="lhint">Açmak için tıkla ya da bir tuşa bas</div></div>
+  <div class="curtain" id="curtain"><div class="lclock" id="lClock">--:--</div><div class="ldate" id="lDate"></div><div class="laod" aria-hidden="true"><div class="aod-s"></div><div class="aod-n"></div></div><div class="lhint">Açmak için tıkla ya da bir tuşa bas</div></div>
   <form class="login" id="login" autocomplete="off">
     <div class="avatar" id="lAv">H</div><div class="uname" id="lName">Hama</div>
     <label class="pw" id="pwBox"><input id="pw" type="password" placeholder="Şifre" aria-label="Şifre"><button type="submit" aria-label="Kilidi aç"><span class="ic-next"></span></button></label>
@@ -2021,7 +2021,7 @@ function hwKey(k){
   // performance.now() uykuda ilerlemez: uyandıran basış (uyanınca gelen olay) yeniden uyutmasın
   if(k==='power'){const t=performance.now();if(t-pwrAt<1500||st.live||$('#welcome').classList.contains('show'))return;pwrAt=t;
     if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide();return}
-    if(aodOn()){hideAll();if(!locked())lockNow();else toCurtain();lastAct=0;aodShow();return}
+    if(aodOn()){hideAll();lastAct=0;if(!locked()){lockNow();setTimeout(()=>{if(locked()&&!lastAct)aodShow()},380)}else{toCurtain();aodShow()}return}
     power('suspend');return}
   lastAct=Date.now();
   if(k==='print'){setTimeout(()=>{if(Date.now()-lastDomPrint>500)takeShot()},150);return}
@@ -2689,19 +2689,19 @@ setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-la
 // bu yüzden pil harcamaz. İçerik her dakika biraz yer değiştirir (iz kalmasın), parlaklık düşürülür; dokununca kilit ekranı gelir.
 const aodOn=()=>st.aod===undefined||st.aod===null?!!st.oled:!!st.aod;
 let aodTick=0,aodNotes=0;
-const aodEl=()=>{let a=$('#aod');if(!a){a=document.createElement('div');a.id='aod';a.setAttribute('aria-hidden','true');a.innerHTML='<div class="aod-in"><div class="aod-t"></div><div class="aod-d"></div><div class="aod-s"></div><div class="aod-n"></div></div>';document.body.appendChild(a)}return a};
-function aodDraw(move){const a=$('#aod');if(!a)return;const n=new Date();
-  a.querySelector('.aod-t').textContent=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});
-  a.querySelector('.aod-d').textContent=n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
+// AOD kilit ekranının kendisidir: duvar kağıdı kararır, saat ortada kalır. #aod yalnızca dokunuşları yakalayan boş katman.
+const aodEl=()=>{let a=$('#aod');if(!a){a=document.createElement('div');a.id='aod';a.setAttribute('aria-hidden','true');document.body.appendChild(a)}return a};
+function aodDraw(move){const a=$('#lock .laod');if(!a)return;
   a.querySelector('.aod-s').innerHTML=st.bat!=null?`${I.batt(st.bat,!!st.charging)}<span class="notr">%${Math.round(st.bat)}</span>`:'';
   const nn=st.notes.slice(0,Math.max(0,st.notes.length-aodNotes)),apps=[...new Set(nn.map(x=>x.app))].filter(x=>I[x]).slice(0,5);
   a.querySelector('.aod-n').innerHTML=apps.map(x=>`<span>${I[x]}</span>`).join('')+(nn.length>apps.length?`<b class="notr">${nn.length}</b>`:'');
-  if(move){const i=a.querySelector('.aod-in');i.style.transform=`translate(${Math.round((Math.random()-.5)*80)}px,${Math.round((Math.random()-.5)*60)}px)`}}
+  // Ekranda iz kalmasın: içerik ara sıra birkaç piksel kayar
+  if(move){lock.style.setProperty('--aod-x',Math.round((Math.random()-.5)*60)+'px');lock.style.setProperty('--aod-y',Math.round((Math.random()-.5)*40)+'px')}}
 function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aodNotes=Math.min(aodNotes||st.notes.length,st.notes.length);
   document.body.classList.add('aod');aodDraw(true);clearInterval(aodTick);aodTick=setInterval(()=>aodDraw(new Date().getSeconds()<10),10000);
   // Parlaklık kısılır; eski değer kaydedilir (yeniden başlatılsa bile geri gelir)
   if(st.cap.bri&&H&&st.aodBri==null){st.aodBri=st.bri;save();sysSet('bri',Math.min(st.bri,12))}}
-function aodHide(){if(!document.body.classList.contains('aod'))return;document.body.classList.remove('aod');clearInterval(aodTick);aodRestore()}
+function aodHide(){if(!document.body.classList.contains('aod'))return;document.body.classList.remove('aod');lock.style.removeProperty('--aod-x');lock.style.removeProperty('--aod-y');clearInterval(aodTick);aodRestore()}
 function aodRestore(){if(st.aodBri==null)return;const v=st.aodBri;st.aodBri=null;st.bri=v;PEND.bri=0;sysSet('bri',v);save()}
 setTimeout(aodRestore,1500);
 // Uyandırma: ilk dokunuş/tuş sadece ekranı açar, kilit ekranına gitmez

@@ -1134,17 +1134,26 @@ body.win-border .win{outline:1px solid color-mix(in srgb,var(--ink) 22%,transpar
 .side button.on svg{color:var(--btn)}
 body[data-theme=koyu] .side svg{color:color-mix(in srgb,var(--fill,var(--btn)) calc(var(--ico-tint,25%) * 2),var(--ink-2))}
 /* Her zaman açık ekran */
-#aod{position:fixed;inset:0;z-index:9500;background:#000;color:#A9A9B2;display:none;align-items:center;justify-content:center;cursor:none;user-select:none}
-body.aod #aod{display:flex;animation:aodIn .6s ease-out}
-@keyframes aodIn{from{opacity:0}}
-.aod-in{display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform 2s ease}
-.aod-t{font-size:96px;font-weight:300;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1}
-.aod-d{font-size:19px;opacity:.8}
-.aod-s{display:flex;align-items:center;gap:6px;font-size:15px;opacity:.75;margin-top:8px}.aod-s:empty{display:none}
+/* Her zaman açık ekran: kilit ekranı yavaşça kararır, saat biraz küçülüp sönükleşir */
+#aod{position:fixed;inset:0;z-index:9500;display:none;cursor:none}
+#lock.auth .lwall{transition:none}
+body.aod #aod{display:block}
+.lwall{transition:filter .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1)}
+.curtain{transition:opacity .2s,transform .55s cubic-bezier(.2,.7,.2,1)}
+.lclock,.ldate{transition:opacity .55s,color .55s}
+.laod{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px;height:0;overflow:visible;opacity:0;transition:opacity .3s}
+body.aod #lock .lwall{filter:brightness(.26) saturate(.7);transform:scale(1);transition:filter 1.6s cubic-bezier(.4,0,.2,1),transform 1.6s cubic-bezier(.4,0,.2,1)}
+body.aod #lock .curtain{cursor:none;transform:translate(var(--aod-x,0),var(--aod-y,0)) scale(.9);transition:opacity .2s,transform 1.6s cubic-bezier(.4,0,.2,1)}
+body.aod #lock .lclock{opacity:.78;transition:opacity 1.6s,color 1.6s}
+body.aod #lock .ldate{opacity:.7;transition:opacity 1.6s}
+body.aod #lock .lhint,body.aod #lock .lusers,body.aod #lock .ltray{opacity:0!important;transition:opacity .4s}
+body.aod #lock .lpm{display:none}
+body.aod #lock .laod{opacity:.8;transition:opacity 1s .6s}
+.aod-s{display:flex;align-items:center;gap:6px;font-size:15px}.aod-s:empty{display:none}
 .aod-s svg{width:22px;height:22px}
-.aod-n{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:26px}
-.aod-n span{width:26px;height:26px;display:grid;place-items:center;filter:grayscale(1) brightness(.8);opacity:.85}
+.aod-n{display:flex;align-items:center;gap:10px;min-height:26px}.aod-n:empty{display:none}
+.aod-n span{width:26px;height:26px;display:grid;place-items:center;filter:grayscale(1) brightness(1.4)}
 .aod-n span svg{width:24px;height:24px}
-.aod-n b{font-size:13px;font-weight:500;opacity:.7}
+.aod-n b{font-size:13px;font-weight:500}
 body.aod #osk{display:none}
 body[data-theme=koyu] .side button.on svg{color:var(--fill)}
