@@ -1,0 +1,30 @@
+#!/bin/bash
+# Pil şarj sınırı (root). hama-charge@80.service: şarj %80'de durur; @100: sınır kalkar.
+# hama-charge.service açılışta kayıtlı sınırı yeniden uygular (bazı bilgisayarlar yeniden başlayınca unutur).
+set -uo pipefail
+export LC_ALL=C
+SAVE=/var/lib/hama/charge
+ARG=${1:-}
+if [ "$ARG" = restore ]; then
+  [ -f "$SAVE" ] || exit 0
+  ARG=$(tr -dc 0-9 < "$SAVE")
+fi
+[[ $ARG =~ ^[0-9]+$ ]] && [ "$ARG" -ge 50 ] && [ "$ARG" -le 100 ] || exit 2
+N=$ARG
+ok=0
+for B in /sys/class/power_supply/BAT* /sys/class/power_supply/CMB* /sys/class/power_supply/macsmc-battery; do
+  E="$B/charge_control_end_threshold"; S="$B/charge_control_start_threshold"
+  [ -w "$E" ] || continue
+  if [ "$N" -ge 100 ]; then
+    echo 100 > "$E" 2>/dev/null && ok=1
+    [ -w "$S" ] && echo 0 > "$S" 2>/dev/null
+  else
+    # Bazı bilgisayarlarda başlangıç eşiği bitişten küçük olmalı: önce o ayarlanır
+    [ -w "$S" ] && echo $((N - 5)) > "$S" 2>/dev/null
+    echo "$N" > "$E" 2>/dev/null && ok=1
+  fi
+done
+[ "$ok" = 1 ] || exit 3
+mkdir -p /var/lib/hama
+if [ "$N" -ge 100 ]; then rm -f "$SAVE"; else echo "$N" > "$SAVE"; fi
+exit 0

@@ -105,6 +105,7 @@ contextBridge.exposeInMainWorld('hama', {
   report: () => ipcRenderer.invoke('hama:report'),
   userDirs: () => ipcRenderer.invoke('hama:userDirs'),
   fsList: (d) => ipcRenderer.invoke('hama:fsList', String(d)),
+  fsSearch: (q) => ipcRenderer.invoke('hama:fsSearch', String(q)),
   drives: () => ipcRenderer.invoke('hama:drives'),
   resources: () => ipcRenderer.invoke('hama:resources'),
   onPermAsk: (cb) => ipcRenderer.on('hama:perm-ask', (_e, r) => cb(r)),

@@ -197,13 +197,23 @@ function panel() {
   panelCache = res; return res;
 }
 
+// Pil şarj sınırı: destekleyen bilgisayarlarda charge_control_end_threshold
+function charge() {
+  try {
+    for (const n of fs.readdirSync('/sys/class/power_supply')) {
+      const f = `/sys/class/power_supply/${n}/charge_control_end_threshold`;
+      if (fs.existsSync(f)) return parseInt(fs.readFileSync(f, 'utf8'), 10) || 100;
+    }
+  } catch { /* yok */ }
+  return null;
+}
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
-    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice') },
-    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled };
+    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice'), charge: charge() !== null },
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -247,6 +257,12 @@ async function set(key, value) {
       await run('rfkill', [value ? 'unblock' : 'block', 'bluetooth']);
       if (value) await run('bluetoothctl', ['power', 'on']);
       return true;
+    case 'charge': {
+      const v = Number(value) >= 100 ? 100 : Math.max(50, Math.min(100, Number(value) | 0));
+      if (charge() === null) return false;
+      await run('systemctl', ['start', `hama-charge@${v}.service`], 20000);
+      return charge() === v;
+    }
     case 'air':
       return (await run('rfkill', [value ? 'block' : 'unblock', 'all'])) !== null;
     default:
@@ -822,6 +838,29 @@ function fsList(dir) {
   items.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, 'tr'));
   return { path: d, items };
 }
+// Başlatıcı araması: ev klasöründe adı aranan metni içeren dosya ve klasörler (gizli klasörlere girilmez, süre sınırlı)
+function fsSearch(q) {
+  q = String(q || '').trim().toLocaleLowerCase('tr');
+  if (q.length < 2) return [];
+  const out = [], t0 = Date.now(), skip = new Set(['node_modules', 'snap', '__pycache__']);
+  let queue = [fs.realpathSync(HOME)], dirs = 0;
+  for (let depth = 0; depth < 7 && queue.length && out.length < 30; depth++) {
+    const next = [];
+    for (const d of queue) {
+      if (Date.now() - t0 > 350 || ++dirs > 4000) { queue = []; break; }
+      let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
+      for (const e of ents) {
+        if (e.name.startsWith('.')) continue;
+        const full = path.join(d, e.name), isDir = e.isDirectory();
+        if (e.name.toLocaleLowerCase('tr').includes(q)) out.push({ path: full, name: e.name, dir: isDir });
+        if (isDir && !e.isSymbolicLink() && !skip.has(e.name)) next.push(full);
+      }
+    }
+    queue = next;
+  }
+  const rank = (x) => (x.name.toLocaleLowerCase('tr').startsWith(q) ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length).slice(0, 6);
+}
 const validName = (n) => typeof n === 'string' && n.trim() && n.length <= 200 && !/[\/\0]/.test(n) && n !== '.' && n !== '..';
 function fsOp(op, a, b) {
   try {
@@ -1320,5 +1359,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

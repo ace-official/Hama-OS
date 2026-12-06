@@ -1,0 +1,12 @@
+[Unit]
+Description=Hama OS pil şarj sınırını açılışta uygula
+ConditionPathExists=/var/lib/hama/charge
+After=local-fs.target
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-charge restore
+
+[Install]
+WantedBy=multi-user.target

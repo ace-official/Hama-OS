@@ -16,6 +16,8 @@ polkit.addRule(function (action, subject) {
   if (admin && unit == "hama-users@" + subject.user + ".service") return polkit.Result.YES;
   // Dosyalar: USB bellek bağlama/çıkarma (betik sadece çıkarılabilir aygıtları kabul eder)
   if (here && /^hama-(u?mount)@[a-z0-9]+\.service$/.test(unit)) return polkit.Result.YES;
+  // Pil şarj sınırı (%50-100): masaüstündeki herkes
+  if (here && /^hama-charge@(5[0-9]|[6-9][0-9]|100)\.service$/.test(unit)) return polkit.Result.YES;
   // Pil tasarrufu: işlemci güç profili
   if ((action.id == "net.hadess.PowerProfiles.switch-profile" || action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile") && here) {
     return polkit.Result.YES;

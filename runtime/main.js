@@ -403,6 +403,7 @@ handle('hama:changePassword', (o, n) => sys.changePassword(o, n));
 handle('hama:report', () => sys.report());
 handle('hama:userDirs', () => sys.userDirs());
 handle('hama:fsList', (d) => sys.fsList(d));
+handle('hama:fsSearch', (q) => sys.fsSearch(q));
 handle('hama:drives', () => sys.drives());
 handle('hama:inputGet', () => sys.inputGet());
 handle('hama:inputSet', (o) => sys.inputSet(o));
