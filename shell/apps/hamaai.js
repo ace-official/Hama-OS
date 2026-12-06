@@ -103,13 +103,13 @@
       inp.hidden = true; btnNew.hidden = true; sub.textContent = t('Kuruluyor');
       const j = s.job || { phase: 'check', got: 0, total: 0 }, err = j.error;
       const ph = j.phase, pct = j.total ? Math.min(100, (j.got / j.total) * 100) : 0;
-      const st = (k) => (k === 'engine' ? (ph === 'model' ? 'ok' : 'on') : (ph === 'model' ? 'on' : ''));
+      const mp = ph === 'model' || ph === 'mverify', st = (k) => (k === 'engine' ? (mp ? 'ok' : 'on') : (mp ? 'on' : ''));
       const step = (k, n) => `<div class="${st(k)}"><span class="notr">${st(k) === 'ok' ? '✓' : '•'}</span> ${t(n)}</div>`;
       body.innerHTML = `<div class="hai-setup"><div class="lg">${$('.hai-top .lg').innerHTML}</div><h2>${t(err ? (err === 'cancel' ? 'Kurulum durdu' : 'Kurulum tamamlanamadı') : 'Hama OS AI Plugin kuruluyor')}</h2>
         <p>${err ? t(ERR[err] || 'Bir sorun çıktı. İnternet bağlantını kontrol edip tekrar dene.') : t('İlk kurulumda yaklaşık 2,5 GB indirilir. İndirme arka planda sürer, pencereyi kapatabilirsin.')}</p>
         ${err ? '' : `<div class="hai-steps">${step('engine', 'Yapay zeka motoru')}${step('model', 'Dil modeli')}</div>
         <div class="hai-bar${j.total ? '' : ' ind'}"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <div class="hai-st"><span>${t(ph === 'verify' ? 'Doğrulanıyor…' : ph === 'model' ? 'Dil modeli indiriliyor' : ph === 'engine' ? 'Motor indiriliyor' : 'Hazırlanıyor…')}</span><span class="notr">${j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : ''}</span></div>`}
+        <div class="hai-st"><span>${t(ph === 'verify' || ph === 'mverify' ? 'Doğrulanıyor…' : ph === 'model' ? 'Dil modeli indiriliyor' : ph === 'engine' ? 'Motor indiriliyor' : 'Hazırlanıyor…')}</span><span class="notr">${j.total ? `${fmtMB(j.got)} / ${fmtMB(j.total)}` : ''}</span></div>`}
         ${err ? `<button class="sbtn" data-retry>${t(err === 'cancel' ? 'Sürdür' : 'Tekrar dene')}</button>` : `<button class="sbtn ghost" data-cancel>${t('Durdur')}</button>`}</div>`;
     }
     function drawChat() {
@@ -148,7 +148,7 @@
       const r = await job.done; job = null; clearTimeout(waitT); setBusy(false);
       if (closed) return;
       if (r.ok || (r.aborted && r.text)) msgs.push({ role: 'assistant', content: r.text || '…' });
-      else if (!r.aborted) msgs.push({ role: 'assistant', err: 1, content: t('Cevap alınamadı.') + (r.error ? ` (${r.error})` : '') });
+      else if (!r.aborted) msgs.push({ role: 'assistant', err: 1, content: r.error === 'loop' ? t('Model düzgün bir cevap üretemedi. Hama OS AI Plugin\'i Mağaza\'dan kaldırıp yeniden yüklemeyi dene.') : r.error === 'broken' ? t('Model dosyası bozuk inmiş. Yeniden indiriliyor, bitince tekrar sor.') : t('Cevap alınamadı.') + (r.error ? ` (${r.error})` : '') });
       saveMsgs(); drawChat(); ta.focus();
     }
     const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; };

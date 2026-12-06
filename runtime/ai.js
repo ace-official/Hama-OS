@@ -68,11 +68,11 @@ function status() {
 const emit = (e) => { try { onEvent(e); } catch {} };
 const progress = () => emit({ t: 'progress', ...status() });
 
-async function download(url, dest, ctl, phase) {
-  const part = dest + '.part';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fetchTo(url, part, ctl, phase) {
   let have = 0; try { have = fs.statSync(part).size; } catch {}
   const res = await fetch(url, { signal: ctl.signal, redirect: 'follow', headers: have ? { Range: `bytes=${have}-` } : {} });
-  if (res.status === 416) { fs.renameSync(part, dest); return; }
+  if (res.status === 416) return;
   if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
   if (res.status !== 206) have = 0;
   const len = Number(res.headers.get('content-length')) || 0;
@@ -81,7 +81,36 @@ async function download(url, dest, ctl, phase) {
   const src = Readable.fromWeb(res.body);
   src.on('data', (c) => { job.got += c.length; const n = Date.now(); if (n - last > 400) { last = n; progress(); } });
   await pipeline(src, fs.createWriteStream(part, { flags: have ? 'a' : 'w' }), { signal: ctl.signal });
+  if (len && fs.statSync(part).size !== have + len) throw new Error('short');
+}
+// Her kaynağın yarım dosyası ayrı tutulur: farklı yerlerden inen parçalar birbirine eklenip modeli bozmasın.
+// Bağlantı koparsa aynı kaynaktan kaldığı yerden birkaç kez daha dener.
+async function download(url, dest, ctl, phase, expect) {
+  const part = `${dest}.${crypto.createHash('sha1').update(url).digest('hex').slice(0, 8)}.part`;
+  for (let tries = 0; ; tries++) {
+    try { await fetchTo(url, part, ctl, phase); break; } catch (e) {
+      if (ctl.signal.aborted || tries >= 4 || /^HTTP 4/.test(e.message)) throw e;
+      await sleep(2000 * (tries + 1));
+    }
+  }
+  if (expect && expect.size && fs.statSync(part).size !== expect.size) { fs.rmSync(part, { force: true }); throw new Error('size'); }
   fs.renameSync(part, dest);
+}
+// Hugging Face dosyanın sha256'sını ve boyutunu yönlendirme yanıtında verir (X-Linked-Etag, X-Linked-Size)
+async function remoteInfo(url, signal) {
+  try {
+    const r = await fetch(url, { method: 'HEAD', redirect: 'manual', signal });
+    const sha = (r.headers.get('x-linked-etag') || '').replace(/[^0-9a-f]/gi, '').toLowerCase();
+    return { sha: /^[0-9a-f]{64}$/.test(sha) ? sha : '', size: Number(r.headers.get('x-linked-size')) || 0 };
+  } catch { return { sha: '', size: 0 }; }
+}
+// 'ok' | 'bad' | 'unknown' (internet yoksa)
+async function verifyFile(def, file, signal) {
+  if (!isGguf(file)) return 'bad';
+  const infos = await Promise.all(def.urls.map((u) => remoteInfo(u, signal)));
+  const shas = new Set(infos.map((i) => i.sha).filter(Boolean));
+  if (!shas.size) return 'unknown';
+  return shas.has(await sha256(file)) ? 'ok' : 'bad';
 }
 const sha256 = (f) => new Promise((res, rej) => {
   const h = crypto.createHash('sha256'); fs.createReadStream(f).on('data', (d) => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej);
@@ -109,19 +138,30 @@ async function install() {
       try { fs.chmodSync(bin, 0o755); } catch {}
     }
     // 2) model
-    let pick = null;
+    let pick = null, verified = false;
     for (const m of MODELS) {
       const dest = path.join(DIR, m.file);
-      if (fs.existsSync(dest) && isGguf(dest)) { pick = m; break; }
+      if (fs.existsSync(dest)) {
+        job.phase = 'mverify'; progress();
+        const v = await verifyFile(m, dest, ctl.signal);
+        if (v !== 'bad') { pick = m; verified = v === 'ok'; break; }
+        fs.rmSync(dest, { force: true });
+      }
       for (const u of m.urls) {
-        try { await download(u, dest, ctl, 'model'); } catch (e) { if (ctl.signal.aborted) throw e; continue; }
-        if (isGguf(dest)) { pick = m; break; }
+        const info = await remoteInfo(u, ctl.signal);
+        if (ctl.signal.aborted) throw new Error('cancel');
+        try { await download(u, dest, ctl, 'model', info); } catch (e) { if (ctl.signal.aborted) throw e; continue; }
+        if (isGguf(dest)) {
+          if (!info.sha) { pick = m; break; }
+          job.phase = 'mverify'; progress();
+          if ((await sha256(dest)) === info.sha) { pick = m; verified = true; break; }
+        }
         fs.rmSync(dest, { force: true });
       }
       if (pick) break;
     }
     if (!pick) throw new Error('model');
-    fs.writeFileSync(META, JSON.stringify({ name: pick.name, file: pick.file, bin: path.relative(DIR, bin), engine: ENGINE.tag, at: Date.now() }));
+    fs.writeFileSync(META, JSON.stringify({ name: pick.name, file: pick.file, bin: path.relative(DIR, bin), engine: ENGINE.tag, at: Date.now(), verified }));
     // Başka modellerden kalan yarım dosyalar
     for (const f of fs.readdirSync(DIR)) if (f.endsWith('.part') || (f.endsWith('.gguf') && f !== pick.file)) fs.rmSync(path.join(DIR, f), { force: true });
   })().then(() => { job = null; emit({ t: 'done', ...status() }); },
@@ -141,16 +181,54 @@ function stopServer() {
   if (srv) { try { srv.kill('SIGTERM'); } catch {} }
   srv = null; srvReady = null;
 }
+// Bazı işlemcilerde / sanal makinelerde llama.cpp'nin AVX-512 gibi yeni komut setli sürümleri bozuk sonuç
+// üretebiliyor (model aynı kelimeyi tekrarlıyor). Güvenli modda yalnızca eski, sağlam CPU sürümleri yüklenir.
+const SAFE_CPU = /^libggml-cpu-(x64|sse42|sandybridge|ivybridge|haswell)\.so$/;
+function safeBin(bin) {
+  const src = path.dirname(bin), dst = src + '-safe', out = path.join(dst, 'llama-server');
+  if (fs.existsSync(out)) return out;
+  fs.rmSync(dst, { recursive: true, force: true }); fs.mkdirSync(dst, { recursive: true });
+  const put = (e) => {
+    const a = path.join(src, e.name), b = path.join(dst, e.name);
+    if (e.isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(a), b);
+    else if (e.isFile()) { try { fs.linkSync(a, b); } catch { fs.copyFileSync(a, b); fs.chmodSync(b, fs.statSync(a).mode); } }
+  };
+  const ents = fs.readdirSync(src, { withFileTypes: true });
+  for (const e of ents) if (e.name !== 'llama-server' && !(/^libggml-cpu-/.test(e.name) && !SAFE_CPU.test(e.name))) put(e);
+  put(ents.find((e) => e.name === 'llama-server'));
+  return out;
+}
+const setMeta = (o) => { const m = readMeta(); if (m) fs.writeFileSync(META, JSON.stringify({ ...m, ...o })); };
+// Eski sürümle kurulmuş modeller bir kez sha256 ile denetlenir; bozuksa silinip yeniden indirilir.
+let verifying = null, verifyTried = false;
+function ensureVerified() {
+  const m = installed();
+  if (!m || m.verified || verifyTried) return Promise.resolve(true);
+  if (!verifying) verifying = (async () => {
+    emit({ t: 'loading' });
+    const def = MODELS.find((x) => x.file === m.file);
+    const v = def ? await verifyFile(def, m.model) : 'unknown';
+    verifyTried = true;
+    if (v === 'ok') setMeta({ verified: true });
+    if (v !== 'bad') return true;
+    if (srv) { try { srv.kill('SIGTERM'); } catch {} srv = null; srvReady = null; }
+    try { fs.rmSync(m.model, { force: true }); fs.rmSync(META, { force: true }); } catch {}
+    verifyTried = false; emit({ t: 'broken' }); install();
+    return false;
+  })().finally(() => { verifying = null; });
+  return verifying;
+}
 function touch() { clearTimeout(idleT); idleT = setTimeout(() => { if (!chats.size) stopServer(); else touch(); }, 10 * 60e3); }
 function startServer() {
   if (srvReady) return srvReady;
   const m = installed(); if (!m) return Promise.reject(new Error('not-installed'));
   const threads = Math.max(2, Math.min(8, Math.round(os.cpus().length / 2)));
+  const bin = m.safe ? safeBin(m.bin) : m.bin;
   const args = ['-m', m.model, '--host', '127.0.0.1', '--port', String(PORT), '-c', '4096', '-t', String(threads), '--jinja'];
-  const dir = path.dirname(m.bin);
+  const dir = path.dirname(bin);
   const env = { ...process.env, LD_LIBRARY_PATH: [dir, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') };
   const setpriv = fs.existsSync('/usr/bin/setpriv');
-  const p = spawn(setpriv ? 'setpriv' : m.bin, setpriv ? ['--pdeathsig', 'KILL', m.bin, ...args] : args, { env, cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
+  const p = spawn(setpriv ? 'setpriv' : bin, setpriv ? ['--pdeathsig', 'KILL', bin, ...args] : args, { env, cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
   srv = p; let tail = '';
   p.stderr.on('data', (d) => { tail = (tail + d).slice(-2000); });
   srvReady = new Promise((res, rej) => {
@@ -176,11 +254,13 @@ function startServer() {
 async function chat(id, messages, opts) {
   id = String(id);
   const ctl = new AbortController(); chats.get(id)?.abort(); chats.set(id, ctl);
+  let loop = false;
   try {
+    if (!(await ensureVerified())) throw new Error('broken');
     await startServer(); touch();
     const body = {
       messages: (Array.isArray(messages) ? messages : []).slice(-24).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content || '').slice(0, 8000) })),
-      stream: true, temperature: 0.6, max_tokens: Math.min(2048, Number(opts && opts.max) || 900),
+      stream: true, temperature: 0.7, top_k: 64, top_p: 0.95, min_p: 0.05, repeat_penalty: 1.05, max_tokens: Math.min(2048, Number(opts && opts.max) || 900),
       chat_template_kwargs: { enable_thinking: false },
     };
     const r = await fetch(`http://127.0.0.1:${PORT}/v1/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
@@ -196,15 +276,24 @@ async function chat(id, messages, opts) {
         const d = line.slice(5).trim(); if (d === '[DONE]') continue;
         let j; try { j = JSON.parse(d); } catch { continue; }
         const t = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
-        if (t) { out += t; emit({ t: 'chunk', id, text: t }); }
+        if (t) { out += t; emit({ t: 'chunk', id, text: t }); if (out.length > 40 && looping(out)) { loop = true; ctl.abort(); } }
       }
     }
     touch();
     return { ok: true, text: out };
   } catch (e) {
-    return { ok: false, aborted: ctl.signal.aborted, error: String(e && e.message || e).slice(0, 200) };
+    if (loop) {
+      // Model aynı şeyi tekrarlıyor: önce güvenli motorla bir kez daha dene
+      const m = installed();
+      if (m && !m.safe) { setMeta({ safe: true }); stopServer(); emit({ t: 'chunk', id, text: '', reset: true }); return chat(id, messages, opts); }
+      return { ok: false, error: 'loop' };
+    }
+    return { ok: false, aborted: ctl.signal.aborted && e.message !== 'broken', error: String(e && e.message || e).slice(0, 200) };
   } finally { if (chats.get(id) === ctl) chats.delete(id); }
 }
+// Sonu aynı parçanın (harf içeren) en az 8 kez art arda tekrarı mı? ("multimodal multimodal multimodal…")
+const LOOP_RE = /(\S[\s\S]{1,39}?)(?:\s*\1){7,}\s*$/;
+function looping(out) { const m = out.slice(-400).match(LOOP_RE); return !!(m && /\p{L}/u.test(m[1])); }
 function stop(id) { const c = chats.get(String(id)); if (c) c.abort(); return true; }
 
 async function call(op, a) {
@@ -213,7 +302,7 @@ async function call(op, a) {
     case 'install': return install();
     case 'cancel': return cancel();
     case 'remove': return remove();
-    case 'warm': if (installed()) startServer().catch(() => {}); return status();
+    case 'warm': if (installed()) ensureVerified().then((ok) => ok && startServer()).catch(() => {}); return status();
     case 'stop': return stop(a && a.id);
     default: return null;
   }
