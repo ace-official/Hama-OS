@@ -1310,7 +1310,7 @@ function show(name){
   if(name==='cal'){calMonth=new Date();renderCal()}
   if(name==='power')$('#power').innerHTML=`${st.guest?`<button class="pwi" data-pw="logout">${I.user}Misafir oturumunu kapat</button><div class="pwsep"></div>`:''}<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
 }
-function hideAll(){const fp=$('#fpop');if(fp)fp.remove();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
+function hideAll(){const fp=$('#fpop');if(fp)fp.remove();if(typeof OSK!=='undefined'&&OSK.on&&OSK.t&&!OSK.t.id&&OSK.t.el.closest&&OSK.t.el.closest('.pop'))oskHide();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
 ['launcher','quick','center','cal'].forEach(k=>btns[k].addEventListener('click',e=>{e.stopPropagation();show(openPop==='power'&&k==='quick'?'power':k)}));
 Object.values(pops).forEach(p=>p.addEventListener('pointerdown',e=>e.stopPropagation()));
 document.addEventListener('pointerdown',e=>{if(!openPop&&!$('#fpop'))return;const t=e.target;if(!t.closest)return;
@@ -1573,7 +1573,7 @@ const NATIVE=[
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
   {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
-   ic:flatTile('#7A4FD0','<rect stroke-width="1.7" x="4.8" y="5.6" width="14.4" height="12.8" rx="2.2"/><path stroke-width="1.7" d="M4.8 15h14.4"/><circle stroke="none" fill="#fff" cx="8.6" cy="10.2" r="1.45"/><circle stroke="none" fill="#fff" opacity=".7" cx="12" cy="10.2" r="1.45"/><circle stroke="none" fill="#fff" opacity=".45" cx="15.4" cy="10.2" r="1.45"/>'),
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#7A4FD0"/><g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M5.5 7.6h13M5.5 12h13M5.5 16.4h13"/></g><g fill="#7A4FD0" stroke="#fff" stroke-width="1.6"><circle cx="9" cy="7.6" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="10.5" cy="16.4" r="2.1"/></g></svg>',
    long:'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.',
    feats:['Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam','İstediğin vurgu rengi','Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu','Raf: konum, renk, boyut, uygulamalar ortada','Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi','Tek tıkla varsayılana döndür']},
   {id:'sudoku',n:'Sudoku',c:'Hama',g:'Oyun',hex:'#2F6FB8',d:'Sayı bulmacası',w:880,h:720,
@@ -2442,14 +2442,17 @@ function oskRender(){const k=$('#osk');if(!k)return;const rows=oskRows();
     return `<div class="ok${sp?' fn k-'+n:''}${n==='sh'&&OSK.shift?' on':''}" data-k="${esc(v)}"${w?` style="--w:${w}"`:''}>${t}</div>`}).join('')}</div>`).join('');
   k.classList.toggle('upper',!!OSK.shift)}
 function oskEl(){let k=$('#osk');if(k)return k;k=document.createElement('div');k.id='osk';k.setAttribute('role','group');k.setAttribute('aria-label','Ekran klavyesi');document.body.appendChild(k);
-  // Klavyeye dokunmak odağı yazı alanından almasın
-  k.addEventListener('pointerdown',e=>{e.preventDefault();OSK.lastKey=performance.now();const b=e.target.closest('.ok');if(!b)return;b.classList.add('down');oskPress(b.dataset.k);
-    if(b.dataset.k==='~bs'){clearTimeout(OSK.rep);const go=d=>{OSK.rep=setTimeout(()=>{oskPress('~bs');go(60)},d)};go(420)}});
+  // Klavyeye dokunmak odağı yazı alanından almasın ve açık menüleri (başlatıcı, pano...) "dışarı tıklandı" sanıp kapatmasın:
+  // olaylar en başta (window, yakalama) yakalanır ve başka dinleyicilere gitmez
   const up=()=>{clearTimeout(OSK.rep);k.querySelectorAll('.down').forEach(x=>x.classList.remove('down'))};
   // Dokunma odağı sayfadan (webview) alabilir; bırakınca yazı alanına geri ver
   const back=()=>{const t=OSK.t;if(OSK.on&&t&&t.el.isConnected&&document.activeElement!==t.el)t.el.focus()};
-  k.addEventListener('pointerup',()=>{up();back();setTimeout(back,0);setTimeout(back,150)});k.addEventListener('pointercancel',up);k.addEventListener('pointerleave',up);k.addEventListener('click',back);
-  k.addEventListener('mousedown',e=>e.preventDefault());k.addEventListener('contextmenu',e=>e.preventDefault());
+  const on=(n,f)=>addEventListener(n,e=>{if(!e.target||!e.target.closest||!k.contains(e.target))return;e.stopImmediatePropagation();if(e.cancelable&&n!=='click')e.preventDefault();f&&f(e)},{capture:true,passive:false});
+  on('pointerdown',e=>{OSK.lastKey=performance.now();const b=e.target.closest('.ok');if(!b)return;b.classList.add('down');oskPress(b.dataset.k);
+    if(b.dataset.k==='~bs'){clearTimeout(OSK.rep);const go=d=>{OSK.rep=setTimeout(()=>{oskPress('~bs');go(60)},d)};go(420)}});
+  on('pointerup',()=>{up();back();setTimeout(back,0);setTimeout(back,150)});on('pointercancel',up);
+  k.addEventListener('pointerleave',up);
+  on('mousedown');on('mouseup');on('touchstart');on('touchend');on('contextmenu');on('click',back);
   return k}
 function oskSend(kind,v){const t=OSK.t;if(!t)return;
   if(t.id){if(!t.el.isConnected){oskHide();return}if(document.activeElement!==t.el)t.el.focus()}
