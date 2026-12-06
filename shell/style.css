@@ -209,7 +209,7 @@ input[type=range]::-moz-range-thumb{width:6px;height:26px;border-radius:2px;back
 body[data-theme=koyu] .ntp{--nb:#17151C;--n1:#E2C21A;--n2:#D01BC8;--n3:#4FA81B;--n4:#E8457E;--nfg:#fff;--nfg2:rgba(255,255,255,.72);--nglass:rgba(255,255,255,.08);--nglass2:rgba(255,255,255,.06);--nline:rgba(255,255,255,.22);--nlogo:#fff}
 .nhead{display:flex;align-items:center;margin-bottom:30px;color:var(--nlogo);opacity:.88}.nhead .logo{width:54px;height:54px}
 .nsearch{position:relative;display:flex;align-items:center;gap:8px;width:min(760px,100%);height:60px;border-radius:30px;background:#fff;box-shadow:0 8px 30px rgba(20,10,40,.14);padding:0 7px 0 22px;color:#1C1A22}
-.nsearch::before{content:none}
+.nsearch::before{content:"";position:absolute;inset:-14px -26px;border-radius:60px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#FF7A45 0%,#E2457E 30%,rgb(var(--acc-rgb)) 62%,#6A5BFF 100%);filter:blur(30px);opacity:.75;transition:opacity .3s}
 /* Pencere açılır/küçülürken bulanık parıltı her karede yeniden çizilmesin (yüksek çözünürlükte kasma yapıyordu) */
 .win.opening .nsearch::before,.win.wanim .nsearch::before,.win.min .nsearch::before,.win.snapping .nsearch::before{opacity:0;filter:none;transition:none}
 body[data-theme=koyu] .nsearch::before{opacity:.9}
