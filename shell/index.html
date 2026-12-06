@@ -583,17 +583,20 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
   el._show=show;el._redraw=draw;LANGHOOK.add(el);
   el.querySelector('#shQ').oninput=()=>{detail=null;draw()};
   const install=async(id,b)=>{const a=byId(id);if(!a)return;
+    if(id==='hamaai'){const s=H?await H.ai('status').catch(()=>null):null;
+      if(!s||!s.ok){errBox('Uyumlu değil',s?`${trUI('Hama OS AI Plugin en az 8 GB RAM ister.')} ${trUI('Bu bilgisayarın belleği:')} ${(s.ram/2**30).toFixed(1).replace('.',LANG()==='tr'?',':'.')} GB.`:trUI('Hama OS AI Plugin, Hama OS kurulu bir bilgisayarda çalışır.'));return}}
     if(a.hama){if(b){b.classList.add('busy');b.textContent=trUI('Yükleniyor…')}
       const t0=Date.now();let ok=true;try{await appLib(id)}catch{ok=false}await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-t0))));
       if(!ok){draw();errBox('Yüklenemedi',`${a.n} ${trUI('dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.')}`);return}}
     st.apps=[...new Set([...installed(),id])];save();renderLauncher();draw();hint(a.n+' yüklendi');
+    if(id==='hamaai'){H.ai('install').catch(()=>{});if(wgReady)wgRender();openApp('hamaai')}
     if(id==='gear'&&H){const r=await H.tor('available').catch(()=>null);if(r&&!r.available){H.printingInstall().catch(()=>{});hint(trUI('Torrent motoru arka planda kuruluyor'))}}};
   el.addEventListener('click',e=>{const t=e.target.closest('button');const d=t?t.dataset:{};
     if(d.scat){cat=d.scat;detail=null;el.querySelector('#shQ').value='';draw();el.querySelector('#shList').scrollTop=0;return}
     if(t&&t.hasAttribute('data-sback')){detail=null;draw();return}
     if(d.sadd){install(d.sadd,t);return}
     if(d.srm){const id=d.srm;st.apps=installed().filter(x=>x!==id);if(st.pins)st.pins=st.pins.filter(x=>x!==id);if(APPS[id].custom)st.custom=(st.custom||[]).filter(c=>c.id!==id);if(wins[id])closeWin(id,true);
-      if(id==='gear'&&H)H.tor('quit').catch(()=>{});save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
+      if(id==='gear'&&H)H.tor('quit').catch(()=>{});if(id==='hamaai'){if(H)H.ai('remove').catch(()=>{});if(wgReady)wgRender()}save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
     if(d.sopen){openApp(d.sopen);return}
     const card=e.target.closest('[data-sd]');if(card)show(card.dataset.sd)});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-sd]');if(c&&e.target===c)show(c.dataset.sd)}if(e.key==='Escape'&&detail){detail=null;draw()}});
@@ -1628,6 +1631,10 @@ const NATIVE=[
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2563C9"/><path d="M12,4.4 L17.4,7.2 L12,9.4z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width=".25" stroke-linejoin="round"/><path d="M12,4.4 L12,9.4 L6.6,7.2z" fill="#E6EFFF" stroke="#E6EFFF" stroke-width=".25" stroke-linejoin="round"/><path d="M17.4,7.2 L19.2,12.6 L15.2,13.2z" fill="#B9D2FA" stroke="#B9D2FA" stroke-width=".25" stroke-linejoin="round"/><path d="M17.4,7.2 L15.2,13.2 L12,9.4z" fill="#DCE8FF" stroke="#DCE8FF" stroke-width=".25" stroke-linejoin="round"/><path d="M6.6,7.2 L12,9.4 L8.8,13.2z" fill="#F2F7FF" stroke="#F2F7FF" stroke-width=".25" stroke-linejoin="round"/><path d="M6.6,7.2 L8.8,13.2 L4.8,12.6z" fill="#CFE0FF" stroke="#CFE0FF" stroke-width=".25" stroke-linejoin="round"/><path d="M12,9.4 L15.2,13.2 L12,15.6z" fill="#C9DCFC" stroke="#C9DCFC" stroke-width=".25" stroke-linejoin="round"/><path d="M12,9.4 L12,15.6 L8.8,13.2z" fill="#E1ECFF" stroke="#E1ECFF" stroke-width=".25" stroke-linejoin="round"/><path d="M19.2,12.6 L16.4,18 L15.2,13.2z" fill="#8FB6F5" stroke="#8FB6F5" stroke-width=".25" stroke-linejoin="round"/><path d="M15.2,13.2 L16.4,18 L12,15.6z" fill="#A7C6F8" stroke="#A7C6F8" stroke-width=".25" stroke-linejoin="round"/><path d="M4.8,12.6 L8.8,13.2 L7.6,18z" fill="#BCD3F9" stroke="#BCD3F9" stroke-width=".25" stroke-linejoin="round"/><path d="M8.8,13.2 L12,15.6 L7.6,18z" fill="#D2E2FD" stroke="#D2E2FD" stroke-width=".25" stroke-linejoin="round"/><path d="M12,15.6 L16.4,18 L12,19.6z" fill="#7EA9EE" stroke="#7EA9EE" stroke-width=".25" stroke-linejoin="round"/><path d="M12,15.6 L12,19.6 L7.6,18z" fill="#9DBFF6" stroke="#9DBFF6" stroke-width=".25" stroke-linejoin="round"/><path d="M12 4.4 L17.4 7.2 L19.2 12.6 L16.4 18 L12 19.6 L7.6 18 L4.8 12.6 L6.6 7.2z" fill="none" stroke="#fff" stroke-width=".4" stroke-opacity=".6"/></svg>',
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
    feats:['GLB/glTF, OBJ (+MTL), STL, PLY, FBX, 3MF, DAE','Stüdyo ışığı, gölgeler ve zemin ızgarası','Tel kafes, kesit düzlemi, parça listesi','Animasyonları oynat','Ölçme aracı, köşe/üçgen sayısı ve gerçek boyutlar']},
+  {id:'hamaai',n:'Hama OS AI Plugin',c:'Hama',g:'Yapay zeka',hex:'#5B3FD9',d:'Bilgisayarında çalışan yapay zeka asistanı',w:760,h:640,
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#5B3FD9"/><path d="M10.6 5c.6 3.5 2.3 5.2 5.8 5.8-3.5.6-5.2 2.3-5.8 5.8-.6-3.5-2.3-5.2-5.8-5.8 3.5-.6 5.2-2.3 5.8-5.8z" fill="#fff"/><path d="M17 13.6c.27 1.55 1 2.28 2.55 2.55-1.55.27-2.28 1-2.55 2.55-.27-1.55-1-2.28-2.55-2.55 1.55-.27 2.28-1 2.55-2.55z" fill="#fff" opacity=".8"/></svg>',
+   long:'Hama OS AI Plugin; bilgisayarının içinde çalışan bir yapay zeka asistanıdır. Sorularını cevaplar, yazı yazar ve düzeltir, çeviri yapar. Başlatıcıda bir şey yazıp "Yapay zekaya sor" dersin, masaüstüne Hama AI bileşenini koyup hava durumuna göre ne giyeceğini sorarsın. Her şey bu bilgisayarda çalışır, soruların hiçbir yere gönderilmez. En az 8 GB RAM ister; ilk kurulumda yaklaşık 2,5 GB indirilir.',
+   feats:['Tamamen ücretsiz, hesap ya da anahtar gerekmez','Soruların bilgisayardan çıkmaz, internetsiz de çalışır','Başlatıcıda "Yapay zekaya sor"','Masaüstü bileşeni: hava durumuna göre ne giyeceğini söyler','En az 8 GB RAM gerekir, kurulumda yaklaşık 2,5 GB indirilir']},
   {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
    circle:1,ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 6h2.5M11 6h9.5M3.5 12h9.5M18 12h2.5M3.5 18h4M12.5 18h8"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="10" cy="18" r="2.5"/></svg>',
    long:'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.',
@@ -1662,7 +1669,7 @@ const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
   const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,
-    setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript};
+    setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,ai:AIAPI,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
 function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
@@ -1771,18 +1778,20 @@ function launcherSearch(q){const body=$('#lbody'),raw=$('#q').value.trim();lsQ=q
   const sets=SETS.filter(([k,ic,n,kw])=>(trUI(n)+' '+n+' '+kw).toLocaleLowerCase('tr').split(/\s+/).some(w=>w.startsWith(q))||n.toLocaleLowerCase('tr').includes(q)).slice(0,4);
   const c=calcEval(raw),fmt=v=>v.toLocaleString(LOC(),{maximumFractionDigits:10});
   const ci=(id,ic)=>`<span class="ico" style="background:${icoBg(id)}">${ic||I[id]}</span>`,row=(attr,ico,t,sub)=>`<button class="web" ${attr}>${ico}<span class="wtx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;
-  body.innerHTML=(c!==null?`<div class="lsec">${row(`data-calc="${c}"`,ci('calc'),`<span class="notr">= ${esc(fmt(c))}</span>`,'Kopyalamak için tıkla')}</div>`:'')+
+  const aiOn=isInstalled('hamaai')&&raw.length>1,aiTop=aiOn&&(/\?\s*$/.test(raw)||raw.split(/\s+/).length>=4),
+    aiRow=aiOn?`<div class="lsec"${aiTop?'':' style="margin-top:6px"'}>${row(`data-ai="${encodeURIComponent(raw)}"`,ci('hamaai'),`<span class="notr">“${esc(raw)}”</span>`,'Yapay zekaya sor')}</div>`:'';
+  body.innerHTML=(aiTop?aiRow:'')+(c!==null?`<div class="lsec">${row(`data-calc="${c}"`,ci('calc'),`<span class="notr">= ${esc(fmt(c))}</span>`,'Kopyalamak için tıkla')}</div>`:'')+
     (hits.length?`<div class="grid">${hits.map(appBtn).join('')}</div>`:'')+
     (sets.length?`<div class="lh">Ayarlar</div><div class="lsec">${sets.map(([k,ic,n])=>row(`data-sset="${k}"`,ci('settings',I[ic]),n,'Ayarlar')).join('')}</div>`:'')+
-    `<div class="lfiles"></div>`+
+    `<div class="lfiles"></div>`+(aiTop?'':aiRow)+
     `<div class="lsec" style="margin-top:6px">${row(`data-web="${encodeURIComponent(raw)}"`,ICO('browser'),`<span class="notr">“${esc(raw)}”</span>`,"Web'de ara")}</div>`;
-  if(!hits.length&&!sets.length&&c===null){const w=body.querySelector('[data-web]');if(w)w.classList.add('sel')}
+  if(!hits.length&&!sets.length&&c===null){const w=body.querySelector(aiTop?'[data-ai]':'[data-web]');if(w)w.classList.add('sel')}
   clearTimeout(lsT);if(!H||!H.fsSearch||q.length<2)return;
   lsT=setTimeout(async()=>{const r=await H.fsSearch(q).catch(()=>[]);if(lsQ!==q||!r.length)return;const f=$('#lbody .lfiles');if(!f)return;
     f.innerHTML=`<div class="lh">Dosyalar</div><div class="lsec">${r.map(x=>row(`data-file="${encodeURIComponent(x.path)}" data-isdir="${x.dir?1:0}"`,x.dir?ci('files'):ci('files',I.doc),`<span class="notr">${esc(x.name)}</span>`,`<span class="notr">${esc(x.path.replace(/^\/home\/[^/]+|^\/root/,'~').replace(/\/[^/]+$/,'')||'~')}</span>`)).join('')}</div>`},160)}
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#q').addEventListener('input',renderLauncher);
-$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#lbody [data-calc], #lbody [data-open], #lbody [data-sset], #lbody [data-file], #lbody [data-web]');b&&b.click()}});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#lbody [data-calc], #lbody [data-open], #lbody [data-sset], #lbody [data-file], #lbody [data-ai], #lbody [data-web]');b&&b.click()}});
 $('#lbody').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.open){hideAll();openApp(t.dataset.open)}
@@ -1792,6 +1801,7 @@ $('#lbody').addEventListener('click',e=>{
   else if(t.dataset.sset){hideAll();openSetSec(t.dataset.sset)}
   else if(t.dataset.file){const f=decodeURIComponent(t.dataset.file);hideAll();if(t.dataset.isdir==='1')showFolder(f);else openFile(f)}
   else if(t.dataset.web!==undefined){const q=decodeURIComponent(t.dataset.web);hideAll();openApp('browser');browserGo(q)}
+  else if(t.dataset.ai!==undefined){const q=decodeURIComponent(t.dataset.ai);hideAll();openWithApp('hamaai',{ask:q})}
   else if(t.hasAttribute('data-retry')){st.broken=false;renderLauncher();renderQuick()}
   else if(t.hasAttribute('data-report')){hint('Rapor gönderildi, teşekkürler')}
 });
@@ -1907,6 +1917,42 @@ function renderCal(){
 }
 $('#cal').addEventListener('click',e=>{const dd=e.target.closest('[data-d]');if(dd){calSel=calSel===dd.dataset.d?null:dd.dataset.d;renderCal();return}const b=e.target.closest('[data-m]');if(!b)return;calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +b.dataset.m,1);renderCal()});
 
+/* ---------- Hama OS AI Plugin: yerel yapay zeka (runtime/ai.js) ---------- */
+var aiBus=new Set(),aiwJobs=new Map();
+const AISP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 3.5c.7 4.1 2.7 6.1 6.8 6.8-4.1.7-6.1 2.7-6.8 6.8-.7-4.1-2.7-6.1-6.8-6.8 4.1-.7 6.1-2.7 6.8-6.8z"/><path d="M18 14c.32 1.85 1.2 2.73 3.05 3.05-1.85.32-2.73 1.2-3.05 3.05-.32-1.85-1.2-2.73-3.05-3.05 1.85-.32 2.73-1.2 3.05-3.05z" opacity=".75"/></svg>';
+const aiClean=t=>String(t||'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').replace(/^\s+/,'');
+const aiPlain=t=>aiClean(t).replace(/```[\s\S]*?(```|$)/g,'').replace(/\*\*([^*]*)\*\*/g,'$1').replace(/\*\*/g,'').replace(/`([^`]*)`/g,'$1').replace(/^\s*[-*•]\s+/gm,'').replace(/^#+\s*/gm,'');
+const aiSys=extra=>({role:'system',content:(LANG()==='en'?"You are Hama AI, the assistant built into Hama OS. It runs entirely on this computer. Answer in the user's language, briefly and clearly. If you are not sure, say so instead of making things up. Today is ":"Sen Hama AI'sın, Hama OS'un içindeki yardımcı. Tamamen bu bilgisayarda çalışırsın. Kullanıcının dilinde, kısa ve net cevap ver. Emin değilsen uydurma, emin olmadığını söyle. Bugün: ")+new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.'+(extra?'\n'+extra:'')});
+function aiAsk(messages,o){o=o||{};const id='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);let text='';
+  const f=e=>{if(!e)return;if(e.t==='chunk'&&e.id===id){text+=e.text;o.onText&&o.onText(aiClean(text))}else if(e.t==='loading'&&o.onLoading)o.onLoading()};aiBus.add(f);
+  const done=(H&&H.aiChat?H.aiChat(id,messages,{max:o.max}):Promise.resolve({ok:false,error:'no-host'})).then(r=>{aiBus.delete(f);r=r||{ok:false};return {...r,text:aiClean(r.ok?r.text:text)}},e=>{aiBus.delete(f);return {ok:false,error:String(e),text:aiClean(text)}});
+  return {id,done,stop:()=>H&&H.ai('stop',{id}).catch(()=>{})}}
+const AIAPI={ask:aiAsk,sys:aiSys,clean:aiClean,call:(op,a)=>H?H.ai(op,a):Promise.resolve(null),on:f=>{aiBus.add(f);return()=>aiBus.delete(f)}};
+if(H&&H.onAiEvent)H.onAiEvent(e=>{for(const f of [...aiBus])try{f(e)}catch{}});
+// Hama AI bileşeni: hava durumuna göre öneri ("sweatshirt alayım mı?")
+const aiwFmt=v=>Math.round(v);
+function aiwFacts(w){const f=w.f;if(!f)return trUI(w.ferr?'Hava durumu alınamadı':'Hava durumu yükleniyor…');
+  const lo=Math.min(...f.h.map(x=>x.a)),hi=Math.max(...f.h.map(x=>x.t)),rain=Math.max(0,...f.h.map(x=>x.p||0));
+  return `${trUI('Şimdi')} ${aiwFmt(f.now.t)}° · ${trUI('hissedilen')} ${aiwFmt(f.now.a)}° · ${trUI('12 saatte')} ${aiwFmt(lo)}°/${aiwFmt(hi)}°${rain>=20?` · ☂ %${rain}`:''}`}
+function aiwCtx(w){const f=w.f,h=f.h,en=LANG()==='en',lo=h.reduce((m,x)=>x.a<m.a?x:m,h[0]),wet=h.reduce((m,x)=>(x.p||0)>(m.p||0)?x:m,h[0]),hi=Math.max(...h.map(x=>x.t)),wind=Math.round(Math.max(f.now.w,...h.map(x=>x.w))),hh=x=>x.time.slice(11,16),now=new Date().toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}),k=wxKind(f.now.code,f.now.day);
+  return en?`Weather in ${w.city}, it is ${now}. Now: ${aiwFmt(f.now.t)}°C, feels like ${aiwFmt(f.now.a)}°C, ${EN[WXN[k]]||WXN[k]}, wind ${Math.round(f.now.w)} km/h. Next 12 hours: lowest feels-like ${aiwFmt(lo.a)}°C (at ${hh(lo)}), highest ${aiwFmt(hi)}°C, chance of rain or snow up to ${wet.p||0}% (at ${hh(wet)}), wind up to ${wind} km/h.`
+    :`${w.city} için hava, saat ${now}. Şu an: ${aiwFmt(f.now.t)}°C, hissedilen ${aiwFmt(f.now.a)}°C, ${WXN[k].toLocaleLowerCase('tr')}, rüzgar ${Math.round(f.now.w)} km/s. Önümüzdeki 12 saat: en düşük hissedilen ${aiwFmt(lo.a)}°C (saat ${hh(lo)}), en yüksek ${aiwFmt(hi)}°C, yağmur/kar ihtimali en fazla %${wet.p||0} (saat ${hh(wet)}), rüzgar en fazla ${wind} km/s.`}
+async function aiwFetch(w,force){if(!w.city||w.fbusy)return;if(!force&&w.f&&Date.now()-w.f.at<30*60e3)return;if(!force&&w.ferr&&Date.now()-w.ferr<5*60e3)return;
+  w.fbusy=true;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m&forecast_hours=12&timezone=auto`);
+    const j=await r.json(),c=j.current,H0=j.hourly;
+    w.f={now:{t:c.temperature_2m,a:c.apparent_temperature,code:c.weather_code,day:!!c.is_day,w:c.wind_speed_10m},h:H0.time.map((t,i)=>({time:t,t:H0.temperature_2m[i],a:H0.apparent_temperature[i],p:H0.precipitation_probability[i],code:H0.weather_code[i],w:H0.wind_speed_10m[i]})).slice(0,12),at:Date.now()};w.ferr=0;save()}
+  catch{w.ferr=Date.now()}finally{w.fbusy=false}aiwDom(w)}
+function aiwDom(w){const el=$(`#wgs [data-wg="${w.id}"]`);if(!el)return;const f=el.querySelector('.waif');if(f)f.textContent=aiwFacts(w)}
+async function aiwAsk(w,q){const el=$(`#wgs [data-wg="${w.id}"]`);if(!el||!q)return;const out=el.querySelector('.wai'),ph=el.querySelector('.waiph');
+  if(aiwJobs.has(w.id)){aiwJobs.get(w.id).stop();aiwJobs.delete(w.id)}if(ph)ph.remove();out.classList.add('busy');out.textContent=trUI('Düşünüyor…');
+  if(!w.f||Date.now()-w.f.at>30*60e3)await aiwFetch(w,true);
+  if(!w.f){out.classList.remove('busy');out.textContent=trUI('Hava durumu alınamadı. İnternet bağlantını kontrol et.');return}
+  const job=aiAsk([aiSys(LANG()==='en'?'You give short, practical advice about clothes and what to take when going out, based on the weather data the user gives. Answer in at most 2 short sentences. Be concrete (e.g. "Take your sweatshirt, it drops to 5°C tonight").':'Kullanıcının verdiği hava verisine göre dışarı çıkarken ne giymesi ve yanına ne alması gerektiği hakkında kısa, pratik tavsiye verirsin. En fazla 2 kısa cümle yaz. Somut ol (örneğin "Sweatshirtini al, akşam 5°C\'ye düşüyor").'),{role:'user',content:aiwCtx(w)+'\n\n'+(LANG()==='en'?'Question: ':'Soru: ')+q}],
+    {max:220,onLoading:()=>{if(!out.dataset.got)out.textContent=trUI('Model açılıyor, ilk cevap biraz sürer…')},onText:t=>{out.dataset.got=1;out.textContent=aiPlain(t);out.classList.remove('busy')}});
+  aiwJobs.set(w.id,job);const r=await job.done;if(aiwJobs.get(w.id)===job)aiwJobs.delete(w.id);delete out.dataset.got;out.classList.remove('busy');
+  if(r.ok&&r.text){w.ans=aiPlain(r.text).trim();w.ansQ=q;out.textContent=w.ans;save()}else if(!r.aborted)out.textContent=trUI('Cevap alınamadı. Hama OS AI Plugin\'i açıp kurulumu kontrol et.');
+  const W=wgList().find(x=>x.id===w.id);if(W)wgPlace(el,W)}
+
 /* ---------- Masaüstü bileşenleri ---------- */
 var wgEdit=false,wgDay='',wgReady=false;
 const WXS=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -1921,7 +1967,7 @@ const WXI={sun:WXS('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v
 const wxKind=(c,day)=>c===0?(day?'sun':'moon'):c<=2?'part':c===3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=77||c===85||c===86?'snow':'storm';
 const WXN={sun:'Güneşli',moon:'Açık hava',part:'Parçalı bulutlu',cloud:'Bulutlu',fog:'Sisli',rain:'Yağmurlu',snow:'Karlı',storm:'Fırtınalı'};
 const WGT={clock:['Saat',I.clock,[248,120]],cal:['Takvim',WXS('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),[244,236]],
-  wx:['Hava durumu',WXI.part,[232,126]],note:['Yapışkan not',I.notes,[232,180]],bat:['Pil',I.battico,[160,126]]};
+  wx:['Hava durumu',WXI.part,[232,126]],note:['Yapışkan not',I.notes,[232,180]],bat:['Pil',I.battico,[160,126]],ai:['Hama AI',AISP,[304,236]]};
 const wgList=()=>Array.isArray(st.widgets)?st.widgets:(st.widgets=[]);
 function wgArea(){const d=$('#desk'),br=$('.bar').getBoundingClientRect(),top=barTop();
   return {W:d.clientWidth||innerWidth,top,bot:document.body.classList.contains('bar-top')?(d.clientHeight||innerHeight):br.top}}
@@ -1933,28 +1979,32 @@ function wgBody(w){const n=new Date();
   if(w.t==='bat'){const b=st.bat,p=b==null?0:b,C=2*Math.PI*30;
     return `<svg class="wbr" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30"/><circle class="v${p<=15&&!st.charging?' lo':''}" cx="36" cy="36" r="30" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p/100)}"/></svg><div class="wbt"><b class="notr">${b==null?'–':'%'+b}</b><span>${b==null?'Pil yok':st.charging?'Şarj oluyor':'Pilde'}</span></div>`}
   if(w.t==='note')return `<textarea class="wnt notr" placeholder="Not yaz…" spellcheck="false">${esc(w.txt||'')}</textarea>`;
+  if(w.t==='ai'){const hd=`<div class="waih">${AISP}<b>Hama AI</b>${w.city?`<span class="notr">${esc(w.city)}</span>`:''}</div>`;
+    if(!isInstalled('hamaai'))return hd+`<div class="wxs">Hama OS AI Plugin kurulu değil</div><button class="sbtn waist" data-aistore>Mağazada göster</button>`;
+    if(!w.city)return hd+`<form class="wxf"><span>Hava durumuna göre öneri için şehrin</span><div><input class="tin notr" placeholder="Şehir" aria-label="Şehir"><button class="sbtn">Tamam</button></div></form>`;
+    return hd+`<div class="waif notr">${esc(aiwFacts(w))}</div><div class="wai notr">${w.ans?esc(w.ans):''}</div>${w.ans?'':'<div class="waiph">Hava durumuna göre ne giyeceğini ya da yanına ne alacağını sor.</div>'}<div class="waic"><button data-aiq="Ne giysem?">Ne giysem?</button><button data-aiq="Şemsiye almalı mıyım?">Şemsiye?</button><button data-aiq="Sweatshirt almalı mıyım?">Sweatshirt?</button></div><form class="waiform"><input class="tin waiq" placeholder="Bir şey sor…" aria-label="Hama AI'ya sor"><button class="sbtn" aria-label="Sor">${I.next}</button></form>`}
   if(w.t==='wx'){if(!w.city)return `<form class="wxf"><span>Hava durumu için şehir</span><div><input class="tin notr" placeholder="Şehir" aria-label="Şehir"><button class="sbtn">Tamam</button></div></form>`;
     const d=w.d;if(!d)return `<div class="wxl notr">${esc(w.city)}</div><div class="wxs">${w.err?'Bağlantı yok':'Yükleniyor…'}</div>`;
     const k=wxKind(d.code,d.day);return `<div class="wxt"><span class="wxi">${WXI[k]}</span><b class="notr">${Math.round(d.temp)}°</b></div><div class="wxl"><span class="notr">${esc(w.city)} · </span>${WXN[k]}</div><div class="wxs notr">↑${Math.round(d.hi)}° ↓${Math.round(d.lo)}°</div>`}
   return ''}
 function wgPlace(el,w){const a=wgArea(),ow=el.offsetWidth,oh=el.offsetHeight;
   w.x=Math.round(Math.min(a.W-ow-12,Math.max(12,w.x)));w.y=Math.round(Math.min(a.bot-oh-12,Math.max(a.top+12,w.y)));el.style.left=w.x+'px';el.style.top=w.y+'px'}
-function wgRender(){if(!wgReady)wgList().forEach(w=>{delete w.busy});wgReady=true;let host=$('#wgs');if(!host){host=document.createElement('div');host.id='wgs';$('#desk .wall').after(host)}
+function wgRender(){if(!wgReady)wgList().forEach(w=>{delete w.busy;delete w.fbusy});wgReady=true;let host=$('#wgs');if(!host){host=document.createElement('div');host.id='wgs';$('#desk .wall').after(host)}
   document.body.classList.toggle('wg-edit',wgEdit);
   host.innerHTML=wgList().map(w=>`<div class="wg wg-${w.t}" data-wg="${esc(w.id)}"><button class="wgx" data-wgx aria-label="Kaldır" title="Kaldır">${I.close}</button>${wgBody(w)}</div>`).join('');
   host.querySelectorAll('.wg').forEach(el=>{const w=wgList().find(x=>x.id===el.dataset.wg);if(w)wgPlace(el,w)});
-  wgList().forEach(w=>{if(w.t==='wx')wxFetch(w)});wgDay=new Date().toDateString();renderWgTray()}
-function wgUpd(t){const host=$('#wgs');if(!host)return;wgList().filter(w=>w.t===t).forEach(w=>{const el=host.querySelector(`[data-wg="${w.id}"]`);if(!el)return;
+  wgList().forEach(w=>{if(w.t==='wx')wxFetch(w);if(w.t==='ai')aiwFetch(w)});wgDay=new Date().toDateString();renderWgTray()}
+function wgUpd(t,full){const host=$('#wgs');if(!host)return;wgList().filter(w=>w.t===t).forEach(w=>{const el=host.querySelector(`[data-wg="${w.id}"]`);if(!el)return;if(t==='ai'&&!full){aiwDom(w);return}
   [...el.childNodes].forEach(c=>{if(!(c.classList&&c.classList.contains('wgx')))c.remove()});el.insertAdjacentHTML('beforeend',wgBody(w))})}
 function wgTick(){if(!wgReady)return;wgUpd('clock');const d=new Date().toDateString();if(d!==wgDay){wgDay=d;wgUpd('cal')}
-  wgList().forEach(w=>{if(w.t==='wx')wxFetch(w)})}
+  wgList().forEach(w=>{if(w.t==='wx')wxFetch(w);if(w.t==='ai')aiwFetch(w)})}
 async function wxFetch(w,force){if(!w.city||w.busy)return;if(!force&&w.d&&Date.now()-w.d.at<30*60e3)return;if(!force&&w.err&&Date.now()-w.err<5*60e3)return;
   w.busy=true;try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
     const r=await fetch(u);const j=await r.json();const c=j.current;
     w.d={temp:c.temperature_2m,code:c.weather_code,day:!!c.is_day,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0],at:Date.now()};w.err=0;save()}
   catch{w.err=Date.now()}finally{w.busy=false}wgUpd('wx')}
 async function wxCity(w,q){q=q.trim();if(!q)return;try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=${LANG()==='tr'?'tr':'en'}&name=${encodeURIComponent(q)}`);const j=await r.json();const c=j.results&&j.results[0];
-  if(!c){errBox('Şehir bulunamadı','Adı kontrol edip yeniden dene.');return}Object.assign(w,{city:c.name,lat:c.latitude,lon:c.longitude,d:null,err:0});save();wgUpd('wx');wxFetch(w,true)}
+  if(!c){errBox('Şehir bulunamadı','Adı kontrol edip yeniden dene.');return}Object.assign(w,{city:c.name,lat:c.latitude,lon:c.longitude,d:null,err:0,f:null,ferr:0});save();wgUpd(w.t,true);if(w.t==='ai'){aiwFetch(w,true);const e=$(`#wgs [data-wg="${w.id}"]`);if(e)wgPlace(e,w)}else wxFetch(w,true)}
   catch{errBox('Şehir bulunamadı','İnternet bağlantını kontrol et.')}}
 function wgAdd(t){const [W0,H0]=WGT[t][2],a=wgArea(),rs=[...document.querySelectorAll('#wgs .wg')].map(e=>e.getBoundingClientRect());
   let pos=null;for(let x=a.W-W0-28;x>=12&&!pos;x-=W0+16)for(let y=a.top+28;y+H0<=a.bot-12;y+=16){if(!rs.some(r=>x<r.right+12&&x+W0+12>r.left&&y<r.bottom+12&&y+H0+12>r.top)){pos=[x,y];break}}
@@ -1964,17 +2014,20 @@ function wgDel(id){st.widgets=wgList().filter(w=>w.id!==id);save();wgRender()}
 function wgEditOn(on){wgEdit=on!==false;hideAll();wgRender()}
 function renderWgTray(){let t=$('#wtray');if(!wgEdit){if(t)t.remove();return}
   if(!t){t=document.createElement('div');t.id='wtray';t.setAttribute('role','dialog');t.setAttribute('aria-label','Bileşenler');document.body.appendChild(t)}
-  t.innerHTML=`<div class="wth"><b>Bileşenler</b><span>Eklemek için birine tıkla, yerleştirmek için sürükle</span></div><div class="wtl">${Object.entries(WGT).filter(([k])=>k!=='bat'||st.bat!=null).map(([k,[n,ic]])=>`<button data-wgadd="${k}"><span class="ico">${ic}</span>${n}</button>`).join('')}</div><button class="sbtn" data-wgdone>Bitti</button>`}
+  t.innerHTML=`<div class="wth"><b>Bileşenler</b><span>Eklemek için birine tıkla, yerleştirmek için sürükle</span></div><div class="wtl">${Object.entries(WGT).filter(([k])=>(k!=='bat'||st.bat!=null)&&(k!=='ai'||isInstalled('hamaai'))).map(([k,[n,ic]])=>`<button data-wgadd="${k}"><span class="ico">${ic}</span>${n}</button>`).join('')}</div><button class="sbtn" data-wgdone>Bitti</button>`}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-wgadd]');if(a){wgAdd(a.dataset.wgadd);return}if(e.target.closest('[data-wgdone]'))wgEditOn(false)});
 document.addEventListener('keydown',e=>{if(wgEdit&&e.key==='Escape'&&!$('#modal').classList.contains('show')){e.preventDefault();e.stopPropagation();wgEditOn(false)}},true);
 $('#desk').addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;const g=e.target.closest('.wg');
   if(g){if(e.target.closest('textarea,input'))return;e.preventDefault();const w=wgList().find(x=>x.id===g.dataset.wg);if(!w)return;
-    ctxMenu(e.clientX,e.clientY,[...(w.t==='wx'&&w.city?[['Şehri değiştir',()=>{w.city='';w.d=null;save();wgUpd('wx');const i=g.querySelector('input');i&&i.focus()}],['Yenile',()=>wxFetch(w,true)]]:[]),['Bileşenleri düzenle',()=>wgEditOn(true)],['Kaldır',()=>wgDel(w.id)]]);return}
+    ctxMenu(e.clientX,e.clientY,[...((w.t==='wx'||w.t==='ai')&&w.city?[['Şehri değiştir',()=>{w.city='';w.d=null;w.f=null;w.ans='';save();wgUpd(w.t,true);const i=g.querySelector('input');i&&i.focus()}],['Yenile',()=>w.t==='ai'?aiwFetch(w,true):wxFetch(w,true)]]:[]),['Bileşenleri düzenle',()=>wgEditOn(true)],['Kaldır',()=>wgDel(w.id)]]);return}
   if(e.target.closest('.wall,#wgs')&&e.target.closest('#desk')&&!e.target.closest('.win')){e.preventDefault();ctxMenu(e.clientX,e.clientY,[['Bileşen ekle',()=>wgEditOn(true)],['Arka planı değiştir',()=>openSetSec('cust')]])}});
 $('#desk').addEventListener('pointerdown',e=>{if(wgEdit&&e.target.closest('.wall')&&e.button===0)wgEditOn(false)});
-$('#desk').addEventListener('click',e=>{const x=e.target.closest('[data-wgx]');if(x){wgDel(x.closest('.wg').dataset.wg)}});
+$('#desk').addEventListener('click',e=>{const x=e.target.closest('[data-wgx]');if(x){wgDel(x.closest('.wg').dataset.wg);return}
+  const aq=e.target.closest('[data-aiq]');if(aq){const w=wgList().find(v=>v.id===aq.closest('.wg').dataset.wg);if(w)aiwAsk(w,trUI(aq.dataset.aiq));return}
+  if(e.target.closest('[data-aistore]'))openStoreAt('hamaai')});
 $('#desk').addEventListener('input',e=>{const t=e.target.closest('.wnt');if(!t)return;const w=wgList().find(x=>x.id===t.closest('.wg').dataset.wg);if(w){w.txt=t.value.slice(0,4000);save()}});
-$('#desk').addEventListener('submit',e=>{const f=e.target.closest('.wxf');if(!f)return;e.preventDefault();const w=wgList().find(x=>x.id===f.closest('.wg').dataset.wg);if(w)wxCity(w,f.querySelector('input').value)});
+$('#desk').addEventListener('submit',e=>{const af=e.target.closest('.waiform');if(af){e.preventDefault();const w=wgList().find(x=>x.id===af.closest('.wg').dataset.wg),i=af.querySelector('input'),q=i.value.trim();if(w&&q){i.value='';aiwAsk(w,q)}return}
+  const f=e.target.closest('.wxf');if(!f)return;e.preventDefault();const w=wgList().find(x=>x.id===f.closest('.wg').dataset.wg);if(w)wxCity(w,f.querySelector('input').value)});
 $('#desk').addEventListener('pointerdown',e=>{const el=e.target.closest('.wg');if(!el||e.button!==0||e.target.closest('textarea,input,button,form'))return;
   const w=wgList().find(x=>x.id===el.dataset.wg);if(!w)return;const sx=e.clientX,sy=e.clientY,ox=w.x,oy=w.y;let moved=false;
   const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.hypot(dx,dy)<4)return;if(!moved){moved=true;el.classList.add('drag')}w.x=ox+dx;w.y=oy+dy;wgPlace(el,w)};
@@ -2203,7 +2256,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classLi
 let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show');clearTimeout(hT);hT=setTimeout(()=>h.classList.remove('show'),2200)}
 
 /* ---------- Başlangıç ---------- */
-registerApps();setVol(st.vol,true,false);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();wgRender();
+registerApps();setVol(st.vol,true,false);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();setTimeout(wgRender,0);
 if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo" style="width:92px;height:92px"></span><div class="spin"></div></div>'}
 /* ---------- Schnell: magnet bağlantıları ve biten indirmeler ---------- */
 if(H&&H.onMagnet)H.onMagnet(u=>openWithApp('schnell',u));
