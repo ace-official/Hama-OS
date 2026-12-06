@@ -1133,13 +1133,16 @@ body.win-border .win{outline:1px solid color-mix(in srgb,var(--ink) 22%,transpar
 #aod{position:fixed;inset:0;z-index:9500;display:none;cursor:none}
 #lock.auth .lwall{transition:none}
 body.aod #aod{display:block}
-.lwall{transition:filter .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1)}
+.lwall{transition:transform .55s cubic-bezier(.2,.7,.2,1);will-change:transform}
+/* Kararma ayrı bir siyah katmanın saydamlığıyla yapılır: filtre her karede yeniden hesaplanmaz, akıcı olur */
+.ldim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;will-change:opacity;transition:opacity .5s cubic-bezier(.2,.7,.2,1)}
 .curtain{transition:opacity .2s,transform .55s cubic-bezier(.2,.7,.2,1)}
-.lclock,.ldate{transition:opacity .55s,color .55s}
+.lclock,.ldate{transition:opacity .55s}
 .laod{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px;height:0;overflow:visible;opacity:0;transition:opacity .3s}
-body.aod #lock .lwall{filter:brightness(.26) saturate(.7);transform:scale(1);transition:filter 1.6s cubic-bezier(.4,0,.2,1),transform 1.6s cubic-bezier(.4,0,.2,1)}
+body.aod #lock .lwall{transform:scale(1);transition:transform 1.6s cubic-bezier(.4,0,.2,1)}
+body.aod #lock .ldim{opacity:.66;transition:opacity 1.6s cubic-bezier(.4,0,.2,1)}
 body.aod #lock .curtain{cursor:none;transform:translate(var(--aod-x,0),var(--aod-y,0)) scale(.9);transition:opacity .2s,transform 1.6s cubic-bezier(.4,0,.2,1)}
-body.aod #lock .lclock{opacity:.78;transition:opacity 1.6s,color 1.6s}
+body.aod #lock .lclock{opacity:.78;transition:opacity 1.6s}
 body.aod #lock .ldate{opacity:.7;transition:opacity 1.6s}
 body.aod #lock .lhint,body.aod #lock .lusers,body.aod #lock .ltray{opacity:0!important;transition:opacity .4s}
 body.aod #lock .lpm{display:none}
@@ -1152,3 +1155,36 @@ body.aod #lock .laod{opacity:.8;transition:opacity 1s .6s}
 .aod-n b{font-size:13px;font-weight:500}
 body.aod #osk{display:none}
 body[data-theme=koyu] .side svg,body[data-theme=koyu] .side button.on svg{color:#fff}
+/* Mağaza: daire içindeki ikonların simgesi daireyi doldurmasın (başlatıcıdaki oranla) */
+.shrow .ico:not(.brand) svg,.shf .ico:not(.brand) svg,.sht .ico:not(.brand) svg,.shh2 .ico:not(.brand) svg,.shdh .ico:not(.brand) svg{width:48%;height:48%}
+/* ---------- Şık görünüm: tek hareket eğrisi, yumuşak derinlik, ince başlıklar, ferah boşluk ---------- */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--shadow:0 20px 50px rgba(20,10,40,.20),0 4px 12px rgba(20,10,40,.10)}
+body[data-theme=koyu]{--shadow:0 20px 50px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.28)}
+/* Menüler hafifçe büyüyerek belirir, aynı yoldan kaybolur */
+body #launcher,body #quick,body #cal,body #center,body #power{transform:scale(.97)!important;transition:opacity .16s var(--ease),transform .24s var(--ease),visibility 0s .24s!important}
+body #launcher{transform-origin:left bottom}
+body.bar-top #launcher{transform-origin:left top}body.bar-top #quick,body.bar-top #cal,body.bar-top #center,body.bar-top #power{transform-origin:right top}
+body #launcher.open,body #quick.open,body #cal.open,body #center.open,body #power.open{transform:none!important;transition:opacity .2s var(--ease),transform .3s var(--ease)!important}
+/* İçerik yaylanmadan, sakin bir şekilde süzülür */
+@keyframes pinSoft{from{opacity:0;transform:translateY(8px)}}
+.pop.enter .app,.pop.enter .tile,.pop.enter .card,.pop.enter .web,.pop.enter .fhead,.pop.enter .slider,.pop.enter .qtop,.pop.enter .cg span{animation:pinSoft .38s var(--ease) both;animation-delay:calc(var(--i,0)*16ms + 40ms)}
+.ico{transition:transform .3s var(--ease),box-shadow .2s}
+/* Menü açıkken arka plan hafifçe kararır ve bulanıklaşır (pil tasarrufunda bulanıklık kapalı) */
+#scrim{position:fixed;inset:0;z-index:5990;pointer-events:none;background:rgba(12,8,24,.16);opacity:0;visibility:hidden;transition:opacity .24s var(--ease),visibility 0s .24s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.popon #scrim{opacity:1;visibility:visible;transition:opacity .3s var(--ease)}
+body[data-theme=koyu] #scrim{background:rgba(0,0,0,.28)}
+body.popon .bar{z-index:5995}
+body.noanim #scrim{transition:none}
+/* Başlatıcı: dolu renkli arama çubuğu yerine sade alan */
+.search{background:rgba(var(--acc-rgb),.09);color:var(--ink);border-radius:calc(var(--r) + 4px);height:44px}
+.search input{color:var(--ink)}.search input::placeholder{color:var(--ink-2);opacity:.85}
+.search:focus-within{box-shadow:0 0 0 2px rgba(var(--acc-rgb),.35)}
+body[data-theme=koyu] .search{background:rgba(255,255,255,.07)}
+.grid{gap:18px 8px}
+.app{border-radius:calc(var(--r) + 2px);transition:background .2s var(--ease)}
+/* Ayarlar: ince ve büyük başlık, ferah satırlar */
+.mh{font-size:24px;font-weight:300;letter-spacing:-.2px;margin:4px 0 16px}
+.main{padding:20px 26px}
+.set{padding:14px 16px;border-radius:calc(var(--r) + 2px);margin-bottom:10px}
+.side{padding:12px 10px}
+.side button{padding:8px 12px;border-radius:calc(var(--r) - 2px);transition:background .2s var(--ease),color .2s}

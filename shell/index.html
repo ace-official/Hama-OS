@@ -6,7 +6,7 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#FDF497"/><stop offset=".05" stop-color="#FDF497"/><stop offset=".45" stop-color="#FD5949"/><stop offset=".6" stop-color="#D6249F"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs></svg>
 <div id="lock" class="show" aria-label="Kilit ekranı">
-  <div class="lwall"></div>
+  <div class="lwall"></div><div class="ldim"></div>
   <div class="curtain" id="curtain"><div class="lclock" id="lClock">--:--</div><div class="ldate" id="lDate"></div><div class="laod" aria-hidden="true"><div class="aod-s"></div><div class="aod-n"></div></div><div class="lhint">Açmak için tıkla ya da bir tuşa bas</div></div>
   <form class="login" id="login" autocomplete="off">
     <div class="avatar" id="lAv">H</div><div class="uname" id="lName">Hama</div>
@@ -29,6 +29,7 @@
   <div class="wall"></div>
   <div class="hint" id="hint"></div>
 
+  <div id="scrim" aria-hidden="true"></div>
   <!-- Başlatıcı -->
   <div class="pop left above" id="launcher" role="dialog" aria-label="Uygulamalar">
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
@@ -1320,14 +1321,14 @@ function fold(c,origin){const g=$('#lbody');g.style.transformOrigin=origin;g.cla
 function kick(el,c){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
 function show(name){
   if(openPop===name){hideAll();return}
-  hideAll();openPop=name;pops[name].classList.add('open');btns[name].classList.add('on');
+  hideAll();openPop=name;pops[name].classList.add('open');btns[name].classList.add('on');document.body.classList.add('popon');
   if(name==='launcher'){st.folder=null;$('#q').value='';renderLauncher();setTimeout(()=>$('#q').focus(),60)}
   if(name==='quick')renderQuick();
   if(name==='center'){renderCenter();st.unread=false;syncBell()}
   if(name==='cal'){calMonth=new Date();renderCal()}
   if(name==='power')$('#power').innerHTML=`${st.guest?`<button class="pwi" data-pw="logout">${I.user}Misafir oturumunu kapat</button><div class="pwsep"></div>`:''}<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
 }
-function hideAll(){const fp=$('#fpop');if(fp)fp.remove();if(typeof OSK!=='undefined'&&OSK.on&&OSK.t&&!OSK.t.id&&OSK.t.el.closest&&OSK.t.el.closest('.pop'))oskHide();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
+function hideAll(){const fp=$('#fpop');if(fp)fp.remove();if(typeof OSK!=='undefined'&&OSK.on&&OSK.t&&!OSK.t.id&&OSK.t.el.closest&&OSK.t.el.closest('.pop'))oskHide();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;document.body.classList.remove('popon');const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
 ['launcher','quick','center','cal'].forEach(k=>btns[k].addEventListener('click',e=>{e.stopPropagation();show(openPop==='power'&&k==='quick'?'power':k)}));
 Object.values(pops).forEach(p=>p.addEventListener('pointerdown',e=>e.stopPropagation()));
 document.addEventListener('pointerdown',e=>{if(!openPop&&!$('#fpop'))return;const t=e.target;if(!t.closest)return;
@@ -2701,10 +2702,10 @@ function aodDraw(move){const a=$('#lock .laod');if(!a)return;
   if(move){lock.style.setProperty('--aod-x',Math.round((Math.random()-.5)*8)+'px');lock.style.setProperty('--aod-y',Math.round((Math.random()-.5)*6)+'px')}}
 function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aodNotes=Math.min(aodNotes||st.notes.length,st.notes.length);
   document.body.classList.add('aod');aodDraw(true);clearInterval(aodTick);aodTick=setInterval(()=>{const n=new Date();aodDraw(n.getMinutes()%10===0&&n.getSeconds()<10)},10000);
-  // Parlaklık kısılır; eski değer kaydedilir (yeniden başlatılsa bile geri gelir)
-  if(st.cap.bri&&H&&st.aodBri==null){st.aodBri=st.bri;save();sysSet('bri',Math.min(st.bri,12))}}
+}
 function aodHide(){if(!document.body.classList.contains('aod'))return;document.body.classList.remove('aod');lock.style.removeProperty('--aod-x');lock.style.removeProperty('--aod-y');clearInterval(aodTick);aodRestore()}
 function aodRestore(){if(st.aodBri==null)return;const v=st.aodBri;st.aodBri=null;st.bri=v;PEND.bri=0;sysSet('bri',v);save()}
+// Eski sürümler AOD'de parlaklığı kısıyordu: kalan kayıt varsa geri yüklenir
 setTimeout(aodRestore,1500);
 // Uyandırma: ilk dokunuş/tuş sadece ekranı açar, kilit ekranına gitmez
 ['pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,e=>{if(!document.body.classList.contains('aod'))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();lastAct=Date.now();aodHide()},{capture:true}));
