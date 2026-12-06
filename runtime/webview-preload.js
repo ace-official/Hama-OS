@@ -93,3 +93,16 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // Sayfanın içine tıklama kabuğa ulaşmaz; açık menü ve paneller "başka yere tıklandı" diye kapanabilsin diye haber verilir
 window.addEventListener('pointerdown', () => { try { ipcRenderer.sendToHost('hama-pd'); } catch { /* yoksay */ } }, true);
+
+// Ekran klavyesi: bir yazı alanına odaklanınca ya da dokununca kabuk klavyeyi açar, odak gidince kapatır
+const kbEditable = (el) => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|reset|color|file|image|hidden)$/i.test(el.type || '')));
+const kbPath = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
+// Odaktaki öğe gölge DOM'un içinde olabilir; çerçeve (iframe) içindeki alanı göremeyiz, o zaman klavye açık kalır
+const kbDeep = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a && a.tagName === 'IFRAME' ? { isContentEditable: true } : a; };
+let kbOn = false, kbT = 0;
+const kbSend = (v) => { try { ipcRenderer.sendToHost('hama-kb', v); } catch { /* yoksay */ } };
+window.addEventListener('focusin', (e) => { if (!kbEditable(kbPath(e))) return; clearTimeout(kbT); if (!kbOn) { kbOn = true; kbSend('on'); } }, true);
+window.addEventListener('focusout', () => { clearTimeout(kbT); kbT = setTimeout(() => { if (kbOn && !kbEditable(kbDeep())) { kbOn = false; kbSend('off'); } }, 150); }, true);
+window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && kbEditable(kbPath(e))) { kbOn = true; kbSend('tap'); } }, true);
+// Klavye açılınca pencere küçülür; yazılan alan görünür kalsın
+ipcRenderer.on('hama:kbshown', () => { const a = kbDeep(); if (a && a.scrollIntoView) try { a.scrollIntoView({ block: 'nearest' }); } catch {} });

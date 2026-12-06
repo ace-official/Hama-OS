@@ -322,6 +322,15 @@ handle('hama:typeText', (target, text) => {
   const wc = typeTarget(target); if (!wc || typeof text !== 'string' || text.length > 64) return false;
   wc.insertText(text); return true;
 });
+// Ekran klavyesinin özel tuşları (silme, Enter, oklar...) odaktaki alana gerçek tuş olarak gider
+const OSK_KEYS = new Set(['Backspace', 'Enter', 'Tab', 'Left', 'Right', 'Up', 'Down', 'Delete', 'Home', 'End']);
+handle('hama:typeKey', (target, key) => {
+  const wc = typeTarget(target); if (!wc || !OSK_KEYS.has(key)) return false;
+  wc.sendInputEvent({ type: 'keyDown', keyCode: key });
+  if (key === 'Enter') wc.sendInputEvent({ type: 'char', keyCode: '\r' });
+  wc.sendInputEvent({ type: 'keyUp', keyCode: key });
+  return true;
+});
 handle('hama:popupBounds', (id, r) => {
   const v = popups.get(id); if (!v || !r) return false;
   const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
