@@ -1151,4 +1151,4 @@ body.aod #lock .laod{opacity:.8;transition:opacity 1s .6s}
 .aod-n span svg{width:24px;height:24px}
 .aod-n b{font-size:13px;font-weight:500}
 body.aod #osk{display:none}
-body[data-theme=koyu] .side button.on svg{color:var(--fill)}
+body[data-theme=koyu] .side svg,body[data-theme=koyu] .side button.on svg{color:#fff}
