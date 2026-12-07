@@ -2971,10 +2971,12 @@ function aodDraw(move){const a=$('#lock .laod');if(!a)return;
   if(move){lock.style.setProperty('--aod-x',Math.round((Math.random()-.5)*8)+'px');lock.style.setProperty('--aod-y',Math.round((Math.random()-.5)*6)+'px')}}
 function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aodNotes=Math.min(aodNotes||st.notes.length,st.notes.length);
   document.body.classList.add('aod');aodDraw(true);clearInterval(aodTick);aodTick=setInterval(()=>{const n=new Date();aodDraw(n.getMinutes()%10===0&&n.getSeconds()<10)},10000);
+  // Parlaklık kısılır; asıl değer kaydedilir ki çökme/yeniden başlatmada da geri gelsin
+  if(st.cap&&st.cap.bri&&H&&st.aodBri==null&&st.bri>10){st.aodBri=st.bri;st.bri=10;PEND.bri=0;sysSet('bri',10);saveNow()}
 }
 function aodHide(){if(!document.body.classList.contains('aod'))return;document.body.classList.remove('aod');lock.style.removeProperty('--aod-x');lock.style.removeProperty('--aod-y');clearInterval(aodTick);aodRestore()}
 function aodRestore(){if(st.aodBri==null)return;const v=st.aodBri;st.aodBri=null;st.bri=v;PEND.bri=0;sysSet('bri',v);save()}
-// Eski sürümler AOD'de parlaklığı kısıyordu: kalan kayıt varsa geri yüklenir
+// AOD açıkken kapanıp açıldıysa kısılmış parlaklık geri yüklenir
 setTimeout(aodRestore,1500);
 // Uyandırma: ilk dokunuş/tuş sadece ekranı açar, kilit ekranına gitmez
 ['pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,e=>{if(!document.body.classList.contains('aod'))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();lastAct=Date.now();aodHide()},{capture:true}));
