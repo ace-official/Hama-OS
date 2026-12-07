@@ -38,7 +38,8 @@
 .hv-temp{font-size:96px;font-weight:300;line-height:1;letter-spacing:-3px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 .hv-cond{font-size:17px}
 .hv-hl{opacity:.82;margin-top:3px;font-variant-numeric:tabular-nums}
-.hv-scene{width:230px;height:178px;flex:none;overflow:visible}
+.hv-scene{position:relative;width:230px;height:178px;flex:none}
+.hv-scene>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .hv-card{background:rgba(255,255,255,.14);border-radius:22px;padding:12px 16px 10px;margin-top:12px}
 .hv-card h4{margin:0 0 6px;font-size:12.5px;font-weight:500;opacity:.78;display:flex;align-items:center;gap:6px}
 .hv-card h4 svg{width:15px;height:15px}
@@ -83,8 +84,8 @@
 @keyframes hvSnow{0%{transform:translate(0,-6px);opacity:0}15%{opacity:1}50%{transform:translate(6px,18px)}100%{transform:translate(-3px,44px);opacity:0}}
 @keyframes hvBolt{0%,78%,100%{opacity:1}81%{opacity:.15}84%{opacity:1}87%{opacity:.3}}
 @keyframes hvTw{from{opacity:.2}to{opacity:1}}
-.hv-rays{transform-box:fill-box;transform-origin:center;animation:hvSpin 48s linear infinite}
-.hv-core{transform-box:fill-box;transform-origin:center;animation:hvPulse 3.6s ease-in-out infinite alternate}
+.hv-rays{animation:hvSpin 48s linear infinite}
+.hv-core{animation:hvPulse 3.6s ease-in-out infinite alternate}
 .hv-cl{animation:hvDrift 9s ease-in-out infinite alternate}.hv-cl.b{animation-duration:13s;animation-direction:alternate-reverse}
 .hv-drop{animation:hvRain 1.05s linear infinite}
 .hv-flake{animation:hvSnow 4.2s linear infinite}
@@ -92,6 +93,7 @@
 .hv-star{animation:hvTw 2.8s ease-in-out infinite alternate}
 .hv-fogl{animation:hvDrift 6s ease-in-out infinite alternate}
 body.noanim .hv *,body.noanim .hv{animation:none!important;transition:none!important}
+.win.min .hv *,.win.offd .hv *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.hv *{animation:none!important;transition:none!important}}
 `;
   let styled = false;
@@ -142,25 +144,30 @@ body.noanim .hv *,body.noanim .hv{animation:none!important;transition:none!impor
   }
 
   // Büyük, hafif hareketli sahne
+  // Büyük, hafif hareketli sahne. Her hareketli parça ayrı bir katman (<svg>): tarayıcı bunları ekran kartında
+  // kaydırır/döndürür, sayfa her karede yeniden çizilmez (SVG içindeki öğeler canlandırılınca her kare baştan çiziliyordu).
   function scene(code, day) {
-    const k = kind(code);
-    const cl = (x, y, sc, fill, cls) => `<g class="hv-cl ${cls || ''}"><path d="${CLD}" transform="translate(${x} ${y}) scale(${sc})" fill="${fill}"/></g>`;
-    const sun = (cx, cy, r) => `<g><g class="hv-rays" stroke="#FFD565" stroke-width="5" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = a * Math.PI / 180, c = Math.cos(t), n = Math.sin(t); return `<path d="M${(cx + c * (r + 10)).toFixed(1)} ${(cy + n * (r + 10)).toFixed(1)}L${(cx + c * (r + 21)).toFixed(1)} ${(cy + n * (r + 21)).toFixed(1)}"/>`; }).join('')}</g><circle class="hv-core" cx="${cx}" cy="${cy}" r="${r}" fill="url(#hvSunG)"/></g>`;
-    const moon = (x, y, sc) => `<g><circle cx="${x + 11.5 * sc}" cy="${y + 12 * sc}" r="${13 * sc}" fill="url(#hvGlow)"/><path d="${MOON}" transform="translate(${x} ${y}) scale(${sc})" fill="#F4E4A6"/></g>`;
-    const stars = (pts) => pts.map(([x, y, r, d]) => `<circle class="hv-star" cx="${x}" cy="${y}" r="${r}" fill="#fff" style="animation-delay:${d}s"/>`).join('');
-    const drops = (n, x0, y0, col) => Array.from({ length: n }, (_, i) => `<path class="hv-drop" d="M${x0 + i * 17 + (i % 2) * 4} ${y0 + (i % 3) * 7}l-2.5 9" stroke="${col || '#A6D8FF'}" stroke-width="3.4" stroke-linecap="round" style="animation-delay:${((i * 0.37) % 1).toFixed(2)}s"/>`).join('');
-    const flakes = (n, x0, y0) => Array.from({ length: n }, (_, i) => `<circle class="hv-flake" cx="${x0 + i * 18 + (i % 2) * 5}" cy="${y0 + (i % 3) * 6}" r="${i % 2 ? 3.4 : 2.6}" fill="#fff" style="animation-delay:${((i * 0.83) % 4.2).toFixed(2)}s"/>`).join('');
-    const defs = '<defs><radialGradient id="hvSunG" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#FFEB98"/><stop offset="1" stop-color="#FFB72C"/></radialGradient><radialGradient id="hvGlow"><stop offset=".45" stop-color="#F4E4A6" stop-opacity=".16"/><stop offset="1" stop-color="#F4E4A6" stop-opacity="0"/></radialGradient></defs>';
+    const k = kind(code), W = 230, Hh = 178;
+    const L = (cls, inner, st) => `<svg class="${cls}" viewBox="0 0 ${W} ${Hh}"${st ? ` style="${st}"` : ''}>${inner}</svg>`;
+    const org = (x, y) => `transform-origin:${(x / W * 100).toFixed(2)}% ${(y / Hh * 100).toFixed(2)}%`;
+    const cl = (x, y, sc, fill, cls) => L(`hv-cl ${cls || ''}`, `<path d="${CLD}" transform="translate(${x} ${y}) scale(${sc})" fill="${fill}"/>`);
+    const sun = (cx, cy, r) => L('hv-rays', `<g stroke="#FFD565" stroke-width="5" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = a * Math.PI / 180, c = Math.cos(t), n = Math.sin(t); return `<path d="M${(cx + c * (r + 10)).toFixed(1)} ${(cy + n * (r + 10)).toFixed(1)}L${(cx + c * (r + 21)).toFixed(1)} ${(cy + n * (r + 21)).toFixed(1)}"/>`; }).join('')}</g>`, org(cx, cy))
+      + L('hv-core', `<defs><radialGradient id="hvSunG" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#FFEB98"/><stop offset="1" stop-color="#FFB72C"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#hvSunG)"/>`, org(cx, cy));
+    const moon = (x, y, sc) => L('', `<defs><radialGradient id="hvGlow"><stop offset=".45" stop-color="#F4E4A6" stop-opacity=".16"/><stop offset="1" stop-color="#F4E4A6" stop-opacity="0"/></radialGradient></defs><circle cx="${x + 11.5 * sc}" cy="${y + 12 * sc}" r="${13 * sc}" fill="url(#hvGlow)"/><path d="${MOON}" transform="translate(${x} ${y}) scale(${sc})" fill="#F4E4A6"/>`);
+    const stars = (pts) => pts.map(([x, y, r, d]) => L('hv-star', `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`, `animation-delay:${d}s`)).join('');
+    const drops = (n, x0, y0, col) => Array.from({ length: n }, (_, i) => L('hv-drop', `<path d="M${x0 + i * 17 + (i % 2) * 4} ${y0 + (i % 3) * 7}l-2.5 9" stroke="${col || '#A6D8FF'}" stroke-width="3.4" stroke-linecap="round"/>`, `animation-delay:${((i * 0.37) % 1).toFixed(2)}s`)).join('');
+    const flakes = (n, x0, y0) => Array.from({ length: n }, (_, i) => L('hv-flake', `<circle cx="${x0 + i * 18 + (i % 2) * 5}" cy="${y0 + (i % 3) * 6}" r="${i % 2 ? 3.4 : 2.6}" fill="#fff"/>`, `animation-delay:${((i * 0.83) % 4.2).toFixed(2)}s`)).join('');
+    const fog = (d, delay) => L('hv-fogl', `<path d="${d}" stroke="rgba(255,255,255,.8)" stroke-width="7" stroke-linecap="round"/>`, delay ? `animation-delay:${delay}s` : '');
     const night = stars([[34, 30, 1.8, 0], [190, 22, 1.5, 1.1], [168, 120, 1.6, .5], [22, 110, 1.3, 1.7], [204, 76, 1.9, 2.2], [60, 150, 1.4, .9]]);
     let b = '';
     if (k === 'clear') b = day ? sun(115, 86, 38) : night + moon(68, 28, 4.6);
     else if (k === 'part') b = (day ? sun(84, 60, 29) : night + moon(34, 8, 3.6)) + cl(44, 20, 7.2, '#F7F9FC');
     else if (k === 'cloud') b = (day ? '' : night) + cl(6, -6, 5.6, 'rgba(255,255,255,.5)', 'b') + cl(46, 24, 7, '#F1F4F8');
-    else if (k === 'fog') b = cl(30, -2, 6.6, 'rgba(255,255,255,.88)') + `<g stroke="rgba(255,255,255,.8)" stroke-width="7" stroke-linecap="round"><path class="hv-fogl" d="M40 132h140"/><path class="hv-fogl" style="animation-delay:-2s" d="M62 152h104"/></g>`;
+    else if (k === 'fog') b = cl(30, -2, 6.6, 'rgba(255,255,255,.88)') + fog('M40 132h140') + fog('M62 152h104', -2);
     else if (k === 'rain') b = cl(-6, -16, 5, 'rgba(255,255,255,.45)', 'b') + drops(7, 62, 120) + cl(34, -6, 6.6, '#E5EBF2');
     else if (k === 'snow') b = cl(-6, -16, 5, 'rgba(255,255,255,.45)', 'b') + flakes(7, 60, 118) + cl(34, -6, 6.6, '#F2F5F9');
-    else b = cl(-6, -16, 5, 'rgba(255,255,255,.3)', 'b') + `<path class="hv-bolt" d="M120 104 100 142h20l-10 32 30-44h-20l12-26z" fill="#FFD34D"/>` + drops(4, 70, 122, '#9FC9EE') + cl(34, -6, 6.6, '#C3CBD8');
-    return `<svg class="hv-scene" viewBox="0 0 230 178" aria-hidden="true">${defs}${b}</svg>`;
+    else b = cl(-6, -16, 5, 'rgba(255,255,255,.3)', 'b') + L('hv-bolt', '<path d="M120 104 100 142h20l-10 32 30-44h-20l12-26z" fill="#FFD34D"/>') + drops(4, 70, 122, '#9FC9EE') + cl(34, -6, 6.6, '#C3CBD8');
+    return `<div class="hv-scene" aria-hidden="true">${b}</div>`;
   }
 
   // Sıcaklığa göre çubuk rengi

@@ -1680,7 +1680,7 @@ function suggestApp(id){const a=NATIVE.find(x=>x.id===(GEAR.includes(id)?'gear':
 function openStoreAt(id){APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
 for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
-    init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;runApp(a.id,el.querySelector('.ahost'),f)}}}
+    init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;el._ready=runApp(a.id,el.querySelector('.ahost'),f)}}}
 
 // Hama Gear: Fotografine, Maksimumi ve Schnell tek pencerede. Her araç ilk açıldığında yüklenir, geçişte kaldığı yerden sürer.
 const GEARD={fotografine:'Fotoğraf düzenle',maksimumi:'3D model görüntüle',schnell:'Torrent ve bağlantı indir'};
@@ -2047,8 +2047,10 @@ function openApp(id){
     if(ev.channel==='print'){printGuest(wv.getWebContentsId());return}
     if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
     if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b),{acts:msgActs(id)})}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
-  el.style.willChange='transform';void el.offsetWidth;wanim(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
-  setTimeout(()=>{el.style.willChange=''},420);
+  // Hama uygulamaları (mağazadan) dosyalarını yükleyip ilk kez çizdikten sonra açılır; çizim animasyonun ortasına denk gelip takılmasın
+  const go=()=>{if(!el.isConnected)return;el.style.willChange='transform';void el.offsetWidth;wanim(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
+    setTimeout(()=>{el.style.willChange=''},420)};
+  if(el._ready)Promise.race([el._ready.catch(()=>{}),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(go));else go();
   // Sayfa, pencere açılış animasyonu bittikten sonra yüklenir (animasyon sırasında yeni süreç başlatılmaz)
   const lazy=[...el.querySelectorAll('webview[data-src]')];
   if(lazy.length)setTimeout(()=>lazy.forEach(w=>{if(!w.isConnected||w.getAttribute('src'))return;w.addEventListener('did-finish-load',()=>kickPaint(),{once:true});w.setAttribute('src',w.dataset.src);if(front===id)setTimeout(()=>{try{w.focus()}catch{}},50)}),300);
@@ -2076,7 +2078,14 @@ async function closeAnim(el){let g=null;
 // site her karede yeniden düzenlenip çiziliyordu. Pencere anında yeni yerine geçer (gizli), anlık görüntüsü
 // eski yerinden yeni yerine uzar; bitince gerçek pencere görünür.
 async function morph(el,apply,pre){
-  const old=()=>{el.classList.add('snapping');apply();clearTimeout(el._snT);el._snT=setTimeout(()=>{el.classList.remove('snapping');kickPaint()},280)};
+  // Sitesiz pencere: yeni yerine anında geçer, sonra eski yerinden yeni yerine ölçeklenerek gelir (transform).
+  // Genişlik/yükseklik canlandırılınca içerik her karede baştan dizilip çiziliyordu.
+  const old=()=>{if(document.body.classList.contains('noanim')||el.classList.contains('min')){apply();kickPaint();return}
+    const r0=el.getBoundingClientRect();el.getAnimations().forEach(a=>{if(a.id==='flip')a.cancel()});apply();const r1=el.getBoundingClientRect();
+    if(!r0.width||!r1.width||!r1.height){kickPaint();return}
+    el.style.transformOrigin='0 0';
+    const a=el.animate([{transform:`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${r0.width/r1.width},${r0.height/r1.height})`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});a.id='flip';
+    a.finished.catch(()=>{}).finally(()=>{if(!el.getAnimations().some(x=>x.id==='flip'))el.style.transformOrigin='';kickPaint()})};
   if(!liveWv(el)||el._morph){old();return}
   el._morph=true;try{
     const r0=el.getBoundingClientRect();let sh=pre?await pre:null;
