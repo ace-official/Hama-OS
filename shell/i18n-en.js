@@ -188,3 +188,6 @@ Object.assign(EN,{"Hava'yı aç":'Open Weather'});
 // Mikrofon
 Object.assign(EN,{'Mikrofon':'Microphone','Mikrofon kapalı':'Microphone off','Mikrofon açık':'Microphone on','Mikrofon kullanılıyor':'Microphone in use','Mikrofonu aç':'Turn on microphone','Mikrofonu kapat':'Turn off microphone',
 'Mikrofon düzeyi':'Microphone level','Mikrofon bulunamadı.':'No microphone found.','Mikrofon bulunamadı':'No microphone found','Kullanan':'Used by','Klavyedeki mikrofon tuşu da açıp kapatır':'The microphone key on your keyboard also turns it on and off'});
+// Dosyalar: sürükle-bırak ve resim önizleme
+Object.assign(EN,{'Önizleme yok':'No preview','Taşı':'Move','Kopyalanıyor...':'Copying...','Taşınıyor...':'Moving...','Kopyalandı':'Copied','Taşındı':'Moved','Taşınamadı':'Couldn\'t move','Kopyalanamadı':'Couldn\'t copy',
+'Hedefte yeterli boş yer yok.':'There isn\'t enough free space there.','Bu konuma yazma izni yok. Bellek yazmaya karşı korumalı olabilir.':'You can\'t write here. The drive may be write-protected.','Bir klasör kendi içine taşınamaz.':'A folder can\'t be moved into itself.','Bu öğe aktarılamadı.':'This item couldn\'t be transferred.'});

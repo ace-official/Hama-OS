@@ -882,6 +882,33 @@ function fsOp(op, a, b) {
   } catch { return false; }
   return false;
 }
+// Sürükle-bırak: dosya/klasörü başka klasöre ya da USB'ye taşır veya kopyalar.
+// mode 'auto': aynı diskteyse taşır, farklı diskteyse (ör. USB) kopyalar. Aynı adda öğe varsa "ad (2).uzantı" olur.
+async function fsXfer(src, dstDir, mode) {
+  const f = inHome(src), d = inHome(dstDir);
+  if (!f || !d || !['move', 'copy', 'auto'].includes(mode)) return { error: 'invalid' };
+  try {
+    const sf = await fs.promises.stat(f), sd = await fs.promises.stat(d);
+    if (!sd.isDirectory()) return { error: 'invalid' };
+    if (path.dirname(f) === d) return { error: 'same' };
+    if (d === f || d.startsWith(f + path.sep)) return { error: 'inside' };
+    const copy = mode === 'copy' || (mode === 'auto' && sf.dev !== sd.dev);
+    if (!copy && (f === fs.realpathSync(HOME) || isMediaRoot(f))) return { error: 'invalid' };
+    const ext = sf.isDirectory() ? '' : path.extname(f), stem = path.basename(f, ext);
+    let name = path.basename(f), i = 2;
+    while (fs.existsSync(path.join(d, name))) name = `${stem} (${i++})${ext}`;
+    const to = path.join(d, name);
+    if (!copy) {
+      try { await fs.promises.rename(f, to); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
+    }
+    try { await fs.promises.cp(f, to, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true }); }
+    catch (e) { await fs.promises.rm(to, { recursive: true, force: true }).catch(() => {}); throw e; }
+    if (!copy) await fs.promises.rm(f, { recursive: true, force: true });
+    // USB'ye yazılanlar diske gitsin ki bellek hemen çıkarılabilsin
+    if (d.startsWith(MEDIA + path.sep)) await run('sync', [], 120000);
+    return { ok: true, name, copied: copy };
+  } catch (e) { return { error: e && e.code === 'ENOSPC' ? 'space' : e && (e.code === 'EACCES' || e.code === 'EPERM' || e.code === 'EROFS') ? 'perm' : 'fail' }; }
+}
 // Dosya içeriği: resimler (görüntüleyici) ve metin (düzenleyici); büyük dosyalar okunmaz
 function fsRead(p, kind) {
   const f = inHome(p); if (!f) return null;
@@ -1359,5 +1386,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

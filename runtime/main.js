@@ -414,6 +414,7 @@ handle('hama:inputGet', () => sys.inputGet());
 handle('hama:inputSet', (o) => sys.inputSet(o));
 handle('hama:driveOp', (op, dev) => sys.driveOp(op, dev));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
+handle('hama:fsXfer', (a, b, m) => sys.fsXfer(a, b, m));
 handle('hama:fsRead', (p, k) => sys.fsRead(p, k));
 handle('hama:fsWrite', (p, t) => sys.fsWrite(p, t));
 handle('hama:fsAppend', (p, d) => sys.fsAppend(p, d));

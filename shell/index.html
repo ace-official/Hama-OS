@@ -493,7 +493,7 @@ const fsize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b
 const fdate=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
 const pjoin=(a,b)=>a.replace(/\/$/,'')+'/'+b,pbase=p=>p.split('/').pop(),pdir=p=>p.replace(/\/[^/]+$/,'')||'/';
 Object.assign(APPS,{
-  files:{n:'Dosyalar',w:820,h:520,flush:1,body:()=>H?`<div class="split"><div class="side" id="fsd"></div><div class="main fm"><div class="fbar"><button class="sq" id="fUp" title="Üst klasör" aria-label="Üst klasör">${I.back}</button><span class="fpath" id="fPath"></span><button class="sbtn ghost" id="fNew">Yeni klasör</button><button class="sbtn ghost" id="fEmpty" hidden>Çöpü boşalt</button></div><div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div><div id="fList" class="flist"></div></div></div>`:`<div class="splash">${ICO('files')}<b>Dosyalar</b><p>Dosyalar, Hama OS kurulu bilgisayarda açılır.</p></div>`,
+  files:{n:'Dosyalar',w:820,h:520,flush:1,body:()=>H?`<div class="split"><div class="side" id="fsd"></div><div class="main fm"><div class="fbar"><button class="sq" id="fUp" title="Üst klasör" aria-label="Üst klasör">${I.back}</button><span class="fpath" id="fPath"></span><button class="sbtn ghost" id="fNew">Yeni klasör</button><button class="sbtn ghost" id="fEmpty" hidden>Çöpü boşalt</button></div><div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div><div id="fList" class="flist"></div></div><div class="fprev" id="fPrev" hidden></div></div>`:`<div class="splash">${ICO('files')}<b>Dosyalar</b><p>Dosyalar, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H)filesInit(el)}},
   viewer:{n:'Resim',w:820,h:580,flush:1,body:()=>`<div class="iv"><img id="ivImg" alt=""><button class="sbtn ivedit" hidden>Fotografine ile düzenle</button></div>`,
     async init(el){const p=APPS.viewer._p;const eb=el.querySelector('.ivedit');eb.hidden=!isInstalled('fotografine');eb.onclick=()=>openWithApp('fotografine',p);el.querySelector('.wt .n').textContent=pbase(p);const d=await H.fsRead(p,'image');if(d)el.querySelector('#ivImg').src=d;else errBox('Resim açılamadı','Dosya okunamadı ya da çok büyük.')}},
@@ -758,7 +758,7 @@ async function filesInit(el){const D=await H.userDirs();
     if(d.mount){cwd=d.mount;load();return}
     b.classList.add('busy');const r=await H.driveOp('mount',d.dev).catch(()=>null);b.classList.remove('busy');
     if(r&&r.ok){drvKey='';await pollDrives();cwd=r.mount;load()}else errBox('Açılamadı','Bu bellek okunamadı. Çıkarıp yeniden takmayı dene.')});
-  const load=async()=>{const r=await H.fsList(cwd);markSide();const dv=driveOf(cwd);
+  let lastDir='';const load=async()=>{const r=await H.fsList(cwd);markSide();if(cwd!==lastDir){lastDir=cwd;hidePrev()}const dv=driveOf(cwd);
     el.querySelector('#fPath').textContent=dv?dv.label+cwd.slice(dv.mount.length):cwd===D.home?'~':cwd.replace(D.home,'~');el.querySelector('#fEmpty').hidden=cwd!==D.trash;el.querySelector('#fNew').hidden=cwd===D.trash;
     if(r.error){list.innerHTML=`<div class="empty">${esc(r.error)}</div>`;return}
     if(!r.items.length){list.innerHTML='<div class="empty">Bu klasör boş.</div>';return}
@@ -766,7 +766,60 @@ async function filesInit(el){const D=await H.userDirs();
       return `<div class="frow" tabindex="0" data-n="${esc(f.name)}" data-d="${f.dir?1:0}"><span class="fic" style="color:${col}">${I[ic]}</span><span class="fn notr">${esc(f.name)}</span><span>${f.dir?'':fsize(f.size)}</span><span>${fdate(f.mtime)}</span></div>`}).join('')};
   const openRow=r=>{const p=pjoin(cwd,r.dataset.n);if(r.dataset.d==='1'){cwd=p;load()}else openFile(p)};
   list.ondblclick=e=>{const r=e.target.closest('.frow');if(r)openRow(r)};
-  list.onkeydown=e=>{const r=e.target.closest('.frow');if(!r)return;if(e.key==='Enter')openRow(r);if(e.key==='Delete')menuDo('trash',r);if(e.key==='F2')menuDo('rename',r)};
+  // Resim önizleme: resme tıklayınca sağda görünür, başka bir şeye tıklayınca kapanır
+  const prev=el.querySelector('#fPrev');let prevP='',prevGen=0;
+  const isImg=n=>/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i.test(n);
+  const hidePrev=()=>{prevGen++;prevP='';prev.hidden=true;prev.innerHTML=''};
+  const showPrev=async r=>{const p=pjoin(cwd,r.dataset.n);if(p===prevP&&!prev.hidden)return;const g=++prevGen;prevP=p;
+    const sz=r.children[2].textContent,dt=r.children[3].textContent;prev.hidden=false;
+    prev.innerHTML=`<div class="fpimg"><div class="spin"></div></div><div class="fpinfo"><b class="notr" title="${esc(r.dataset.n)}">${esc(r.dataset.n)}</b><small><span class="fpdim notr"></span>${sz?`<span class="notr">${esc(sz)}</span>`:''}<span>${esc(dt)}</span></small></div><div class="fpbtn"><button class="sbtn" data-po>Aç</button><button class="sq" data-px title="Kapat" aria-label="Kapat">${I.close}</button></div>`;
+    const d=await H.fsRead(p,'image').catch(()=>null);if(g!==prevGen)return;const box=prev.querySelector('.fpimg');
+    if(!d){box.innerHTML='<div class="empty">Önizleme yok</div>';return}
+    const im=new Image();im.alt='';im.draggable=false;im.onload=()=>{if(g!==prevGen)return;box.innerHTML='';box.appendChild(im);const dm=prev.querySelector('.fpdim');if(im.naturalWidth)dm.textContent=`${im.naturalWidth} × ${im.naturalHeight}`};
+    im.onerror=()=>{if(g===prevGen)box.innerHTML='<div class="empty">Önizleme yok</div>'};im.src=d};
+  prev.onclick=e=>{if(e.target.closest('[data-px]'))return hidePrev();if(prevP&&(e.target.closest('[data-po]')||e.target.closest('.fpimg img')))openFile(prevP)};
+  let noClick=false;
+  list.onclick=e=>{if(noClick){noClick=false;return}const r=e.target.closest('.frow');if(r&&r.querySelector('input'))return;if(r&&r.dataset.d==='0'&&isImg(r.dataset.n))showPrev(r);else hidePrev()};
+  list.onkeydown=e=>{const r=e.target.closest('.frow');if(!r)return;if(e.key==='Enter')openRow(r);if(e.key==='Delete')menuDo('trash',r);if(e.key==='F2')menuDo('rename',r);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){const n=e.key==='ArrowDown'?r.nextElementSibling:r.previousElementSibling;if(n&&n.classList.contains('frow')){e.preventDefault();n.focus();n.scrollIntoView({block:'nearest'});if(!prev.hidden){if(n.dataset.d==='0'&&isImg(n.dataset.n))showPrev(n);else hidePrev()}}}
+    if(e.key===' '&&r.dataset.d==='0'&&isImg(r.dataset.n)){e.preventDefault();prev.hidden?showPrev(r):hidePrev()}};
+  // Sürükle-bırak: dosyayı klasöre, kenar çubuğuna (Masaüstü, Çöp, USB...) ya da üst klasör tuşuna bırak.
+  // Aynı diskte taşınır, USB gibi başka diske kopyalanır; Ctrl basılıysa her zaman kopyalanır.
+  let drag=null;
+  const dropAt=(x,y)=>{const t=document.elementFromPoint(x,y);if(!t||!el.contains(t))return null;
+    const fr=t.closest('#fList .frow[data-d="1"]');if(fr&&fr!==drag.r)return{el:fr,dir:pjoin(cwd,fr.dataset.n)};
+    const sb=t.closest('#fsd button[data-p]');if(sb)return{el:sb,dir:sb.dataset.p,trash:sb.dataset.p===D.trash};
+    const dv=t.closest('#fsd button[data-dev]');if(dv){const d=drv.find(x=>x.dev===dv.dataset.dev);if(d)return{el:dv,dir:d.mount,dev:d}}
+    const up=t.closest('#fUp');if(up){const dv2=driveOf(cwd);if(dv2?cwd!==dv2.mount:(cwd!==D.home&&cwd.startsWith(D.home)))return{el:up,dir:pdir(cwd)}}
+    return null};
+  const willCopy=(tg,ctrl)=>ctrl||(tg.dev?driveOf(drag.src)!==tg.dev:driveOf(drag.src)!==driveOf(tg.dir));
+  const dragMove=(x,y,ctrl)=>{const g=drag.g;g.style.transform=`translate(${x+14}px,${y+12}px)`;
+    const tg=dropAt(x,y);if(drag.tg&&(!tg||drag.tg.el!==tg.el))drag.tg.el.classList.remove('fdrop');
+    if(tg&&tg.dir===cwd&&!tg.dev)drag.tg=null;else{drag.tg=tg;if(tg)tg.el.classList.add('fdrop')}
+    const m=drag.tg?(drag.tg.trash?'Çöpe taşı':willCopy(drag.tg,ctrl)?'Kopyala':'Taşı'):'';g.querySelector('em').textContent=m;g.classList.toggle('has',!!m);
+    const lb=list.getBoundingClientRect();clearInterval(drag.sc);if(y<lb.top+28&&y>lb.top-10)drag.sc=setInterval(()=>list.scrollTop-=10,30);else if(y>lb.bottom-28&&y<lb.bottom+10)drag.sc=setInterval(()=>list.scrollTop+=10,30)};
+  const dragStart=()=>{drag.on=true;closeMenu();const r=drag.r;r.classList.add('fdragsrc');
+    const g=document.createElement('div');g.className='fdrag';g.innerHTML=`${r.querySelector('.fic').outerHTML}<span class="notr">${esc(r.dataset.n)}</span><em></em>`;document.body.appendChild(g);drag.g=g};
+  const dragEnd=async(ok,ctrl)=>{const d=drag;drag=null;if(!d)return;clearTimeout(d.lt);if(!d.on)return;clearInterval(d.sc);d.g.remove();d.r.classList.remove('fdragsrc');noClick=true;setTimeout(()=>noClick=false,0);
+    const tg=d.tg;if(tg)tg.el.classList.remove('fdrop');if(!ok||!tg)return;
+    if(tg.trash){if(await H.fsOp('trash',d.src)){if(d.src===prevP)hidePrev();load()}else errBox('Çöpe taşınamadı','Bu öğe taşınamadı.');return}
+    let dir=tg.dir;if(tg.dev&&!tg.dev.mount){const r=await H.driveOp('mount',tg.dev.dev).catch(()=>null);if(!r||!r.ok)return errBox('Açılamadı','Bu bellek okunamadı. Çıkarıp yeniden takmayı dene.');drvKey='';pollDrives();dir=r.mount}
+    const cp=ctrl||(tg.dev?driveOf(d.src)!==tg.dev:driveOf(d.src)!==driveOf(dir));hint(cp?'Kopyalanıyor...':'Taşınıyor...');
+    const res=await H.fsXfer(d.src,dir,ctrl?'copy':'auto').catch(()=>({error:'fail'}));
+    if(res&&res.ok){hint(res.copied?'Kopyalandı':'Taşındı');if(!res.copied&&d.src===prevP)hidePrev();if(!res.copied)load()}
+    else if(res&&res.error!=='same')errBox(res.copied===false||!cp?'Taşınamadı':'Kopyalanamadı',{space:'Hedefte yeterli boş yer yok.',perm:'Bu konuma yazma izni yok. Bellek yazmaya karşı korumalı olabilir.',inside:'Bir klasör kendi içine taşınamaz.'}[res&&res.error]||'Bu öğe aktarılamadı.')};
+  list.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;const r=e.target.closest('.frow');if(!r||r.querySelector('input'))return;
+    drag={r,src:pjoin(cwd,r.dataset.n),x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=='mouse'};
+    // Dokunmatikte basılı tutunca sürüklenir; normal kaydırma bozulmaz
+    if(drag.touch)drag.lt=setTimeout(()=>{if(drag&&!drag.on){dragStart();dragMove(drag.x,drag.y,false)}},420)});
+  list.addEventListener('touchmove',e=>{if(drag&&drag.on&&e.cancelable)e.preventDefault()},{passive:false});
+  const WL={pointermove:e=>{if(!el.isConnected){unWL();return}if(!drag)return;const far=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=6;
+      if(!drag.on){if(!far)return;if(drag.touch){clearTimeout(drag.lt);drag=null;return}dragStart()}
+      if(far)drag.moved=true;dragMove(e.clientX,e.clientY,e.ctrlKey)},
+    pointerup:e=>{if(drag)dragEnd(true,e.ctrlKey)},pointercancel:()=>{if(drag)dragEnd(false)},
+    keydown:e=>{if(drag&&drag.on&&e.key==='Escape'){e.stopPropagation();dragEnd(false)}}};
+  const unWL=()=>Object.entries(WL).forEach(([k,f])=>window.removeEventListener(k,f,true));
+  Object.entries(WL).forEach(([k,f])=>window.addEventListener(k,f,true));
   const menuDo=async(op,r)=>{const p=pjoin(cwd,r.dataset.n);closeMenu();
     if(op==='open')openRow(r);
     if(op==='trash'){if(await H.fsOp('trash',p))load();else errBox('Çöpe taşınamadı','Bu öğe taşınamadı.')}
@@ -774,7 +827,9 @@ async function filesInit(el){const D=await H.userDirs();
       const done=async ok=>{i.onblur=null;if(ok&&i.value.trim()&&i.value.trim()!==old){if(!await H.fsOp('rename',p,i.value.trim()))errBox('Yeniden adlandırılamadı','Bu adda bir öğe olabilir ya da ad geçersiz.')}load()};
       i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};i.onblur=()=>done(true)}};
   let menu=null;const closeMenu=()=>{if(menu){menu.remove();menu=null}};
-  list.oncontextmenu=e=>{const r=e.target.closest('.frow');if(!r)return;e.preventDefault();closeMenu();
+  list.oncontextmenu=e=>{const r=e.target.closest('.frow');if(!r)return;e.preventDefault();
+    // Dokunmatikte basılı tutunca: hiç kıpırdatılmadıysa sürükleme yerine menü açılır
+    if(drag&&drag.on){if(drag.moved)return;dragEnd(false)}else if(drag){clearTimeout(drag.lt);drag=null}closeMenu();
     menu=document.createElement('div');menu.className='fmenu';const box=el.getBoundingClientRect();menu.style.left=(e.clientX-box.left)+'px';menu.style.top=(e.clientY-box.top)+'px';
     menu.innerHTML=`<button data-op="open">Aç</button><button data-op="rename">Yeniden adlandır</button>${cwd===D.trash?'':'<button data-op="trash">Çöpe taşı</button>'}`;
     menu.onclick=ev=>{const b=ev.target.closest('[data-op]');if(b)menuDo(b.dataset.op,r)};el.appendChild(menu)};
