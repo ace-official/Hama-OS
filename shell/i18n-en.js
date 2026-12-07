@@ -167,3 +167,21 @@ Object.assign(EN,{'Pil ve güç':'Battery and power','Pil':'Battery','Şarj oluy
 
 Object.assign(EN,{"Yapay zeka":"AI","Şimdi":"Now","Mesaj":"Message","Durdur":"Stop","bu bilgisayarda":"on this computer","Kopyala":"Copy"});
 Object.assign(EN,{"Çevir":"Translate"});
+// Hava uygulaması
+Object.assign(EN,{'Hava':'Weather','Sade ve hareketli hava durumu':'Simple weather with gentle animations',
+'Hava; bulunduğun ya da eklediğin şehirlerin hava durumunu sade bir ekranda gösterir. Arka plan ve küçük animasyonlu sahne havaya ve gündüz/geceye göre değişir. Saatlik ve 10 günlük tahmin, hissedilen sıcaklık, nem, rüzgar, UV ve gün doğumu tek bakışta.':'Weather shows the forecast for your city and any others you add on one clean screen. The background and the small animated scene change with the weather and with day and night. Hourly and 10-day forecasts, feels-like temperature, humidity, wind, UV and sunrise at a glance.',
+'Şimdiki hava, havaya göre değişen hareketli sahne':'Current weather with an animated scene that matches it','24 saatlik ve 10 günlük tahmin, yağış olasılığıyla':'24-hour and 10-day forecast with chance of rain',
+'Hissedilen sıcaklık, nem, rüzgar, UV endeksi, basınç, gün doğumu ve batımı':'Feels-like temperature, humidity, wind, UV index, pressure, sunrise and sunset','Birden fazla şehir, arayıp ekle':'Several cities: search and add them',
+'°C ya da °F; çevrimdışıyken son bilinen hava':'°C or °F; last known weather when offline',
+'Birim':'Unit','Şehir ekle':'Add city','Bir şehir ekle':'Add a city','Hava durumunu görmek istediğin şehri ara.':'Search for the city you want the weather for.',
+'Hava durumu alınamadı':"Couldn't get the weather",'Bugün':'Today','km/sa':'km/h','En yüksek':'High','En düşük':'Low',
+'Güncellenemedi, son bilinen veriler gösteriliyor.':"Couldn't update, showing the last known weather.",'Saatlik tahmin':'Hourly forecast','10 günlük tahmin':'10-day forecast',
+'Hissedilen':'Feels like','Nem':'Humidity','Rüzgar':'Wind','UV endeksi':'UV index','Gün doğumu':'Sunrise','Gün batımı':'Sunset','Basınç':'Pressure',
+'Çiy noktası':'Dew point','yönünden':'wind','Güncellendi':'Updated','Şehir ara':'Search for a city',
+'Olduğundan daha soğuk':'Feels colder than it is','Olduğundan daha sıcak':'Feels warmer than it is','Gerçek sıcaklığa yakın':'Close to the actual temperature',
+'Düşük':'Low','Yüksek':'High','Çok yüksek':'Very high','Aşırı':'Extreme',
+'İnternet bağlantısı yok.':'No internet connection.','Sunucuya ulaşılamadı. Biraz sonra tekrar dene.':"Couldn't reach the server. Try again in a moment.",'Arama yapılamadı. İnternet bağlantını kontrol et.':"Couldn't search. Check your internet connection.",
+'Çoğunlukla açık':'Mostly clear','Kapalı hava':'Overcast','Kırağılı sis':'Freezing fog','Hafif çisenti':'Light drizzle','Çisenti':'Drizzle','Yoğun çisenti':'Heavy drizzle','Donan çisenti':'Freezing drizzle',
+'Hafif yağmur':'Light rain','Yağmur':'Rain','Şiddetli yağmur':'Heavy rain','Donan yağmur':'Freezing rain','Hafif kar':'Light snow','Kar':'Snow','Yoğun kar':'Heavy snow','Kar taneleri':'Snow grains',
+'Hafif sağanak':'Light showers','Sağanak':'Showers','Şiddetli sağanak':'Heavy showers','Kar sağanağı':'Snow showers','Yoğun kar sağanağı':'Heavy snow showers','Gök gürültülü fırtına':'Thunderstorm','Dolulu fırtına':'Thunderstorm with hail'});
+Object.assign(EN,{"Hava'yı aç":'Open Weather'});
