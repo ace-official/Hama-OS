@@ -494,7 +494,7 @@ const fdate=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short'
 const pjoin=(a,b)=>a.replace(/\/$/,'')+'/'+b,pbase=p=>p.split('/').pop(),pdir=p=>p.replace(/\/[^/]+$/,'')||'/';
 Object.assign(APPS,{
   files:{n:'Dosyalar',w:820,h:520,flush:1,body:()=>H?`<div class="split"><div class="side" id="fsd"></div><div class="main fm"><div class="fbar"><button class="sq" id="fUp" title="Üst klasör" aria-label="Üst klasör">${I.back}</button><span class="fpath" id="fPath"></span><button class="sbtn ghost" id="fNew">Yeni klasör</button><button class="sbtn ghost" id="fEmpty" hidden>Çöpü boşalt</button></div><div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div><div id="fList" class="flist"></div></div><div class="fprev" id="fPrev" hidden></div></div>`:`<div class="splash">${ICO('files')}<b>Dosyalar</b><p>Dosyalar, Hama OS kurulu bilgisayarda açılır.</p></div>`,
-    init(el){if(H)filesInit(el)}},
+    init(el){if(H)return filesInit(el)}},
   viewer:{n:'Resim',w:820,h:580,flush:1,body:()=>`<div class="iv"><img id="ivImg" alt=""><button class="sbtn ivedit" hidden>Fotografine ile düzenle</button></div>`,
     async init(el){const p=APPS.viewer._p;const eb=el.querySelector('.ivedit');eb.hidden=!isInstalled('fotografine');eb.onclick=()=>openWithApp('fotografine',p);el.querySelector('.wt .n').textContent=pbase(p);const d=await H.fsRead(p,'image');if(d)el.querySelector('#ivImg').src=d;else errBox('Resim açılamadı','Dosya okunamadı ya da çok büyük.')}},
   editor:{n:'Metin',w:660,h:480,flush:1,body:()=>`<div class="ed"><div class="fbar"><span class="fpath" id="edName"></span><span class="fine" id="edSt"></span><button class="sbtn" id="edSave">Kaydet</button></div><textarea class="note" id="edT" spellcheck="false"></textarea></div>`,
@@ -842,7 +842,8 @@ async function filesInit(el){const D=await H.userDirs();
     list.prepend(row);const i=row.querySelector('input');i.focus();
     const done=async ok=>{i.onblur=null;if(ok&&i.value.trim()){if(!await H.fsOp('mkdir',cwd,i.value.trim()))errBox('Klasör oluşturulamadı','Bu adda bir öğe olabilir ya da ad geçersiz.')}load()};
     i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};i.onblur=()=>done(true)};
-  load()}
+  // İlk liste pencere açılmadan çizilir (animasyon sırasında takılmasın)
+  await load().catch(()=>{})}
 /* Ayarlar > Hesap > Kullanıcılar */
 const scaleRow=()=>`${st.scale?`<div class="set"><span>Ölçek<small>Yazı ve simge boyutu</small></span><select class="tin" id="sScale" style="width:175px">${[['auto',`Otomatik (%${Math.round(st.scale.auto*100)})`],...['1','1.25','1.5','1.75','2'].map(v=>[v,'%'+Math.round(v*100)])].map(([v,n])=>`<option value="${v}" ${st.scale.pref===v?'selected':''}>${n}</option>`).join('')}</select></div>`:''}`;
 const cursorRow=()=>`${st.cursor?`<div class="set"><span>İmleç<small>Renk ve boyut</small></span><span class="row" style="gap:8px"><select class="tin" id="sCurT" style="width:110px">${[['koyu','Koyu'],['acik','Açık'],['klasik','Klasik']].map(([v,n])=>`<option value="${v}" ${st.cursor.theme===v?'selected':''}>${n}</option>`).join('')}</select><select class="tin" id="sCurS" style="width:120px">${[['kucuk','Küçük'],['normal','Normal'],['buyuk','Büyük'],['cokbuyuk','Çok büyük']].map(([v,n])=>`<option value="${v}" ${st.cursor.size===v?'selected':''}>${n}</option>`).join('')}</select></span></div>`:''}`;
@@ -2094,7 +2095,9 @@ function openApp(id){
   spawn=(spawn+1)%5;
   el.innerHTML=`<div class="wt">${I[id]}<span class="n">${APPS[id].n}</span><button class="mn" aria-label="Küçült" title="Küçült">${I.minus}</button><button class="mx" aria-label="Tam ekran" title="Tam ekran">${I.maxi}</button><button class="x" aria-label="Kapat" title="Kapat">${I.close}</button></div><div class="wb ${A.flush?'flush':''}">${A.body()}</div>`;
   if(A.max||document.body.classList.contains('tablet'))el.classList.add('max');
-  d.insertBefore(el,$('.bar'));wins[id]=el;A.init&&A.init(el);
+  d.insertBefore(el,$('.bar'));wins[id]=el;
+  // init bir söz döndürürse (ilk içerik yükleniyor) açılış animasyonu onu bekler (en fazla 350 ms)
+  const ir=A.init&&A.init(el);if(ir&&typeof ir.then==='function'&&!el._ready)el._ready=ir;
   el.querySelectorAll('webview').forEach(wv=>{if(wv.parentElement)wvError(wv,wv.parentElement)});
   el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{
     if(ev.channel==='hama-pd'){guestPointer(wv);return}
