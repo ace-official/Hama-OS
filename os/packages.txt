@@ -1,11 +1,12 @@
-# Hama OS görüntüsüne kurulan paketler (Ubuntu 24.04 "noble")
+# Hama OS görüntüsüne kurulan paketler (Ubuntu 26.04 "resolute")
 # Çekirdek ve canlı açılış
 linux-generic
 casper
 initramfs-tools
 zstd
 systemd-sysv
-# Temel araçlar
+# Temel araçlar. GNU coreutils: Hama betikleri GNU seçeneklerini kullanır (26.04 varsayılanı Rust sürümü)
+coreutils-from-gnu
 sudo
 nano
 less
@@ -27,10 +28,10 @@ polkitd
 dbus-user-session
 # Açılış ekranı
 plymouth
-# Wi-Fi: Broadcom (MacBook vb.) sürücüsü, çekirdeğe göre derlenir
+# Wi-Fi: Broadcom (MacBook vb.) sürücüsü, çekirdeğe göre derlenir (26.04: bcmwl-kernel-source yerine)
 linux-headers-generic
 dkms
-bcmwl-kernel-source
+broadcom-sta-dkms
 # Grafik ve ses
 alsa-ucm-conf
 alsa-utils

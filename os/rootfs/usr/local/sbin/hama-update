@@ -16,6 +16,10 @@ status() { printf '{"state":"%s","step":"%s","percent":%s,"version":"%s"}\n' "$1
 fail() { echo "HATA: $1"; status error "$1"; exit 1; }
 
 REPO=ace-official/Hama-OS; BRANCH=main; TOKEN=""
+# Ubuntu yükseltmesi sürerken Hama güncellemesi beklesin
+exec 7>/run/hama-release-upgrade.lock
+flock -n 7 || fail "Ubuntu yükseltmesi sürüyor, bitince tekrar dene"
+exec 7>&-
 if [ -r /etc/hama/update.conf ]; then
   while IFS='=' read -r k v; do
     v=${v%\"}; v=${v#\"}

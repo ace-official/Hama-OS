@@ -1,0 +1,11 @@
+[Unit]
+Description=Hama OS: Ubuntu tabanını 26.04'e yükselt (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=6h
+# Masaüstü yeniden başlasa da (oturum kapansa da) yükseltme sürer
+KillMode=process
+ExecStart=/usr/local/sbin/hama-release-upgrade %i

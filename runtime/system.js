@@ -210,7 +210,7 @@ function charge() {
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice'), charge: charge() !== null },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge() };
@@ -1393,6 +1393,17 @@ async function printFile(file, name, o = {}) {
 }
 
 // Sistem paketlerini kur (yazdırma, torrent motoru): hama-packages@<kullanıcı>, son 5 dakikadaki şifre onayıyla
+// Ubuntu tabanı (Ayarlar > Güncellemeler: 24.04 ise 26.04'e yükseltme önerilir)
+function baseRelease() { const o = readKV('/etc/os-release'); return { codename: (o.VERSION_CODENAME || '').toLowerCase(), version: o.VERSION_ID || '' }; }
+const relUpStatus = () => readJson('/run/hama-release-upgrade/status.json');
+async function relUpStart() {
+  if (isLive()) return { error: 'live' };
+  if (!isAdmin()) return { error: 'denied' };
+  if (!authOk()) return { error: 'auth' };
+  try { const s = fs.statfsSync('/'); if (s.bavail * s.bsize < 5e9) return { error: 'space' }; } catch { /* */ }
+  const b = battery(); if (b.bat != null && !b.charging && b.bat < 50) return { error: 'battery' };
+  return (await run('systemctl', ['start', '--no-block', `hama-release-upgrade@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
+}
 const printingInstall = async () => {
   if (!authOk()) return { error: 'auth' };
   return (await run('systemctl', ['start', '--no-block', `hama-packages@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
@@ -1408,5 +1419,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { authCheck, authForget, authState, rootRequest, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

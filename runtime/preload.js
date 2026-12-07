@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('hama', {
   auth: (pw) => ipcRenderer.invoke('hama:auth', String(pw)),
   authState: () => ipcRenderer.invoke('hama:authState'),
   authForget: () => ipcRenderer.invoke('hama:authForget'),
+  relUpStatus: () => ipcRenderer.invoke('hama:relUpStatus'),
+  relUpStart: () => ipcRenderer.invoke('hama:relUpStart'),
   secStatus: () => ipcRenderer.invoke('hama:secStatus'),
   secScan: (kind, target) => ipcRenderer.invoke('hama:secScan', kind, target),
   secStop: () => ipcRenderer.invoke('hama:secStop'),

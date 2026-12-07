@@ -1,5 +1,6 @@
 #!/bin/bash
-# Hama OS canlı ISO derleyici (Ubuntu 24.04 tabanlı, BIOS + UEFI açılış).
+# Hama OS canlı ISO derleyici (Ubuntu 26.04 tabanlı, BIOS + UEFI açılış).
+# Kurulu 24.04 sistemler Ayarlar > Güncellemeler'den isteğe bağlı olarak 26.04'e yükseltilir (hama-release-upgrade).
 # Kullanım:  sudo ./os/build-iso.sh          ->  build/hama-os-0.1-amd64.iso
 # Gerekenler: debootstrap squashfs-tools xorriso mtools grub-pc-bin grub-efi-amd64-bin
 set -euo pipefail
@@ -7,7 +8,7 @@ set -euo pipefail
 VERSION=$(tr -d ' \n' < "$(dirname "$0")/../VERSION")
 # Electron sürümü ve paketin SHA256'sı: os/electron.txt (güncelleyici de aynı dosyayı kullanır)
 read -r ELECTRON_VERSION ELECTRON_SHA256 < "$(dirname "$0")/electron.txt"
-SUITE=noble
+SUITE=${SUITE:-resolute}
 MIRROR=${MIRROR:-http://archive.ubuntu.com/ubuntu}
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${WORK:-/var/tmp/hama-build}
@@ -28,10 +29,17 @@ in_chroot() { chroot "$CHROOT" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bi
   DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 http_proxy="${http_proxy:-}" https_proxy="${https_proxy:-}" "$@"; }
 
 # 1) Temel sistem
+# Başka bir Ubuntu sürümüyle derlenmiş eski chroot kullanılmaz
+if [ -x "$CHROOT/bin/bash" ] && [ "$(. "$CHROOT/etc/os-release"; echo "$VERSION_CODENAME")" != "$SUITE" ]; then
+  log "Eski chroot farklı sürüm, siliniyor"
+  cleanup; rm -rf "$CHROOT"
+fi
 if [ ! -x "$CHROOT/bin/bash" ]; then
   log "Temel sistem indiriliyor ($SUITE)"
   mkdir -p "$WORK"
-  debootstrap --arch=amd64 --variant=minbase --components=main,universe,restricted "$SUITE" "$CHROOT" "$MIRROR"
+  # Eski debootstrap yeni sürümün adını bilmeyebilir: Ubuntu betikleri hepsi aynı (gutsy)
+  DBS=/usr/share/debootstrap/scripts/$SUITE; [ -e "$DBS" ] || DBS=/usr/share/debootstrap/scripts/gutsy
+  debootstrap --arch=amd64 --variant=minbase --components=main,universe,restricted,multiverse "$SUITE" "$CHROOT" "$MIRROR" "$DBS"
 fi
 
 mount --bind /dev "$CHROOT/dev"; mount --bind /dev/pts "$CHROOT/dev/pts"
@@ -52,6 +60,10 @@ printf '#!/bin/sh\nexit 101\n' > "$CHROOT/usr/sbin/policy-rc.d"; chmod +x "$CHRO
 log "Paketler kuruluyor"
 PKGS=$(cat "$ROOT_DIR/os/packages.txt" "$ROOT_DIR/os/packages-extra.txt" 2>/dev/null | grep -v '^\s*#' | xargs)
 in_chroot apt-get update -q
+# 26.04: Rust coreutils yerine GNU coreutils (Hama betikleri GNU seçeneklerini kullanır). Ubuntu'nun önerdiği geçiş:
+in_chroot apt-get install -y -q --allow-remove-essential coreutils-from-gnu coreutils-from-uutils-
+# debootstrap sadece çıkış sürümünü kurar; güncellemeler (-updates, -security) de gelsin
+in_chroot apt-get full-upgrade -y -q
 in_chroot apt-get install -y -q --no-install-recommends $PKGS
 # Artık kullanılmayan paketler (önceki derlemelerden kalmış olabilir): LibreOffice yerine Hama Ofis
 in_chroot apt-get purge -y -q '^libreoffice.*' '^liblibreoffice.*' '^libuno.*' '^ure.*' '^uno-libs.*' >/dev/null 2>&1 || true

@@ -1,6 +1,6 @@
 # Hama OS
 
-HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 24.04 tabanı, Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
+HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 26.04 tabanı (eski kurulumlar 24.04'te kalır, Ayarlar > Güncellemeler'den isteğe bağlı yükseltilir), Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
 
 **Sürüm 0.2.** Diske kurulum ve güncelleme sistemi var. Henüz gerçek donanımda geniş çaplı test edilmedi.
 
@@ -26,7 +26,7 @@ açılış → tty1'de otomatik giriş → /etc/profile.d/hama-session.sh
 
 ## Canlı ISO derlemek
 
-Ubuntu 24.04 üzerinde:
+Ubuntu 24.04 ya da 26.04 üzerinde (ISO, Ubuntu 26.04 "resolute" tabanlı derlenir):
 
 ```bash
 sudo apt install debootstrap squashfs-tools xorriso mtools grub-pc-bin grub-efi-amd64-bin grub-common curl unzip

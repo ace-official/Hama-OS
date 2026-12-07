@@ -402,6 +402,8 @@ handle('hama:power', (a) => { flushStore(); return sys.power(a); });
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
 handle('hama:auth', (pw) => sys.authCheck(pw));
 handle('hama:authState', () => sys.authState());
+handle('hama:relUpStatus', () => sys.relUpStatus());
+handle('hama:relUpStart', () => sys.relUpStart());
 // Hama Security
 handle('hama:secStatus', () => sec.status());
 handle('hama:secScan', (kind, target) => sec.scan(String(kind || ''), typeof target === 'string' ? target : ''));

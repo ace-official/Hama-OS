@@ -360,7 +360,7 @@ function renderSettings(el){
       const btn=u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
       const back=['downloading','rolling'].includes(u.state)?'':st.prevVersion?`<div class="set"><span>Önceki sürüm<small>Son güncellemeden önceki sürüm: ${esc(st.prevVersion)}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`
         :`<div class="set"><span>Önceki sürüm<small>Yedek yok. Bir sonraki güncellemede şu anki sürüm yedeklenir, buradan ona geri dönebilirsin.</small></span><button class="sbtn ghost" disabled>Geri dön</button></div>`;
-      return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Otomatik denetleme<small>Günde bir kez</small></span></div>${back}`},
+      return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Otomatik denetleme<small>Günde bir kez</small></span></div>${back}${relUpHtml()}`},
     stor:storHtml,
     pwr:()=>`<div class="mh">Pil ve güç</div>
       ${st.bat!=null?`<div class="set"><span>Pil<small><span>${st.charging?'Şarj oluyor':'Pilde çalışıyor'}</span>${st.chargeLimit&&st.chargeLimit<100&&st.charging&&st.bat>=st.chargeLimit-1?'<span class="notr"> · </span><span>Sınıra ulaşıldı, şarj durdu</span>':''}</small></span><b class="notr" style="font-weight:500">%${Math.round(st.bat)}</b></div>`:''}
@@ -1214,6 +1214,23 @@ async function updApply(){
     if(s.state==='error'){clearInterval(t);st.upd={state:'error',msg:s.step};errBox('Güncelleme yapılamadı',s.step||'Bilinmeyen hata')}
     syncSettings()},1000);
 }
+// Ubuntu tabanı 24.04 ise isteğe bağlı 26.04 yükseltmesi (hama-release-upgrade). Sürerken durum 3 sn'de bir okunur.
+function relUpHtml(){const r=st.relup;
+  if(r&&r.state==='running')return `<div class="set"><span>Ubuntu 26.04'e yükseltiliyor<small><span>${esc(r.step||'Hazırlanıyor')}</span> · <span class="notr">%${r.percent||0}</span> · <span>Bilgisayarı kapatma, şarj aletini çıkarma.</span></small></span></div><div class="ibar"><i style="width:${r.percent||0}%"></i></div>`;
+  if(r&&r.state==='done')return `<div class="set"><span>Ubuntu 26.04'e yükseltildi<small>Bitirmek için bilgisayarı yeniden başlat.</small></span><button class="sbtn" id="uRelBoot">Yeniden başlat</button></div>`;
+  if(!st.base||st.base.codename!=='noble')return '';
+  return `<div class="set"><span>Ubuntu 26.04'e yükselt<small>${r&&r.state==='error'?`<span>Olmadı: ${esc(r.step||'')}</span> `:''}<span>Hama OS şu an Ubuntu 24.04 üzerinde çalışıyor. 26.04 daha yeni çekirdek ve sürücüler getirir. Yükseltme internet ister ve 30-60 dakika sürer; dosyaların ve ayarların korunur.</span></small></span><button class="sbtn ghost" id="uRel">${r&&r.state==='error'?'Tekrar dene':'Yükselt'}</button></div>`}
+let relT=null;
+function relPoll(){clearTimeout(relT);if(!H||!H.relUpStatus)return;H.relUpStatus().then(r=>{const was=JSON.stringify(st.relup||null);st.relup=r||null;if(JSON.stringify(st.relup)!==was)syncSettings();
+  if(r&&r.state==='running')relT=setTimeout(relPoll,3000)}).catch(()=>{})}
+async function relUp(){
+  if(!await confirmBox('Ubuntu 26.04\'e yükseltilsin mi?','Yükseltme 30-60 dakika sürer. Bu sırada bilgisayarı kapatma ve şarj aletini tak. Önemli dosyalarını önceden yedeklemen iyi olur. Yükseltme geri alınamaz.','Yükselt'))return;
+  if(!await askAuth('Ubuntu yükseltmesi için şifreni yaz.',{admin:true}))return;
+  const r=await H.relUpStart().catch(()=>null);
+  if(r&&r.ok){st.relup={state:'running',step:'Hazırlanıyor',percent:0};syncSettings();setTimeout(relPoll,1500);return}
+  const E={space:['Diskte yer yok','Yükseltme için en az 5 GB boş yer gerekli.'],battery:['Şarj aletini tak','Yükseltme sırasında pil bitmemeli. Şarj aletini takıp tekrar dene.'],denied:['Yönetici gerekli','Bunu sadece yönetici hesabı yapabilir.'],auth:['Şifre onayının süresi doldu','Tekrar dene.']};
+  const [t,m]=E[r&&r.error]||['Başlatılamadı','Yükseltme başlatılamadı. Tekrar dene.'];errBox(t,m)}
+if(H&&H.relUpStatus)setTimeout(relPoll,4000);
 async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(!await confirmBox('Önceki sürüme dönülsün mü?',`Hama OS ${p} sürümüne dönülecek ve masaüstü yeniden başlayacak. Dosyaların ve ayarların korunur.`,'Önceki sürüme dön'))return;
   if(!await askAuth('Önceki sürüme dönmek için şifreni yaz.',{admin:true}))return;
@@ -1414,7 +1431,7 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
     fit=(ss,ll,bg,min)=>{let L2=ll;while(L2>.05&&con(toHex(h,ss,L2),bg)<min)L2-=.01;return toHex(h,ss,L2)};
   const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','base','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
@@ -1482,7 +1499,7 @@ function settingsExtra(el){
     if(e.target.closest('#fpAdd'))fpEnrollBox();if(e.target.closest('#fpDel'))fpDeleteAll();
     if(e.target.id==='btScan')btScan(m);
     const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac,m);
-    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell();if(e.target.id==='uBack')updRollback()});
+    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell();if(e.target.id==='uBack')updRollback();if(e.target.id==='uRel')relUp();if(e.target.id==='uRelBoot')H.power('reboot')});
   m.addEventListener('change',async e=>{if(e.target.id==='sIdle'){st.idle=+e.target.value;save()}
     if((e.target.id==='sCurT'||e.target.id==='sCurS')&&H){const v={theme:m.querySelector('#sCurT').value,size:m.querySelector('#sCurS').value};if(!await H.set('cursor',v)){errBox('İmleç değiştirilemedi','Tekrar dene.');return}st.cursor={...st.cursor,...v};
       $('#welcome').innerHTML='<div class="wl-in"><span class="logo" style="width:72px;height:72px"></span><div class="spin"></div></div>';$('#welcome').classList.add('show');setTimeout(()=>H.restartShell(),400)}

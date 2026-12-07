@@ -1,0 +1,94 @@
+#!/bin/bash
+# Ubuntu tabanını yükselt: 24.04 (noble) -> 26.04 (resolute). hama-release-upgrade@<isteyen kullanıcı>.service başlatır.
+# Ayarlar > Güncellemeler > "Ubuntu 26.04'e yükselt". Yönetici + son 5 dakikadaki şifre onayı gerekir.
+# Durum: /run/hama-release-upgrade/status.json  Kayıt: /var/log/hama-release-upgrade.log
+# Yarıda kalırsa (internet kesildi vb.) tekrar başlatılınca kaldığı yerden sürer.
+# Çıkış: 2 istek yok, 3 yetki yok, 4 bu sistem yükseltilemez, 7 başka işlem sürüyor, 8 başarısız, 9 canlı USB, 10 şifre gerekli
+set -uo pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+FROM=noble TO=resolute
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+[ "$RUID" -ge 1000 ] || exit 3
+grep -qw boot=casper /proc/cmdline && exit 9
+. /usr/local/lib/hama/auth.sh
+hama_is_admin "$REQ" || exit 3
+hama_auth_ok "$REQ" || exit 10
+S=/run/hama-release-upgrade; mkdir -p "$S"; chmod 755 "$S"
+MARK=/var/lib/hama/release-upgrade
+st() { printf '{"state":"%s","step":"%s","percent":%s,"time":%s}\n' "$1" "$2" "${3:-0}" "$(date +%s)" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
+CODE=$(. /etc/os-release; echo "${VERSION_CODENAME:-}")
+# Başlamamış bir yükseltme sadece 24.04'te; başlamış olan (işaret var) her durumda sürdürülür
+if [ "$CODE" != "$FROM" ] && [ ! -e "$MARK.started" ]; then st error "Bu sistem yükseltilemez"; exit 4; fi
+[ -e "$MARK.done" ] && { st done "Yeniden başlat" 100; exit 0; }
+exec 9>/run/hama-release-upgrade.lock
+flock -n 9 || exit 7
+exec 8>/run/hama-packages.lock
+flock -w 1800 8 || { st error "Başka bir kurulum sürüyor"; exit 7; }
+systemctl is-active -q hama-update.service && { st error "Hama OS güncellemesi sürüyor"; exit 7; }
+LOG=/var/log/hama-release-upgrade.log
+exec >>"$LOG" 2>&1
+echo "==== $(date) $REQ: Ubuntu $FROM -> $TO yükseltmesi"
+fail() { echo "HATA: $1"; st error "$1"; exit 8; }
+AV=$(df --output=avail -k / | tail -1 | tr -d ' ')
+[ "${AV:-0}" -ge 5000000 ] || fail "Diskte en az 5 GB boş yer gerekli"
+APT=(-y -q -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef -o Dpkg::Use-Pty=0)
+# Kurulum ilerlemesi: apt'nin durum satırları (pmstatus:paket:yüzde:açıklama) -> arayüzdeki yüzde
+aptp() {
+  local from=$1 span=$2 step=$3; shift 3
+  apt-get "$@" -o APT::Status-Fd=3 3> >(while IFS=: read -r k _ p _; do
+    [ "$k" = pmstatus ] || [ "$k" = dlstatus ] || continue
+    st running "$step" $((from + ${p%%.*} * span / 100))
+  done)
+}
+apt_sources() { find /etc/apt -maxdepth 2 \( -name 'sources.list' -o -name '*.list' -o -name '*.sources' \) -path '/etc/apt/*' -type f; }
+
+st running "Hazırlanıyor" 1
+systemctl stop unattended-upgrades.service 2>/dev/null
+dpkg --configure -a
+apt-get -f install "${APT[@]}" || true
+if [ ! -e "$MARK.started" ]; then
+  st running "Şu anki sistem güncelleniyor" 3
+  timeout 900 apt-get update -q || fail "İnternet bağlantını kontrol et"
+  aptp 3 7 "Şu anki sistem güncelleniyor" full-upgrade "${APT[@]}" || fail "Şu anki sistem güncellenemedi"
+  # Geri dönüş için eski paket kaynakları
+  mkdir -p /var/lib/hama; rm -rf /var/lib/hama/apt-$FROM; cp -a /etc/apt /var/lib/hama/apt-$FROM
+  for f in $(apt_sources); do sed -i -E "s/\\b$FROM(-updates|-security|-backports|-proposed)?\\b/$TO\\1/g" "$f"; done
+  if ! timeout 900 apt-get update -q; then
+    # Yeni kaynaklara ulaşılamadı: hiçbir şey değişmeden eskiye dön
+    rm -rf /etc/apt && cp -a /var/lib/hama/apt-$FROM /etc/apt
+    apt-get update -q || true
+    fail "Ubuntu 26.04 paketlerine ulaşılamadı. İnternet bağlantını kontrol et."
+  fi
+  touch "$MARK.started"
+else
+  for f in $(apt_sources); do sed -i -E "s/\\b$FROM(-updates|-security|-backports|-proposed)?\\b/$TO\\1/g" "$f"; done
+  timeout 900 apt-get update -q || fail "İnternet bağlantını kontrol et"
+fi
+# Bundan sonrası geri alınamaz: yarıda kalırsa tekrar çalıştırılınca devam eder
+st running "Paketler indiriliyor" 10
+aptp 10 30 "Paketler indiriliyor" full-upgrade --download-only "${APT[@]}" || fail "Paketler indirilemedi. İnternet bağlantını kontrol et, sonra tekrar dene."
+st running "Kuruluyor" 40
+aptp 40 45 "Kuruluyor" full-upgrade "${APT[@]}" || { dpkg --configure -a; apt-get -f install "${APT[@]}"; aptp 40 45 "Kuruluyor" full-upgrade "${APT[@]}"; } || fail "Kurulum yarıda kaldı. Bilgisayarı kapatma, tekrar dene."
+st running "Son düzenlemeler" 86
+# 26.04'te adı değişen paketler; Hama betikleri GNU coreutils ile çalışır
+inst() { apt-get install "${APT[@]}" --no-install-recommends "$@" || echo "kurulamadı: $*"; }
+apt-get install "${APT[@]}" --allow-remove-essential coreutils-from-gnu coreutils-from-uutils- || echo "GNU coreutils kurulamadı"
+if dpkg-query -W -f='${Status}' bcmwl-kernel-source 2>/dev/null | grep -q "ok installed"; then
+  inst broadcom-sta-dkms && apt-get purge "${APT[@]}" bcmwl-kernel-source
+fi
+# Hama'nın istediği diğer paketler (yazdırma, Hama Security...)
+[ -x /usr/local/sbin/hama-packages ] && { flock -u 8; /usr/local/sbin/hama-packages || echo "ek paketler eksik"; }
+st running "Temizleniyor" 94
+apt-get autoremove --purge "${APT[@]}" || true
+apt-get clean
+# Hama'nın sürüm bilgisi (base-files yeni lsb-release getirmiş olabilir)
+VER=$(cat /opt/hama/VERSION 2>/dev/null || echo 0)
+printf 'DISTRIB_ID=HamaOS\nDISTRIB_RELEASE=%s\nDISTRIB_CODENAME=%s\nDISTRIB_DESCRIPTION="Hama OS %s"\n' "$VER" "$TO" "$VER" > /etc/lsb-release
+update-initramfs -u -k all || echo "initramfs güncellenemedi"
+update-grub || echo "update-grub olmadı"
+touch "$MARK.done"; rm -f "$MARK.started"
+echo "==== $(date) yükseltme bitti"
+st done "Yeniden başlat" 100
+exit 0

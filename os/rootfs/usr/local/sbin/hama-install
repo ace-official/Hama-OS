@@ -164,10 +164,11 @@ printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\n' "$KBL" "$KBV" > "$HC/ke
 echo "LANG=$LOC" > "$HC/locale"
 [ -n "$COLOR" ] && printf '{"color":"%s"}\n' "$COLOR" > "$HC/profile.json"
 ch chown -R hama:hama /home/hama/.config
+CODE=$(. "$T/etc/os-release" 2>/dev/null; echo "${VERSION_CODENAME:-resolute}")
 cat > "$T/etc/lsb-release" <<EOF
 DISTRIB_ID=HamaOS
 DISTRIB_RELEASE=$VER
-DISTRIB_CODENAME=noble
+DISTRIB_CODENAME=$CODE
 DISTRIB_DESCRIPTION="Hama OS $VER"
 EOF
 
