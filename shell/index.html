@@ -1884,7 +1884,7 @@ function micMute(v,key){if(!H||!H.micSet)return;
   H.micSet({mute:v}).then(m=>{if(!m)return;micApply(m,true);
     if(key){if(!m.has){$('#osdIco').innerHTML=I.micoff;$('#osdTxt').textContent=trUI('Mikrofon bulunamadı')}else{$('#osdIco').innerHTML=m.mute?I.micoff:I.micon;$('#osdTxt').textContent=trUI(m.mute?'Mikrofon kapalı':'Mikrofon açık')}
       $('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1600)}}).catch(()=>{})}
-function micVolInput(r){if(!micOn())return;const v=+r.value;r.style.setProperty('--v',v+'%');st.mic.vol=v;
+function micVolInput(r){if(!micOn())return;const v=+r.value;r.style.setProperty('--v',v+'%');st.mic.vol=v;osd(I.micon,v);
   if(st.mic.mute&&v>0){st.mic.mute=false;const b=$('#quick [data-act=micmute]');if(b){b.innerHTML=I.micon;b.closest('.qsl').classList.remove('off')}}
   clearTimeout(micT);micT=setTimeout(()=>{H.micSet({vol:v}).then(m=>{if(m&&!micDrag)micApply(m)}).catch(()=>{})},120)}
 document.addEventListener('pointerdown',e=>{if(e.target.id==='qMic'||e.target.id==='sMic')micDrag=true},true);
