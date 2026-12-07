@@ -1,6 +1,6 @@
 'use strict';
 // Hama OS kabuğu: shell/index.html'i tam ekran açar ve gerçek sisteme köprü kurar.
-const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, session, webContents, screen, Menu } = require('electron');
 const path = require('path');
 // Açılışta beklenmeyen bir hata olursa Electron görünmez bir hata kutusuyla asılı kalıyor ve ekran siyah
 // kalıyordu. Pencere açılmadan önceki hatalarda kapanılır; hama-session da güncellemeyi geri alır.
@@ -45,6 +45,9 @@ const diag = (m) => { try { process.stderr.write(`[hama ${new Date().toISOString
 app.on('render-process-gone', (_e, wc, d) => diag(`sayfa süreci kapandı: ${wc.getType()} ${(wc.getURL() || '').slice(0, 80)} sebep=${d.reason} kod=${d.exitCode}`));
 app.on('child-process-gone', (_e, d) => diag(`alt süreç kapandı: ${d.type} sebep=${d.reason} kod=${d.exitCode} ${d.name || ''}`));
 app.on('web-contents-created', (_e, c) => { c.on('unresponsive', () => diag(`yanıt vermiyor: ${c.getType()} ${(c.getURL() || '').slice(0, 80)}`)); c.on('responsive', () => diag(`yeniden yanıt veriyor: ${c.getType()}`)); });
+// Electron'un varsayılan menüsü kaldırılır: kısayolları (Ctrl+Shift+I geliştirici araçları, Ctrl+R yeniden yükle,
+// Ctrl+Shift+R, Ctrl+W pencereyi kapat...) kilit ekranında bile çalışıyordu.
+if (!DEV) Menu.setApplicationMenu(null);
 app.whenReady().then(() => setTimeout(() => diag('GPU: ' + JSON.stringify(app.getGPUFeatureStatus())), 3000));
 
 let win;
@@ -64,6 +67,9 @@ function createWindow() {
       sandbox: true,
       webviewTag: true,
       zoomFactor: SCALE,
+      // Güvenlik: geliştirici araçları kapalı. Açık olsaydı kilit ekranında Ctrl+Shift+I ile kabuğun
+      // konsolu açılıp kilit atlanabilir ve sistem köprüsü kullanılabilirdi.
+      devTools: DEV,
     },
   });
   keepZoom(win.webContents);
@@ -87,6 +93,7 @@ app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (e, prefs, params) => {
     // Siteler sistem köprüsüne erişemez; sadece bildirim iletme köprüsü yüklenir
     prefs.preload = path.join(__dirname, 'webview-preload.js');
+    prefs.devTools = DEV;
     prefs.nodeIntegration = false;
     prefs.contextIsolation = true;
     prefs.sandbox = true;
