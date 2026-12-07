@@ -1862,7 +1862,7 @@ document.addEventListener('keydown',e=>{if(front&&wins[front]&&wins[front]._key&
    hâlâ dinlemek istiyorsa (akışı açık) satır kaybolmaz; böylece tekrar açılabilir. */
 let micDrag=false,micT=0;
 const micOn=()=>!!(st.mic&&st.mic.has);
-const micApps=()=>{const a=(st.mic&&st.mic.apps)||[];return a.length?a.map(x=>esc(x)).join(', '):''};
+const micApps=()=>{const a=((st.mic&&st.mic.apps)||[]).filter(x=>x!=='Hama OS');return a.length?a.map(x=>esc(x)).join(', '):''};
 function micRow(){if(!micOn()||!st.mic.inUse)return '';const m=st.mic,v=m.vol;
   return `<div class="qmic"><div class="qmicl">${m.mute?trUI('Mikrofon kapalı'):trUI('Mikrofon kullanılıyor')}${micApps()?` · <span class="notr">${micApps()}</span>`:''}</div>
   <div class="qsl${m.mute?' off':''}"><button data-act="micmute" aria-pressed="${m.mute}" aria-label="${trUI(m.mute?'Mikrofonu aç':'Mikrofonu kapat')}" title="${trUI(m.mute?'Mikrofonu aç':'Mikrofonu kapat')}">${m.mute?I.micoff:I.micon}</button><input type="range" id="qMic" min="0" max="100" value="${v}" style="--v:${v}%" aria-label="${trUI('Mikrofon düzeyi')}"></div></div>`}
@@ -1884,7 +1884,7 @@ function micMute(v,key){if(!H||!H.micSet)return;
   H.micSet({mute:v}).then(m=>{if(!m)return;micApply(m,true);
     if(key){if(!m.has){$('#osdIco').innerHTML=I.micoff;$('#osdTxt').textContent=trUI('Mikrofon bulunamadı')}else{$('#osdIco').innerHTML=m.mute?I.micoff:I.micon;$('#osdTxt').textContent=trUI(m.mute?'Mikrofon kapalı':'Mikrofon açık')}
       $('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1600)}}).catch(()=>{})}
-function micVolInput(r){if(!micOn())return;const v=+r.value;r.style.setProperty('--v',v+'%');st.mic.vol=v;osd(I.micon,v);
+function micVolInput(r){if(!micOn())return;const v=+r.value;r.style.setProperty('--v',v+'%');st.mic.vol=v;if(r.id!=='qMic')osd(I.micon,v);
   if(st.mic.mute&&v>0){st.mic.mute=false;const b=$('#quick [data-act=micmute]');if(b){b.innerHTML=I.micon;b.closest('.qsl').classList.remove('off')}}
   clearTimeout(micT);micT=setTimeout(()=>{H.micSet({vol:v}).then(m=>{if(m&&!micDrag)micApply(m)}).catch(()=>{})},120)}
 document.addEventListener('pointerdown',e=>{if(e.target.id==='qMic'||e.target.id==='sMic')micDrag=true},true);
