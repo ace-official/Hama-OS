@@ -145,6 +145,8 @@ const I={
   discord:S('<rect width="24" height="24" rx="5.5" fill="#5865F2"/><path fill="#fff" transform="translate(4.6 4.9) scale(.6167)" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>'),
   more:S('<circle cx="4.5" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="19.5" cy="12" r="2.3"/>',F),
   bell:S('<path d="M12 2.5a1.5 1.5 0 0 1 1.5 1.5v.7A6 6 0 0 1 18 10.6v4.2l2 2.7v1H4v-1l2-2.7v-4.2a6 6 0 0 1 4.5-5.9V4A1.5 1.5 0 0 1 12 2.5ZM9.8 20h4.4a2.2 2.2 0 0 1-4.4 0Z"/>',F),
+  micon:S('<rect x="8.5" y="2.5" width="7" height="12.5" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'),
+  micoff:S('<path d="M15.5 9.8V6a3.5 3.5 0 0 0-6.9-.9M8.5 8.5v3a3.5 3.5 0 0 0 5.6 2.8M5 11.5a7 7 0 0 0 11.1 5.7M18.6 13.6a7 7 0 0 0 .4-2.1M12 18.5v3M3.5 3.5l17 17" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
   vol:v=>S('<path d="M3 9h4l5-4.5v15L7 15H3z" fill="currentColor"/>'+(v==0?'<path d="m16 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':'<path d="M15.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>'+(v>45?'<path d="M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':''))),
   files:S('<path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>',F),
   settings:S('<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>',F),
@@ -256,10 +258,10 @@ const APPS={
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
   settings:{n:'Ayarlar',flush:1,w:820,h:600,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['pwr','battico','Pil ve güç'],['inp','mouse','Touchpad ve fare'],['snd','speaker','Ses'],['stor','hdd','Depolama'],['cust','palette','Özelleştirme'],['a11y','access','Erişilebilirlik'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
-      el.querySelector('#sm').addEventListener('click',e=>{const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
+      el.querySelector('#sm').addEventListener('click',e=>{if(e.target.closest('[data-smicm]')){micMute('toggle');return}const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
       el.querySelector('#sm').addEventListener('input',e=>{const r=e.target.closest('[data-ir]');if(!r||!INP)return;r.style.setProperty('--v',r.value+'%');const v=(+r.value-50)/50;INP.cfg[r.dataset.ir]=v;clearTimeout(inpT);inpT=setTimeout(()=>inpSave({[r.dataset.ir]:v}),150)});
       el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s="inp"]');if(b)inpLoad(el)});
-      el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
+      el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sMic')micVolInput(e.target);if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
       el.dataset.sec='acc';renderSettings(el)}},
   printers:{n:'Yazıcılar',w:640,h:520,flush:1,body:()=>H?`<div class="prapp"><div class="prtop"><b>Yazıcılar</b><button class="sbtn ghost" data-pa="refresh">Yenile</button><button class="sbtn" data-pa="add">Yazıcı ekle</button></div><div class="prbody"><div class="prempty"><span class="prspin"></span></div></div></div>`:`<div class="splash">${ICO('printers')}<b>Yazıcılar</b><p>Yazıcılar, Hama OS kurulu bilgisayarda çalışır.</p></div>`,
     init(el){if(H)printersInit(el)}},
@@ -319,7 +321,7 @@ function renderSettings(el){
       <div class="set"><span>Doğal kaydırma</span>${on('natural_mouse')}</div>
       ${rng('speed_mouse','İmleç hızı')}
       <div class="set"><span>Sol elle kullanım<small>Sol ve sağ tuşların yeri değişir</small></span>${on('left_handed')}</div>`},
-    snd:()=>`<div class="mh">Ses</div><div class="set ${st.cap.audio?'':'na'}"><span>Ses düzeyi${st.cap.audio?'':'<small>Ses aygıtı bulunamadı</small>'}</span><input type="range" id="sVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div><div class="set"><span>Rahatsız etme<small>Bildirimler sessize alınır</small></span>${sw('dnd')}</div>${H?`<div class="csec"><b>Çıkış</b><small>Kulaklık takınca ya da Bluetooth hoparlör bağlanınca ses kendiliğinden ona geçer.</small><div class="btl" style="margin-top:10px">${outRows()}</div></div>`:''}`,
+    snd:()=>`<div class="mh">Ses</div><div class="set ${st.cap.audio?'':'na'}"><span>Ses düzeyi${st.cap.audio?'':'<small>Ses aygıtı bulunamadı</small>'}</span><input type="range" id="sVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div><div class="set"><span>Rahatsız etme<small>Bildirimler sessize alınır</small></span>${sw('dnd')}</div>${micSec()}${H?`<div class="csec"><b>Çıkış</b><small>Kulaklık takınca ya da Bluetooth hoparlör bağlanınca ses kendiliğinden ona geçer.</small><div class="btl" style="margin-top:10px">${outRows()}</div></div>`:''}`,
     lang:()=>{const cur=st.kb||st.keyboard||'us',cur2=st.keyboard2||'';return `<div class="mh">Dil ve klavye</div>
       <div class="csec"><b>Sistem dili</b><small>Menüler ve uygulamalar bu dilde görünür.</small><div class="row" style="margin-top:10px"><span class="seg">${[['tr','Türkçe'],['en','English']].map(([k,n])=>`<button class="${LANG()===k?'on':''} notr" data-slang="${k}">${n}</button>`).join('')}</span></div></div>
       <div class="csec"><b>Klavye düzeni</b><small>Klavyendeki tuşlara uyan düzen.</small><div class="row" style="margin-top:10px"><select class="tin" id="sKb" style="width:220px">${Object.entries(KBS).map(([k,n])=>`<option value="${k}" ${cur===k?'selected':''} class="notr">${n}</option>`).join('')}</select></div></div>
@@ -374,7 +376,7 @@ function renderSettings(el){
       ${H?`<div class="sth">Yedekleme</div><div class="set"><span>Ayarları yedekle<small>Tema, duvar kağıdı, raf, başlatıcı düzeni, kısayollar ve diğer ayarlar bir dosyaya kaydedilir</small></span><button class="sbtn ghost" data-bkp="save">Yedekle</button></div>
       <div class="set"><span>Yedekten geri yükle<small>Kaydettiğin yedek dosyasını seç; ayarlar hemen uygulanır</small></span><button class="sbtn ghost" data-bkp="load">Geri yükle</button></div>`:''}
       <div class="set"><span>Sistem raporu<small>Bir şey çalışmıyorsa raporu oluştur; ekranın fotoğrafını ya da ~/hama-rapor.txt dosyasını gönder</small></span><button class="sbtn ghost" id="sReport">Oluştur</button></div>`};
-  m.innerHTML=SEC[sec]();if(sec==='cust'&&st.online)loadPhotos(m,false);if(sec==='snd')loadOuts();if(sec==='stor')loadStor(false);if(sec==='net')loadNetX(false);
+  m.innerHTML=SEC[sec]();if(sec==='cust'&&st.online)loadPhotos(m,false);if(sec==='snd'){loadOuts();micLoad(true)}if(sec==='stor')loadStor(false);if(sec==='net')loadNetX(false);
   if(sec==='acc'&&H&&!st.live&&Date.now()-usersAt>10000){usersAt=Date.now();loadUsers().then(()=>{const l=m.querySelector('.ulist');if(l)l.innerHTML=userRows()});
     const f0=JSON.stringify(st.fp||null);fpRefresh().then(()=>{if(JSON.stringify(st.fp||null)!==f0)syncSettings()})}
 }
@@ -1346,7 +1348,7 @@ function show(name){
   if(openPop===name){hideAll();return}
   hideAll();openPop=name;pops[name].classList.add('open');btns[name].classList.add('on');
   if(name==='launcher'){st.folder=null;$('#q').value='';renderLauncher();setTimeout(()=>$('#q').focus(),60)}
-  if(name==='quick')renderQuick();
+  if(name==='quick'){renderQuick();micLoad()}
   if(name==='center'){renderCenter();st.unread=false;syncBell()}
   if(name==='cal'){calMonth=new Date();renderCal()}
   if(name==='power')$('#power').innerHTML=`${st.guest?`<button class="pwi" data-pw="logout">${I.user}Misafir oturumunu kapat</button><div class="pwsep"></div>`:''}<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
@@ -1814,7 +1816,7 @@ const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
   <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}${pmTile()}</div>
   <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
-  <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>
+  <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>${micRow()}
   <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
   // Değişiklik yoksa yeniden çizme: her yoklamada baştan çizmek fare üstündeyken titremeye yol açıyordu
   if(q._h===html&&q.firstElementChild)return;q._h=html;q.innerHTML=html;
@@ -1823,6 +1825,7 @@ $('#quick').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.t)toggle(t.dataset.t);
   else if(t.dataset.act==='mute'){setVol(st.vol?0:50);renderQuick()}
+  else if(t.dataset.act==='micmute')micMute('toggle');
   else if(t.dataset.act==='settings'){hideAll();openApp('settings')}
   else if(t.dataset.act==='upd'){hideAll();openUpdSec()}
   else if(t.dataset.act==='lock')lockNow();
@@ -1833,6 +1836,7 @@ $('#quick').addEventListener('click',e=>{
 });
 $('#quick').addEventListener('input',e=>{
   if(e.target.id==='qVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%');e.target.previousElementSibling.innerHTML=I.vol(st.vol)}
+  if(e.target.id==='qMic')micVolInput(e.target);
   if(e.target.id==='qKbd'){st.kbd=+e.target.value;e.target.style.setProperty('--v',st.kbd+'%');sysSet('kbd',st.kbd)}
   if(e.target.id==='qBri'){setBri(+e.target.value);setTimeout(syncSettings);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}
 });
@@ -1852,6 +1856,41 @@ function setVol(v,quiet,push=true){
 $('#bVol').addEventListener('click',e=>{e.stopPropagation();hideAll();setVol(st.vol)});
 $('#bVol').addEventListener('wheel',e=>{e.preventDefault();setVol(st.vol+(e.deltaY<0?5:-5))},{passive:false});
 document.addEventListener('keydown',e=>{if(front&&wins[front]&&wins[front]._key&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!openPop)wins[front]._key(e)});
+
+/* ---------- Mikrofon ----------
+   Hızlı ayarlarda sadece bir uygulama mikrofonu kullanırken görünür. Mikrofon kapalıyken bile bir uygulama
+   hâlâ dinlemek istiyorsa (akışı açık) satır kaybolmaz; böylece tekrar açılabilir. */
+let micDrag=false,micT=0;
+const micOn=()=>!!(st.mic&&st.mic.has);
+const micApps=()=>{const a=(st.mic&&st.mic.apps)||[];return a.length?a.map(x=>esc(x)).join(', '):''};
+function micRow(){if(!micOn()||!st.mic.inUse)return '';const m=st.mic,v=m.vol;
+  return `<div class="qmic"><div class="qmicl">${m.mute?trUI('Mikrofon kapalı'):trUI('Mikrofon kullanılıyor')}${micApps()?` · <span class="notr">${micApps()}</span>`:''}</div>
+  <div class="qsl${m.mute?' off':''}"><button data-act="micmute" aria-pressed="${m.mute}" aria-label="${trUI(m.mute?'Mikrofonu aç':'Mikrofonu kapat')}" title="${trUI(m.mute?'Mikrofonu aç':'Mikrofonu kapat')}">${m.mute?I.micoff:I.micon}</button><input type="range" id="qMic" min="0" max="100" value="${v}" style="--v:${v}%" aria-label="${trUI('Mikrofon düzeyi')}"></div></div>`}
+function micSec(){if(!H)return '';if(!micOn())return `<div class="csec"><b>Mikrofon</b><small>Mikrofon bulunamadı.</small></div>`;const m=st.mic;
+  return `<div class="csec"><b>Mikrofon</b><small><span class="notr">${esc(m.name||'')}</span>${m.inUse&&micApps()?` · ${trUI('Kullanan')}: <span class="notr">${micApps()}</span>`:''}</small>
+    <div class="set" style="margin-top:6px"><span>Mikrofon düzeyi</span><input type="range" id="sMic" min="0" max="100" value="${m.vol}" style="--v:${m.vol}%" aria-label="Mikrofon düzeyi"></div>
+    <div class="set"><span>Mikrofonu kapat<small>Klavyedeki mikrofon tuşu da açıp kapatır</small></span><button class="sw" data-smicm aria-pressed="${!!m.mute}" aria-label="Aç/kapat"></button></div></div>`}
+function micApply(m,force){if(!m)return;const was=st.mic;st.mic=m;
+  // Hızlı ayarlar: satır gelip gidiyorsa baştan çiz, yoksa yerinde güncelle (kaydırıcı sürüklenirken dokunma)
+  if(openPop==='quick'){const row=$('#quick .qmic');if(!!row!==(m.has&&m.inUse))renderQuick();
+    else if(row&&!micDrag){const b=row.querySelector('[data-act=micmute]'),r=row.querySelector('#qMic');b.innerHTML=m.mute?I.micoff:I.micon;b.setAttribute('aria-pressed',m.mute);
+      b.title=b.ariaLabel=trUI(m.mute?'Mikrofonu aç':'Mikrofonu kapat');row.querySelector('.qsl').classList.toggle('off',m.mute);
+      row.querySelector('.qmicl').innerHTML=(m.mute?trUI('Mikrofon kapalı'):trUI('Mikrofon kullanılıyor'))+(micApps()?` · <span class="notr">${micApps()}</span>`:'');
+      if(document.activeElement!==r||force){r.value=m.vol;r.style.setProperty('--v',m.vol+'%')}}}
+  const w=wins.settings;if(w&&w.dataset.sec==='snd'&&!micDrag&&(force||JSON.stringify(was)!==JSON.stringify(m))&&document.activeElement!==w.querySelector('#sMic'))syncSettings()}
+let micLT=0;
+function micLoad(lazy){if(!H||!H.mic||(lazy&&Date.now()-micLT<2500))return;micLT=Date.now();H.mic().then(m=>micApply(m)).catch(()=>{})}
+function micMute(v,key){if(!H||!H.micSet)return;
+  H.micSet({mute:v}).then(m=>{if(!m)return;micApply(m,true);
+    if(key){if(!m.has){$('#osdIco').innerHTML=I.micoff;$('#osdTxt').textContent=trUI('Mikrofon bulunamadı')}else{$('#osdIco').innerHTML=m.mute?I.micoff:I.micon;$('#osdTxt').textContent=trUI(m.mute?'Mikrofon kapalı':'Mikrofon açık')}
+      $('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1600)}}).catch(()=>{})}
+function micVolInput(r){if(!micOn())return;const v=+r.value;r.style.setProperty('--v',v+'%');st.mic.vol=v;
+  if(st.mic.mute&&v>0){st.mic.mute=false;const b=$('#quick [data-act=micmute]');if(b){b.innerHTML=I.micon;b.closest('.qsl').classList.remove('off')}}
+  clearTimeout(micT);micT=setTimeout(()=>{H.micSet({vol:v}).then(m=>{if(m&&!micDrag)micApply(m)}).catch(()=>{})},120)}
+document.addEventListener('pointerdown',e=>{if(e.target.id==='qMic'||e.target.id==='sMic')micDrag=true},true);
+addEventListener('pointerup',()=>{if(micDrag){micDrag=false;setTimeout(micLoad,300)}},true);
+if(H&&H.onMic)H.onMic(m=>micApply(m));
+if(H)setTimeout(micLoad,1500);
 
 /* ---------- Bildirimler ---------- */
 function syncBell(){$('#bBell').classList.toggle('has-unread',st.unread)}
@@ -2235,7 +2274,7 @@ if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
 function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.t<400)return;HWSRC[k]={src,t:now};hwKey(k)}
-const DOMHW={AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle'};
+const DOMHW={AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle'};
 window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(!locked()||/^vol|mute|bri/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
 let pwrAt=-1e9;
@@ -2252,6 +2291,7 @@ function hwKey(k){
   if(k==='tablet-on'||k==='tablet-off'){st.tablet=k==='tablet-on';applyTablet();if(openPop==='quick')renderQuick();return}
   if(k==='volup')setVol(st.vol+5);else if(k==='voldown')setVol(st.vol-5);
   else if(k==='mute'){if(st.vol>0){st.lastVol=st.vol;setVol(0)}else setVol(st.lastVol||50)}
+  else if(k==='micmute'){micMute('toggle',true);return}
   else if(k==='briup'||k==='bridown'){if(!st.cap.bri)return;setBri(Math.max(10,Math.min(100,(st.bri||50)+(k==='briup'?5:-5))));osd(I.sun,st.bri);syncSettings()}
   else if(/^kbd/.test(k)){if(!st.cap.kbd)return;st.kbd=k==='kbdtoggle'?(st.kbd?0:60):Math.max(0,Math.min(100,(st.kbd||0)+(k==='kbdup'?10:-10)));sysSet('kbd',st.kbd);osd(I.kbdlight,st.kbd)}
   if(openPop==='quick')renderQuick()}

@@ -29,6 +29,7 @@ function kind(s, p) {
 const RANK = { bt: 5, usb: 4, phones: 3, speaker: 2, hdmi: 1 };
 
 let notify = () => {};
+let micNotify = () => {};
 let known = null; // sink adı -> { port adı -> takılı mı }
 let userPick = null; // kullanıcının en son seçtiği çıkış (sink adı)
 let lastSig = '', lastDef = '';
@@ -153,6 +154,50 @@ async function check() {
 }
 function schedule(ms = 500) { clearTimeout(timer); timer = setTimeout(check, ms); }
 
+// Mikrofon: varsayılan giriş, düzeyi, kapalı mı ve şu an kullanan uygulamalar.
+// Ekran kaydının ses çıkışını dinlemesi (monitor) ve ses düzeyi göstergeleri mikrofon kullanımı sayılmaz.
+const isMonSrc = (s) => !s || /\.monitor$/.test(s.name || '') || (s.properties || {})['device.class'] === 'monitor'
+  || (s.monitor_of_sink && s.monitor_of_sink !== 'n/a');
+const isPeak = (o) => { const p = o.properties || {}; return p['stream.monitor'] === 'true' || p['application.id'] === 'org.PulseAudio.pavucontrol' || /peak detect/i.test(p['media.name'] || ''); };
+const volPct = (s) => { const c = Object.values(s.volume || {})[0]; const m = c && String(c.value_percent || '').match(/\d+/); return m ? Math.min(150, parseInt(m[0], 10)) : null; };
+const appName = (o) => { const p = o.properties || {}, n = p['application.name'] || p['application.process.binary'] || '';
+  return /^(electron|chromium|hama)/i.test(n) || /^electron$/i.test(p['application.process.binary'] || '') ? 'Hama OS' : n; };
+let lastMic = '', micTimer = null;
+async function mic() {
+  const srcs = await list('sources');
+  if (!srcs) return null;
+  const real = srcs.filter((s) => !isMonSrc(s));
+  if (!real.length) return { has: false };
+  const def = (await pactl(['get-default-source']) || '').trim();
+  const d = real.find((s) => s.name === def) || real[0];
+  const mon = new Set(srcs.filter(isMonSrc).map((s) => s.index));
+  const users = ((await list('source-outputs')) || []).filter((o) => !mon.has(o.source) && !isPeak(o));
+  const v = volPct(d);
+  return { has: true, vol: v === null ? 100 : v, mute: !!d.mute, inUse: users.length > 0, apps: [...new Set(users.map(appName).filter(Boolean))], name: d.description || d.name };
+}
+async function setMic(o) {
+  o = o || {};
+  if (o.vol !== undefined) {
+    const v = Math.max(0, Math.min(100, Math.round(Number(o.vol) || 0)));
+    await pactl(['set-source-volume', '@DEFAULT_SOURCE@', `${v}%`]);
+    // Kapalıyken düzeyi değiştirmek mikrofonu açar
+    if (v > 0 && o.mute === undefined) await pactl(['set-source-mute', '@DEFAULT_SOURCE@', '0']);
+  }
+  if (o.mute !== undefined) await pactl(['set-source-mute', '@DEFAULT_SOURCE@', o.mute === 'toggle' ? 'toggle' : o.mute ? '1' : '0']);
+  const m = await mic();
+  if (m) lastMic = JSON.stringify(m);
+  return m;
+}
+function micCheck() {
+  clearTimeout(micTimer);
+  micTimer = setTimeout(async () => {
+    const m = await mic().catch(() => null);
+    if (!m) return;
+    const sig = JSON.stringify(m);
+    if (sig !== lastMic) { lastMic = sig; micNotify(m); }
+  }, 250);
+}
+
 function watch() {
   if (sub) return;
   try { sub = spawn('pactl', ['subscribe'], { env: { ...process.env, LC_ALL: 'C' } }); } catch { sub = null; }
@@ -161,13 +206,15 @@ function watch() {
   sub.stdout.on('data', (d) => {
     buf += d; const lines = buf.split('\n'); buf = lines.pop();
     if (lines.some((l) => /on (sink|card|server) /.test(l) && !/on sink-input/.test(l))) { subTries = 0; schedule(); }
+    if (lines.some((l) => /on (source|source-output|server) /.test(l))) micCheck();
   });
   sub.on('error', () => {});
   sub.on('exit', () => { sub = null; setTimeout(watch, Math.min(30000, 2000 * ++subTries)); });
 }
 
-function start(onChange) {
+function start(onChange, onMic) {
   if (typeof onChange === 'function') notify = onChange;
+  if (typeof onMic === 'function') micNotify = onMic;
   watch();
   schedule(1500);
 }
@@ -178,6 +225,6 @@ async function select(sink, port) {
   await useSink(sink, port);
   return true;
 }
-function stop() { if (sub) { sub.removeAllListeners('exit'); sub.kill(); sub = null; } clearTimeout(timer); }
+function stop() { if (sub) { sub.removeAllListeners('exit'); sub.kill(); sub = null; } clearTimeout(timer); clearTimeout(micTimer); }
 
-module.exports = { start, stop, outputs, select, check };
+module.exports = { start, stop, outputs, select, check, mic, setMic };

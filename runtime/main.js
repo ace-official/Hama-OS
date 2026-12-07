@@ -384,6 +384,11 @@ handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisib
 handle('hama:status', () => sys.status());
 handle('hama:audioOuts', () => audio.outputs());
 handle('hama:audioSelect', (sink, port) => audio.select(sink, port));
+handle('hama:mic', () => audio.mic());
+handle('hama:micSet', (o) => { o = o && typeof o === 'object' ? o : {}; const q = {};
+  if (o.vol !== undefined) q.vol = Number(o.vol);
+  if (o.mute !== undefined) q.mute = o.mute === 'toggle' ? 'toggle' : !!o.mute;
+  return audio.setMic(q); });
 handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => { flushStore(); return sys.power(a); });
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
@@ -723,7 +728,7 @@ handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power' };
+const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power' };
 const { spawn } = require('child_process');
 const watching = new Map();
 const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
@@ -929,6 +934,6 @@ app.whenReady().then(() => {
   app.on('session-created', (s) => { if (![web, session.defaultSession].includes(s)) s.on('will-download', onDownload); });
   createWindow();
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
-  audio.start((info) => { if (win) win.webContents.send('hama:audio', info); });
+  audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); });
 });
 app.on('window-all-closed', () => app.quit());

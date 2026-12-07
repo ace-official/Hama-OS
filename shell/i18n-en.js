@@ -185,3 +185,6 @@ Object.assign(EN,{'Hava':'Weather','Sade ve hareketli hava durumu':'Simple weath
 'Hafif yağmur':'Light rain','Yağmur':'Rain','Şiddetli yağmur':'Heavy rain','Donan yağmur':'Freezing rain','Hafif kar':'Light snow','Kar':'Snow','Yoğun kar':'Heavy snow','Kar taneleri':'Snow grains',
 'Hafif sağanak':'Light showers','Sağanak':'Showers','Şiddetli sağanak':'Heavy showers','Kar sağanağı':'Snow showers','Yoğun kar sağanağı':'Heavy snow showers','Gök gürültülü fırtına':'Thunderstorm','Dolulu fırtına':'Thunderstorm with hail'});
 Object.assign(EN,{"Hava'yı aç":'Open Weather'});
+// Mikrofon
+Object.assign(EN,{'Mikrofon':'Microphone','Mikrofon kapalı':'Microphone off','Mikrofon açık':'Microphone on','Mikrofon kullanılıyor':'Microphone in use','Mikrofonu aç':'Turn on microphone','Mikrofonu kapat':'Turn off microphone',
+'Mikrofon düzeyi':'Microphone level','Mikrofon bulunamadı.':'No microphone found.','Mikrofon bulunamadı':'No microphone found','Kullanan':'Used by','Klavyedeki mikrofon tuşu da açıp kapatır':'The microphone key on your keyboard also turns it on and off'});
