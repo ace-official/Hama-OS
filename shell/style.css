@@ -889,6 +889,16 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 .win.closing{opacity:0;transform:translateY(6px) scale(.94);transition:opacity .21s cubic-bezier(.4,0,.2,1),transform .21s cubic-bezier(.4,0,.2,1);pointer-events:none;will-change:transform,opacity}
 /* Raf ikonu: Windows benzeri küçültme / geri getirme tepkisi */
 .win.dragging{transition:none}
+/* Boyutlandırma tutamakları: kenarlarda 6px, köşelerde 14px; görünmez, sadece imleç değişir */
+.rz{position:absolute;z-index:30;touch-action:none}
+.rz-n,.rz-s{left:14px;right:14px;height:6px;cursor:ns-resize}.rz-n{top:0}.rz-s{bottom:0}
+.rz-e,.rz-w{top:14px;bottom:14px;width:6px;cursor:ew-resize}.rz-e{right:0}.rz-w{left:0}
+.rz-ne,.rz-nw,.rz-se,.rz-sw{width:14px;height:14px}.rz-ne{top:0;right:0;cursor:nesw-resize}.rz-sw{bottom:0;left:0;cursor:nesw-resize}.rz-nw{top:0;left:0;cursor:nwse-resize}.rz-se{bottom:0;right:0;cursor:nwse-resize}
+.win.max>.rz,.win.snapL>.rz,.win.snapR>.rz,.win.full>.rz,.win.min>.rz,body.tablet .win>.rz{display:none}
+/* Boyutlandırırken imleç her yerde aynı kalsın, siteler fareyi yakalamasın */
+body.rzing webview,body.rzing iframe{pointer-events:none}
+body.rzing[data-rz=n] *,body.rzing[data-rz=s] *{cursor:ns-resize!important}body.rzing[data-rz=e] *,body.rzing[data-rz=w] *{cursor:ew-resize!important}
+body.rzing[data-rz=ne] *,body.rzing[data-rz=sw] *{cursor:nesw-resize!important}body.rzing[data-rz=nw] *,body.rzing[data-rz=se] *{cursor:nwse-resize!important}
 .wt{height:42px;background:var(--panel);display:flex;align-items:center;padding:0 8px 0 14px;gap:10px;cursor:default;flex:none;touch-action:none}
 .wt svg{width:18px;height:18px}
 .wt .n{flex:1;font-size:14px;font-weight:500}
