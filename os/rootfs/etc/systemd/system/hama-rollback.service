@@ -4,4 +4,4 @@ Description=Hama OS önceki sürüme dönüş
 [Service]
 Environment=LC_ALL=C
 Type=oneshot
-ExecStart=/usr/local/sbin/hama-rollback
+ExecStart=/usr/local/sbin/hama-rollback auto

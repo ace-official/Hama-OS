@@ -544,10 +544,14 @@ function prevVersion() {
 // Geri dönülen sürüm bir daha kendiliğinden önerilmez
 const skippedVersion = () => { try { return fs.readFileSync(path.join(HAMA_DIR, 'state', 'skip'), 'utf8').trim(); } catch { return ''; } };
 async function rollback() {
-  if (isLive() || !prevVersion()) return false;
-  const prev = prevVersion();
-  await run('systemctl', ['start', 'hama-rollback.service'], 180000);
-  return version() === prev;
+  if (isLive() || !prevVersion()) return { error: 'fail' };
+  if (!authOk()) return { error: 'auth' };
+  const prev = prevVersion(), unit = `hama-rollback@${ME}.service`;
+  await run('systemctl', ['start', unit], 180000);
+  if (version() === prev) return { ok: true };
+  const code = parseInt(await run('systemctl', ['show', '-p', 'ExecMainStatus', '--value', unit]) || '', 10);
+  if (code === 10) { authAt = 0; return { error: 'auth' }; }
+  return { error: 'fail' };
 }
 
 // Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
@@ -1023,8 +1027,8 @@ function isGuestHome(h) { try { const s = fs.lstatSync(path.join(h, '.hama-guest
 function isGuest() { return ME === 'misafir' && isGuestHome(HOME); }
 async function guestSet(on, own) {
   if (isLive()) return { error: 'live' };
-  if (!own) return { error: 'wrong' };
-  return rootRequest('users', ['guest', b64(own), 'misafir', '', '', on ? '1' : '0']);
+  if (!own && !authOk()) return { error: 'auth' };
+  return authed(own, rootRequest('users', ['guest', b64(own), 'misafir', '', '', on ? '1' : '0']));
 }
 async function guestLogout() {
   if (!isGuest()) return { error: 'invalid' };
@@ -1058,7 +1062,22 @@ function profileSave(o) {
   } catch { return false; }
 }
 const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
-const USER_ERR = { 2: 'fail', 3: 'denied', 4: 'invalid', 5: 'exists', 6: 'wrong', 7: 'busy', 8: 'fail', 9: 'live' };
+const USER_ERR = { 2: 'fail', 3: 'denied', 4: 'invalid', 5: 'exists', 6: 'wrong', 7: 'busy', 8: 'fail', 9: 'live', 10: 'auth' };
+// ---------------- Şifre onayı ----------------
+// Tehlikeli işlemler (eski sürüme dönme, sistem paketleri, kullanıcılar, Ubuntu yükseltmesi, Hama Security'yi kapatma)
+// şifre ister. Doğru şifreden sonra 5 dakika tekrar sorulmaz. Asıl denetim root betiklerinde (/run/hama-auth);
+// buradaki zaman sadece arayüzün gereksiz yere sormaması için.
+let authAt = 0;
+const authOk = () => Date.now() - authAt < 285000;
+const authed = async (pw, p) => { const r = await p; if (r && r.ok && pw) authAt = Date.now(); if (r && r.error === 'auth') authAt = 0; return r; };
+async function authCheck(pw) {
+  if (typeof pw !== 'string' || !pw || pw.length > 1024) return { error: 'wrong' };
+  const r = await rootRequest('auth', ['check', b64(pw)]);
+  if (r.ok) authAt = Date.now();
+  return r;
+}
+async function authForget() { authAt = 0; if (isLive()) return { ok: true }; return rootRequest('auth', ['forget']); }
+const authState = () => ({ ok: authOk(), admin: isAdmin(), live: isLive() });
 async function rootRequest(kind, lines) {
   const dir = process.env.XDG_RUNTIME_DIR || `/run/user/${os.userInfo().uid}`;
   const file = path.join(dir, `hama-${kind}`);
@@ -1076,23 +1095,23 @@ async function userAdd(o) {
   const user = String(o.user || ''), name = String(o.name || '').slice(0, 64), pw = String(o.pw || ''), own = String(o.own || '');
   if (!/^[a-z][a-z0-9_-]{0,31}$/.test(user) || /[\n\r]/.test(name)) return { error: 'invalid' };
   if (pw.length < 4 || /\n/.test(pw)) return { error: 'short' };
-  if (!own) return { error: 'wrong' };
+  if (!own && !authOk()) return { error: 'auth' };
   if (users().some((u) => u.user === user)) return { error: 'exists' };
-  return rootRequest('users', ['add', b64(own), user, b64(name), b64(pw), o.admin ? '1' : '0']);
+  return authed(own, rootRequest('users', ['add', b64(own), user, b64(name), b64(pw), o.admin ? '1' : '0']));
 }
 async function userDel(user, own) {
   if (isLive()) return { error: 'live' };
   user = String(user || '');
   if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
-  if (!own) return { error: 'wrong' };
-  return rootRequest('users', ['del', b64(own), user, '', '', '0']);
+  if (!own && !authOk()) return { error: 'auth' };
+  return authed(own, rootRequest('users', ['del', b64(own), user, '', '', '0']));
 }
 async function userAdmin(user, admin, own) {
   if (isLive()) return { error: 'live' };
   user = String(user || '');
   if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
-  if (!own) return { error: 'wrong' };
-  return rootRequest('users', ['admin', b64(own), user, '', '', admin ? '1' : '0']);
+  if (!own && !authOk()) return { error: 'auth' };
+  return authed(own, rootRequest('users', ['admin', b64(own), user, '', '', admin ? '1' : '0']));
 }
 // Başka kullanıcıya geç: şifre doğruysa masaüstü kapanır, hama-login o kullanıcıyla açar
 async function switchUser(user, pw) {
@@ -1373,8 +1392,11 @@ async function printFile(file, name, o = {}) {
   return { ok: true, job: m ? m[1] : '' };
 }
 
-// Yazdırma paketlerini kur (hama-packages.service, polkit ile şifresiz)
-const printingInstall = async () => (await run('systemctl', ['start', '--no-block', 'hama-packages.service'], 10000)) !== null;
+// Sistem paketlerini kur (yazdırma, torrent motoru): hama-packages@<kullanıcı>, son 5 dakikadaki şifre onayıyla
+const printingInstall = async () => {
+  if (!authOk()) return { error: 'auth' };
+  return (await run('systemctl', ['start', '--no-block', `hama-packages@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
+};
 // Yazdır önizlemesi: PDF sayfaları küçük resim olarak (poppler, cups-filters ile gelir)
 async function pdfPreview(file, max = 40, width = 1000) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hama-prv-'));
@@ -1386,5 +1408,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { authCheck, authForget, authState, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

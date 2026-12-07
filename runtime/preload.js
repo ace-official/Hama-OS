@@ -7,6 +7,9 @@ contextBridge.exposeInMainWorld('hama', {
   set: (key, value) => ipcRenderer.invoke('hama:set', String(key), value),
   power: (action) => ipcRenderer.invoke('hama:power', String(action)),
   unlock: (password) => ipcRenderer.invoke('hama:unlock', String(password)),
+  auth: (pw) => ipcRenderer.invoke('hama:auth', String(pw)),
+  authState: () => ipcRenderer.invoke('hama:authState'),
+  authForget: () => ipcRenderer.invoke('hama:authForget'),
   connect: (ssid, password, hidden) => ipcRenderer.invoke('hama:connect', String(ssid), String(password || ''), !!hidden),
   disks: () => ipcRenderer.invoke('hama:disks'),
   install: (req) => ipcRenderer.invoke('hama:install', {

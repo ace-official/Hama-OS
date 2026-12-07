@@ -216,7 +216,9 @@ body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{widt
         if (k === 'reload') { state = 'loading'; refresh(); }
         if (k === 'install') {
           state = 'installing'; draw();
-          if (!(await H.printingInstall().catch(() => false))) { state = 'missing'; draw(); UI.errBox(t('Kurulum başlatılamadı'), t('Bilgisayarı yeniden başlatıp tekrar dene.')); return; }
+          if (UI.auth && !(await UI.auth(t('Torrent motorunu (sistem paketi) kurmak için şifreni yaz.'), { admin: true }))) { state = 'missing'; draw(); return; }
+          const pr = await H.printingInstall().catch(() => null);
+          if (!pr || pr === false || pr.error) { state = 'missing'; draw(); UI.errBox(t('Kurulum başlatılamadı'), t('Bilgisayarı yeniden başlatıp tekrar dene.')); return; }
           const w = setInterval(async () => { const r = await H.tor('available').catch(() => null); if (!host.isConnected) clearInterval(w); if (r && r.available) { clearInterval(w); state = 'ok'; refresh(); } }, 4000);
         }
         return;

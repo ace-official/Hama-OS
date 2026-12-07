@@ -399,6 +399,9 @@ handle('hama:micSet', (o) => { o = o && typeof o === 'object' ? o : {}; const q 
 handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => { flushStore(); return sys.power(a); });
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
+handle('hama:auth', (pw) => sys.authCheck(pw));
+handle('hama:authState', () => sys.authState());
+handle('hama:authForget', () => sys.authForget());
 handle('hama:connect', (ssid, pw, hidden) => sys.connect(ssid, pw, !!hidden));
 handle('hama:disks', () => sys.disks());
 handle('hama:install', (req) => sys.install(req));

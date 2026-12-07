@@ -3,7 +3,7 @@
 # Sadece yönetici (sudo grubu) kullanıcı ekleyip silebilir; kendi şifresini de yazması gerekir.
 # İstek: /run/user/<uid>/hama-users satırları: işlem (add|del|admin), base64 kendi şifresi, kullanıcı adı,
 #        base64 görünen ad, base64 yeni şifre, yönetici mi (1|0)
-# Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 5 zaten var, 6 şifre yanlış, 7 oturumu açık, 8 başarısız, 9 canlı USB
+# Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 5 zaten var, 6 şifre yanlış, 7 oturumu açık, 8 başarısız, 9 canlı USB, 10 şifre gerekli
 set -uo pipefail
 export LC_ALL=C
 LOG=/var/log/hama-users.log
@@ -18,8 +18,12 @@ grep -qw boot=casper /proc/cmdline && exit 9
 OP=${L[0]:-}
 OWN=$(printf '%s' "${L[1]:-}" | base64 -d 2>/dev/null)
 U=${L[2]:-}
-HASH=$(getent shadow "$REQ" | cut -d: -f2)
-if [ -z "$OWN" ] || [ -z "$HASH" ] || ! PWV="$OWN" HASH="$HASH" perl -e 'exit(crypt($ENV{PWV}, $ENV{HASH}) eq $ENV{HASH} ? 0 : 1)'; then
+. /usr/local/lib/hama/auth.sh
+# Şifre boşsa son 5 dakikadaki şifre onayı geçerli (Hama'da bir kez sorulur)
+if [ -z "$OWN" ]; then
+  hama_auth_ok "$REQ" || exit 10
+elif hama_pw_ok "$REQ" "$OWN"; then hama_auth_mark "$REQ"
+else
   echo "$(date) $REQ: kullanıcı işlemi, şifre yanlış" >> "$LOG"
   sleep 2; exit 6
 fi

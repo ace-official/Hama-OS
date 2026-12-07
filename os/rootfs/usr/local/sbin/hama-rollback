@@ -9,6 +9,21 @@ export LC_ALL=C
 HAMA=/opt/hama
 exec >>/var/log/hama-update.log 2>&1
 echo "==== $(date) geri dönüş"
+# Kim başlattı: boot (açılış menüsü, root), auto (güncellemeden sonra masaüstü açılmadı), user <ad> (Ayarlar)
+MODE=${1:-boot}
+case "$MODE" in
+  boot) ;;
+  auto)
+    # Sadece yeni kurulmuş ve henüz sorunsuz açılmamış bir güncelleme varsa
+    CV=$(tr -d ' \n' < "$HAMA/VERSION" 2>/dev/null || true)
+    { [ -e "$HAMA/state/pending" ] && [ ! -e "$HAMA/state/ok-$CV" ]; } || { echo "otomatik dönüş reddedildi: bekleyen güncelleme yok"; exit 3; } ;;
+  user)
+    . /usr/local/lib/hama/auth.sh
+    U=${2:-}
+    hama_is_admin "$U" || { echo "$U yönetici değil"; exit 3; }
+    hama_auth_ok "$U" || { echo "$U: şifre onayı yok"; exit 10; } ;;
+  *) exit 2 ;;
+esac
 [ -d "$HAMA/prev/shell" ] && [ -d "$HAMA/prev/runtime" ] && [ -f "$HAMA/prev/VERSION" ] || { echo "yedek yok"; exit 1; }
 FROM=$(tr -d ' \n' < "$HAMA/VERSION" 2>/dev/null || true)
 TO=$(tr -d ' \n' < "$HAMA/prev/VERSION")

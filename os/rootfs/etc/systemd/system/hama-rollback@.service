@@ -1,0 +1,8 @@
+[Unit]
+Description=Hama OS önceki sürüme dönüş (%i istedi)
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-rollback user %i
+TimeoutStartSec=600

@@ -1,0 +1,9 @@
+[Unit]
+Description=Hama OS sistem paketleri (%i istedi)
+After=network-online.target
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-packages-req %i
+TimeoutStartSec=3600

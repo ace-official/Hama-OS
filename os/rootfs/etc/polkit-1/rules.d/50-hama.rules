@@ -4,15 +4,19 @@ polkit.addRule(function (action, subject) {
   var unit = action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" ? (action.lookup("unit") || "") : "";
   var here = subject.local && subject.active;
   var admin = here && subject.isInGroup("sudo");
-  // Kurulum, güncelleme, eski sürüme dönme, sistem paketleri: sadece yönetici
-  if (admin && ["hama-install.service", "hama-update.service", "hama-rollback.service", "hama-packages.service"].indexOf(unit) >= 0) {
-    return polkit.Result.YES;
-  }
+  // Diske kurulum (sadece canlı USB'de çalışır) ve güncelleme: yönetici
+  if (admin && ["hama-install.service", "hama-update.service"].indexOf(unit) >= 0) return polkit.Result.YES;
+  // Şifre onayı: herkes kendi şifresini doğrulatabilir (5 dakika geçerli)
+  if (here && unit == "hama-auth@" + subject.user + ".service") return polkit.Result.YES;
+  // Eski sürüme dönme, sistem paketleri: yönetici, kendi adına; betik son 5 dakikadaki şifre onayını ister
+  if (admin && (unit == "hama-rollback@" + subject.user + ".service" || unit == "hama-packages@" + subject.user + ".service")) return polkit.Result.YES;
+  // Güncellemeden sonra masaüstü açılmazsa otomatik dönüş (betik sadece bekleyen güncelleme varsa çalışır)
+  if (here && unit == "hama-rollback.service") return polkit.Result.YES;
   // Kendi şifresini değiştirme (betik eski şifreyi ayrıca doğrular): herkes
   if (here && unit == "hama-passwd.service") return polkit.Result.YES;
   // Kilit ekranından başka kullanıcıya geçme: herkes, sadece kendi adına (betik hedefin şifresini doğrular)
   if (here && unit == "hama-switch@" + subject.user + ".service") return polkit.Result.YES;
-  // Kullanıcı ekleme/silme: yönetici, kendi adına (betik yöneticinin şifresini de doğrular)
+  // Kullanıcı ekleme/silme: yönetici, kendi adına (betik şifreyi ya da son 5 dakikadaki şifre onayını ister)
   if (admin && unit == "hama-users@" + subject.user + ".service") return polkit.Result.YES;
   // Dosyalar: USB bellek bağlama/çıkarma (betik sadece çıkarılabilir aygıtları kabul eder)
   if (here && /^hama-(u?mount)@[a-z0-9]+\.service$/.test(unit)) return polkit.Result.YES;

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Şifre onayı (root). hama-auth@<kullanıcı>.service: kullanıcı kendi şifresini doğrulatır, 5 dakika geçerli olur.
+# İstek: /run/user/<uid>/hama-auth  (1. satır: check|forget, 2. satır: base64 şifre)
+# Çıkış: 0 tamam, 2 istek yok, 6 şifre yanlış
+set -uo pipefail
+export LC_ALL=C
+. /usr/local/lib/hama/auth.sh
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+[ "$RUID" -ge 1000 ] && [ "$RUID" -lt 60000 ] || exit 2
+F=/run/user/$RUID/hama-auth
+[ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
+mapfile -t L < <(head -c 4096 "$F"); rm -f "$F"
+case "${L[0]:-}" in
+  forget) hama_auth_forget "$REQ"; exit 0 ;;
+  check)
+    PW=$(printf '%s' "${L[1]:-}" | base64 -d 2>/dev/null)
+    if hama_pw_ok "$REQ" "$PW"; then hama_auth_mark "$REQ"; exit 0; fi
+    echo "$(date) $REQ: şifre onayı, şifre yanlış" >> /var/log/hama-auth.log
+    # Tahmin denemelerini yavaşlat
+    sleep 2; exit 6 ;;
+esac
+exit 2

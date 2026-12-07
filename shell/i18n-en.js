@@ -191,3 +191,8 @@ Object.assign(EN,{'Mikrofon':'Microphone','Mikrofon kapalı':'Microphone off','M
 // Dosyalar: sürükle-bırak ve resim önizleme
 Object.assign(EN,{'Önizleme yok':'No preview','Taşı':'Move','Kopyalanıyor...':'Copying...','Taşınıyor...':'Moving...','Kopyalandı':'Copied','Taşındı':'Moved','Taşınamadı':'Couldn\'t move','Kopyalanamadı':'Couldn\'t copy',
 'Hedefte yeterli boş yer yok.':'There isn\'t enough free space there.','Bu konuma yazma izni yok. Bellek yazmaya karşı korumalı olabilir.':'You can\'t write here. The drive may be write-protected.','Bir klasör kendi içine taşınamaz.':'A folder can\'t be moved into itself.','Bu öğe aktarılamadı.':'This item couldn\'t be transferred.'});
+// Şifre onayı
+Object.assign(EN,{'Şifreni yaz':'Enter your password','Şifreni yaz.':'Enter your password.','Bu işlem için şifren gerekiyor.':'This needs your password.','5 dakika boyunca tekrar sorulmaz.':'You won\'t be asked again for 5 minutes.','Onayla':'Confirm',
+'Doğrulanamadı. Tekrar dene.':'Couldn\'t verify. Try again.','Yönetici gerekli':'Administrator required','Bunu sadece yönetici hesabı yapabilir.':'Only an administrator account can do this.',
+'Önceki sürüme dönmek için şifreni yaz.':'Enter your password to go back to the previous version.','Şifre onayının süresi doldu, tekrar dene':'Password confirmation expired, try again',
+'Yazdırma paketlerini kurmak için şifreni yaz.':'Enter your password to install printing packages.','Torrent motorunu (sistem paketi) kurmak için şifreni yaz.':'Enter your password to install the torrent engine (system package).'});
