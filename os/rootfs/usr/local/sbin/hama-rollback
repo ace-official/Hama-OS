@@ -22,6 +22,12 @@ if ! cp -a "$HAMA/prev/shell" "$HAMA/prev/runtime" "$HAMA/"; then
 fi
 rm -rf "$HAMA/shell.old" "$HAMA/runtime.old"
 cp -a "$HAMA/prev/VERSION" "$HAMA/VERSION"
+# Güncelleme tarayıcı motorunu da değiştirdiyse eskisi geri gelir
+if [ -x "$HAMA/prev/electron/electron" ]; then
+  rm -rf "$HAMA/electron.old"
+  if mv "$HAMA/electron" "$HAMA/electron.old" && mv "$HAMA/prev/electron" "$HAMA/electron"; then rm -rf "$HAMA/electron.old"; echo "Electron geri alındı: $(cat "$HAMA/electron/version" 2>/dev/null)"
+  else [ -d "$HAMA/electron" ] || mv "$HAMA/electron.old" "$HAMA/electron"; fi
+fi
 [ -f "$HAMA/prev/system.tar" ] && tar -C / -xf "$HAMA/prev/system.tar"
 systemctl daemon-reload
 mkdir -p "$HAMA/state"

@@ -87,6 +87,35 @@ systemctl daemon-reload
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
 [ -f "$W/x/os/packages-extra.txt" ] && install -m 644 "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt"
 if [ -x /usr/local/sbin/hama-packages ]; then status running "Sistem paketleri kuruluyor" 85; /usr/local/sbin/hama-packages || echo "paketler eksik kaldı"; fi
+# Tarayıcı motoru (Electron/Chromium): os/electron.txt "SÜRÜM SHA256". Paket, depodaki SHA256 ile
+# doğrulanmadan kurulmaz. Eski motor prev/electron'a taşınır (geri dönüşte o kullanılır).
+# İndirme olmazsa güncelleme yine biter; motor bir sonraki güncellemede tekrar denenir.
+EF="$W/x/os/electron.txt"
+if [ -f "$EF" ]; then
+  read -r EV ESHA _ < "$EF" || true
+  CURE=$(tr -d ' \n' < "$HAMA/electron/version" 2>/dev/null || echo 0)
+  if [[ ${EV:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [[ ${ESHA:-} =~ ^[0-9a-f]{64}$ ]] && [ "$EV" != "$CURE" ]; then
+    AV=$(df --output=avail -k "$HAMA" 2>/dev/null | tail -1 | tr -d ' ')
+    if [ "${AV:-0}" -lt 900000 ]; then echo "Electron $EV için diskte yer yok, atlandı"
+    else
+      status running "Tarayıcı motoru indiriliyor" 87
+      EZ="$W/electron.zip"
+      if curl -fsSL --retry 2 --max-time 1200 -o "$EZ" "https://github.com/electron/electron/releases/download/v$EV/electron-v$EV-linux-x64.zip" \
+         && echo "$ESHA  $EZ" | sha256sum -c --status; then
+        status running "Tarayıcı motoru kuruluyor" 90
+        rm -rf "$HAMA/electron.new"; mkdir -p "$HAMA/electron.new"
+        if unzip -q "$EZ" -d "$HAMA/electron.new" && [ -x "$HAMA/electron.new/electron" ] && [ "$(tr -d ' \n' < "$HAMA/electron.new/version")" = "$EV" ]; then
+          chown root:root "$HAMA/electron.new/chrome-sandbox"; chmod 4755 "$HAMA/electron.new/chrome-sandbox"
+          rm -rf "$HAMA/prev/electron"
+          # Çalışan kabuk eski motorla açık kalır (taşınan dosyalar silinmez); yeniden açılınca yenisi kullanılır
+          if mv "$HAMA/electron" "$HAMA/prev/electron" && mv "$HAMA/electron.new" "$HAMA/electron"; then echo "Electron $CURE -> $EV"
+          else [ -d "$HAMA/electron" ] || mv "$HAMA/prev/electron" "$HAMA/electron"; rm -rf "$HAMA/electron.new"; echo "Electron yerleştirilemedi"; fi
+        else rm -rf "$HAMA/electron.new"; echo "Electron paketi açılamadı"; fi
+      else echo "Electron $EV indirilemedi ya da SHA256 tutmadı, atlandı"; fi
+      rm -f "$EZ"
+    fi
+  fi
+fi
 # 0.5.x: systemd-resolved yoksa DNS çalışmıyordu; NetworkManager resolv.conf'u kendisi yazsın
 if [ ! -x /usr/lib/systemd/systemd-resolved ]; then
   printf '[main]\ndns=default\nrc-manager=file\n' > /etc/NetworkManager/conf.d/90-hama-dns.conf

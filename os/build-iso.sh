@@ -5,7 +5,8 @@
 set -euo pipefail
 
 VERSION=$(tr -d ' \n' < "$(dirname "$0")/../VERSION")
-ELECTRON_VERSION=33.2.1
+# Electron sürümü ve paketin SHA256'sı: os/electron.txt (güncelleyici de aynı dosyayı kullanır)
+read -r ELECTRON_VERSION ELECTRON_SHA256 < "$(dirname "$0")/electron.txt"
 SUITE=noble
 MIRROR=${MIRROR:-http://archive.ubuntu.com/ubuntu}
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
@@ -109,12 +110,15 @@ cp "$ROOT_DIR/VERSION" "$CHROOT/opt/hama/VERSION"
 mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state; chmod 1777 "$CHROOT/opt/hama/state"
 install -d -m 1777 "$CHROOT/var/lib/hama/profiles"
 
+# Eski bir derlemeden kalan farklı sürüm Electron silinir
+[ "$(cat "$CHROOT/opt/hama/electron/version" 2>/dev/null)" = "$ELECTRON_VERSION" ] || rm -rf "$CHROOT/opt/hama/electron"
 if [ ! -x "$CHROOT/opt/hama/electron/electron" ]; then
   log "Electron $ELECTRON_VERSION indiriliyor"
   ZIP=$WORK/electron-$ELECTRON_VERSION.zip
   [ -s "$ZIP" ] || curl -fL --retry 3 -o "$ZIP" \
     "https://github.com/electron/electron/releases/download/v$ELECTRON_VERSION/electron-v$ELECTRON_VERSION-linux-x64.zip"
   mkdir -p "$CHROOT/opt/hama/electron"
+  echo "$ELECTRON_SHA256  $ZIP" | sha256sum -c --status || { echo "Electron paketi doğrulanamadı (SHA256)"; rm -f "$ZIP"; exit 1; }
   unzip -q -o "$ZIP" -d "$CHROOT/opt/hama/electron"
 fi
 chown root:root "$CHROOT/opt/hama/electron/chrome-sandbox"
