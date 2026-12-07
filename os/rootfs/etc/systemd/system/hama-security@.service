@@ -1,0 +1,6 @@
+[Unit]
+Description=Hama Security ayarı (%i)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-security %i

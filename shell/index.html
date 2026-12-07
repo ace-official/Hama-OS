@@ -209,6 +209,7 @@ const I={
   writer:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15zm0 3h5v1.5H8V18zm5-9V3.5L18.5 9H13z"/>',F),
   calcdoc:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM8 11h3.5v2.5H8V11zm4.5 0H16v2.5h-3.5V11zM8 14.5h3.5V17H8v-2.5zm4.5 0H16V17h-3.5v-2.5zM13 9V3.5L18.5 9H13z"/>',F),
   impress:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM7.5 11h9v6h-9v-6zm3 7h3v1h-3v-1zM13 9V3.5L18.5 9H13z"/>',F),
+  security:S('<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/>',F),
   usb:S('<path d="M8 2h8v6h1a1 1 0 0 1 1 1v9a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h1V2zm2 2v4h4V4h-4zm0 1h1v2h-1zm3 0h1v2h-1z"/>',F),
   eject:S('<path d="M12 5 4.5 15h15L12 5zM5 17h14v2.5H5z"/>',F),
   mouse:S('<path d="M11 2.05V9H5.02A7 7 0 0 1 11 2.05zM13 2.05A7 7 0 0 1 18.98 9H13V2.05zM5 11h14v4a7 7 0 0 1-14 0v-4z"/>',F),
@@ -235,7 +236,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const WEBHOST={};
 const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
@@ -518,6 +519,8 @@ Object.assign(APPS,{
       <div class="frow h smr"><span></span><span>Uygulama</span><span>İşlemci</span><span>Bellek</span><span></span></div>
       <div class="smlist" id="smList"></div></div>`:`<div class="splash">${ICO('sysmon')}<b>Sistem izleyici</b><p>Sistem izleyici, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H)sysmonInit(el)}},
+  security:{n:'Hama Security',w:720,h:640,flush:1,body:()=>H?'<div class="secapp"><div class="secbody"><div class="prempty"><span class="prspin"></span></div></div></div>':`<div class="splash">${ICO('security')}<b>Hama Security</b><p>Hama Security, Hama OS kurulu bilgisayarda virüs taraması yapar.</p></div>`,
+    init(el){if(H)return securityInit(el.querySelector('.secapp'))}},
   report:{n:'Sistem raporu',w:760,h:540,flush:1,body:()=>`<div class="ed"><div class="fbar"><span class="fpath" id="rpPath">Rapor hazırlanıyor...</span><button class="sbtn ghost" id="rpCopy">Kopyala</button></div><pre class="rep" id="rpT"></pre></div>`,
     async init(el){const r=await H.report().catch(()=>null);if(!r)return errBox('Rapor oluşturulamadı','Sistem raporu hazırlanamadı.');
       el.querySelector('#rpT').textContent=r.text;el.querySelector('#rpPath').textContent=r.file;
@@ -691,6 +694,93 @@ function cameraInit(el){
 const fbytes=b=>b==null?'–':b<1048576?Math.round(b/1024)+' KB':b<1073741824?(b/1048576).toFixed(b<104857600?1:0)+' MB':(b/1073741824).toFixed(1)+' GB';
 const frate=b=>b<1024?Math.round(b)+' B/sn':b<1048576?(b/1024).toFixed(b<10240?1:0)+' KB/sn':(b/1048576).toFixed(1)+' MB/sn';
 const fup=t=>{t=Math.floor(t||0);const d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60);return (d?d+' gün ':'')+(h?h+' sa ':'')+m+' dk'};
+/* ---------- Hama Security ---------- */
+// Virüs taraması (ClamAV), karantina, indirilenlerin kendiliğinden taranması, güvenlik duvarı. Sistem uygulaması: kaldırılamaz.
+const SECK={quick:['Hızlı tarama','İndirilenler ve Masaüstü'],full:['Tam tarama','Bütün dosyaların'],folder:['Klasör tara','Bir klasör seç'],usb:['USB tara','Takılı bellek']};
+const SECE={busy:['Tarama sürüyor','Bir tarama zaten sürüyor.'],missing:['Hama Security kurulu değil','Önce Hama Security\'yi kur.'],nodefs:['Virüs tanımları yok','Virüs tanımları henüz inmedi. İnternete bağlanınca kendiliğinden iner.'],
+  invalid:['Taranamadı','Bu konum taranamaz.'],memory:['Bellek yetmedi','Tarama için bellek yetmedi. Açık uygulamaları kapatıp tekrar dene.'],fail:['Taranamadı','Tarama yapılamadı. Tekrar dene.']};
+let SECRES=null; // son taramanın sonucu (pencere kapansa da kalır)
+const secWhen=t=>{const d=new Date(t),n=new Date(),hm=d.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===n.toDateString())return trUI('bugün')+' '+hm;if(new Date(n-864e5).toDateString()===d.toDateString())return trUI('dün')+' '+hm;
+  return d.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
+const secNum=n=>Number(n||0).toLocaleString(LOC());
+const secTilde=(p,home)=>home&&p.startsWith(home)?'~'+p.slice(home.length):p;
+function secState(s){if(!s.installed||!s.defs.ok)return 'bad';if(s.defs.old||!s.realtime||s.firewall===false)return 'warn';return 'ok'}
+function secRender(el){const s=el._s;if(!s)return;const b=el.querySelector('.secbody'),stt=secState(s),busy=!!s.scan;
+  const head={ok:'Korunuyorsun',warn:'Dikkat gerekiyor',bad:s.installed?'Korunmuyorsun':'Hama Security kurulu değil'}[stt];
+  const sub=s.last?`<span>Son tarama: ${secWhen(s.last.at)}</span> · <span>${s.last.threats?`${secNum(s.last.threats)} tehdit bulundu`:'tehdit bulunmadı'}</span>`:'<span>Henüz tarama yapılmadı</span>';
+  const issues=[];
+  if(!s.installed)issues.push(['Virüs tarayıcı ve güvenlik duvarı bu bilgisayarda kurulu değil.','install','Kur']);
+  else if(!s.defs.ok)issues.push(['Virüs tanımları henüz inmedi. İnternete bağlanınca kendiliğinden iner.','upd','Şimdi indir']);
+  else if(s.defs.old)issues.push(['Virüs tanımları eski.','upd','Güncelle']);
+  if(s.installed&&!s.realtime)issues.push(['Gerçek zamanlı koruma kapalı.','rt1','Şimdi aç']);
+  if(s.firewall===false)issues.push(['Güvenlik duvarı kapalı.','fw1','Şimdi aç']);
+  const q=s.quarantine||[],day=864e5;
+  b.innerHTML=`<div class="sechero" data-st="${stt}"><span class="secsh">${stt==='ok'?I.security:I.warn}</span><div><b>${head}</b><small>${sub}</small></div></div>
+    ${issues.map(([t,a,l])=>`<div class="seciss"><span>${t}</span><button class="sbtn" data-sa="${a}">${l}</button></div>`).join('')}
+    <div class="secrun"></div>
+    <div class="prsec">Tara</div>
+    <div class="secgrid">${Object.entries(SECK).map(([k,[n,d]])=>`<button class="sect" data-sk="${k}" ${busy||!s.installed||!s.defs.ok?'disabled':''}>${I[{quick:'bolt',full:'hdd',folder:'folder2',usb:'usb'}[k]]}<b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="prsec">Koruma</div>
+    ${s.installed?`<div class="set"><span>Gerçek zamanlı koruma<small>İndirdiğin dosyalar kendiliğinden taranır, zararlı olan karantinaya alınır.</small></span><button class="sw" data-sw="rt" aria-pressed="${s.realtime}" aria-label="Aç/kapat"></button></div>`:''}
+    ${s.firewall!==null?`<div class="set"><span>Güvenlik duvarı<small>Dışarıdan gelen bağlantıları engeller. İnternete giden bağlantıların etkilenmez.</small></span><button class="sw" data-sw="fw" aria-pressed="${!!s.firewall}" aria-label="Aç/kapat"></button></div>`:''}
+    ${s.installed?`<div class="set"><span>Virüs tanımları<small>${s.defs.ok?`<span>${s.defs.old?'Eski':'Güncel'}</span> · <span>${secWhen(s.defs.date)}</span>`:'Henüz inmedi'}</small></span><button class="sbtn ghost" data-sa="upd">Güncelle</button></div>`:''}
+    <div class="prsec">Karantina</div>
+    <div class="secq">${q.length?q.map(x=>`<div class="prj"><span><b class="notr">${esc(x.name)}</b><small><span class="notr">${esc(x.threat)}</span> · <span class="notr">${esc(secTilde(x.path.replace(/\/[^/]*$/,''),s.home))}</span> · <span>${Math.max(1,Math.ceil((x.until-Date.now())/day))} gün sonra silinir</span></small></span><button class="sbtn ghost" data-qr="${x.id}">Geri yükle</button><button class="sbtn ghost" data-qd="${x.id}">Sil</button></div>`).join('')
+      :'<div class="secnone">Karantinada dosya yok. Zararlı bulunan dosyalar burada kilitli durur, 30 gün sonra silinir.</div>'}</div>`;
+  secRun(el)}
+// Tarama durumu: sürüyor / bitti (sadece bu bölüm yenilenir, ilerleme sık gelir)
+function secRun(el){const r=el.querySelector('.secrun');if(!r)return;const sc=el._s&&el._s.scan,home=el._s&&el._s.home;
+  if(sc){const pct=sc.total&&sc.files?Math.min(99,Math.floor(sc.files*100/sc.total)):0;
+    r.innerHTML=`<div class="secp"><div class="secph"><b>${SECK[sc.kind]?SECK[sc.kind][0]:'Tarama'}</b>${sc.loading?'':`<span>%${pct}</span>`}<button class="sbtn ghost" data-sa="stop">Durdur</button></div>
+      <div class="secbar"><i style="width:${sc.loading?0:pct}%"></i></div>
+      <small>${sc.loading?'<span>Virüs tanımları yükleniyor...</span>':`<span>${secNum(sc.files)} dosya tarandı</span>${sc.threats?` · <span>${secNum(sc.threats)} tehdit</span>`:''}`}</small>
+      ${sc.loading?'':`<small class="secf notr">${esc(secTilde(sc.current||'',home))}</small>`}</div>`;return}
+  const x=SECRES;if(!x){r.innerHTML='';return}
+  if(x.error){const [t,m]=SECE[x.error]||SECE.fail;r.innerHTML=`<div class="secp bad"><div class="secph"><b>${t}</b><button class="sbtn ghost" data-sa="ok">Tamam</button></div><small>${m}</small></div>`;return}
+  const bad=x.items.filter(i=>i.state!=='allowed');
+  r.innerHTML=`<div class="secp ${bad.length?'bad':'ok'}"><div class="secph"><b>${x.stopped?'Tarama durduruldu':bad.length?`${secNum(bad.length)} tehdit bulundu`:'Tehdit bulunmadı'}</b><button class="sbtn ghost" data-sa="ok">Tamam</button></div>
+    <small><span>${secNum(x.files)} dosya tarandı</span> · <span>${secNum(Math.max(1,x.secs))} sn</span></small>
+    ${bad.map(i=>`<div class="prj"><span><b class="notr">${esc(i.name)}</b><small><span class="notr">${esc(i.threat)}</span> · <span>${i.state==='quarantined'?'Karantinaya alındı':i.state==='gone'?'Dosya artık yok':i.error==='space'?'Karantinada yer yok':'Karantinaya alınamadı'}</span></small></span>${i.state==='left'?`<button class="sbtn" data-rm="${esc(i.file)}">Sil</button>`:''}</div>`).join('')}</div>`}
+async function secLoad(el){if(!H||!el.isConnected)return;try{el._s=await H.secStatus()}catch{return}if(el.isConnected&&!editing(el))secRender(el)}
+async function secToggle(el,k,on){
+  if(!on&&!(await askAuth('Korumayı kapatmak için şifreni yaz.',{admin:true})))return secRender(el);
+  let r=await H.secSet(k,on);if(r&&r.error==='auth'&&await askAuth('Korumayı kapatmak için şifreni yaz.',{admin:true}))r=await H.secSet(k,on);
+  if(!r||!r.ok){if(r&&r.error==='denied')errBox('Yönetici gerekli','Bunu sadece yönetici hesabı yapabilir.');else if(r&&r.error!=='auth')errBox('Ayar değiştirilemedi',r.error==='live'?'Canlı USB\'de değiştirilemez.':'Tekrar dene.')}
+  else hint(on?(k==='fw'?'Güvenlik duvarı açıldı':'Gerçek zamanlı koruma açıldı'):(k==='fw'?'Güvenlik duvarı kapatıldı':'Gerçek zamanlı koruma kapatıldı'));
+  secLoad(el)}
+async function secScan(el,kind,target){SECRES=null;const r=await H.secScan(kind,target);if(r&&r.error){const [t,m]=SECE[r.error]||SECE.fail;errBox(t,m)}secLoad(el)}
+function securityInit(el){
+  el.addEventListener('click',async e=>{const t=e.target;
+    const k=t.closest('[data-sk]');if(k&&!k.disabled){const kind=k.dataset.sk;
+      if(kind==='folder'){const p=await pickFiles({folder:1},'Hama Security');if(p&&p[0])secScan(el,'folder',p[0]);return}
+      if(kind==='usb'){const ds=((await H.drives())||[]).filter(d=>d.mount);if(!ds.length){hint('Takılı USB bellek yok');return}
+        if(ds.length===1)return secScan(el,'usb',ds[0].mount);const r=k.getBoundingClientRect();ctxMenu(r.left+12,r.bottom-6,ds.map(d=>[d.label,()=>secScan(el,'usb',d.mount)]));return}
+      return secScan(el,kind)}
+    const sw=t.closest('[data-sw]');if(sw){const on=sw.getAttribute('aria-pressed')!=='true';sw.setAttribute('aria-pressed',on);return secToggle(el,sw.dataset.sw,on)}
+    const a=t.closest('[data-sa]');if(a){const v=a.dataset.sa;
+      if(v==='stop'){H.secStop();return}if(v==='ok'){SECRES=null;secRun(el);return}
+      if(v==='rt1')return secToggle(el,'rt',true);if(v==='fw1')return secToggle(el,'fw',true);
+      if(v==='upd'){a.disabled=true;const r=await H.secUpdate();if(r&&r.ok){hint('Virüs tanımları güncelleniyor');[20,60,120].forEach(s=>setTimeout(()=>secLoad(el),s*1000))}else errBox('Güncellenemedi',r&&r.error==='missing'?'Tanım güncelleyici kurulu değil.':'İnternet bağlantını kontrol et.');a.disabled=false;return}
+      if(v==='install'){if(!(await askAuth('Hama Security\'yi kurmak için şifreni yaz.',{admin:true})))return;const r=await H.printingInstall();
+        if(r&&r.ok){hint('Hama Security kuruluyor');a.disabled=true;a.textContent='Kuruluyor...';const iv=setInterval(()=>{if(!el.isConnected)return clearInterval(iv);secLoad(el).then(()=>{if(el._s&&el._s.installed)clearInterval(iv)})},5000)}
+        else errBox('Kurulamadı','İnternet bağlantını kontrol et.');return}}
+    const qr=t.closest('[data-qr]');if(qr){if(!(await confirmBox('Geri yüklensin mi?','Bu dosya zararlı bulundu. Geri yüklersen bilgisayarına ve dosyalarına zarar verebilir. Sadece güvendiğin dosyaları geri yükle.','Geri yükle')))return;
+      const r=await H.secRestore(qr.dataset.qr);if(r&&r.ok)hint('Dosya geri yüklendi');else errBox('Geri yüklenemedi','Dosya geri yüklenemedi.');return secLoad(el)}
+    const qd=t.closest('[data-qd]');if(qd){if(!(await confirmBox('Kalıcı olarak silinsin mi?','Dosya kalıcı olarak silinir, geri alınamaz.','Sil')))return;await H.secDelete(qd.dataset.qd);hint('Silindi');return secLoad(el)}
+    const rm=t.closest('[data-rm]');if(rm){if(!(await confirmBox('Kalıcı olarak silinsin mi?','Dosya kalıcı olarak silinir, geri alınamaz.','Sil')))return;const r=await H.secRemove(rm.dataset.rm);
+      if(r&&r.ok){SECRES.items=SECRES.items.filter(i=>i.file!==rm.dataset.rm);secRun(el);hint('Silindi')}else errBox('Silinemedi','Bu konuma yazma izni yok. Bellek yazmaya karşı korumalı olabilir.')}});
+  // Açıkken durum değişebilir (tanımlar indi, başka pencereden tarama...)
+  const iv=setInterval(()=>{if(!el.isConnected)return clearInterval(iv);if(!(el._s&&el._s.scan))secLoad(el)},30000);
+  return secLoad(el)}
+if(H&&H.onSec)H.onSec(ev=>{const w=wins.security,el=w&&w.querySelector('.secapp');
+  if(ev.type==='progress'){if(el&&el._s){el._s.scan=ev.scan;secRun(el)}return}
+  if(ev.type==='done'){SECRES=ev.result;if(el)secLoad(el);
+    const bad=(ev.result.items||[]).filter(i=>i.state!=='allowed');
+    if(!w||front!=='security'||w.classList.contains('min')){if(bad.length)notify('security','Hama Security',`${secNum(bad.length)} tehdit bulundu ve karantinaya alındı`,{acts:[['Kapat'],['Aç',()=>openApp('security')]]});
+      else if(!ev.result.error&&!ev.result.stopped)notify('security','Hama Security','Tarama bitti, tehdit bulunmadı',{auto:5000})}
+    return}
+  if(ev.type==='threat'){if(el)secLoad(el);for(const i of ev.items)notify('security','Hama Security',i.state==='quarantined'?`${i.name} zararlı bulundu ve karantinaya alındı`:`${i.name} zararlı bulundu`,{force:true,acts:[['Kapat'],['Aç',()=>openApp('security')]]})}});
 function sysmonInit(el){
   const N=60,hist={cpu:[],mem:[],net:[]},hov={};let last=null,busy=false;
   const card=k=>el.querySelector(`.smc[data-k=${k}]`);
@@ -1132,7 +1222,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','camera','notes','sysmon','printers','install'];
+const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','camera','notes','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -1201,6 +1291,10 @@ Object.assign(EN,{'Saat dilimi':'Time zone','Disk':'Disk','Nerede yaşıyorsun? 
 'Ekranı kilitle':'Lock the screen','Boşta kalınca':'When idle','2 dakika':'2 minutes','5 dakika':'5 minutes','10 dakika':'10 minutes','30 dakika':'30 minutes','Hiçbir zaman':'Never',
 'İndirme tamamlanamadı':'Download failed'});
 ENRX.push([/^(Pil azalıyor|Pil az|Pil çok az|Pil bitiyor): %(\d+) kaldı\.(?: (.+))?$/,(m,a,n,r)=>{const B={'Şarj aletini tak.':'Plug in the charger.','Bilgisayar yakında kapanacak.':'The computer will turn off soon.','Açık işlerini kaydet.':'Save your work.','Pil tasarrufu açıldı.':'Battery saver turned on.'};return `${EN[a]}: ${n}% left.${r?' '+r.split(/(?<=\.) /).map(x=>B[x]||x).join(' '):''}`}],[/^(.+) indirildi$/,'$1 downloaded'],[/^İndirilenler: (.+) indirildi$/,'Downloads: $1 downloaded'],[/^Şu an: (.+) · (.+)$/,'Now: $1 · $2']);
+// Hama Security
+const PL=(n,one,many)=>n==='1'?'1 '+one:n+' '+many;
+ENRX.push([/^Son tarama: (.+)$/,(m,a)=>'Last scan: '+a.replace(/^bugün/,'today').replace(/^dün/,'yesterday')],[/^([\d.,]+) tehdit bulundu$/,(m,n)=>PL(n,'threat found','threats found')],[/^([\d.,]+) tehdit$/,(m,n)=>PL(n,'threat','threats')],[/^([\d.,]+) dosya tarandı$/,(m,n)=>PL(n,'file scanned','files scanned')],[/^([\d.,]+) sn$/,'$1 s'],
+  [/^(\d+) gün sonra silinir$/,(m,n)=>'Deleted in '+PL(n,'day','days')],[/^([\d.,]+) tehdit bulundu ve karantinaya alındı$/,(m,n)=>PL(n,'threat','threats')+' found and quarantined'],[/^(.+) zararlı bulundu ve karantinaya alındı$/,'$1 was harmful and has been quarantined'],[/^(.+) zararlı bulundu$/,'$1 was found to be harmful'],[/^(bugün|dün) (\d\d:\d\d)$/,(m,a,b)=>(a==='bugün'?'today ':'yesterday ')+b]);
 Object.assign(EN,{'Rafa sabitle':'Pin to shelf','Raftan kaldır':'Unpin from shelf','Tam ekran':'Full screen','Kısayollar':'Shortcuts',
 'Değiştirmek için satırdaki butona bas, sonra yeni tuş birleşimini bas. Vazgeçmek için Esc.':'Press the button on a row, then press the new key combination. Press Esc to cancel.','Değiştir':'Change','Varsayılana dön':'Reset to defaults','Yeni birleşimi bas...':'Press the new combination...',
 'Başlatıcıyı aç':'Open launcher','Ekranı kilitle':'Lock screen','Pencereyi kapat':'Close window','Pencereyi küçült':'Minimise window','Tam ekran (pencere)':'Maximise window','Tam ekran (raf gizli)':'Full screen (shelf hidden)','Sonraki pencere':'Next window','Sesi aç':'Volume up','Sesi kıs':'Volume down','Boşluk':'Space',
@@ -2923,28 +3017,29 @@ async function pickFiles(o,who){if(!H)return null;if($('#picker'))return null;co
   const match=acceptMatcher(o.accept);let all=!match,sel=new Set(),cwd=pickDir||(/image/.test(o.accept||'')?D.pictures:D.home);
   const side=[['home','Ev',I.user],['desktop','Masaüstü',I.monitor],['documents','Belgeler',I.doc],['download','İndirilenler',I.down],['pictures','Resimler',I.photos],['music','Müzik',I.music],['videos','Videolar',I.play]];
   const ov=document.createElement('div');ov.id='picker';
-  ov.innerHTML=`<div class="pbox" role="dialog" aria-label="${o.multiple?'Dosyaları seç':'Dosya seç'}"><div class="phead"><b>${o.multiple?'Dosyaları seç':'Dosya seç'}</b><span class="pwho notr">${esc(who||'')}</span></div>
+  const ttl=o.folder?'Klasör seç':o.multiple?'Dosyaları seç':'Dosya seç';
+  ov.innerHTML=`<div class="pbox" role="dialog" aria-label="${ttl}"><div class="phead"><b>${ttl}</b><span class="pwho notr">${esc(who||'')}</span></div>
     <div class="split"><div class="side">${side.map(([k,n,ic])=>`<button data-p="${esc(D[k])}">${ic}${n}</button>`).join('')}</div>
     <div class="main fm"><div class="fbar"><button class="sq" data-up aria-label="Üst klasör" title="Üst klasör">${I.back}</button><span class="fpath"></span></div>
     <div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Değiştirilme</span></div><div class="flist"></div></div></div>
-    <div class="pfoot">${match?'<label class="pall"><input type="checkbox"> Tüm dosyaları göster</label>':'<span></span>'}<span class="pcount"></span><button class="sbtn ghost" data-x>Vazgeç</button><button class="sbtn" data-ok disabled>Seç</button></div></div>`;
+    <div class="pfoot">${match?'<label class="pall"><input type="checkbox"> Tüm dosyaları göster</label>':'<span></span>'}<span class="pcount"></span><button class="sbtn ghost" data-x>Vazgeç</button><button class="sbtn" data-ok disabled>${o.folder?'Bu klasörü seç':'Seç'}</button></div></div>`;
   document.body.appendChild(ov);hideAll();sideDrives(ov.querySelector('.side'));
   const list=ov.querySelector('.flist'),okB=ov.querySelector('[data-ok]'),cnt=ov.querySelector('.pcount');
-  const upd=()=>{okB.disabled=!sel.size;cnt.textContent=sel.size>1?`${sel.size} dosya seçildi`:'';list.querySelectorAll('.frow').forEach(r=>r.classList.toggle('sel',sel.has(pjoin(cwd,r.dataset.n))))};
+  const upd=()=>{okB.disabled=!o.folder&&!sel.size;cnt.textContent=sel.size>1?`${sel.size} dosya seçildi`:'';list.querySelectorAll('.frow').forEach(r=>r.classList.toggle('sel',sel.has(pjoin(cwd,r.dataset.n))))};
   const load=async()=>{const r=await H.fsList(cwd);ov.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.p===cwd));
     ov.querySelector('.fpath').textContent=cwd===D.home?'~':cwd.replace(D.home,'~');
     if(r.error){list.innerHTML=`<div class="empty">${esc(r.error)}</div>`;return}
-    const items=r.items.filter(f=>f.dir||all||match(f.name));
-    if(!items.length){list.innerHTML='<div class="empty">Bu klasörde uygun dosya yok.</div>';return}
+    const items=r.items.filter(f=>f.dir||!o.folder&&(all||match(f.name)));
+    if(!items.length){list.innerHTML=`<div class="empty">${o.folder?'Alt klasör yok.':'Bu klasörde uygun dosya yok.'}</div>`;upd();return}
     list.innerHTML=items.map(f=>{const [ic,col]=f.dir?['folder2','#E3A33A']:FICON(f.name);
       return `<div class="frow" tabindex="0" data-n="${esc(f.name)}" data-d="${f.dir?1:0}"><span class="fic" style="color:${col}">${I[ic]}</span><span class="fn notr">${esc(f.name)}</span><span>${f.dir?'':fsize(f.size)}</span><span>${fdate(f.mtime)}</span></div>`}).join('');upd()};
   return new Promise(res=>{
     const end=v=>{if(v)pickDir=cwd;ov.remove();document.removeEventListener('keydown',key,true);res(v)};
-    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(null)}if(e.key==='Enter'&&sel.size&&!e.target.closest('.frow[data-d="1"]')){e.preventDefault();e.stopPropagation();end([...sel])}};
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(null)}if(e.key==='Enter'&&o.folder&&!e.target.closest('.frow')){e.preventDefault();e.stopPropagation();end([cwd])}else if(e.key==='Enter'&&sel.size&&!e.target.closest('.frow[data-d="1"]')){e.preventDefault();e.stopPropagation();end([...sel])}};
     document.addEventListener('keydown',key,true);
     ov.addEventListener('click',e=>{const b=e.target.closest('.side [data-p]');if(b){cwd=b.dataset.p;sel.clear();load();return}
       if(e.target.closest('[data-up]')){if(cwd!==D.home&&!/^\/media\/[^/]+\/[^/]+$/.test(cwd)){cwd=cwd.replace(/\/[^/]+$/,'')||D.home;sel.clear();load()}return}
-      if(e.target.closest('[data-x]')){end(null);return}if(e.target.closest('[data-ok]')){if(sel.size)end([...sel]);return}
+      if(e.target.closest('[data-x]')){end(null);return}if(e.target.closest('[data-ok]')){if(o.folder)end([cwd]);else if(sel.size)end([...sel]);return}
       const r=e.target.closest('.frow:not(.h)');if(!r)return;if(r.dataset.d==='1')return;const pth=pjoin(cwd,r.dataset.n);
       if(o.multiple&&(e.ctrlKey||e.metaKey||sel.size&&e.shiftKey||e.target.closest('.sel'))){sel.has(pth)?sel.delete(pth):sel.add(pth)}else if(o.multiple&&sel.size&&!sel.has(pth)&&!(e.ctrlKey))sel=new Set([pth]);else sel=new Set([pth]);upd()});
     ov.addEventListener('dblclick',e=>{const r=e.target.closest('.frow:not(.h)');if(!r)return;const pth=pjoin(cwd,r.dataset.n);if(r.dataset.d==='1'){cwd=pth;sel.clear();load()}else end([pth])});

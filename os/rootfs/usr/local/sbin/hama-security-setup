@@ -1,0 +1,14 @@
+#!/bin/bash
+# Hama Security ilk kurulum (root): güvenlik duvarını aç (dışarıdan gelen bağlantılar engellenir, giden serbest).
+# Yazıcı bulma (mDNS, 5353/udp) açık kalır. Açılışta bir kez (hama-security-setup.service) ve "fw" ile çalışır.
+set -u
+export LC_ALL=C
+MARK=/var/lib/hama/security-setup
+command -v ufw >/dev/null || exit 0
+[ "${1:-}" = fw ] || [ ! -e "$MARK" ] || exit 0
+ufw default deny incoming >/dev/null
+ufw default allow outgoing >/dev/null
+ufw allow 5353/udp comment 'mDNS: yazicilar' >/dev/null
+ufw --force enable >/dev/null || exit 1
+mkdir -p /var/lib/hama && touch "$MARK"
+exit 0

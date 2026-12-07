@@ -15,6 +15,7 @@ let AUTHED = process.env.HAMA_AUTHED === '1';
 delete process.env.HAMA_AUTHED;
 const sys = require('./system');
 const audio = require('./audio');
+const sec = require('./security');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
@@ -401,6 +402,15 @@ handle('hama:power', (a) => { flushStore(); return sys.power(a); });
 handle('hama:unlock', (pw) => sys.checkPassword(pw));
 handle('hama:auth', (pw) => sys.authCheck(pw));
 handle('hama:authState', () => sys.authState());
+// Hama Security
+handle('hama:secStatus', () => sec.status());
+handle('hama:secScan', (kind, target) => sec.scan(String(kind || ''), typeof target === 'string' ? target : ''));
+handle('hama:secStop', () => sec.stop());
+handle('hama:secRestore', (id) => sec.restore(String(id || '')));
+handle('hama:secDelete', (id) => sec.qDelete(String(id || '')));
+handle('hama:secRemove', (f) => sec.removeFile(String(f || '')));
+handle('hama:secSet', (k, on) => sec.set(String(k || ''), !!on));
+handle('hama:secUpdate', () => sec.update());
 handle('hama:authForget', () => sys.authForget());
 handle('hama:connect', (ssid, pw, hidden) => sys.connect(ssid, pw, !!hidden));
 handle('hama:disks', () => sys.disks());
@@ -936,6 +946,7 @@ app.whenReady().then(() => {
     item.once('done', (_ev, state) => {
       d.state = state; d.got = item.getReceivedBytes(); d.total = item.getTotalBytes() || d.got; d.speed = 0; d.item = null;
       dlPush(d, true); dlSave();
+      if (state === 'completed') sec.downloaded(path.join(dir, name));
       if (win) win.webContents.send('hama:download', { name, state, dir, file: path.join(dir, name) });
     });
     dlRefresh();
@@ -944,6 +955,7 @@ app.whenReady().then(() => {
   for (const s of [web, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload);
   app.on('session-created', (s) => { if (![web, session.defaultSession].includes(s)) s.on('will-download', onDownload); });
   createWindow();
+  sec.init(sys, (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:sec', ev); }).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
   audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); });
 });

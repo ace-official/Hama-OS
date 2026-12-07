@@ -1299,3 +1299,22 @@ body[data-theme=koyu] .thl,body:not([data-theme=koyu]) .thd{display:none}
 body.tablet .qmicl{padding-left:52px}
 /* Şifre onayı */
 #mbox [hidden]{display:none!important}.authn{display:block;font-size:12px;opacity:.6;margin:2px 0 0}
+/* Hama Security */
+.secapp{height:100%;overflow:auto;color:var(--w-fg)}.secbody{padding:18px 20px 22px;max-width:760px;margin:0 auto}
+.sechero{display:flex;align-items:center;gap:16px;padding:18px;border-radius:var(--r);background:var(--w-card);margin-bottom:10px}
+.secsh{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;background:#2B9A66;color:#fff}.secsh svg{width:30px;height:30px}
+.sechero[data-st=warn] .secsh{background:#C98A1A}.sechero[data-st=bad] .secsh{background:#C24A4A}
+.sechero b{display:block;font-size:20px;font-weight:500}.sechero small{display:block;color:var(--ink-2);font-size:13px;margin-top:3px}
+.seciss{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:var(--r-m);background:color-mix(in srgb,#C98A1A 12%,var(--w-card));margin-bottom:8px;font-size:13.5px}.seciss span{flex:1}.seciss .sbtn{padding:6px 14px;font-size:13px}
+.secgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sect{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px;border-radius:var(--r-m);background:var(--w-card);text-align:left}.sect svg{width:22px;height:22px;color:var(--ink);margin-bottom:6px}
+.sect b{font-weight:500;font-size:14px}.sect small{color:var(--ink-2);font-size:12px}.sect:hover:not(:disabled){background:color-mix(in srgb,var(--btn) 8%,var(--w-card))}.sect:disabled{opacity:.5;cursor:default}
+.secp{padding:14px;border-radius:var(--r-m);background:var(--w-card);margin:10px 0 0}.secp>small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:6px}
+.secph{display:flex;align-items:center;gap:10px}.secph b{font-weight:500;font-size:15px;margin-right:auto}.secph span{color:var(--ink-2);font-size:13px}.secph .sbtn{padding:5px 12px;font-size:12.5px}
+.secp.ok .secph b{color:#22865A}.secp.bad .secph b{color:#B23E3E}
+.secbar{height:6px;border-radius:3px;background:var(--panel-2);margin-top:10px;overflow:hidden}.secbar i{display:block;height:100%;background:var(--btn)}
+.secf{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.secp .prj{border-bottom:0;border-top:1px solid var(--panel-2);margin-top:8px}
+.secq .prj b,.secp .prj b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis}.secq .prj small,.secp .prj small{display:block;white-space:normal;overflow:hidden;text-overflow:ellipsis}
+.secnone{color:var(--ink-2);font-size:13px;padding:10px 2px}
+body[data-theme=koyu] .seciss{background:color-mix(in srgb,#C98A1A 18%,var(--w-card))}body[data-theme=koyu] .secp.ok .secph b{color:#5CC48E}body[data-theme=koyu] .secp.bad .secph b{color:#E07A7A}

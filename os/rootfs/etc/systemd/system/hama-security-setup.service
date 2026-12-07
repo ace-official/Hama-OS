@@ -1,0 +1,12 @@
+[Unit]
+Description=Hama Security: güvenlik duvarını ilk kez aç
+ConditionPathExists=!/var/lib/hama/security-setup
+After=local-fs.target
+After=ufw.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-security-setup
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,8 @@ polkit.addRule(function (action, subject) {
   if (admin && (unit == "hama-rollback@" + subject.user + ".service" || unit == "hama-packages@" + subject.user + ".service")) return polkit.Result.YES;
   // Güncellemeden sonra masaüstü açılmazsa otomatik dönüş (betik sadece bekleyen güncelleme varsa çalışır)
   if (here && unit == "hama-rollback.service") return polkit.Result.YES;
+  // Hama Security: korumayı açma ve tanımları güncelleme herkes; kapatma yönetici + şifre onayı (betik denetler)
+  if (here && unit == "hama-security@" + subject.user + ".service") return polkit.Result.YES;
   // Kendi şifresini değiştirme (betik eski şifreyi ayrıca doğrular): herkes
   if (here && unit == "hama-passwd.service") return polkit.Result.YES;
   // Kilit ekranından başka kullanıcıya geçme: herkes, sadece kendi adına (betik hedefin şifresini doğrular)

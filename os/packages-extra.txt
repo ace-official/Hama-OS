@@ -22,3 +22,7 @@ libspa-0.2-bluetooth
 fprintd
 # VPN: OpenVPN dosyaları (Ayarlar > Ağ > VPN ekle). WireGuard NetworkManager içinde hazır.
 network-manager-openvpn
+# Hama Security (0.9.25): virüs tarayıcı ve tanım güncelleyici, güvenlik duvarı
+clamav
+clamav-freshclam
+ufw

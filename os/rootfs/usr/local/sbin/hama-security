@@ -1,0 +1,41 @@
+#!/bin/bash
+# Hama Security ayarları (root). hama-security@<isteyen kullanıcı>.service başlatır.
+# İstek: /run/user/<uid>/hama-security satırları: işlem (fw|rt|update), on|off
+#   fw: güvenlik duvarı (ufw), rt: indirilenleri kendiliğinden tarama, update: virüs tanımlarını şimdi güncelle
+# Korumayı açmak serbest; kapatmak yönetici olmayı ve son 5 dakikadaki şifre onayını ister (canlı USB hariç).
+# Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 8 başarısız, 9 kurulu değil, 10 şifre gerekli
+set -uo pipefail
+export LC_ALL=C
+LOG=/var/log/hama-security.log
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+[ "$RUID" -ge 1000 ] || exit 3
+F=/run/user/$RUID/hama-security
+[ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
+mapfile -t L < <(head -c 1024 "$F"); rm -f "$F"
+OP=${L[0]:-}; V=${L[1]:-}
+[[ $V == on || $V == off ]] || exit 4
+. /usr/local/lib/hama/auth.sh
+if [ "$V" = off ] && ! grep -qw boot=casper /proc/cmdline; then
+  hama_is_admin "$REQ" || exit 3
+  hama_auth_ok "$REQ" || exit 10
+fi
+case "$OP" in
+  fw)
+    command -v ufw >/dev/null || exit 9
+    if [ "$V" = on ]; then /usr/local/sbin/hama-security-setup fw || exit 8
+    else ufw disable >/dev/null || exit 8; fi ;;
+  rt)
+    mkdir -p /etc/hama
+    printf '# Hama Security (Ayarlar uygulamadan değişir)\nrealtime=%s\n' "$([ "$V" = on ] && echo 1 || echo 0)" > /etc/hama/security.conf.new &&
+      chmod 644 /etc/hama/security.conf.new && mv -f /etc/hama/security.conf.new /etc/hama/security.conf || exit 8 ;;
+  update)
+    systemctl cat clamav-freshclam.service >/dev/null 2>&1 || exit 9
+    # Yeniden başlayınca hemen yeni tanımları denetler
+    systemctl enable clamav-freshclam.service >/dev/null 2>&1
+    systemctl restart --no-block clamav-freshclam.service || exit 8 ;;
+  *) exit 4 ;;
+esac
+[ "$V" = off ] && echo "$(date) $REQ kapattı: $OP" >> "$LOG"
+exit 0
