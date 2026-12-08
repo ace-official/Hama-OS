@@ -886,7 +886,10 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 .wghost{position:absolute;display:block;pointer-events:none;user-select:none;object-fit:fill;will-change:transform,opacity;transform-origin:50% 50%;box-shadow:0 18px 50px rgba(15,5,35,.45)}
 /* Görüntüyle küçültülen pencere: anında gizlenir, ölçeklenmez */
 .win.noanim,.win.noanim .bpane{transition:none!important}/* Saydam ama görünür: site animasyon sırasında yeni boyutta çizilir, görüntü kalkınca boş ekran olmaz */.win.ghosting{opacity:0!important;pointer-events:none}.win.min.noanim{transform:none!important}
-.win.closing{opacity:0;transform:translateY(14px) scale(.88);transform-origin:50% 60%;transition:opacity .26s cubic-bezier(.4,0,.9,.6),transform .26s cubic-bezier(.4,0,.9,.6);pointer-events:none;will-change:transform,opacity}
+.win.closing{opacity:0;transform:translateY(8px) scale(.94);transform-origin:50% 60%;transition:opacity .16s cubic-bezier(.4,0,1,1),transform .16s cubic-bezier(.4,0,1,1);pointer-events:none;will-change:transform,opacity}
+.win.closing-lite{opacity:0;transform:translateY(12px);transition:opacity .14s cubic-bezier(.4,0,1,1),transform .14s cubic-bezier(.4,0,1,1);pointer-events:none;will-change:transform,opacity}
+/* Kapanırken gölge ve cam bulanıklığı her karede yeniden hesaplanmasın (zayıf ekran kartlarında ağır çekim gibi görünüyordu) */
+.win.closing,.win.closing-lite{box-shadow:none!important}.win.closing *,.win.closing-lite *,.win.closing,.win.closing-lite{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* Raf ikonu: Windows benzeri küçültme / geri getirme tepkisi */
 .win.dragging{transition:none}
 /* Boyutlandırma tutamakları: kenarlarda 6px, köşelerde 14px; görünmez, sadece imleç değişir */

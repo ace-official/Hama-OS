@@ -2459,17 +2459,23 @@ function aim(id){const el=wins[id],b=$(`#pins [data-app="${id}"]`);if(!el||!b)re
 // Bazı ekran sürücülerinde (sanal makine) kompozitör yeni kare istemezse ekran donuk kalır; birkaç küçük boyama ile dürt
 let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pkEl.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:99999;background:#000;opacity:0';document.body.appendChild(pkEl)}
   let n=0;const t=setInterval(()=>{pkEl.style.opacity=n%2?'0.01':'0.02';if(++n>12){clearInterval(t);pkEl.style.opacity='0'}},33)}
-function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}if(id==='browser'&&BROWSER){BROWSER.closeAll();BROWSER=null}el.style.pointerEvents='none';closeAnim(el);delete wins[id];if(front===id){front=null;const top=Object.keys(wins).filter(k=>!wins[k].classList.contains('min')&&onDesk(k)).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];if(top){focusWin(top);return}}renderPins()}
-// Kapanış: içinde site olan pencerede (tam ekran dahil) canlı pencere küçültülünce site her karede yeniden çiziliyor,
-// zayıf makinelerde animasyon hiç görünmüyordu. Pencerenin anlık görüntüsü söner; görüntü alınamazsa pencerenin kendisi.
-// Görüntü geç gelirse (zayıf makine) beklenmez: pencere kendisi kapanma animasyonuyla söner.
-async function closeAnim(el){let g=null;
-  if(liveWv(el)){const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
-    const sh=await Promise.race([(pre||winShot(el)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),180))]);if(sh&&el.isConnected)g=await ghost(el,sh.url,sh.r)}
-  if(g){el.remove();kickPaint();g.style.transformOrigin='50% 60%';g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px) scale(.88)'}],{duration:260,easing:'cubic-bezier(.4,0,.9,.6)',fill:'forwards'}).finished.finally(()=>{g.remove();kickPaint()});return}
+function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
+  // Tarayıcı sekmeleri animasyon bitince kapanır (kapanırken pencere boş görünmesin)
+  let after=null;if(id==='browser'&&BROWSER){const B=BROWSER;BROWSER=null;after=()=>B.closeAll()}
+  el.style.pointerEvents='none';delete wins[id];
+  if(front===id){front=null;const top=Object.keys(wins).filter(k=>!wins[k].classList.contains('min')&&onDesk(k)).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];if(top)focusWin(top);else renderPins()}else renderPins();
+  // Arkadaki pencere öne alınınca kapanan pencerenin üstüne çıkıyor, animasyon görünmüyordu: kapanan pencere en üstte kalır
+  const oz=Math.max(0,...[...document.querySelectorAll('#desk .win')].filter(x=>x!==el).map(x=>+x.style.zIndex||0));el.style.zIndex=String(oz+1);
+  closeAnim(el,after)}
+// Kapanış hemen başlar (ekran görüntüsü beklenmez). İçinde site olan pencerede yalnızca saydamlık ve kaydırma
+// canlandırılır: ikisi de ekran kartında yapılır, site yeniden çizilmez; ölçeklenince ağır sitelerde kasıyordu.
+function closeAnim(el,after){
   // Küçültme/taşıma sonrası kalmış "animasyonsuz" işareti kapanışı anında yapıyordu
-  el.classList.remove('noanim','dragging','resizing','snapping','opening');el.getAnimations().forEach(a=>a.cancel());void el.offsetWidth;
-  el.classList.add('closing');setTimeout(()=>{el.remove();kickPaint()},290);kickPaint()}
+  el.classList.remove('noanim','dragging','resizing','snapping','opening','wanim');el.getAnimations().forEach(a=>a.cancel());void el.offsetWidth;
+  const lite=!!liveWv(el),end=()=>{try{after&&after()}catch{}el.remove();kickPaint()};
+  // Görünmeyen (küçültülmüş ya da başka masaüstündeki) pencere beklemeden kapanır
+  if(document.body.classList.contains('noanim')||el.classList.contains('min')||!el.offsetWidth||getComputedStyle(el).visibility==='hidden'){end();return}
+  el.classList.add(lite?'closing-lite':'closing');setTimeout(end,lite?150:170);kickPaint()}
 // Boyut değiştiren geçişler (yaslama, tam ekran): içinde site olan pencerede genişlik/yükseklik canlandırılınca
 // site her karede yeniden düzenlenip çiziliyordu. Pencere anında yeni yerine geçer (gizli), anlık görüntüsü
 // eski yerinden yeni yerine uzar; bitince gerçek pencere görünür.
@@ -2485,7 +2491,7 @@ async function morph(el,apply,pre){
   if(!liveWv(el)||el._morph){old();return}
   el._morph=true;try{
     const r0=el.getBoundingClientRect();let sh=pre?await pre:null;
-    if(!sh||Math.abs(sh.r.width-r0.width)>2||Math.abs(sh.r.height-r0.height)>2)sh=await winShot(el);
+    if(!sh||Math.abs(sh.r.width-r0.width)>2||Math.abs(sh.r.height-r0.height)>2)sh=await winShot(el,110);
     const g=sh&&await ghost(el,sh.url,{left:r0.left,top:r0.top,width:r0.width,height:r0.height});
     if(!g){old();return}
     el.classList.remove('snapping');el.classList.add('ghosting','noanim');apply();
@@ -2504,8 +2510,8 @@ function wanim(el){el.classList.add('wanim');clearTimeout(el._wa);el._wa=setTime
 // Canlı pencere ölçeklenince Chromium içindeki siteyi her karede yeni ölçekte yeniden çiziyordu (reddit, instagram gibi
 // ağır sitelerde belirgin kasma). Görüntü alınamazsa eski animasyon kullanılır.
 const liveWv=el=>{const w=el.classList.contains('wbrowser')?el.querySelector('.bpane.on webview'):el.querySelector('webview[src]');return w&&w.offsetWidth?w:null};
-async function winShot(el){if(!H||!H.captureWin||!liveWv(el))return null;const r=el.getBoundingClientRect();
-  const url=await Promise.race([H.captureWin({x:r.left,y:r.top,width:r.width,height:r.height}).catch(()=>null),new Promise(res=>setTimeout(()=>res(null),220))]);
+async function winShot(el,ms=220){if(!H||!H.captureWin||!liveWv(el))return null;const r=el.getBoundingClientRect();
+  const url=await Promise.race([H.captureWin({x:r.left,y:r.top,width:r.width,height:r.height}).catch(()=>null),new Promise(res=>setTimeout(()=>res(null),ms))]);
   return url?{url,r:{left:r.left,top:r.top,width:r.width,height:r.height}}:null}
 async function ghost(el,shot,r){const g=new Image();g.src=shot;g.alt='';g.className='wghost';try{await g.decode()}catch{return null}
   Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:String((+el.style.zIndex||10)+1),borderRadius:getComputedStyle(el).borderRadius});
@@ -2513,11 +2519,11 @@ async function ghost(el,shot,r){const g=new Image();g.src=shot;g.alt='';g.classN
 const ghostTo=el=>`translate(${el.style.getPropertyValue('--dx')||'0px'},${el.style.getPropertyValue('--dy')||'40px'}) scale(.08)`;
 // Tıklama tuş bırakılınca sayılır; görüntü tuşa basıldığı an alınmaya başlar, küçültme beklemeden başlar
 function preShot(el){if(!el||el.classList.contains('min')||!liveWv(el))return;el._pre={t:Date.now(),p:winShot(el)}}
-document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .wt .mn,.win .wt .mx,.win .wt .x');if(mn){preShot(mn.closest('.win'));return}
+document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .wt .mn,.win .wt .mx');if(mn){preShot(mn.closest('.win'));return}
   const t=e.target.closest('#pins .ti[data-app]');if(t&&front===t.dataset.app)preShot(wins[t.dataset.app])},true);
 async function minimize(id){const el=wins[id];if(!el||el.classList.contains('min')||el._minP)return;el._wantMin=true;el._minP=true;
   const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
-  let sh=null,g=null;try{sh=await(pre||winShot(el));if(sh&&el._wantMin)g=await ghost(el,sh.url,sh.r)}finally{el._minP=false}
+  let sh=null,g=null;try{sh=await Promise.race([(pre||winShot(el,110)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),110))]);if(sh&&el._wantMin)g=await ghost(el,sh.url,sh.r)}finally{el._minP=false}
   if(!el._wantMin||wins[id]!==el){g&&g.remove();return}
   aim(id);
   if(g){el._shot=sh.url;el.classList.add('noanim','min');
