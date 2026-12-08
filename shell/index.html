@@ -1207,7 +1207,11 @@ if(H&&H.onFp)H.onFp(ev=>{if(fpEv)fpEv(ev)});
 async function fpLoop(){if(fpOn||!fpReady()||fpMiss>=5)return;const g=fpOn=++fpGen;let errs=0;
   try{while(locked()&&fpGen===g){const r=await H.fpVerify().catch(()=>'error');if(fpGen!==g||!locked())break;
     if(r==='match'){fpMiss=0;if(lockSel)selectLockUser(null);unlocked();break}
-    if(r==='nomatch'){fpMiss++;toAuth();$('#perr').textContent=fpMiss>=5?'Şifreni yaz':'Parmak izi tanınmadı';kick($('#pwBox'),'shake');if(fpMiss>=5)break;continue}
+    // Yeni okuma hemen başlarsa parmak hâlâ okuyucunun üstündeyken (kayarken) yarım okunup yine "tanınmadı" çıkıyordu;
+    // bir yanlış okumadan sonra art arda 5 hata gelip parmak izi kapanıyordu. Parmağın kalkması beklenir.
+    if(r==='nomatch'){fpMiss++;toAuth();$('#perr').textContent=fpMiss>=5?'Şifreni yaz':'Parmak izi tanınmadı';kick($('#pwBox'),'shake');if(fpMiss>=5)break;await new Promise(z=>setTimeout(z,1300));continue}
+    // Oturum arkadayken (başka kullanıcıya geçildi) okuyucu bırakılır, öne gelince yeniden okunur
+    if(r==='inactive'){await new Promise(z=>setTimeout(z,3000));continue}
     if(r==='cancel'||r==='none'||++errs>5)break;await new Promise(z=>setTimeout(z,2500))}}
   finally{if(fpOn===g)fpOn=0}}
 function fpStop(){if(fpOn){fpOn=0;fpGen++;H.fpCancel().catch(()=>{})}}

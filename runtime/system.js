@@ -1324,9 +1324,18 @@ let fpLastErr = '';
 const fpBusy = (t) => /already claimed|AlreadyInUse|Device busy|claimed by|PermissionDenied.*claim/i.test(t);
 const fpErrText = (t) => (String(t).split('\n').map((l) => l.trim()).filter((l) => /error|fail|denied|claim|not|no /i.test(l)).pop() || '').slice(0, 200);
 // Kilit ekranı: bir parmak okutulana kadar bekler. Sonuç: match, nomatch, none (okuyucu ya da kayıtlı parmak yok), cancel, error
+// Oturum önde mi (kullanıcı değiştirince arkadaki oturumun kilit ekranı okuyucuyu tutmaya devam ediyordu:
+// öndeki oturum "okuyucu başka işlemde kullanılıyor" hatası alıyordu)
+async function sessionActive() {
+  const sid = process.env.XDG_SESSION_ID;
+  if (!sid || !/^[A-Za-z0-9._-]+$/.test(sid)) return true;
+  const r = await runAll('loginctl', ['show-session', sid, '-p', 'Active', '--value'], 4000);
+  return r.code !== 0 || r.out.trim() !== 'no';
+}
 async function fpVerify() {
   await fpCancel();
   if (isLive() || !fs.existsSync('/usr/bin/fprintd-verify')) return 'none';
+  if (!(await sessionActive())) return 'inactive';
   for (let i = 0; ; i++) {
     const r = await fpVerifyOnce();
     if (r !== 'busy' || i >= 3) return r === 'busy' ? 'error' : r;
@@ -1337,8 +1346,18 @@ function fpVerifyOnce() {
   return new Promise((resolve) => {
     const [c, a] = fpCmd('fprintd-verify', [ME]);
     let p; try { p = spawn(c, a, { env: CMD_ENV }); } catch { resolve('error'); return; }
-    fpProc = p; let out = '', done = false;
-    const fin = (r) => { if (done) return; done = true; if (fpProc === p) fpProc = null; if (r !== 'cancel') { try { p.kill('SIGTERM'); } catch { /* */ } } resolve(r); };
+    fpProc = p; let out = '', done = false, exited = false;
+    p.once('exit', () => { exited = true; });
+    // Oturum arkaya düşünce okuyucu bırakılır
+    const watch = setInterval(() => { sessionActive().then((a) => { if (!a && !done) fin('inactive'); }); }, 2500);
+    // Sonuç, okuma süreci gerçekten kapandıktan sonra döner: yeni okuma eskisi okuyucuyu bırakmadan başlamasın
+    const fin = (r) => {
+      if (done) return; done = true; clearInterval(watch); if (fpProc === p) fpProc = null;
+      if (exited) { resolve(r); return; }
+      const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* */ } resolve(r); }, 1500);
+      p.once('exit', () => { clearTimeout(t); setTimeout(() => resolve(r), 150); });
+      try { p.kill('SIGTERM'); } catch { clearTimeout(t); resolve(r); }
+    };
     const on = (d) => { out += d; if (out.length > 20000) out = out.slice(-5000); if (/verify-match/.test(out)) fin('match'); else if (/verify-no-match/.test(out)) fin('nomatch'); };
     p.stdout.on('data', on); p.stderr.on('data', on);
     p.on('error', () => fin('error'));
