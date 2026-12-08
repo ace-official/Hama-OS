@@ -1197,7 +1197,10 @@ function userAdminBox(user,on){const u=(st.users||[]).find(x=>x.user===user);if(
     on?'Yönetici yap':'Kaldır',false,pw=>H.userAdmin(user,on,pw),'Hesap değiştirildi')}
 /* Parmak izi (Ayarlar > Hesap ve kilit ekranı) */
 const fpReady=()=>!!(H&&H.fpVerify&&!st.live&&st.fp&&st.fp.device&&st.fp.fingers&&st.fp.fingers.length);
-async function fpRefresh(){if(!H||!H.fpStatus||st.live)return;try{st.fp=await H.fpStatus()}catch{st.fp={device:false}}
+// 1.0.0.5: parmak izi bazı okuyucularda art arda yanlış okuyup okuyucuyu meşgul bırakıyordu; düzelene kadar kapalı.
+// Kayıtlı parmak izleri silinmez; true yapınca Ayarlar'daki bölüm ve kilit ekranında okuma geri gelir.
+const FP_ON=false;
+async function fpRefresh(){if(!H||!H.fpStatus||st.live)return;if(!FP_ON)st.fp={device:false};else try{st.fp=await H.fpStatus()}catch{st.fp={device:false}}
   const h=$('#curtain .lhint'),f=$('#lFp');
   if(fpReady()){h.textContent='Açmak için tıkla, bir tuşa bas ya da parmağını okut';f.innerHTML=`${I.fp}<span>Parmak izi de kullanabilirsin</span>`;f.hidden=false;if(locked())fpLoop()}
   else{h.textContent='Açmak için tıkla ya da bir tuşa bas';f.hidden=true;fpStop()}}
