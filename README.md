@@ -1,5 +1,7 @@
 # Hama OS
 
+Kod adı: **Ivy Isle** · Arayüz: **Orbit**
+
 HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 26.04 tabanı (eski kurulumlar 24.04'te kalır, Ayarlar > Güncellemeler'den isteğe bağlı yükseltilir), Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
 
 **Sürüm 0.2.** Diske kurulum ve güncelleme sistemi var. Henüz gerçek donanımda geniş çaplı test edilmedi.
