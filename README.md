@@ -4,7 +4,7 @@ Kod adı: **Ivy Isle** · Arayüz: **Orbit**
 
 HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 26.04 tabanı (eski kurulumlar 24.04'te kalır, Ayarlar > Güncellemeler'den isteğe bağlı yükseltilir), Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
 
-**Sürüm 0.2.** Diske kurulum ve güncelleme sistemi var. Henüz gerçek donanımda geniş çaplı test edilmedi.
+**Sürüm 1.0 (Ivy Isle).** İlk kararlı sürüm.
 
 ## İçindekiler
 
@@ -72,6 +72,7 @@ Boş alan açmak için mevcut bölümü küçültmen gerekiyorsa bunu kurulumdan
 Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERSION` dosyasına bakar; yeni sürüm varsa bildirim çıkar.
 
 - Güncelleme: `/etc/hama/update.conf` içindeki depodan (`REPO`, `BRANCH`) kabuk, Electron kabuğu ve sistem betikleri iner.
+- Kanal: Ayarlar > Güncellemeler > Güncelleme kanalı. **Kararlı** `BRANCH` dalından (`main`), **Test** `TEST_BRANCH` dalından (`test`) güncellenir. Seçim `/var/lib/hama/channel` dosyasında durur. Test'ten Kararlı'ya dönünce sürüm geri alınmaz; kararlı sürüm kurulu sürümü geçince güncelleme gelir.
 - Depo gizliyse `TOKEN` satırına sadece okuma yetkili bir GitHub token yaz.
 - Yeni sürüm yayınlamak: değişiklikleri yap, `VERSION` dosyasındaki numarayı artır, `main` dalına gönder.
 - Güncellemeden sonra masaüstü 30 saniye içinde kapanırsa otomatik olarak önceki sürüme dönülür.

@@ -1,0 +1,6 @@
+[Unit]
+Description=Hama OS güncelleme kanalı: %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-channel %i

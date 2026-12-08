@@ -373,9 +373,10 @@ function renderSettings(el){
       const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:`${u.latest} kuruldu. Uygulamak için masaüstünü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
       if(st.admin===false)return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>Güncellemeleri yönetici hesabı kurar.</small></span></div>`;
       const btn=u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
+      const busy=['downloading','rolling','checking'].includes(u.state);
       const back=['downloading','rolling'].includes(u.state)?'':st.prevVersion?`<div class="set"><span>Önceki sürüm<small>Son güncellemeden önceki sürüm: ${esc(st.prevVersion)}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`
         :`<div class="set"><span>Önceki sürüm<small>Yedek yok. Bir sonraki güncellemede şu anki sürüm yedeklenir, buradan ona geri dönebilirsin.</small></span><button class="sbtn ghost" disabled>Geri dön</button></div>`;
-      return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Otomatik denetleme<small>Günde bir kez</small></span></div>${back}${relUpHtml()}`},
+      return `<div class="mh">Güncellemeler</div><div class="set"><span>Hama OS ${v}<small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Otomatik denetleme<small>Günde bir kez</small></span></div><div class="set"><span>Güncelleme kanalı<small>${st.channel==='test'?'Yeni özellikler kararlı sürümden önce gelir. Arada hata çıkabilir.':'Sadece denenmiş, kararlı sürümler gelir.'}</small></span><span class="seg">${[['stable','Kararlı'],['test','Test']].map(([k,n])=>`<button class="${(st.channel||'stable')===k?'on':''}" data-chan="${k}"${busy?' disabled':''}>${n}</button>`).join('')}</span></div>${back}${relUpHtml()}`},
     stor:storHtml,
     pwr:()=>`<div class="mh">Pil ve güç</div>
       ${st.bat!=null?`<div class="set"><span>Pil<small><span>${st.charging?'Şarj oluyor':'Pilde çalışıyor'}</span>${st.chargeLimit&&st.chargeLimit<100&&st.charging&&st.bat>=st.chargeLimit-1?'<span class="notr"> · </span><span>Sınıra ulaşıldı, şarj durdu</span>':''}</small></span><b class="notr" style="font-weight:500">%${Math.round(st.bat)}</b></div>`:''}
@@ -388,7 +389,7 @@ function renderSettings(el){
       ${H&&st.mag?`<div class="set"><span>Büyütme</span><span class="seg">${[1.5,2,3,4].map(v=>`<button class="${(st.magLevel||2)===v?'on':''}" data-maglv="${v}"><span class="notr">${String(v).replace('.',LANG()==='en'?'.':',')}×</span></button>`).join('')}</span></div>`:''}
       <div class="sth">Hareket</div>
       <div class="set"><span>Animasyonları azalt<small>Pencere ve menü geçişleri hareketsiz olur</small></span><button class="sw" data-noanim aria-pressed="${st.anim===false}" aria-label="Aç/kapat"></button></div>`,
-    about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small><span class="notr">Hama OS ${st.version||'0.1'} · Ivy Isle</span>${st.live?' (canlı USB)':''}</small></span></div><div class="set"><span>Arayüz<small><span class="notr">Orbit · </span>${H?'Electron · Wayland (cage)':'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small class="notr">${resText()}</small></span></div>
+    about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small><span class="notr">Hama OS ${st.version||'0.1'} · Ivy Isle${st.channel==='test'?' · Test':''}</span>${st.live?' (canlı USB)':''}</small></span></div><div class="set"><span>Arayüz<small><span class="notr">Orbit · </span>${H?'Electron · Wayland (cage)':'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small class="notr">${resText()}</small></span></div>
       ${H?`<div class="sth">Yedekleme</div><div class="set"><span>Ayarları yedekle<small>Tema, duvar kağıdı, raf, başlatıcı düzeni, kısayollar ve diğer ayarlar bir dosyaya kaydedilir</small></span><button class="sbtn ghost" data-bkp="save">Yedekle</button></div>
       <div class="set"><span>Yedekten geri yükle<small>Kaydettiğin yedek dosyasını seç; ayarlar hemen uygulanır</small></span><button class="sbtn ghost" data-bkp="load">Geri yükle</button></div>`:''}
       <div class="set"><span>Sistem raporu<small>Bir şey çalışmıyorsa raporu oluştur; ekranın fotoğrafını ya da ~/hama-rapor.txt dosyasını gönder</small></span><button class="sbtn ghost" id="sReport">Oluştur</button></div>`};
@@ -1412,6 +1413,15 @@ async function updApply(){
     if(s.state==='error'){clearInterval(t);st.upd={state:'error',msg:s.step};errBox('Güncelleme yapılamadı',s.step||'Bilinmeyen hata')}
     syncSettings()},1000);
 }
+// Güncelleme kanalı: Kararlı (main dalı) / Test (test dalı). Kararlıya dönünce kurulu test sürümü,
+// kararlı sürüm onu geçene kadar kalır (sürüm geri alınmaz).
+async function chanSet(v){if(!H||(st.channel||'stable')===v)return;
+  const ok=v==='test'?await confirmBox('Test kanalına geçilsin mi?','Yeni özellikler ve düzeltmeler kararlı sürümden önce gelir. Bu sürümler daha az denenmiştir, arada hata çıkabilir. Sorun olursa Önceki sürüm ile geri dönebilirsin.','Test kanalına geç')
+    :await confirmBox('Kararlı kanala dönülsün mü?','Şu anki sürüm kalır. Bir sonraki güncelleme, kararlı sürüm bu sürümü geçince gelir.','Kararlıya dön');
+  if(!ok)return;
+  const r=await H.set('channel',v).catch(()=>false);
+  if(!r){errBox('Kanal değiştirilemedi','Güncelleme kanalını sadece yönetici hesabı değiştirebilir.');return}
+  st.channel=v;PEND.channel=Date.now();st.upd={};syncSettings();updCheck(true)}
 // Ubuntu tabanı 24.04 ise isteğe bağlı 26.04 yükseltmesi (hama-release-upgrade). Sürerken durum 3 sn'de bir okunur.
 function relUpHtml(){const r=st.relup;
   if(r&&r.state==='running')return `<div class="set"><span>Ubuntu 26.04'e yükseltiliyor<small><span>${esc(r.step||'Hazırlanıyor')}</span> · <span class="notr">%${r.percent||0}</span> · <span>Bilgisayarı kapatma, şarj aletini çıkarma.</span></small></span></div><div class="ibar"><i style="width:${r.percent||0}%"></i></div>`;
@@ -1629,7 +1639,7 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
     fit=(ss,ll,bg,min)=>{let L2=ll;while(L2>.05&&con(toHex(h,ss,L2),bg)<min)L2-=.01;return toHex(h,ss,L2)};
   const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','base','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','prevVersion','base','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
@@ -1697,7 +1707,7 @@ function settingsExtra(el){
     if(e.target.closest('#fpAdd'))fpEnrollBox();if(e.target.closest('#fpDel'))fpDeleteAll();
     if(e.target.id==='btScan')btScan(m);
     const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac,m);
-    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell();if(e.target.id==='uBack')updRollback();if(e.target.id==='uRel')relUp();if(e.target.id==='uRelBoot')H.power('reboot')});
+    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell();if(e.target.id==='uBack')updRollback();if(e.target.id==='uRel')relUp();if(e.target.id==='uRelBoot')H.power('reboot');const ch=e.target.closest('[data-chan]');if(ch&&!ch.disabled)chanSet(ch.dataset.chan)});
   m.addEventListener('change',async e=>{if(e.target.id==='sIdle'){st.idle=+e.target.value;save()}
     if((e.target.id==='sCurT'||e.target.id==='sCurS')&&H){const v={theme:m.querySelector('#sCurT').value,size:m.querySelector('#sCurS').value};if(!await H.set('cursor',v)){errBox('İmleç değiştirilemedi','Tekrar dene.');return}st.cursor={...st.cursor,...v};
       $('#welcome').innerHTML='<div class="wl-in"><span class="logo" style="width:72px;height:72px"></span><div class="spin"></div></div>';$('#welcome').classList.add('show');setTimeout(()=>H.restartShell(),400)}

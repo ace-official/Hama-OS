@@ -1,0 +1,10 @@
+#!/bin/bash
+# Güncelleme kanalı (root). hama-channel@stable.service / hama-channel@test.service
+# Seçim /var/lib/hama/channel dosyasına yazılır; hama-update ve Ayarlar bunu okur.
+#   stable: update.conf'taki BRANCH (varsayılan main)
+#   test:   update.conf'taki TEST_BRANCH (varsayılan test)
+set -uo pipefail
+export LC_ALL=C
+case "${1:-}" in stable|test) ;; *) exit 2 ;; esac
+mkdir -p /var/lib/hama
+printf '%s\n' "$1" > /var/lib/hama/channel.tmp && chmod 644 /var/lib/hama/channel.tmp && mv /var/lib/hama/channel.tmp /var/lib/hama/channel

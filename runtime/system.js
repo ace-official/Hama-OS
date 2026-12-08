@@ -213,7 +213,7 @@ async function status() {
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice'), charge: charge() !== null },
-    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge() };
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -262,6 +262,12 @@ async function set(key, value) {
       if (charge() === null) return false;
       await run('systemctl', ['start', `hama-charge@${v}.service`], 20000);
       return charge() === v;
+    }
+    case 'channel': {
+      const v = value === 'test' ? 'test' : 'stable';
+      if (!isAdmin() || isLive()) return false;
+      await run('systemctl', ['start', `hama-channel@${v}.service`], 20000);
+      return channel() === v;
     }
     case 'air':
       return (await run('rfkill', [value ? 'block' : 'unblock', 'all'])) !== null;
@@ -489,15 +495,18 @@ const installStatus = () => readJson('/run/hama-install/status.json');
 
 // ---------------- Güncellemeler ----------------
 function updateConf() {
-  const c = { REPO: 'ace-official/Hama-OS', BRANCH: 'main', TOKEN: '' };
+  const c = { REPO: 'ace-official/Hama-OS', BRANCH: 'main', TEST_BRANCH: 'test', TOKEN: '' };
   try {
     for (const l of fs.readFileSync('/etc/hama/update.conf', 'utf8').split('\n')) {
       const m = l.match(/^\s*([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$/);
       if (m && m[1] in c) c[m[1]] = m[2];
     }
   } catch { /* varsayılanlar */ }
+  if (channel() === 'test') c.BRANCH = c.TEST_BRANCH;
   return c;
 }
+// Güncelleme kanalı: stable (kararlı) ya da test. hama-channel@*.service yazar, hama-update okur.
+const channel = () => { try { return fs.readFileSync('/var/lib/hama/channel', 'utf8').trim() === 'test' ? 'test' : 'stable'; } catch { return 'stable'; } };
 const verParts = (v) => String(v).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 

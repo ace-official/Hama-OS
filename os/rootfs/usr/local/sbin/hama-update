@@ -15,7 +15,7 @@ echo "==== $(date) güncelleme başladı"
 status() { printf '{"state":"%s","step":"%s","percent":%s,"version":"%s"}\n' "$1" "$2" "${3:-0}" "${4:-}" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
 fail() { echo "HATA: $1"; status error "$1"; exit 1; }
 
-REPO=ace-official/Hama-OS; BRANCH=main; TOKEN=""
+REPO=ace-official/Hama-OS; BRANCH=main; TEST_BRANCH=test; TOKEN=""
 # Ubuntu yükseltmesi sürerken Hama güncellemesi beklesin
 exec 7>/run/hama-release-upgrade.lock
 flock -n 7 || fail "Ubuntu yükseltmesi sürüyor, bitince tekrar dene"
@@ -23,9 +23,14 @@ exec 7>&-
 if [ -r /etc/hama/update.conf ]; then
   while IFS='=' read -r k v; do
     v=${v%\"}; v=${v#\"}
-    case "$k" in REPO) REPO=$v ;; BRANCH) BRANCH=$v ;; TOKEN) TOKEN=$v ;; esac
+    case "$k" in REPO) REPO=$v ;; BRANCH) BRANCH=$v ;; TEST_BRANCH) TEST_BRANCH=$v ;; TOKEN) TOKEN=$v ;; esac
   done < /etc/hama/update.conf
 fi
+# 1.0: güncelleme kanalı (Ayarlar > Güncellemeler). Test kanalı ayrı daldan gelir.
+CHANNEL=$(tr -dc a-z < /var/lib/hama/channel 2>/dev/null || true)
+[ "$CHANNEL" = test ] && BRANCH=$TEST_BRANCH
+[[ $BRANCH =~ ^[A-Za-z0-9._/-]+$ ]] || fail "Güncelleme ayarı geçersiz"
+echo "kanal: ${CHANNEL:-stable} ($BRANCH)"
 [[ $REPO =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || fail "Güncelleme ayarı geçersiz"
 grep -qw boot=casper /proc/cmdline && fail "Canlı USB'de güncelleme yapılamaz"
 CUR=$(cat "$HAMA/VERSION" 2>/dev/null || echo 0)
