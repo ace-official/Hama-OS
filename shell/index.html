@@ -489,7 +489,7 @@ function syncSettings(){const w=wins.settings;if(!w)return;if(editing(w.querySel
 const PINS0=['acetalk','linkedin','x','instagram','discord'];
 const pins=()=>(st.pins||PINS0).filter(id=>/^f_/.test(id)?!!layoutGet().find(x=>typeof x!=='string'&&x.id===id):APPS[id]&&avail(id));
 // Hama Gear'ın içindeki araçlar (başlatıcıda ayrı görünmez)
-const GEAR=['fotografine','maksimumi','schnell'];
+const GEAR=['fotografine','skizze','maksimumi','schnell'];
 const avail=id=>!GEAR.includes(id)&&(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
 Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('writer')}<b>Belge</b><p>Belge, Hama OS kurulu bilgisayarda açılır.</p></div>`,
@@ -504,12 +504,12 @@ async function launchNative(id){const a=APPS[id],key=a.native===1?id:a.native;
   if(!st.cap.office)return errBox('LibreOffice bulunamadı','Bu Hama OS sürümünde LibreOffice kurulu değil.');
   const ok=await H.launch(key).catch(()=>false);
   if(ok)hint(`${a.n} açılıyor... Masaüstüne dönmek için programı kapat.`);else errBox('LibreOffice açılamadı','Program başlatılamadı. Bilgisayarı yeniden başlatıp tekrar dene.')}
-const FICON=n=>/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#D9AC1F']:/\.(mp3|ogg|flac|wav|m4a)$/i.test(n)?['music','#D9467A']:['doc','#687183'];
+const FICON=n=>/\.skizze$/i.test(n)?['photos','#C2417A']:/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#D9AC1F']:/\.(mp3|ogg|flac|wav|m4a)$/i.test(n)?['music','#D9467A']:['doc','#687183'];
 const fsize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(1)+' GB';
 const fdate=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
 const pjoin=(a,b)=>a.replace(/\/$/,'')+'/'+b,pbase=p=>p.split('/').pop(),pdir=p=>p.replace(/\/[^/]+$/,'')||'/';
 Object.assign(APPS,{
-  files:{n:'Dosyalar',w:900,h:560,minW:520,minH:340,flush:1,body:()=>H?`<div class="split"><div class="side" id="fsd"></div><div class="main fm"><div class="fbar"><button class="sq" id="fBack" title="Geri" aria-label="Geri">${I.back}</button><button class="sq" id="fFwd" title="İleri" aria-label="İleri">${I.fwd}</button><button class="sq" id="fUp" title="Üst klasör" aria-label="Üst klasör">${I.up}</button><div class="fpath" id="fPath"></div><label class="fsrch">${I.search}<input id="fQ" placeholder="Ara" spellcheck="false"></label><button class="sbtn ghost" id="fNew">Yeni klasör</button><button class="sbtn ghost" id="fEmpty" hidden>Çöpü boşalt</button><button class="sq" id="fView" title="Izgara görünümü" aria-label="Izgara görünümü">${I.grid}</button><button class="sq" id="fInfo" title="Ayrıntılar" aria-label="Ayrıntılar">${I.info}</button><button class="sq" id="fMore" title="Daha fazla" aria-label="Daha fazla">${I.more}</button></div><div class="frow h" id="fHead"><span></span><span data-s="name">Ad</span><span data-s="size">Boyut</span><span data-s="type">Tür</span><span data-s="mtime">Değiştirilme</span></div><div id="fList" class="flist"></div><div class="fstat" id="fStat"></div></div><div class="fprev" id="fPrev" hidden></div></div>`:`<div class="splash">${ICO('files')}<b>Dosyalar</b><p>Dosyalar, Hama OS kurulu bilgisayarda açılır.</p></div>`,
+  files:{n:'Dosyalar',w:900,h:560,minW:520,minH:340,flush:1,body:()=>H?`<div class="split"><div class="side" id="fsd"></div><div class="main fm"><div class="fbar"><button class="sq" id="fBack" title="Geri" aria-label="Geri">${I.back}</button><button class="sq" id="fFwd" title="İleri" aria-label="İleri">${I.fwd}</button><button class="sq" id="fUp" title="Üst klasör" aria-label="Üst klasör">${I.up}</button><div class="fpath" id="fPath"></div><label class="fsrch">${I.search}<input id="fQ" placeholder="Ara" spellcheck="false"></label><button class="sbtn ghost" id="fNew">Yeni klasör</button><button class="sbtn ghost" id="fEmpty" hidden>Çöpü boşalt</button><button class="sq" id="fView" title="Izgara görünümü" aria-label="Izgara görünümü">${I.grid}</button><button class="sq" id="fInfo" title="Ayrıntılar" aria-label="Ayrıntılar">${I.info}</button><button class="sq" id="fMore" title="Daha fazla" aria-label="Daha fazla">${I.more}</button></div><div class="frow h" id="fHead"><span></span><span data-s="name">Ad</span><span data-s="size">Boyut</span><span data-s="type">Tür</span><span data-s="mtime">Değiştirilme</span></div><div id="fList" class="flist"></div></div><div class="fprev" id="fPrev" hidden></div></div>`:`<div class="splash">${ICO('files')}<b>Dosyalar</b><p>Dosyalar, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H)return filesInit(el)}},
   viewer:{n:'Resim',w:820,h:580,flush:1,body:()=>`<div class="iv"><img id="ivImg" alt=""><button class="sbtn ivedit" hidden>Fotografine ile düzenle</button></div>`,
     async init(el){const p=APPS.viewer._p;const eb=el.querySelector('.ivedit');eb.hidden=!isInstalled('fotografine');eb.onclick=()=>openWithApp('fotografine',p);el.querySelector('.wt .n').textContent=pbase(p);const d=await H.fsRead(p,'image');if(d)el.querySelector('#ivImg').src=d;else errBox('Resim açılamadı','Dosya okunamadı ya da çok büyük.')}},
@@ -551,6 +551,7 @@ async function openFile(p){const n=pbase(p);
   if(/\.pptx$/i.test(n))return openDoc('impress',p);
   if(/\.pdf$/i.test(n))return openDoc('pdf',p);
   if(/\.torrent$/i.test(n))return openWithApp('schnell',p);
+  if(/\.skizze$/i.test(n))return openWithApp('skizze',p);
   if(/\.(glb|gltf|obj|stl|ply|fbx|3mf|dae)$/i.test(n))return openWithApp('maksimumi',p);
   if(/\.(webm|mp4|mkv|ogv|mov|m4v)$/i.test(n))return openDoc('player',p);
   if(/\.(odt|odp|doc|ppt|rtf)$/i.test(n))return errBox('Bu biçim henüz açılamıyor','Hama Ofis; Word (.docx), Excel (.xlsx, .xls, .ods, .csv) ve PowerPoint (.pptx) dosyalarını açar. Bu dosyayı o biçimlerden birine çevirip tekrar dene.',{info:1});
@@ -847,7 +848,7 @@ function sysmonInit(el){
   new ResizeObserver(()=>['cpu','mem','net'].forEach(draw)).observe(el.querySelector('.smcards'))}
 // Dosyalar: çoklu seçim (Ctrl/Shift tık, boş yerden çerçeve, Ctrl+A), kes/kopyala/yapıştır, liste/ızgara, sıralama, arama, ayrıntılar
 let fClip=null;const fThumbs=new Map();let fThQ=Promise.resolve();
-const FKIND=[[/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico|heic)$/i,'Resim'],[/\.(mp4|mkv|webm|avi|mov|m4v)$/i,'Video'],[/\.(mp3|ogg|flac|wav|m4a|opus|aac)$/i,'Ses'],[/\.pdf$/i,'PDF'],[/\.(odt|docx?|rtf)$/i,'Belge'],[/\.(ods|xlsx?|csv)$/i,'Tablo'],[/\.(odp|pptx?)$/i,'Sunum'],[/\.(zip|tar|gz|tgz|xz|7z|rar|bz2|zst|deb|iso)$/i,'Arşiv'],[/\.(txt|md|log)$/i,'Metin'],[/\.(json|conf|ini|sh|js|mjs|py|html?|css|c|cpp|h|rs|go|ts|xml|ya?ml|toml)$/i,'Kod']];
+const FKIND=[[/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico|heic)$/i,'Resim'],[/\.skizze$/i,'Çizim'],[/\.(mp4|mkv|webm|avi|mov|m4v)$/i,'Video'],[/\.(mp3|ogg|flac|wav|m4a|opus|aac)$/i,'Ses'],[/\.pdf$/i,'PDF'],[/\.(odt|docx?|rtf)$/i,'Belge'],[/\.(ods|xlsx?|csv)$/i,'Tablo'],[/\.(odp|pptx?)$/i,'Sunum'],[/\.(zip|tar|gz|tgz|xz|7z|rar|bz2|zst|deb|iso)$/i,'Arşiv'],[/\.(txt|md|log)$/i,'Metin'],[/\.(json|conf|ini|sh|js|mjs|py|html?|css|c|cpp|h|rs|go|ts|xml|ya?ml|toml)$/i,'Kod']];
 const fKind=f=>f.dir?'Klasör':(FKIND.find(([r])=>r.test(f.name))||[0,'Dosya'])[1];
 const fExt=n=>{const m=/\.([^.]{1,8})$/.exec(n);return m?m[1].toUpperCase():''};
 const fWhen=t=>new Date(t).toLocaleString(LOC(),{dateStyle:'medium',timeStyle:'short'});
@@ -857,7 +858,7 @@ async function filesInit(el){const D=await H.userDirs();
   const side=[['home','Ev',I.user],['desktop','Masaüstü',I.monitor],['documents','Belgeler',I.doc],['download','İndirilenler',I.down],['pictures','Resimler',I.photos],['music','Müzik',I.music],['videos','Videolar',I.play],['trash','Çöp',I.zip]];
   const fsd=el.querySelector('#fsd');fsd.innerHTML=side.map(([k,n,ic])=>`<button data-p="${esc(D[k])}">${ic}${n}</button>`).join('')+'<div class="fdrv"></div>';
   let cwd=APPS.files._open||D.home;APPS.files._open=null;
-  const q$=s=>el.querySelector(s),list=q$('#fList'),head=q$('#fHead'),qIn=q$('#fQ'),crumb=q$('#fPath'),pane=q$('#fPrev'),stat=q$('#fStat'),fm=q$('.fm');
+  const q$=s=>el.querySelector(s),list=q$('#fList'),head=q$('#fHead'),qIn=q$('#fQ'),crumb=q$('#fPath'),pane=q$('#fPrev'),fm=q$('.fm');
   const backB=q$('#fBack'),fwdB=q$('#fFwd'),upB=q$('#fUp'),viewB=q$('#fView'),infoB=q$('#fInfo');
   list.tabIndex=0;
   let items=[],shown=[],free=null,sig='',q='',lastDir='',lastErr=null,focusN=null,anchor=null,paneOn=false,paneGen=0,paneT=0;const sel=new Set();
@@ -914,8 +915,8 @@ async function filesInit(el){const D=await H.userDirs();
     if(V.mode==='grid')thumbs();
     if(hadF){const r=focusN&&rowOf(focusN);(r||list).focus({preventScroll:true})}
     status();showPane()};
-  const status=()=>{const s=selItems(),tot=s.reduce((a,f)=>a+(f.dir?0:f.size),0);
-    stat.innerHTML=`<span>${s.length?`${s.length} öğe seçildi`:`${shown.length} öğe`}</span>${s.length&&tot?`<span class="notr">${fsize(tot)}</span>`:''}${fClip?`<span class="fclip">${fClip.paths.length} öğe ${fClip.op==='cut'?'kesildi':'kopyalandı'}</span>`:''}<span class="fgap"></span>${free!=null&&!lastErr?`<span>${fsize(free)} boş</span>`:''}`};
+  // Alt durum çubuğu yok: sayılar ve boş alan ayrıntılar panelinde
+  const status=()=>{};
   const paintSel=()=>{list.querySelectorAll('.frow[data-n]').forEach(r=>r.classList.toggle('sel',sel.has(r.dataset.n)));status();clearTimeout(paneT);paneT=setTimeout(showPane,70)};
   const selectOnly=n=>{sel.clear();sel.add(n);anchor=n;focusN=n;paintSel()};
   const clearSel=()=>{if(!sel.size)return;sel.clear();paintSel()};
@@ -1999,10 +2000,10 @@ const BUILTIN_WEB={acetalk:'Sosyal',linkedin:'Sosyal',x:'Sosyal',instagram:'Sosy
 /* ---------- Hama'nın kendi uygulamaları: mağazadan yüklenir, yüklü gelmez (kodları shell/apps/) ---------- */
 const flatTile=(hex,inner)=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="${hex}"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
 const NATIVE=[
-  {id:'gear',n:'Hama Gear',c:'Hama',g:'Araçlar',hex:'#2E3138',d:'Fotoğraf, 3D ve indirme araçları tek yerde',w:1180,h:760,
+  {id:'gear',n:'Hama Gear',c:'Hama',g:'Araçlar',hex:'#2E3138',d:'Fotoğraf, çizim, 3D ve indirme araçları tek yerde',w:1180,h:760,
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2E3138"/><path d="M12 12.0 L19 15.6 L12 19.2 L5 15.6Z" fill="#E8572A" stroke="#2E3138" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 8.4 L19 12 L12 15.6 L5 12Z" fill="#2563C9" stroke="#2E3138" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 4.800000000000001 L19 8.4 L12 12.0 L5 8.4Z" fill="#fff" stroke="#2E3138" stroke-width="1.1" stroke-linejoin="round"/></svg>',
-   long:'Hama Gear; üç aracı tek pencerede toplar. Fotografine ile fotoğraflarını düzenler, Maksimumi ile 3D modellere bakar, Schnell ile torrent ve bağlantıları indirirsin. Soldaki çubuktan araçlar arasında geçersin; her araç kaldığı yerden devam eder.',
-   feats:['Fotografine: ışık, renk, filtre, kırpma, çizim ve katmanlar','Maksimumi: GLB, OBJ, STL ve diğer 3D modelleri görüntüleme','Schnell: torrent, magnet ve doğrudan bağlantı indirme','Araçlar arasında tek dokunuşla geçiş','Fotoğraf, 3D model ve torrent dosyaları doğrudan doğru araçta açılır']},
+   long:'Hama Gear; dört aracı tek pencerede toplar. Fotografine ile fotoğraflarını düzenler, Skizze ile çizim yapar, Maksimumi ile 3D modellere bakar, Schnell ile torrent ve bağlantıları indirirsin. Soldaki çubuktan araçlar arasında geçersin; her araç kaldığı yerden devam eder.',
+   feats:['Fotografine: ışık, renk, filtre, kırpma, çizim ve katmanlar','Skizze: kalem basıncına duyarlı fırçalar, katmanlar ve simetri','Maksimumi: GLB, OBJ, STL ve diğer 3D modelleri görüntüleme','Schnell: torrent, magnet ve doğrudan bağlantı indirme','Araçlar arasında tek dokunuşla geçiş','Fotoğraf, çizim, 3D model ve torrent dosyaları doğrudan doğru araçta açılır']},
   {id:'schnell',gear:1,n:'Schnell',c:'Hama',g:'Araçlar',hex:'#E8572A',d:'Torrent ve bağlantı indirici',w:960,h:620,
    ic:flatTile('#E8572A','<path fill="#fff" stroke="#fff" stroke-width=".8" d="M15.2 3.8 7.4 12.6h4.6l-1.3 3.6H7.9l4.6 4.3 4.6-4.3h-3.2l1.8-6.4h-4.1z"/>'),
    long:'Schnell; .torrent dosyalarını, magnet bağlantılarını ve normal indirme bağlantılarını hızlıca indirir. İndirmeler sen başka işlerle uğraşırken arka planda sürer, bitince bildirim gelir.',
@@ -2011,6 +2012,10 @@ const NATIVE=[
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#0A0A0A"/><g fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"><circle cx="12" cy="12" r="7.4"/><path d="M19.4 12 12.4 14.8M15.7 18.4 9.8 13.7M8.3 18.4 9.3 11M4.6 12 11.6 9.2M8.3 5.6 14.2 10.3M15.7 5.6 14.7 13"/></g></svg>',
    long:'Fotografine; ışık, renk ve detay ayarları, hazır filtreler, kırpma ve döndürme, çizim, metin ve şekil katmanlarıyla fotoğraflarını düzenler. Orijinal fotoğrafın hiç bozulmaz, sonucu PNG, JPEG ya da WebP olarak kaydedersin.',
    feats:['Pozlama, kontrast, vurgular, gölgeler, sıcaklık, doygunluk ve daha fazlası','12 hazır filtre, güç ayarıyla','Kırp (oran seçerek), döndür, çevir, düzleştir, yeniden boyutlandır','Fırça, silgi, metin, dikdörtgen, elips, çizgi ve ok','Katmanlar, sınırsız geri al, önce/sonra karşılaştırma, histogram']},
+  {id:'skizze',gear:1,n:'Skizze',c:'Hama',g:'Grafik',hex:'#C2417A',d:'Çizim ve eskiz',w:1240,h:800,
+   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#C2417A"/><path d="M4.6 16.6c1.9-3.3 3.7-5.6 5.3-5.6 1.9 0-.4 5.4 1.7 5.4 1.7 0 3.4-3.6 4.6-6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="m15.2 9.6 3.6-3.6 1.6 1.6-3.6 3.6-2.3.7z" fill="#FFD7E6" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/></svg>',
+   long:'Skizze; çizim tableti, kalemli ekran, dokunmatik ekran ya da fareyle çizim yapmanı sağlar. Kalem basıncı ve eğimiyle değişen fırçalar, katmanlar, simetri ve titrek çizgileri düzelten yumuşatma ile eskizden bitmiş resme kadar her şeyi çizersin.',
+   feats:['Kalem, mürekkep, kurşun kalem, boya fırçası, keçeli kalem ve hava fırçası','Kalem basıncı ve eğimi (Wacom ve diğer çizim tabletleri)','Katmanlar: opaklık, karışım modları, saydam alanları kilitleme','Simetri, tuvali döndürme ve aynalama, doldurma, renk seçici','Katmanlarla .skizze olarak kaydet; PNG, JPEG ya da WebP olarak dışa aktar']},
   {id:'maksimumi',gear:1,n:'Maksimumi',c:'Hama',g:'Grafik',hex:'#2563C9',d:'3D model görüntüleyici',w:1100,h:720,
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#2563C9"/><path d="M12,4.4 L17.4,7.2 L12,9.4z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width=".25" stroke-linejoin="round"/><path d="M12,4.4 L12,9.4 L6.6,7.2z" fill="#E6EFFF" stroke="#E6EFFF" stroke-width=".25" stroke-linejoin="round"/><path d="M17.4,7.2 L19.2,12.6 L15.2,13.2z" fill="#B9D2FA" stroke="#B9D2FA" stroke-width=".25" stroke-linejoin="round"/><path d="M17.4,7.2 L15.2,13.2 L12,9.4z" fill="#DCE8FF" stroke="#DCE8FF" stroke-width=".25" stroke-linejoin="round"/><path d="M6.6,7.2 L12,9.4 L8.8,13.2z" fill="#F2F7FF" stroke="#F2F7FF" stroke-width=".25" stroke-linejoin="round"/><path d="M6.6,7.2 L8.8,13.2 L4.8,12.6z" fill="#CFE0FF" stroke="#CFE0FF" stroke-width=".25" stroke-linejoin="round"/><path d="M12,9.4 L15.2,13.2 L12,15.6z" fill="#C9DCFC" stroke="#C9DCFC" stroke-width=".25" stroke-linejoin="round"/><path d="M12,9.4 L12,15.6 L8.8,13.2z" fill="#E1ECFF" stroke="#E1ECFF" stroke-width=".25" stroke-linejoin="round"/><path d="M19.2,12.6 L16.4,18 L15.2,13.2z" fill="#8FB6F5" stroke="#8FB6F5" stroke-width=".25" stroke-linejoin="round"/><path d="M15.2,13.2 L16.4,18 L12,15.6z" fill="#A7C6F8" stroke="#A7C6F8" stroke-width=".25" stroke-linejoin="round"/><path d="M4.8,12.6 L8.8,13.2 L7.6,18z" fill="#BCD3F9" stroke="#BCD3F9" stroke-width=".25" stroke-linejoin="round"/><path d="M8.8,13.2 L12,15.6 L7.6,18z" fill="#D2E2FD" stroke="#D2E2FD" stroke-width=".25" stroke-linejoin="round"/><path d="M12,15.6 L16.4,18 L12,19.6z" fill="#7EA9EE" stroke="#7EA9EE" stroke-width=".25" stroke-linejoin="round"/><path d="M12,15.6 L12,19.6 L7.6,18z" fill="#9DBFF6" stroke="#9DBFF6" stroke-width=".25" stroke-linejoin="round"/><path d="M12 4.4 L17.4 7.2 L19.2 12.6 L16.4 18 L12 19.6 L7.6 18 L4.8 12.6 L6.6 7.2z" fill="none" stroke="#fff" stroke-width=".4" stroke-opacity=".6"/></svg>',
    long:'Maksimumi; GLB, glTF, OBJ, STL, PLY, FBX, 3MF ve DAE modellerini açar. Fareyle çevir, yakınlaştır, tel kafes ve kesit görünümüyle modelin içine bak, animasyonları oynat, ölç ve ekran görüntüsü al.',
@@ -2067,8 +2072,8 @@ for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.i
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;el._ready=runApp(a.id,el.querySelector('.ahost'),f)}}}
 
-// Hama Gear: Fotografine, Maksimumi ve Schnell tek pencerede. Her araç ilk açıldığında yüklenir, geçişte kaldığı yerden sürer.
-const GEARD={fotografine:'Fotoğraf düzenle',maksimumi:'3D model görüntüle',schnell:'Torrent ve bağlantı indir'};
+// Hama Gear: Fotografine, Skizze, Maksimumi ve Schnell tek pencerede. Her araç ilk açıldığında yüklenir, geçişte kaldığı yerden sürer.
+const GEARD={fotografine:'Fotoğraf düzenle',skizze:'Çiz ve boya',maksimumi:'3D model görüntüle',schnell:'Torrent ve bağlantı indir'};
 for(const g of GEAR)APPS[g].open=()=>gearGo(g);
 APPS.gear.body=()=>H?`<div class="gear"><nav class="gnav" role="tablist" aria-label="Araçlar">${GEAR.map(g=>`<button class="gtab" role="tab" data-gt="${g}" title="${APPS[g].n}">${ICO(g)}<span class="notr">${APPS[g].n}</span></button>`).join('')}</nav><div class="gstage"><div class="ghome"><h2>Hama Gear</h2><p>${trUI('Bir araç seç')}</p><div class="gcards">${GEAR.map(g=>`<button class="gcard" data-gt="${g}">${ICO(g)}<b class="notr">${APPS[g].n}</b><small>${trUI(GEARD[g])}</small></button>`).join('')}</div></div></div></div>`:`<div class="splash">${ICO('gear')}<b>Hama Gear</b><p>Hama Gear, Hama OS kurulu bilgisayarda açılır.</p></div>`;
 APPS.gear.init=function(el){if(!H)return;const stage=el.querySelector('.gstage'),T={};let cur=null;const nm=el.querySelector('.wt .n');

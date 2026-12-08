@@ -1128,7 +1128,7 @@ body.tablet,body.tablet *,body.tablet *::before,body.tablet *::after{cursor:none
 body.osk-lock.osk #lock .login{transform:translateY(calc(var(--oskh,0px) / -2.2));transition:opacity .2s,transform .24s}
 /* Hama Gear: solda araç çubuğu, sağda seçili araç */
 .gear{display:flex;height:100%;min-height:0}
-.gnav{flex:none;width:84px;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel-2);border-right:1px solid var(--sep);overflow-y:auto}
+.gnav{flex:none;width:84px;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel-2);border-right:1px solid var(--sep);overflow-y:auto;overflow-x:hidden}
 .gtab{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:12px var(--font);cursor:pointer}
 .gtab .ico{width:40px;height:40px}
 .gtab:hover{background:var(--bar-hover)}
@@ -1373,9 +1373,6 @@ body[data-theme=koyu] .seciss{background:color-mix(in srgb,#C98A1A 18%,var(--w-c
 .fm.fgrid .frow.h{display:flex;justify-content:flex-end;gap:16px;padding:6px 18px}
 .fm.fgrid .frow.h>span:first-child{display:none}
 .fm.fgrid .frow.h>span[data-s=name]{margin-right:auto}
-.fstat{display:flex;align-items:center;gap:12px;padding:6px 14px;border-top:1px solid var(--w-line);font-size:12px;color:#7A7290;min-height:30px;white-space:nowrap;overflow:hidden}
-.fstat .fgap{flex:1}
-.fstat .fclip{padding:1px 8px;border-radius:99px;background:rgba(var(--acc-rgb),.12);color:var(--ink)}
 .fpimg.noimg{flex:none;min-height:0;height:120px}
 .fpimg.noimg .fic svg{width:60px;height:60px}
 .fmulti{position:relative;color:var(--ink-2)}.fmulti em{position:absolute;right:-10px;bottom:-4px;font-style:normal;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:rgb(var(--acc-rgb));color:#fff}
