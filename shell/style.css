@@ -996,6 +996,7 @@ body.tablet .wt button{border-radius:var(--r)}body.tablet .tgi{border-radius:cal
 /* Parmak izi */
 .lfp{display:flex;align-items:center;gap:8px;font-size:12.5px;opacity:.75;margin-top:-6px}
 .lfp svg{width:18px;height:18px}
+.fperr{display:block;margin-top:8px;color:var(--ink-l,inherit);opacity:.8;word-break:break-word}
 .fpmini{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel-3);color:var(--ink);flex:none}
 .fpmini svg{width:20px;height:20px}
 .fpic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--panel-3);color:var(--ink);align-self:center;transition:background .2s,color .2s}

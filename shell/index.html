@@ -316,7 +316,8 @@ function renderSettings(el){
         ${st.admin&&st.users?`<div class="set"><span>Misafir hesabı<small>Kilit ekranından şifresiz girilir. Oturum kapanınca dosyaları ve ayarları silinir.</small></span><button class="sw" data-guest aria-pressed="${st.users.some(u=>u.guest)}" aria-label="Aç/kapat"></button></div>`:''}`:''}
       ${H&&!st.live&&!st.guest&&st.fp&&st.fp.device?`<div class="csec"><b>Parmak izi</b><small>Kilit ekranını parmağını okutarak aç. Şifren de her zaman çalışır.</small>
         <div class="set" style="margin-top:10px"><span class="row" style="gap:12px;align-items:center"><span class="fpmini">${I.fp}</span><span>${st.fp.fingers.length?`<span>Kayıtlı parmak:</span> <b class="notr">${st.fp.fingers.length}</b>`:'<span>Kayıtlı parmak izi yok</span>'}</span></span>
-        <span class="row" style="gap:6px"><button class="sbtn ${st.fp.fingers.length?'ghost':''}" id="fpAdd">Parmak izi ekle</button>${st.fp.fingers.length?'<button class="sbtn ghost" id="fpDel">Tümünü sil</button>':''}</span></div></div>`:''}`,
+        <span class="row" style="gap:6px"><button class="sbtn ${st.fp.fingers.length?'ghost':''}" id="fpAdd">Parmak izi ekle</button>${st.fp.fingers.length?'<button class="sbtn ghost" id="fpDel">Tümünü sil</button>':''}</span></div>${st.fp.lastErr?`<small class="fperr"><span>Son hata:</span> <span class="notr">${esc(st.fp.lastErr)}</span></small>`:''}</div>`
+        :H&&!st.live&&!st.guest&&st.fp&&st.fp.err?`<div class="csec"><b>Parmak izi</b><small><span>Parmak izi servisine ulaşılamadı.</span> <span class="notr">${esc(st.fp.err)}</span></small></div>`:''}`,
     net:()=>`<div class="mh">Ağ</div>${st.eth&&st.eth.present?`<div class="set"><span>Kablolu<small>${st.eth.connected?(st.online?'Bağlı':'Bağlı, internet yok'):'Kablo takılı değil'}</small></span></div>`:''}<div class="set"><span>Wi-Fi<small>${netText()}</small></span>${sw('wifi')}</div><div class="set"><span>Uçak modu<small>Tüm kablosuz bağlantıları kapatır</small></span>${sw('air')}</div>${st.wifi&&!st.air?NETS().map(n=>`<div class="set" style="display:block"><button class="net" data-ssid="${esc(n.ssid)}"><span>${esc(n.ssid)}<small>${n.active?'Bağlı':n.secure?'Güvenli':'Açık ağ'}${n.signal!=null?' · sinyal %'+n.signal:''}</small></span>${n.active?'':'<span class="sbtn ghost" style="padding:6px 12px;font-size:13px">Bağlan</span>'}</button></div>`).join(''):''}${netExtraHtml()}`,
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
@@ -1210,7 +1211,7 @@ async function fpLoop(){if(fpOn||!fpReady()||fpMiss>=5)return;const g=fpOn=++fpG
     if(r==='cancel'||r==='none'||++errs>5)break;await new Promise(z=>setTimeout(z,2500))}}
   finally{if(fpOn===g)fpOn=0}}
 function fpStop(){if(fpOn){fpOn=0;fpGen++;H.fpCancel().catch(()=>{})}}
-const FPERR={wrong:'Şifre yanlış.',nodevice:'Parmak izi okuyucu bulunamadı.',full:'Bütün parmaklar zaten kayıtlı.',duplicate:'Bu parmak zaten kayıtlı. Başka bir parmak dene.','data-full':'Okuyucunun hafızası dolu.',disconnected:'Okuyucu çıkarıldı.',timeout:'Süre doldu. Tekrar dene.',denied:'Sistem izin vermedi.'};
+const FPERR={wrong:'Şifre yanlış.',nodevice:'Parmak izi okuyucu bulunamadı.',full:'Bütün parmaklar zaten kayıtlı.',duplicate:'Bu parmak zaten kayıtlı. Başka bir parmak dene.','data-full':'Okuyucunun hafızası dolu.',disconnected:'Okuyucu çıkarıldı.',timeout:'Süre doldu. Tekrar dene.',denied:'Sistem izin vermedi.',busy:'Okuyucu başka bir işlem tarafından kullanılıyor. Biraz sonra tekrar dene.'};
 const FPRETRY={'retry-scan':'Tekrar okut','swipe-too-short':'Biraz daha yavaş kaydır','finger-not-centered':'Parmağını ortala','remove-and-retry':'Parmağını kaldırıp tekrar koy'};
 function fpEnrollBox(){const m=$('#modal'),b=$('#mbox');
   b.innerHTML=`<span class="fpic" id="fpIc">${I.fp}</span><b>Parmak izi ekle</b><p id="fpMsg">Başlamak için şifreni yaz.</p><div class="fpdots" id="fpDots"></div><label class="mask" id="fpPwL"><span>Şifre</span><input class="tin" type="password" autocomplete="current-password"></label><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Başla</button></div>`;
@@ -1223,12 +1224,12 @@ function fpEnrollBox(){const m=$('#modal'),b=$('#mbox');
     if(r&&r.ok){fin=true;ic.classList.add('done');msg.textContent='Parmak izi eklendi. Artık kilit ekranında parmağını okutabilirsin.';ok.textContent='Tamam';q('[data-m=no]').hidden=true;fpMiss=0;fpRefresh().then(syncSettings);return}
     if(r&&r.error==='cancel')return;
     q('#fpPwL').hidden=r&&r.error!=='wrong';if(r&&r.error==='wrong'){i.select();msg.textContent='Başlamak için şifreni yaz.'}else{msg.textContent='';ok.textContent='Tekrar dene';q('#fpPwL').hidden=false}
-    pe.textContent=FPERR[r&&r.error]||'Parmak izi kaydedilemedi. Tekrar dene.'};
+    pe.textContent=(FPERR[r&&r.error]||'Parmak izi kaydedilemedi. Tekrar dene.')+(r&&r.detail?` (${r.detail})`:'');fpRefresh().then(syncSettings)};
   m._done=v=>{if(v)return go();if(busy)H.fpCancel().catch(()=>{});close()};
   i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
   b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')}}
 async function fpDeleteAll(){if(!await confirmBox('Parmak izlerini sil','Bu hesabın kayıtlı bütün parmak izleri silinir. Kilidi yine şifrenle açabilirsin.','Sil'))return;
-  const ok=await H.fpDelete().catch(()=>false);if(!ok)errBox('Silinemedi','Parmak izleri silinemedi. Tekrar dene.');else hint('Parmak izleri silindi');await fpRefresh();syncSettings()}
+  const r=await H.fpDelete().catch(()=>null),ok=r===true||!!(r&&r.ok);if(!ok)errBox('Silinemedi','Parmak izleri silinemedi. Tekrar dene.'+(r&&r.detail?` (${r.detail})`:''));else hint('Parmak izleri silindi');await fpRefresh();syncSettings()}
 async function changePw(m){const o=m.querySelector('#pwOld').value,n=m.querySelector('#pwNew').value,n2=m.querySelector('#pwNew2').value;
   if(n.length<4)return errBox('Şifre çok kısa','Şifre en az 4 karakter olmalı.',{info:1});
   if(n!==n2)return errBox('Şifreler aynı değil','İki şifre kutusuna aynı şifreyi yaz.',{info:1});

@@ -1303,15 +1303,37 @@ let fpProc = null;
 async function fpStatus() {
   if (isLive() || !fs.existsSync('/usr/bin/fprintd-list')) return { device: false };
   const r = await runAll('fprintd-list', [ME], 10000);
-  if (/No devices available/i.test(r.out) || !/found [1-9]\d* devices?/i.test(r.out)) return { device: false };
+  if (/No devices available/i.test(r.out)) return { device: false };
+  if (!/found [1-9]\d* devices?/i.test(r.out)) return { device: false, err: fpErrText(r.out) || (r.code ? `fprintd-list kod ${r.code}` : '') };
   const fingers = [...r.out.matchAll(/^\s*-\s*#\d+:\s*([a-z-]+)/gm)].map((m) => m[1]).filter((f) => FINGERS.includes(f));
-  return { device: true, fingers };
+  return { device: true, fingers, lastErr: fpLastErr };
 }
-function fpCancel() { const p = fpProc; fpProc = null; if (p) { try { p.kill('SIGTERM'); } catch { /* bitti */ } } return true; }
+// Okuyucuyu bir anda tek işlem kullanabilir (claim). Önceki işlem kapanmadan yenisi başlarsa "already claimed" hatası
+// alıyordu: kaydetme, silme ve okuma üçü birden çalışmıyordu. İptal, süreç gerçekten bitene kadar (en fazla 2 sn) bekler.
+function fpCancel() {
+  const p = fpProc; fpProc = null;
+  if (!p || p.exitCode !== null || p.signalCode !== null) return Promise.resolve(true);
+  return new Promise((res) => {
+    const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch { /* */ } res(true); }, 2000);
+    p.once('exit', () => { clearTimeout(t); setTimeout(() => res(true), 150); });
+    try { p.kill('SIGTERM'); } catch { clearTimeout(t); res(true); }
+  });
+}
+// Son parmak izi hatasının okuyucudan gelen metni (Ayarlar'da gösterilir, sorun bulmak için)
+let fpLastErr = '';
+const fpBusy = (t) => /already claimed|AlreadyInUse|Device busy|claimed by|PermissionDenied.*claim/i.test(t);
+const fpErrText = (t) => (String(t).split('\n').map((l) => l.trim()).filter((l) => /error|fail|denied|claim|not|no /i.test(l)).pop() || '').slice(0, 200);
 // Kilit ekranı: bir parmak okutulana kadar bekler. Sonuç: match, nomatch, none (okuyucu ya da kayıtlı parmak yok), cancel, error
-function fpVerify() {
-  fpCancel();
-  if (isLive() || !fs.existsSync('/usr/bin/fprintd-verify')) return Promise.resolve('none');
+async function fpVerify() {
+  await fpCancel();
+  if (isLive() || !fs.existsSync('/usr/bin/fprintd-verify')) return 'none';
+  for (let i = 0; ; i++) {
+    const r = await fpVerifyOnce();
+    if (r !== 'busy' || i >= 3) return r === 'busy' ? 'error' : r;
+    await new Promise((z) => setTimeout(z, 700));
+  }
+}
+function fpVerifyOnce() {
   return new Promise((resolve) => {
     const [c, a] = fpCmd('fprintd-verify', [ME]);
     let p; try { p = spawn(c, a, { env: CMD_ENV }); } catch { resolve('error'); return; }
@@ -1324,7 +1346,8 @@ function fpVerify() {
       if (done) return;
       if (sig) return fin('cancel');
       if (/NoEnrolledPrints|no fingers enrolled|has no fingers|No devices available|NoSuchDevice/i.test(out)) return fin('none');
-      fin('error');
+      if (fpBusy(out)) return fin('busy');
+      fpLastErr = fpErrText(out); fin('error');
     });
   });
 }
@@ -1334,7 +1357,14 @@ async function fpEnroll(onEv) {
   if (!s.device) return { error: 'nodevice' };
   const finger = FINGERS.find((f) => !s.fingers.includes(f));
   if (!finger) return { error: 'full' };
-  fpCancel();
+  await fpCancel();
+  for (let i = 0; ; i++) {
+    const r = await fpEnrollOnce(finger, onEv);
+    if (r.error !== 'busy' || i >= 3) return r.error === 'busy' ? { error: 'busy', detail: r.detail } : r;
+    await new Promise((z) => setTimeout(z, 700));
+  }
+}
+function fpEnrollOnce(finger, onEv) {
   return new Promise((resolve) => {
     const [c, a] = fpCmd('fprintd-enroll', ['-f', finger, ME]);
     let p; try { p = spawn(c, a, { env: CMD_ENV }); } catch { resolve({ error: 'fail' }); return; }
@@ -1349,18 +1379,30 @@ async function fpEnroll(onEv) {
         if (res === 'enroll-stage-passed') { stage++; onEv({ stage }); }
         else if (res === 'enroll-completed') { fin({ ok: true, finger }); return; }
         else if (/retry|too-short|not-centered|remove-and-retry/.test(res)) onEv({ retry: res.replace(/^enroll-/, '') });
-        else { fin({ error: res.replace(/^enroll-/, '') }); return; }
+        else { fpLastErr = l.trim().slice(0, 200); fin({ error: res.replace(/^enroll-/, ''), detail: fpLastErr }); return; }
       }
     };
     p.stdout.on('data', on); p.stderr.on('data', on);
     p.on('error', () => fin({ error: 'fail' }));
-    p.on('exit', (code, sig) => fin(sig ? { error: 'cancel' } : code === 0 ? { ok: true, finger } : { error: /PermissionDenied|Not Authorized/i.test(all) ? 'denied' : 'fail' }));
+    p.on('exit', (code, sig) => {
+      if (sig) return fin({ error: 'cancel' });
+      if (code === 0) return fin({ ok: true, finger });
+      if (fpBusy(all)) return fin({ error: 'busy', detail: fpErrText(all) });
+      fpLastErr = fpErrText(all);
+      fin({ error: /PermissionDenied|Not Authorized/i.test(all) ? 'denied' : 'fail', detail: fpLastErr });
+    });
   });
 }
 async function fpDelete() {
-  fpCancel();
-  if (!fs.existsSync('/usr/bin/fprintd-delete')) return false;
-  return (await runAll('fprintd-delete', [ME], 15000)).code === 0;
+  await fpCancel();
+  if (!fs.existsSync('/usr/bin/fprintd-delete')) return { ok: false, detail: 'fprintd-delete yok' };
+  for (let i = 0; ; i++) {
+    const r = await runAll('fprintd-delete', [ME], 15000);
+    // Silinecek parmak yoksa da başarılı say
+    if (r.code === 0 || /no fingers enrolled|NoEnrolledPrints|has no fingers/i.test(r.out)) return { ok: true };
+    if (!fpBusy(r.out) || i >= 3) { fpLastErr = fpErrText(r.out) || `kod ${r.code}`; return { ok: false, detail: fpLastErr }; }
+    await new Promise((z) => setTimeout(z, 700));
+  }
 }
 
 // ---------------- Yazdırma (CUPS) ----------------
