@@ -308,7 +308,7 @@ function renderSettings(el){
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Çözünürlük<small class="notr">${resText()}</small></span></div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>${scaleRow()}${cursorRow()}
-      <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür.':'Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
+      <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür.':'Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}<br>Pille çalışırken 15 dakika sonra uyku moduna geçer.</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
       <div class="set"><span>Ekranı kilitle<small>Boşta kalınca</small></span><select class="tin" id="sIdle" style="width:150px">${[[2,'2 dakika'],[5,'5 dakika'],[10,'10 dakika'],[30,'30 dakika'],[0,'Hiçbir zaman']].map(([v,n])=>`<option value="${v}" ${st.idle===v?'selected':''}>${n}</option>`).join('')}</select></div>`,
     inp:()=>{const d=INP||{cfg:{}},c=d.cfg,on=k=>`<button class="sw" data-ik="${k}" aria-pressed="${c[k]>0}" aria-label="Aç/kapat"></button>`,
         rng=(k,n)=>{const v=Math.round(((c[k]||0)+1)*50);return `<div class="set"><span>${n}</span><span class="row irng"><small>Yavaş</small><input type="range" data-ir="${k}" min="0" max="100" value="${v}" style="--v:${v}%" aria-label="${n}"><small>Hızlı</small></span></div>`};
@@ -2444,10 +2444,14 @@ let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pk
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}if(id==='browser'&&BROWSER){BROWSER.closeAll();BROWSER=null}el.style.pointerEvents='none';closeAnim(el);delete wins[id];if(front===id){front=null;const top=Object.keys(wins).filter(k=>!wins[k].classList.contains('min')&&onDesk(k)).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];if(top){focusWin(top);return}}renderPins()}
 // Kapanış: içinde site olan pencerede (tam ekran dahil) canlı pencere küçültülünce site her karede yeniden çiziliyor,
 // zayıf makinelerde animasyon hiç görünmüyordu. Pencerenin anlık görüntüsü söner; görüntü alınamazsa pencerenin kendisi.
+// Görüntü geç gelirse (zayıf makine) beklenmez: pencere kendisi kapanma animasyonuyla söner.
 async function closeAnim(el){let g=null;
-  if(liveWv(el)){const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;const sh=await(pre||winShot(el)).catch(()=>null);if(sh&&el.isConnected)g=await ghost(el,sh.url,sh.r)}
-  if(g){el.remove();kickPaint();g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(6px) scale(.94)'}],{duration:210,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.finally(()=>{g.remove();kickPaint()});return}
-  el.classList.add('closing');setTimeout(()=>{el.remove();kickPaint()},230);kickPaint()}
+  if(liveWv(el)){const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
+    const sh=await Promise.race([(pre||winShot(el)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),180))]);if(sh&&el.isConnected)g=await ghost(el,sh.url,sh.r)}
+  if(g){el.remove();kickPaint();g.style.transformOrigin='50% 60%';g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px) scale(.88)'}],{duration:260,easing:'cubic-bezier(.4,0,.9,.6)',fill:'forwards'}).finished.finally(()=>{g.remove();kickPaint()});return}
+  // Küçültme/taşıma sonrası kalmış "animasyonsuz" işareti kapanışı anında yapıyordu
+  el.classList.remove('noanim','dragging','resizing','snapping','opening');el.getAnimations().forEach(a=>a.cancel());void el.offsetWidth;
+  el.classList.add('closing');setTimeout(()=>{el.remove();kickPaint()},290);kickPaint()}
 // Boyut değiştiren geçişler (yaslama, tam ekran): içinde site olan pencerede genişlik/yükseklik canlandırılınca
 // site her karede yeniden düzenlenip çiziliyordu. Pencere anında yeni yerine geçer (gizli), anlık görüntüsü
 // eski yerinden yeni yerine uzar; bitince gerçek pencere görünür.
@@ -2506,7 +2510,7 @@ async function restoreGhost(el){el._restoring=true;try{
   const r=el.getBoundingClientRect(),g=await ghost(el,el._shot,{left:r.left,top:r.top,width:r.width,height:r.height});
   if(!g){el.classList.remove('noanim');wanim(el);el.classList.remove('min');return}
   await g.animate([{transform:ghostTo(el),opacity:.5},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'}).finished.catch(()=>{});
-  if(!el._wantMin){el.classList.remove('min');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));renderPins();focusInto(el)}
+  if(!el._wantMin){el.classList.remove('min');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));renderPins();focusInto(el)}else if(!el.classList.contains('min'))el.classList.remove('noanim')
   // Site gizliyken çizimini bırakmış olabilir; yeniden çizene kadar görüntü üstte kalsın
   setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},260)}finally{el._restoring=false}}
 function focusWin(id){if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
@@ -3368,7 +3372,9 @@ function aodDraw(move){const a=$('#lock .laod');if(!a)return;
   a.querySelector('.aod-n').innerHTML=apps.map(x=>`<span>${I[x]}</span>`).join('')+(nn.length>apps.length?`<b class="notr">${nn.length}</b>`:'');
   // Ekranda iz kalmasın: 10 dakikada bir, göze batmayacak kadar (birkaç piksel) kayar
   if(move){lock.style.setProperty('--aod-x',Math.round((Math.random()-.5)*8)+'px');lock.style.setProperty('--aod-y',Math.round((Math.random()-.5)*6)+'px')}}
-function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aodNotes=Math.min(aodNotes||st.notes.length,st.notes.length);
+// Pille çalışırken AOD 15 dakikadan uzun sürerse bilgisayar uyku moduna geçer; şarjdayken açık kalır
+const AOD_SLEEP=15*60e3;let aodSince=0,aodTickT=Date.now();
+function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aodSince=Date.now();aodNotes=Math.min(aodNotes||st.notes.length,st.notes.length);
   document.body.classList.add('aod');aodDraw(true);clearInterval(aodTick);aodTick=setInterval(()=>{const n=new Date();aodDraw(n.getMinutes()%10===0&&n.getSeconds()<10)},10000);
   // Parlaklık kısılır; asıl değer kaydedilir ki çökme/yeniden başlatmada da geri gelsin
   if(st.cap&&st.cap.bri&&H&&st.aodBri==null&&st.bri>10){st.aodBri=st.bri;st.bri=10;PEND.bri=0;sysSet('bri',10);saveNow()}
@@ -3379,8 +3385,12 @@ function aodRestore(){if(st.aodBri==null)return;const v=st.aodBri;st.aodBri=null
 setTimeout(aodRestore,1500);
 // Uyandırma: ilk dokunuş/tuş sadece ekranı açar, kilit ekranına gitmez
 ['pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,e=>{if(!document.body.classList.contains('aod'))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();lastAct=Date.now();aodHide()},{capture:true}));
-setInterval(()=>{if(!aodOn()||!locked()||lock.classList.contains('auth')||$('#welcome').classList.contains('show')||bo.classList.contains('show')){aodHide();return}
-  if(Date.now()-lastAct>20000)aodShow()},2000);
+setInterval(()=>{const now=Date.now(),gap=now-aodTickT;aodTickT=now;
+  // Uykudan dönüş (saat birden ileri atladı): parlaklık geri gelir, kilit ekranı normal açılır
+  if(gap>30000&&document.body.classList.contains('aod')){lastAct=now;aodHide();return}
+  if(!aodOn()||!locked()||lock.classList.contains('auth')||$('#welcome').classList.contains('show')||bo.classList.contains('show')){aodHide();return}
+  if(now-lastAct>20000)aodShow();
+  if(document.body.classList.contains('aod')){if(st.charging||st.bat==null)aodSince=now;else if(now-aodSince>AOD_SLEEP&&H){aodSince=now;H.power('suspend').catch(()=>{})}}},2000);
 /* ---------- Kilit ---------- */
 // Gerçek sistemde dil, sistemden gelince uygulanır (önce yanlış dile çevrilmesin)
 if(!H||st.lang){curLang=LANG();applyLang()}
