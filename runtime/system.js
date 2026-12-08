@@ -718,6 +718,60 @@ function inputSet(o) {
   } catch { return false; }
 }
 
+// ---------------- Çizim tableti ----------------
+// hama-cage (os/src/cage-tablet.patch) bu dosyayı kalem yaklaştıkça yeniden okur; yeniden başlatma gerekmez.
+const TABLET_DEF = { mode: 'pen', left: 0, ratio: 0, curve: 1, output: '' };
+function keyBit(hex, bit) {
+  const w = (hex || '').trim().split(/\s+/).reverse(), i = Math.floor(bit / 64);
+  if (i >= w.length) return false;
+  try { return (BigInt('0x' + w[i]) >> BigInt(bit % 64)) & 1n ? true : false; } catch { return false; }
+}
+function tabletDevices() {
+  let txt = ''; try { txt = fs.readFileSync('/proc/bus/input/devices', 'utf8'); } catch { /* yok */ }
+  const out = [];
+  for (const b of txt.split(/\n\s*\n/)) {
+    const name = (b.match(/^N: Name="(.*)"$/m) || [])[1] || '', key = (b.match(/^B: KEY=(.*)$/m) || [])[1] || '';
+    // BTN_TOOL_PEN (0x140): kalemli tablet ya da kalemli dokunmatik ekran
+    if (keyBit(key, 0x140) && !/\b(Pad|Finger|Touch)\b$/i.test(name)) out.push(name.replace(/\s+(Pen|Stylus)( \(\d+\))?$/i, '').trim() || name);
+  }
+  return [...new Set(out)];
+}
+function drmOutputs() {
+  const r = [];
+  try {
+    for (const d of fs.readdirSync('/sys/class/drm')) {
+      const m = d.match(/^card\d+-(.+)$/); if (!m) continue;
+      try { if (fs.readFileSync(`/sys/class/drm/${d}/status`, 'utf8').trim() === 'connected') r.push(m[1]); } catch { /* yok */ }
+    }
+  } catch { /* yok */ }
+  return [...new Set(r)].sort();
+}
+function tabletGet() {
+  const c = { ...TABLET_DEF };
+  try {
+    for (const l of fs.readFileSync(path.join(CONF, 'tablet'), 'utf8').split('\n')) {
+      const m = l.match(/^(\w+)=(.*)$/); if (!m || !(m[1] in c)) continue;
+      c[m[1]] = typeof TABLET_DEF[m[1]] === 'number' ? (parseFloat(m[2]) || 0) : m[2].trim();
+    }
+  } catch { /* henüz ayar yok */ }
+  let shim = false; try { shim = /^hama-cage$/.test(fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim()); } catch { /* yok */ }
+  return { cfg: c, devices: tabletDevices(), outputs: drmOutputs(), active: shim };
+}
+function tabletSet(o) {
+  if (!o || typeof o !== 'object') return false;
+  const c = tabletGet().cfg;
+  if (o.mode === 'pen' || o.mode === 'mouse') c.mode = o.mode;
+  for (const k of ['left', 'ratio']) if (k in o) c[k] = o[k] ? 1 : 0;
+  if ('curve' in o) { const v = Number(o.curve); if (Number.isFinite(v)) c.curve = Math.max(0.3, Math.min(3, Math.round(v * 100) / 100)); }
+  if ('output' in o) c.output = /^[\w.-]{0,60}$/.test(String(o.output)) ? String(o.output) : '';
+  try {
+    fs.mkdirSync(CONF, { recursive: true });
+    const f = path.join(CONF, 'tablet');
+    fs.writeFileSync(f + '.tmp', Object.entries(c).map(([k, v]) => `${k}=${v}`).join('\n') + '\n'); fs.renameSync(f + '.tmp', f);
+    return true;
+  } catch { return false; }
+}
+
 // ---------------- Sistem izleyici ----------------
 let cpuPrev = null, netPrev = null;
 function cpuPct() {
@@ -1474,5 +1528,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

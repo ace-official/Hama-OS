@@ -261,7 +261,8 @@ const APPS={
       const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
   settings:{n:'Ayarlar',flush:1,w:820,h:600,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['pwr','battico','Pil ve güç'],['inp','mouse','Touchpad ve fare'],['snd','speaker','Ses'],['stor','hdd','Depolama'],['cust','palette','Özelleştirme'],['a11y','access','Erişilebilirlik'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
-      el.querySelector('#sm').addEventListener('click',e=>{if(e.target.closest('[data-smicm]')){micMute('toggle');return}const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
+      el.querySelector('#sm').addEventListener('click',e=>{if(e.target.closest('[data-smicm]')){micMute('toggle');return}const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const tb=e.target.closest('[data-tk],[data-tmode],[data-tcurve],[data-tout]');if(tb){if(!TAB)TAB={cfg:{mode:'pen',left:0,ratio:0,curve:1,output:''},devices:[],outputs:[],active:true};const d=tb.dataset;
+        tabSave(d.tk?{[d.tk]:TAB.cfg[d.tk]>0?0:1}:d.tmode?{mode:d.tmode}:d.tcurve?{curve:+d.tcurve}:{output:d.tout||''});const sc=el.querySelector('#sm').scrollTop;renderSettings(el);el.querySelector('#sm').scrollTop=sc;return}const b=e.target.closest('[data-k]');if(!b)return;toggle(b.dataset.k)});settingsExtra(el);
       el.querySelector('#sm').addEventListener('input',e=>{const r=e.target.closest('[data-ir]');if(!r||!INP)return;r.style.setProperty('--v',r.value+'%');const v=(+r.value-50)/50;INP.cfg[r.dataset.ir]=v;clearTimeout(inpT);inpT=setTimeout(()=>inpSave({[r.dataset.ir]:v}),150)});
       el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s="inp"]');if(b)inpLoad(el)});
       el.querySelector('#sm').addEventListener('input',e=>{if(e.target.id==='sMic')micVolInput(e.target);if(e.target.id==='sVol'){setVol(+e.target.value,true);e.target.style.setProperty('--v',st.vol+'%')}if(e.target.id==='sBri'){setBri(+e.target.value);e.target.style.setProperty('--v',(st.bri-10)/.9+'%')}});
@@ -288,7 +289,19 @@ const APPS={
 };
 let INP=null,inpT=null;
 function inpLoad(el){if(!H){INP={cfg:{tap:1,natural_tp:1,dwt:1,clickfinger:-1,natural_mouse:0,left_handed:0,speed_tp:0,speed_mouse:0},touchpad:true,mouse:true,active:true};return}
-  H.inputGet().then(r=>{INP=r;if(el.isConnected&&el.dataset.sec==='inp')renderSettings(el)}).catch(()=>{})}
+  H.inputGet().then(r=>{INP=r;if(el.isConnected&&el.dataset.sec==='inp')renderSettings(el)}).catch(()=>{});
+  H.tabletGet().then(r=>{TAB=r;if(INP&&el.isConnected&&el.dataset.sec==='inp')renderSettings(el)}).catch(()=>{})}
+let TAB=null;
+function tabSave(o){Object.assign(TAB.cfg,o);if(H)H.tabletSet(o).then(ok=>{if(!ok)errBox('Ayar kaydedilemedi','Çizim tableti ayarı yazılamadı.')})}
+function tabRows(){const t=TAB||{cfg:{mode:'pen',left:0,ratio:0,curve:1,output:''},devices:[],outputs:[],active:true},c=t.cfg,on=b=>b?'on':'',
+    tsw=k=>`<button class="sw" data-tk="${k}" aria-pressed="${c[k]>0}" aria-label="Aç/kapat"></button>`,cv=+c.curve||1,cid=cv<.85?'y':cv>1.2?'s':'n';
+  return `<div class="csec"><b>Çizim tableti</b><small class="${t.devices.length?'notr':''}">${t.devices.length?esc(t.devices.join(', ')):(H?'Takılı çizim tableti yok':'Wacom ve diğer kalemli tabletler')}</small></div>
+    ${H&&!t.active?'<div class="set"><span>Yeniden başlatma gerekli<small>Çizim tableti desteği Hama OS yeniden başlatılınca çalışmaya başlar.</small></span></div>':''}
+    <div class="set"><span>Kalem modu<small>${c.mode==='mouse'?'Kalem fare gibi davranır, basınç kullanılmaz':'Çizim uygulamaları basıncı ve eğimi algılar'}</small></span><span class="seg">${[['pen','Kalem'],['mouse','Fare gibi']].map(([k,n])=>`<button class="${on(c.mode===k)}" data-tmode="${k}">${n}</button>`).join('')}</span></div>
+    <div class="set ${c.mode==='mouse'?'na':''}"><span>Basınç<small>Yumuşakta hafif bastırınca da kalın çizer</small></span><span class="seg">${[['y',.6,'Yumuşak'],['n',1,'Normal'],['s',1.6,'Sert']].map(([k,v,n])=>`<button class="${on(cid===k)}" data-tcurve="${v}">${n}</button>`).join('')}</span></div>
+    <div class="set"><span>Sol elle kullanım<small>Tableti ters çevirip kullanırsın</small></span>${tsw('left')}</div>
+    <div class="set"><span>Ekran oranını koru<small>Çizgiler basık görünmez; tabletin kenarları kullanılmaz</small></span>${tsw('ratio')}</div>
+    ${t.outputs.length>1?`<div class="set"><span>Ekran<small>Tablet hangi ekranı kaplasın</small></span><span class="seg">${[['','Tümü'],...t.outputs.map(o=>[o,o])].map(([k,n])=>`<button class="${on((c.output||'')===k)} ${k?'notr':''}" data-tout="${esc(k)}">${esc(n)}</button>`).join('')}</span></div>`:''}`}
 function inpSave(o){if(H)H.inputSet(o).then(ok=>{if(!ok)errBox('Ayar kaydedilemedi','Fare ve touchpad ayarı yazılamadı.')})}
 function renderSettings(el){
   const sec=el.dataset.sec,sw=(k)=>`<button class="sw" data-k="${k}" aria-pressed="${!!st[k]}" aria-label="Aç/kapat"></button>`,m=el.querySelector('#sm');
@@ -323,7 +336,7 @@ function renderSettings(el){
       <div class="csec"><b>Fare</b>${d.mouse||!H?'':'<small>Takılı fare yok</small>'}</div>
       <div class="set"><span>Doğal kaydırma</span>${on('natural_mouse')}</div>
       ${rng('speed_mouse','İmleç hızı')}
-      <div class="set"><span>Sol elle kullanım<small>Sol ve sağ tuşların yeri değişir</small></span>${on('left_handed')}</div>`},
+      <div class="set"><span>Sol elle kullanım<small>Sol ve sağ tuşların yeri değişir</small></span>${on('left_handed')}</div>${tabRows()}`},
     snd:()=>`<div class="mh">Ses</div><div class="set ${st.cap.audio?'':'na'}"><span>Ses düzeyi${st.cap.audio?'':'<small>Ses aygıtı bulunamadı</small>'}</span><input type="range" id="sVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div><div class="set"><span>Rahatsız etme<small>Bildirimler sessize alınır</small></span>${sw('dnd')}</div>${micSec()}${H?`<div class="csec"><b>Çıkış</b><small>Kulaklık takınca ya da Bluetooth hoparlör bağlanınca ses kendiliğinden ona geçer.</small><div class="btl" style="margin-top:10px">${outRows()}</div></div>`:''}`,
     lang:()=>{const cur=st.kb||st.keyboard||'us',cur2=st.keyboard2||'';return `<div class="mh">Dil ve klavye</div>
       <div class="csec"><b>Sistem dili</b><small>Menüler ve uygulamalar bu dilde görünür.</small><div class="row" style="margin-top:10px"><span class="seg">${[['tr','Türkçe'],['en','English']].map(([k,n])=>`<button class="${LANG()===k?'on':''} notr" data-slang="${k}">${n}</button>`).join('')}</span></div></div>
@@ -2128,7 +2141,7 @@ function renderLauncher(){
 /* Başlatıcı araması: uygulamalar, ayarlar, dosyalar, hesap makinesi ve web */
 const SETS=[['acc','user','Hesap','hesap ad isim şifre parola profil renk parmak izi kullanıcı'],['lang','globe','Dil ve klavye','dil klavye düzen saat dilimi bölge türkçe ingilizce language keyboard'],
   ['net','wifi','Ağ','ağ wifi wi-fi internet kablosuz ethernet vpn erişim noktası hotspot uçak modu network'],['bt','bt','Bluetooth','bluetooth kulaklık eşleştir hoparlör'],
-  ['disp','monitor','Ekran','ekran parlaklık çözünürlük ölçek gece ışığı kilitle her zaman açık aod display brightness'],['pwr','battico','Pil ve güç','pil şarj sınır koru güç modu performans tasarruf dengeli battery power'],['inp','mouse','Touchpad ve fare','touchpad fare imleç kaydırma dokunmatik mouse'],
+  ['disp','monitor','Ekran','ekran parlaklık çözünürlük ölçek gece ışığı kilitle her zaman açık aod display brightness'],['pwr','battico','Pil ve güç','pil şarj sınır koru güç modu performans tasarruf dengeli battery power'],['inp','mouse','Touchpad ve fare','touchpad fare imleç kaydırma dokunmatik mouse çizim tableti kalem wacom basınç tablet pen'],
   ['snd','speaker','Ses','ses hoparlör mikrofon çıkış sessiz volume'],['stor','hdd','Depolama','depolama disk alan çöp önbellek storage'],
   ['cust','palette','Özelleştirme','özelleştirme tema koyu açık vurgu rengi duvar kağıdı arka plan raf ikon wallpaper'],['a11y','access','Erişilebilirlik','erişilebilirlik büyüteç yüksek kontrast yazı boyutu imleç boyutu'],
   ['keys','keyb','Kısayollar','kısayol tuş klavye kısayolları shortcut'],['upd','update','Güncellemeler','güncelleme sürüm yükselt update'],['about','info','Hakkında','yedek yedekle geri yükle backup hakkında sürüm sistem bilgisi rapor about']];

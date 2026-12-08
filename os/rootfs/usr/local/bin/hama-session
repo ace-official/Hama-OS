@@ -53,6 +53,9 @@ PRE=""; [ -r "$INPUT_SO" ] && PRE="$INPUT_SO" && export HAMA_INPUT_SHIM=1
 
 # Güncellemeden sonraki ilk açılış: masaüstü belli sürede "hazırım" demezse (siyah ekranda takılma,
 # donma) oturum kapatılır ve aşağıda eski sürüme dönülür.
+# Çizim tableti desteği olan cage (os/src/cage-tablet.patch); çalışmazsa stok cage
+CAGE=cage; hama-cage -v >/dev/null 2>&1 && CAGE=hama-cage
+
 WAITED="$HOME/.cache/hama-update-timeout"; rm -f "$WAITED"
 WD=""
 if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
@@ -65,16 +68,16 @@ if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
     done
     echo "$(date) güncelleme sonrası masaüstü $n sn içinde hazır olmadı" >>"$LOG"
     touch "$WAITED"
-    pkill -TERM -P "$SID" -x cage
+    pkill -TERM -P "$SID" -x "$CAGE"
     sleep 5
     pkill -KILL -u "$(id -u)" -f "^$HAMA_DIR/electron/electron" 2>/dev/null
-    pkill -KILL -P "$SID" -x cage
+    pkill -KILL -P "$SID" -x "$CAGE"
   ) &
   WD=$!
 fi
 
 START=$(date +%s)
-LD_PRELOAD="$PRE" cage -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
+LD_PRELOAD="$PRE" "$CAGE" -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
 RAN=$(( $(date +%s) - START ))
 [ -n "$WD" ] && kill "$WD" 2>/dev/null

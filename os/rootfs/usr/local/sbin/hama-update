@@ -69,7 +69,7 @@ fi
 status running "Yedekleniyor" 60
 rm -rf "$HAMA/prev"; mkdir -p "$HAMA/prev"
 cp -a "$HAMA/shell" "$HAMA/runtime" "$HAMA/VERSION" "$HAMA/prev/" || fail "Yedek alınamadı"
-tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/sbin etc/systemd/system/hama-*.service \
+tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/bin/hama-cage usr/local/sbin etc/systemd/system/hama-*.service \
   etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh etc/systemd/system/getty@tty1.service.d 2>/dev/null || true
 
 status running "Kuruluyor" 80

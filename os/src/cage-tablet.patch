@@ -1,0 +1,531 @@
+Hama OS: cage 0.2.1 için çizim tableti (Wacom vb.) yaması -> /usr/local/bin/hama-cage
+Stok cage tablet girişini hiç işlemez. Bu yama:
+  - zwp_tablet_v2 protokolünü açar (Chromium kalem basıncı/eğimi alır, pointerType "pen")
+  - protokolü desteklemeyen yüzeylerde kalemi fare gibi taklit eder (uç = sol, yan tuşlar = sağ/orta)
+  - ayarlar: $HOME/.config/hama/tablet (mode=pen|mouse, left=0|1, ratio=0|1, curve=0.3-3, output=AD)
+Derleme (Ubuntu 26.04, wlroots 0.19):
+  git clone -b v0.2.1 https://github.com/cage-kiosk/cage && cd cage
+  git apply ../cage-tablet.patch
+  meson setup build --buildtype=release -Dwerror=true && ninja -C build
+  install -m 755 build/cage os/rootfs/usr/local/bin/hama-cage && strip os/rootfs/usr/local/bin/hama-cage
+--
+diff --git a/meson.build b/meson.build
+index f8ccd76..e55de51 100644
+--- a/meson.build
++++ b/meson.build
+@@ -51,6 +51,7 @@ wayland_scanner_server = generator(
+ 
+ server_protocols = [
+   [wl_protocol_dir, 'stable/xdg-shell/xdg-shell.xml'],
++  [wl_protocol_dir, 'stable/tablet/tablet-v2.xml'],
+ ]
+ 
+ server_protos_headers = []
+diff --git a/seat.c b/seat.c
+index 5f659a4..587e800 100644
+--- a/seat.c
++++ b/seat.c
+@@ -19,6 +19,13 @@
+ #include <wlr/backend/multi.h>
+ #include <wlr/backend/session.h>
+ #include <wlr/types/wlr_cursor.h>
++#include <wlr/types/wlr_tablet_tool.h>
++#include <wlr/types/wlr_tablet_v2.h>
++#include <linux/input-event-codes.h>
++#include <math.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
+ #include <wlr/types/wlr_data_device.h>
+ #include <wlr/types/wlr_idle_notify_v1.h>
+ #include <wlr/types/wlr_keyboard_group.h>
+@@ -118,7 +125,7 @@ update_capabilities(struct cg_seat *seat)
+ 	if (!wl_list_empty(&seat->keyboard_groups)) {
+ 		caps |= WL_SEAT_CAPABILITY_KEYBOARD;
+ 	}
+-	if (!wl_list_empty(&seat->pointers)) {
++	if (!wl_list_empty(&seat->pointers) || !wl_list_empty(&seat->tablets)) {
+ 		caps |= WL_SEAT_CAPABILITY_POINTER;
+ 	}
+ 	if (!wl_list_empty(&seat->touch)) {
+@@ -432,6 +439,407 @@ handle_virtual_keyboard(struct wl_listener *listener, void *data)
+ 	update_capabilities(seat);
+ }
+ 
++/*
++ * Hama OS: çizim tableti (Wacom vb.) desteği.
++ * Kalemi destekleyen uygulamalara (Chromium/Electron) zwp_tablet_v2 ile basınç, eğim ve tuşlar gider;
++ * desteklemeyen yüzeylerde kalem fare gibi çalışır (uç = sol tık, kalem tuşları = sağ/orta tık).
++ * Ayarlar: $HOME/.config/hama/tablet (anahtar=değer)
++ *   mode=pen|mouse   mouse: kalem her yerde fare gibi (basınç yok)
++ *   left=0|1         sol el: tablet 180° döndürülmüş kullanılır
++ *   ratio=0|1        ekran oranını koru (tabletin bir kısmı kullanılmaz, çizgiler basık olmaz)
++ *   curve=1.0        basınç eğrisi (<1 yumuşak, >1 sert)
++ *   output=NAME      tableti tek ekrana eşle (boş: tüm ekranlar)
++ */
++static void process_cursor_motion(struct cg_seat *seat, uint32_t time_msec, double dx, double dy, double dx_unaccel,
++				  double dy_unaccel);
++
++struct cg_tablet {
++	struct wl_list link; // cg_seat::tablets
++	struct cg_seat *seat;
++	struct wlr_tablet *wlr_tablet;
++	struct wlr_tablet_v2_tablet *v2;
++	struct wl_listener destroy;
++};
++
++struct cg_tablet_tool {
++	struct cg_seat *seat;
++	struct wlr_tablet_tool *wlr_tool;
++	struct wlr_tablet_v2_tablet_tool *v2;
++	double x, y, tilt_x, tilt_y;
++	double last_sx, last_sy, last_lx, last_ly; // odaktaki yüzeyde son nokta
++	bool emulating; // fare gibi davranıyor
++	bool tip_down;
++	struct wl_listener set_cursor;
++	struct wl_listener destroy;
++};
++
++static struct {
++	bool mouse, left, ratio;
++	double curve;
++	char output[64];
++	time_t mtime;
++	bool loaded;
++} tablet_conf = {.curve = 1.0};
++
++static void
++tablet_conf_load(void)
++{
++	const char *home = getenv("HOME");
++	char path[512];
++	snprintf(path, sizeof(path), "%s/.config/hama/tablet", home ? home : "");
++	struct stat sb;
++	if (stat(path, &sb) != 0) {
++		if (tablet_conf.loaded && tablet_conf.mtime == 0) {
++			return;
++		}
++		tablet_conf.mouse = tablet_conf.left = tablet_conf.ratio = false;
++		tablet_conf.curve = 1.0;
++		tablet_conf.output[0] = 0;
++		tablet_conf.mtime = 0;
++		tablet_conf.loaded = true;
++		return;
++	}
++	if (tablet_conf.loaded && sb.st_mtime == tablet_conf.mtime) {
++		return;
++	}
++	tablet_conf.loaded = true;
++	tablet_conf.mtime = sb.st_mtime;
++	tablet_conf.mouse = tablet_conf.left = tablet_conf.ratio = false;
++	tablet_conf.curve = 1.0;
++	tablet_conf.output[0] = 0;
++	FILE *f = fopen(path, "r");
++	if (!f) {
++		return;
++	}
++	char line[256];
++	while (fgets(line, sizeof(line), f)) {
++		char *nl = strchr(line, '\n');
++		if (nl) {
++			*nl = 0;
++		}
++		char *eq = strchr(line, '=');
++		if (!eq) {
++			continue;
++		}
++		*eq = 0;
++		const char *k = line, *v = eq + 1;
++		if (!strcmp(k, "mode")) {
++			tablet_conf.mouse = !strcmp(v, "mouse");
++		} else if (!strcmp(k, "left")) {
++			tablet_conf.left = atoi(v) != 0;
++		} else if (!strcmp(k, "ratio")) {
++			tablet_conf.ratio = atoi(v) != 0;
++		} else if (!strcmp(k, "curve")) {
++			double c = atof(v);
++			tablet_conf.curve = (c >= 0.2 && c <= 5.0) ? c : 1.0;
++		} else if (!strcmp(k, "output")) {
++			snprintf(tablet_conf.output, sizeof(tablet_conf.output), "%s", v);
++		}
++	}
++	fclose(f);
++}
++
++/* Tabletin 0..1 koordinatını ekran düzenindeki noktaya çevirir (eşleme, sol el, oran) */
++static void
++tablet_to_layout(struct cg_seat *seat, struct wlr_tablet *tablet, double x, double y, double *lx, double *ly)
++{
++	struct wlr_box box = {0};
++	struct wlr_output *mapped = NULL;
++	if (tablet_conf.output[0]) {
++		struct cg_output *output;
++		wl_list_for_each (output, &seat->server->outputs, link) {
++			if (output->wlr_output->enabled && !strcmp(output->wlr_output->name, tablet_conf.output)) {
++				mapped = output->wlr_output;
++				break;
++			}
++		}
++	}
++	wlr_output_layout_get_box(seat->server->output_layout, mapped, &box);
++	if (wlr_box_empty(&box)) {
++		wlr_output_layout_get_box(seat->server->output_layout, NULL, &box);
++	}
++	if (tablet_conf.left) {
++		x = 1.0 - x;
++		y = 1.0 - y;
++	}
++	if (tablet_conf.ratio && tablet->width_mm > 0 && tablet->height_mm > 0 && box.width > 0 && box.height > 0) {
++		double ta = tablet->width_mm / tablet->height_mm, sa = (double) box.width / box.height;
++		if (ta > sa) {
++			double f = sa / ta;
++			x = (x - (1.0 - f) / 2.0) / f;
++		} else {
++			double f = ta / sa;
++			y = (y - (1.0 - f) / 2.0) / f;
++		}
++		x = x < 0 ? 0 : x > 1 ? 1 : x;
++		y = y < 0 ? 0 : y > 1 ? 1 : y;
++	}
++	*lx = box.x + x * box.width;
++	*ly = box.y + y * box.height;
++}
++
++static void
++handle_tool_set_cursor(struct wl_listener *listener, void *data)
++{
++	struct cg_tablet_tool *tool = wl_container_of(listener, tool, set_cursor);
++	struct wlr_tablet_v2_event_cursor *ev = data;
++	if (tool->emulating) {
++		return;
++	}
++	wlr_cursor_set_surface(tool->seat->cursor, ev->surface, ev->hotspot_x, ev->hotspot_y);
++}
++
++static void
++handle_tool_destroy(struct wl_listener *listener, void *data)
++{
++	struct cg_tablet_tool *tool = wl_container_of(listener, tool, destroy);
++	wl_list_remove(&tool->set_cursor.link);
++	wl_list_remove(&tool->destroy.link);
++	tool->wlr_tool->data = NULL;
++	free(tool);
++}
++
++static struct cg_tablet_tool *
++tablet_tool_get(struct cg_seat *seat, struct wlr_tablet_tool *wlr_tool)
++{
++	struct cg_tablet_tool *tool = wlr_tool->data;
++	if (tool) {
++		return tool;
++	}
++	tool = calloc(1, sizeof(*tool));
++	if (!tool) {
++		return NULL;
++	}
++	tool->seat = seat;
++	tool->wlr_tool = wlr_tool;
++	tool->v2 = wlr_tablet_tool_create(seat->tablet_manager, seat->seat, wlr_tool);
++	tool->set_cursor.notify = handle_tool_set_cursor;
++	wl_signal_add(&tool->v2->events.set_cursor, &tool->set_cursor);
++	tool->destroy.notify = handle_tool_destroy;
++	wl_signal_add(&wlr_tool->events.destroy, &tool->destroy);
++	wlr_tool->data = tool;
++	return tool;
++}
++
++static void
++handle_tablet_destroy(struct wl_listener *listener, void *data)
++{
++	struct cg_tablet *tablet = wl_container_of(listener, tablet, destroy);
++	struct cg_seat *seat = tablet->seat;
++	wl_list_remove(&tablet->link);
++	wl_list_remove(&tablet->destroy.link);
++	tablet->wlr_tablet->data = NULL;
++	free(tablet);
++	update_capabilities(seat);
++}
++
++static void
++handle_new_tablet(struct cg_seat *seat, struct wlr_input_device *device)
++{
++	struct cg_tablet *tablet = calloc(1, sizeof(*tablet));
++	if (!tablet) {
++		wlr_log(WLR_ERROR, "Cannot allocate tablet");
++		return;
++	}
++	tablet->seat = seat;
++	tablet->wlr_tablet = wlr_tablet_from_input_device(device);
++	tablet->wlr_tablet->data = tablet;
++	tablet->v2 = wlr_tablet_create(seat->tablet_manager, seat->seat, device);
++	wl_list_insert(&seat->tablets, &tablet->link);
++	tablet->destroy.notify = handle_tablet_destroy;
++	wl_signal_add(&device->events.destroy, &tablet->destroy);
++	wlr_cursor_attach_input_device(seat->cursor, device);
++	wlr_log(WLR_INFO, "Tablet added: %s", device->name ? device->name : "?");
++}
++
++/* Kalemi yeni konuma taşır, altındaki yüzeye kalem ya da fare olarak bildirir */
++static void
++tablet_tool_move(struct cg_seat *seat, struct cg_tablet *tablet, struct cg_tablet_tool *tool, uint32_t time_msec,
++		 double dx, double dy, bool absolute)
++{
++	if (absolute) {
++		double lx, ly;
++		tablet_to_layout(seat, tablet->wlr_tablet, tool->x, tool->y, &lx, &ly);
++		wlr_cursor_warp_closest(seat->cursor, NULL, lx, ly);
++	} else {
++		wlr_cursor_move(seat->cursor, &tablet->wlr_tablet->base, dx, dy);
++	}
++
++	double sx, sy;
++	struct wlr_surface *surface = NULL;
++	struct cg_view *view = desktop_view_at(seat->server, seat->cursor->x, seat->cursor->y, &surface, &sx, &sy);
++
++	/* Uç basılıyken kalem aynı yüzeyde kalır (çizgi pencere dışına taşsa da kopmaz) */
++	if (!tool->emulating && tool->tip_down && tool->v2->focused_surface) {
++		double fx = sx, fy = sy;
++		if (surface != tool->v2->focused_surface) {
++			fx = tool->last_sx + (seat->cursor->x - tool->last_lx);
++			fy = tool->last_sy + (seat->cursor->y - tool->last_ly);
++		} else {
++			tool->last_sx = sx;
++			tool->last_sy = sy;
++			tool->last_lx = seat->cursor->x;
++			tool->last_ly = seat->cursor->y;
++		}
++		wlr_tablet_v2_tablet_tool_notify_motion(tool->v2, fx, fy);
++		return;
++	}
++
++	bool pen = !tablet_conf.mouse && view && surface && wlr_surface_accepts_tablet_v2(surface, tablet->v2);
++	if (pen) {
++		if (tool->emulating) {
++			wlr_seat_pointer_clear_focus(seat->seat);
++			tool->emulating = false;
++		}
++		wlr_tablet_v2_tablet_tool_notify_proximity_in(tool->v2, tablet->v2, surface);
++		wlr_tablet_v2_tablet_tool_notify_motion(tool->v2, sx, sy);
++		tool->last_sx = sx;
++		tool->last_sy = sy;
++		tool->last_lx = seat->cursor->x;
++		tool->last_ly = seat->cursor->y;
++	} else {
++		if (!tool->emulating) {
++			wlr_tablet_v2_tablet_tool_notify_proximity_out(tool->v2);
++			tool->emulating = true;
++			wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
++		}
++		process_cursor_motion(seat, time_msec, 0, 0, 0, 0);
++		wlr_seat_pointer_notify_frame(seat->seat);
++	}
++}
++
++static void
++handle_tablet_tool_axis(struct wl_listener *listener, void *data)
++{
++	struct cg_seat *seat = wl_container_of(listener, seat, tablet_tool_axis);
++	struct wlr_tablet_tool_axis_event *ev = data;
++	struct cg_tablet *tablet = ev->tablet->data;
++	struct cg_tablet_tool *tool = tablet ? tablet_tool_get(seat, ev->tool) : NULL;
++	if (!tool) {
++		return;
++	}
++	bool rel = ev->tool->type == WLR_TABLET_TOOL_TYPE_MOUSE || ev->tool->type == WLR_TABLET_TOOL_TYPE_LENS;
++	if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_X) {
++		tool->x = ev->x;
++	}
++	if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_Y) {
++		tool->y = ev->y;
++	}
++	if (ev->updated_axes & (WLR_TABLET_TOOL_AXIS_X | WLR_TABLET_TOOL_AXIS_Y)) {
++		tablet_tool_move(seat, tablet, tool, ev->time_msec, ev->dx, ev->dy, !rel);
++	}
++	if (!tool->emulating) {
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_PRESSURE) {
++			double p = ev->pressure < 0 ? 0 : ev->pressure > 1 ? 1 : ev->pressure;
++			if (tablet_conf.curve != 1.0) {
++				p = pow(p, tablet_conf.curve);
++			}
++			wlr_tablet_v2_tablet_tool_notify_pressure(tool->v2, p);
++		}
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_DISTANCE) {
++			wlr_tablet_v2_tablet_tool_notify_distance(tool->v2, ev->distance);
++		}
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_TILT_X) {
++			tool->tilt_x = tablet_conf.left ? -ev->tilt_x : ev->tilt_x;
++		}
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_TILT_Y) {
++			tool->tilt_y = tablet_conf.left ? -ev->tilt_y : ev->tilt_y;
++		}
++		if (ev->updated_axes & (WLR_TABLET_TOOL_AXIS_TILT_X | WLR_TABLET_TOOL_AXIS_TILT_Y)) {
++			wlr_tablet_v2_tablet_tool_notify_tilt(tool->v2, tool->tilt_x, tool->tilt_y);
++		}
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_ROTATION) {
++			wlr_tablet_v2_tablet_tool_notify_rotation(tool->v2, ev->rotation);
++		}
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_SLIDER) {
++			wlr_tablet_v2_tablet_tool_notify_slider(tool->v2, ev->slider);
++		}
++		if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_WHEEL) {
++			wlr_tablet_v2_tablet_tool_notify_wheel(tool->v2, ev->wheel_delta, 0);
++		}
++	}
++	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
++}
++
++static void
++handle_tablet_tool_proximity(struct wl_listener *listener, void *data)
++{
++	struct cg_seat *seat = wl_container_of(listener, seat, tablet_tool_proximity);
++	struct wlr_tablet_tool_proximity_event *ev = data;
++	struct cg_tablet *tablet = ev->tablet->data;
++	struct cg_tablet_tool *tool = tablet ? tablet_tool_get(seat, ev->tool) : NULL;
++	if (!tool) {
++		return;
++	}
++	if (ev->state == WLR_TABLET_TOOL_PROXIMITY_OUT) {
++		if (!tool->emulating) {
++			wlr_tablet_v2_tablet_tool_notify_proximity_out(tool->v2);
++		}
++		tool->tip_down = false;
++		return;
++	}
++	tablet_conf_load();
++	tool->x = ev->x;
++	tool->y = ev->y;
++	bool rel = ev->tool->type == WLR_TABLET_TOOL_TYPE_MOUSE || ev->tool->type == WLR_TABLET_TOOL_TYPE_LENS;
++	tablet_tool_move(seat, tablet, tool, ev->time_msec, 0, 0, !rel);
++	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
++}
++
++static void
++handle_tablet_tool_tip(struct wl_listener *listener, void *data)
++{
++	struct cg_seat *seat = wl_container_of(listener, seat, tablet_tool_tip);
++	struct wlr_tablet_tool_tip_event *ev = data;
++	struct cg_tablet *tablet = ev->tablet->data;
++	struct cg_tablet_tool *tool = tablet ? tablet_tool_get(seat, ev->tool) : NULL;
++	if (!tool) {
++		return;
++	}
++	bool down = ev->state == WLR_TABLET_TOOL_TIP_DOWN;
++	if (down) {
++		press_cursor_button(seat, &tablet->wlr_tablet->base, ev->time_msec, BTN_LEFT, WLR_BUTTON_PRESSED,
++				    seat->cursor->x, seat->cursor->y);
++	}
++	if (tool->emulating) {
++		wlr_seat_pointer_notify_button(seat->seat, ev->time_msec, BTN_LEFT,
++					       down ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
++		wlr_seat_pointer_notify_frame(seat->seat);
++	} else if (down) {
++		wlr_tablet_v2_tablet_tool_notify_down(tool->v2);
++		wlr_tablet_tool_v2_start_implicit_grab(tool->v2);
++	} else {
++		wlr_tablet_v2_tablet_tool_notify_up(tool->v2);
++	}
++	tool->tip_down = down;
++	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
++}
++
++static void
++handle_tablet_tool_button(struct wl_listener *listener, void *data)
++{
++	struct cg_seat *seat = wl_container_of(listener, seat, tablet_tool_button);
++	struct wlr_tablet_tool_button_event *ev = data;
++	struct cg_tablet *tablet = ev->tablet->data;
++	struct cg_tablet_tool *tool = tablet ? tablet_tool_get(seat, ev->tool) : NULL;
++	if (!tool) {
++		return;
++	}
++	if (tool->emulating) {
++		/* Kalem tuşları: alttaki sağ tık, üstteki orta tık */
++		uint32_t b = ev->button == BTN_STYLUS ? BTN_RIGHT : ev->button == BTN_STYLUS2 ? BTN_MIDDLE : ev->button;
++		wlr_seat_pointer_notify_button(seat->seat, ev->time_msec, b,
++					       ev->state == WLR_BUTTON_PRESSED ? WL_POINTER_BUTTON_STATE_PRESSED
++									  : WL_POINTER_BUTTON_STATE_RELEASED);
++		wlr_seat_pointer_notify_frame(seat->seat);
++	} else {
++		wlr_tablet_v2_tablet_tool_notify_button(tool->v2, ev->button,
++							ev->state == WLR_BUTTON_PRESSED ? ZWP_TABLET_PAD_V2_BUTTON_STATE_PRESSED
++											: ZWP_TABLET_PAD_V2_BUTTON_STATE_RELEASED);
++	}
++	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
++}
++
+ static void
+ handle_new_input(struct wl_listener *listener, void *data)
+ {
+@@ -452,8 +860,10 @@ handle_new_input(struct wl_listener *listener, void *data)
+ 		wlr_log(WLR_DEBUG, "Switch input is not implemented");
+ 		return;
+ 	case WLR_INPUT_DEVICE_TABLET:
++		handle_new_tablet(seat, device);
++		break;
+ 	case WLR_INPUT_DEVICE_TABLET_PAD:
+-		wlr_log(WLR_DEBUG, "Tablet input is not implemented");
++		wlr_log(WLR_DEBUG, "Tablet pad input is not implemented");
+ 		return;
+ 	}
+ 
+@@ -781,6 +1191,14 @@ handle_destroy(struct wl_listener *listener, void *data)
+ 	wl_list_remove(&seat->touch_up.link);
+ 	wl_list_remove(&seat->touch_motion.link);
+ 	wl_list_remove(&seat->touch_frame.link);
++	wl_list_remove(&seat->tablet_tool_axis.link);
++	wl_list_remove(&seat->tablet_tool_proximity.link);
++	wl_list_remove(&seat->tablet_tool_tip.link);
++	wl_list_remove(&seat->tablet_tool_button.link);
++	struct cg_tablet *tablet, *tablet_tmp;
++	wl_list_for_each_safe (tablet, tablet_tmp, &seat->tablets, link) {
++		handle_tablet_destroy(&tablet->destroy, NULL);
++	}
+ 	wl_list_remove(&seat->request_set_cursor.link);
+ 	wl_list_remove(&seat->request_set_selection.link);
+ 	wl_list_remove(&seat->request_set_primary_selection.link);
+@@ -866,6 +1284,16 @@ seat_create(struct cg_server *server, struct wlr_backend *backend)
+ 	seat->touch_frame.notify = handle_touch_frame;
+ 	wl_signal_add(&seat->cursor->events.touch_frame, &seat->touch_frame);
+ 
++	seat->tablet_manager = wlr_tablet_v2_create(server->wl_display);
++	seat->tablet_tool_axis.notify = handle_tablet_tool_axis;
++	wl_signal_add(&seat->cursor->events.tablet_tool_axis, &seat->tablet_tool_axis);
++	seat->tablet_tool_proximity.notify = handle_tablet_tool_proximity;
++	wl_signal_add(&seat->cursor->events.tablet_tool_proximity, &seat->tablet_tool_proximity);
++	seat->tablet_tool_tip.notify = handle_tablet_tool_tip;
++	wl_signal_add(&seat->cursor->events.tablet_tool_tip, &seat->tablet_tool_tip);
++	seat->tablet_tool_button.notify = handle_tablet_tool_button;
++	wl_signal_add(&seat->cursor->events.tablet_tool_button, &seat->tablet_tool_button);
++
+ 	seat->request_set_cursor.notify = handle_request_set_cursor;
+ 	wl_signal_add(&seat->seat->events.request_set_cursor, &seat->request_set_cursor);
+ 	seat->request_set_selection.notify = handle_request_set_selection;
+@@ -877,6 +1305,7 @@ seat_create(struct cg_server *server, struct wlr_backend *backend)
+ 	wl_list_init(&seat->keyboard_groups);
+ 	wl_list_init(&seat->pointers);
+ 	wl_list_init(&seat->touch);
++	wl_list_init(&seat->tablets);
+ 
+ 	seat->new_input.notify = handle_new_input;
+ 	wl_signal_add(&backend->events.new_input, &seat->new_input);
+diff --git a/seat.h b/seat.h
+index 4b7bfda..a3b3bba 100644
+--- a/seat.h
++++ b/seat.h
+@@ -23,8 +23,16 @@ struct cg_seat {
+ 	struct wl_list keyboard_groups;
+ 	struct wl_list pointers;
+ 	struct wl_list touch;
++	struct wl_list tablets; // cg_tablet::link (Hama OS)
+ 	struct wl_listener new_input;
+ 
++	/* Hama OS: çizim tableti (zwp_tablet_v2) */
++	struct wlr_tablet_manager_v2 *tablet_manager;
++	struct wl_listener tablet_tool_axis;
++	struct wl_listener tablet_tool_proximity;
++	struct wl_listener tablet_tool_tip;
++	struct wl_listener tablet_tool_button;
++
+ 	struct wlr_cursor *cursor;
+ 	struct wlr_xcursor_manager *xcursor_manager;
+ 	struct wl_listener cursor_motion_relative;

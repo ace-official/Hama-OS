@@ -438,6 +438,8 @@ handle('hama:fsSearch', (q) => sys.fsSearch(q));
 handle('hama:drives', () => sys.drives());
 handle('hama:inputGet', () => sys.inputGet());
 handle('hama:inputSet', (o) => sys.inputSet(o));
+handle('hama:tabletGet', () => sys.tabletGet());
+handle('hama:tabletSet', (o) => sys.tabletSet(o));
 handle('hama:driveOp', (op, dev) => sys.driveOp(op, dev));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
 handle('hama:fsXfer', (a, b, m) => sys.fsXfer(a, b, m));
@@ -701,7 +703,7 @@ function endShell(ms) {
   setTimeout(() => {
     flushStore();
     for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }
-    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim() === 'cage') process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
+    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim().match(/^(hama-)?cage$/)) process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
     app.exit(0);
   }, ms);
 }

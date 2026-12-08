@@ -133,6 +133,8 @@ contextBridge.exposeInMainWorld('hama', {
   permSet: (o, k, v) => ipcRenderer.invoke('hama:permSet', String(o), String(k), v === 'allow' || v === 'block' ? v : null),
   inputGet: () => ipcRenderer.invoke('hama:inputGet'),
   inputSet: (o) => ipcRenderer.invoke('hama:inputSet', o && typeof o === 'object' ? { ...o } : {}),
+  tabletGet: () => ipcRenderer.invoke('hama:tabletGet'),
+  tabletSet: (o) => ipcRenderer.invoke('hama:tabletSet', o && typeof o === 'object' ? { ...o } : {}),
   driveOp: (op, dev) => ipcRenderer.invoke('hama:driveOp', String(op), String(dev)),
   fsOp: (op, a, b) => ipcRenderer.invoke('hama:fsOp', String(op), String(a), String(b || '')),
   fsXfer: (src, dstDir, mode) => ipcRenderer.invoke('hama:fsXfer', String(src), String(dstDir), String(mode || 'auto')),
