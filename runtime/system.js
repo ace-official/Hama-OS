@@ -829,18 +829,58 @@ async function driveOp(op, dev) {
   if (op === 'mount') return after && after.mount ? { ok: true, mount: after.mount } : { ok: false };
   return { ok: ok && !(after && after.mount) };
 }
-function fsList(dir) {
+function fsList(dir, hidden) {
   const d = inHome(dir);
   if (!d) return { error: 'Bu klasöre erişilemez' };
   let names;
   try { names = fs.readdirSync(d); } catch (e) { return { error: e.code === 'ENOENT' ? 'Klasör bulunamadı' : 'Klasör açılamadı' }; }
+  const T = path.join(HOME, '.local/share/Trash'), inTrash = d === path.join(T, 'files');
   const items = [];
   for (const n of names) {
-    if (n.startsWith('.')) continue;
-    try { const st = fs.statSync(path.join(d, n)); items.push({ name: n, dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs }); } catch { /* bozuk bağ */ }
+    if (!hidden && n.startsWith('.')) continue;
+    try {
+      const full = path.join(d, n), ls = fs.lstatSync(full), st = ls.isSymbolicLink() ? fs.statSync(full) : ls;
+      const it = { name: n, dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs, link: ls.isSymbolicLink() || undefined };
+      // Çöpteki öğenin eski yeri ve silinme zamanı
+      if (inTrash) { try { const inf = fs.readFileSync(path.join(T, 'info', n + '.trashinfo'), 'utf8'); const m = /^Path=(.*)$/m.exec(inf), t = /^DeletionDate=(.*)$/m.exec(inf); if (m) it.orig = decodeURI(m[1]); if (t) it.del = Date.parse(t[1]) || undefined; } catch { /* bilgi yok */ } }
+      items.push(it);
+    } catch { /* bozuk bağ */ }
   }
   items.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, 'tr'));
-  return { path: d, items };
+  let free = null; try { const f = fs.statfsSync(d); free = f.bavail * f.bsize; } catch { /* bilinmiyor */ }
+  return { path: d, items, free };
+}
+// Özellikler: klasörün toplam boyutu ve içindeki öğe sayısı (süre ve öğe sınırlı)
+async function fsInfo(p) {
+  const f = inHome(p); if (!f) return null;
+  try {
+    const st = await fs.promises.stat(f);
+    const o = { dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs, ctime: st.birthtimeMs || st.ctimeMs, mode: (st.mode & 0o777).toString(8), files: 0, dirs: 0, partial: false };
+    if (!o.dir) return o;
+    o.size = 0; const t0 = Date.now(); let stack = [f], n = 0;
+    while (stack.length) {
+      if (Date.now() - t0 > 2500 || n > 200000) { o.partial = true; break; }
+      const d = stack.pop(); let ents;
+      try { ents = await fs.promises.readdir(d, { withFileTypes: true }); } catch { continue; }
+      for (const e of ents) {
+        n++; const full = path.join(d, e.name);
+        if (e.isDirectory()) { o.dirs++; stack.push(full); }
+        else if (e.isFile()) { o.files++; try { o.size += (await fs.promises.stat(full)).size; } catch { /* yok */ } }
+      }
+    }
+    return o;
+  } catch { return null; }
+}
+// Izgara görünümünde resim küçük resimleri (büyük dosyalar atlanır)
+function fsThumb(p, size) {
+  const f = inHome(p); if (!f) return null;
+  try {
+    if (fs.statSync(f).size > 30e6) return null;
+    const { nativeImage } = require('electron');
+    const im = nativeImage.createFromPath(f); if (im.isEmpty()) return null;
+    const s = im.getSize(), px = Math.max(32, Math.min(512, Number(size) || 160)), k = Math.min(1, px / Math.max(s.width, s.height));
+    return (k < 1 ? im.resize({ width: Math.round(s.width * k), height: Math.round(s.height * k), quality: 'good' }) : im).toDataURL();
+  } catch { return null; }
 }
 // Başlatıcı araması: ev klasöründe adı aranan metni içeren dosya ve klasörler (gizli klasörlere girilmez, süre sınırlı)
 function fsSearch(q) {
@@ -882,6 +922,21 @@ function fsOp(op, a, b) {
       fs.writeFileSync(path.join(T, 'info', n + '.trashinfo'), `[Trash Info]\nPath=${encodeURI(f)}\nDeletionDate=${new Date().toISOString().slice(0, 19)}\n`);
       return true;
     }
+    if (op === 'newfile') { const d = inHome(a); if (!d || !validName(b)) return false; const to = path.join(d, b.trim()); if (fs.existsSync(to)) return false; fs.writeFileSync(to, ''); return true; }
+    if (op === 'restore' || op === 'delete') {
+      // Sadece çöpteki öğeler: geri yükle ya da kalıcı sil
+      const T = path.join(HOME, '.local/share/Trash'), f = inHome(a);
+      if (!f || path.dirname(f) !== path.join(fs.realpathSync(HOME), '.local/share/Trash/files')) return false;
+      const info = path.join(T, 'info', path.basename(f) + '.trashinfo');
+      if (op === 'delete') { fs.rmSync(f, { recursive: true, force: true }); fs.rmSync(info, { force: true }); return true; }
+      let orig = null; try { const m = /^Path=(.*)$/m.exec(fs.readFileSync(info, 'utf8')); if (m) orig = decodeURI(m[1]); } catch { /* bilgi yok */ }
+      let dir = orig && inHome(path.dirname(orig)); if (!dir || !fs.existsSync(dir)) dir = fs.realpathSync(HOME);
+      const base = orig ? path.basename(orig) : path.basename(f), ext = fs.statSync(f).isDirectory() ? '' : path.extname(base), stem = path.basename(base, ext);
+      let name = base, i = 2; while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
+      try { fs.renameSync(f, path.join(dir, name)); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.cpSync(f, path.join(dir, name), { recursive: true }); fs.rmSync(f, { recursive: true, force: true }); }
+      fs.rmSync(info, { force: true });
+      return true;
+    }
     if (op === 'emptytrash') { const T = path.join(HOME, '.local/share/Trash'); fs.rmSync(path.join(T, 'files'), { recursive: true, force: true }); fs.rmSync(path.join(T, 'info'), { recursive: true, force: true }); return true; }
   } catch { return false; }
   return false;
@@ -894,7 +949,7 @@ async function fsXfer(src, dstDir, mode) {
   try {
     const sf = await fs.promises.stat(f), sd = await fs.promises.stat(d);
     if (!sd.isDirectory()) return { error: 'invalid' };
-    if (path.dirname(f) === d) return { error: 'same' };
+    if (path.dirname(f) === d && mode !== 'copy') return { error: 'same' };
     if (d === f || d.startsWith(f + path.sep)) return { error: 'inside' };
     const copy = mode === 'copy' || (mode === 'auto' && sf.dev !== sd.dev);
     if (!copy && (f === fs.realpathSync(HOME) || isMediaRoot(f))) return { error: 'invalid' };
@@ -1419,5 +1474,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };

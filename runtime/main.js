@@ -166,7 +166,9 @@ app.on('web-contents-created', (_e, wc) => {
   } else if (wc.getType() === 'window') {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     // Açılır pencereler (sitelerin açtığı) web sayfasıdır; sadece kabuk penceresi file:// ile sınırlı
-    wc.on('will-navigate', (e, url) => { if (!url.startsWith('file://') && !popupWcs.has(wc.id) && !wc.opener) e.preventDefault(); });
+    // Kabuk penceresi sadece kendi sayfasında kalır: masaüstüne bırakılan bir dosya kabuğun yerine açılamaz
+    const shellUrl = require('url').pathToFileURL(SHELL).href;
+    wc.on('will-navigate', (e, url) => { if (popupWcs.has(wc.id) || wc.opener) return; if (url.split(/[?#]/)[0] !== shellUrl) e.preventDefault(); });
   }
 });
 
@@ -429,7 +431,9 @@ handle('hama:setTimezone', (tz) => sys.setTimezone(tz));
 handle('hama:changePassword', (o, n) => sys.changePassword(o, n));
 handle('hama:report', () => sys.report());
 handle('hama:userDirs', () => sys.userDirs());
-handle('hama:fsList', (d) => sys.fsList(d));
+handle('hama:fsList', (d, h) => sys.fsList(d, h));
+handle('hama:fsInfo', (p) => sys.fsInfo(p));
+handle('hama:fsThumb', (p, n) => sys.fsThumb(p, n));
 handle('hama:fsSearch', (q) => sys.fsSearch(q));
 handle('hama:drives', () => sys.drives());
 handle('hama:inputGet', () => sys.inputGet());
