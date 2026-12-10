@@ -13,7 +13,7 @@ export XKB_DEFAULT_OPTIONS="${XKB_DEFAULT_OPTIONS:-}"
 # Dil: kullanıcının seçimi geçerli (canlı USB'de sistem dili değiştirilemez)
 [ -r "$HOME/.config/hama/locale" ] && . "$HOME/.config/hama/locale" && export LANG
 export ELECTRON_OZONE_PLATFORM_HINT=wayland
-# Ekran ölçeği (HiDPI): kabuk, imleç ve yerel uygulamalar (LibreOffice) aynı ölçeği kullanır
+# Ekran ölçeği (HiDPI): kabuk ve imleç aynı ölçeği kullanır
 HAMA_SCALE=$(hama-scale 2>/dev/null || echo 1); export HAMA_SCALE
 # İmleç: tema ve boyut (Ayarlar > Ekran). Hem cage hem Chromium aynısını kullanır.
 # Chromium imleci GTK ayarından (GSettings) okur; ayarlar düz metin dosyasında tutulur (keyfile).

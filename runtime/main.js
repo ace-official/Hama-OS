@@ -547,11 +547,9 @@ handle('hama:profile', async (m) => {
   // Performans profili her işlemcide yok (listede yoksa ayarlanamaz)
   return { ok: (await ppctl(['set', P])) != null };
 });
-handle('hama:openOffice', (p) => sys.openWithOffice(p));
 handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
 handle('hama:setLocale', (l) => sys.setLocale(l));
-handle('hama:launch', (id) => sys.launch(id));
 // Ekran görüntüsü: grim (wlroots ekran kopyalama; tam ekran uygulamalar da görünür), yoksa kabuğun kendi görüntüsü.
 // rect CSS pikseli; ekran ölçeğiyle gerçek piksele çevrilir.
 handle('hama:screenshot', async (rect) => {
@@ -803,7 +801,6 @@ function watchInput() {
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
         if (type === 5 && code === 1 && win) win.webContents.send('hama:hwkey', value ? 'tablet-on' : 'tablet-off');
         // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
-        // (LibreOffice gibi tam ekran programlar açıkken kabuk bu olayları kendisi göremez)
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
       }
     });

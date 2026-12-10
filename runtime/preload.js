@@ -38,7 +38,6 @@ contextBridge.exposeInMainWorld('hama', {
   grantUpload: (wcId, paths) => ipcRenderer.invoke('hama:grantUpload', wcId, paths),
   setKeyboard: (id, id2) => ipcRenderer.invoke('hama:setKeyboard', String(id), String(id2 || '')),
   setLocale: (lang) => ipcRenderer.invoke('hama:setLocale', String(lang)),
-  launch: (id) => ipcRenderer.invoke('hama:launch', String(id)),
   onHwKey: (cb) => ipcRenderer.on('hama:hwkey', (_e, k) => cb(String(k))),
   onActivity: (cb) => ipcRenderer.on('hama:activity', () => cb()),
   onOpenUrl: (cb) => ipcRenderer.on('hama:open-url', (_e, id, url, disp) => cb(id, String(url), String(disp || ''))),
@@ -142,7 +141,6 @@ contextBridge.exposeInMainWorld('hama', {
   fsWrite: (p, data) => ipcRenderer.invoke('hama:fsWrite', String(p), data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data) : String(data)),
   fsAppend: (p, data) => ipcRenderer.invoke('hama:fsAppend', String(p), data instanceof Uint8Array ? data : new Uint8Array(data)),
   htmlToPdf: (html, p) => ipcRenderer.invoke('hama:htmlToPdf', String(html), String(p)),
-  openOffice: (p) => ipcRenderer.invoke('hama:openOffice', String(p)),
   btDevices: (scan) => ipcRenderer.invoke('hama:btDevices', !!scan),
   btAction: (op, mac) => ipcRenderer.invoke('hama:btAction', String(op), String(mac)),
 });

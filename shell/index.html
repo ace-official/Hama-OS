@@ -501,11 +501,6 @@ Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body
   impress:{n:'Sunum',max:1,w:H?1100:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('impress')}<b>Sunum</b><p>Sunum, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.impress._p;APPS.impress._p=null;officeOpen('slides','impress',el.querySelector('.ohost'),f)}}}});
 I.lcalc=I.calcdoc;
-async function launchNative(id){const a=APPS[id],key=a.native===1?id:a.native;
-  if(!H)return errBox('LibreOffice bu önizlemede yok','LibreOffice, Hama OS kurulu bilgisayarda açılır.',{info:1});
-  if(!st.cap.office)return errBox('LibreOffice bulunamadı','Bu Hama OS sürümünde LibreOffice kurulu değil.');
-  const ok=await H.launch(key).catch(()=>false);
-  if(ok)hint(`${a.n} açılıyor... Masaüstüne dönmek için programı kapat.`);else errBox('LibreOffice açılamadı','Program başlatılamadı. Bilgisayarı yeniden başlatıp tekrar dene.')}
 const FICON=n=>/\.skizze$/i.test(n)?['photos','#C2417A']:/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#D9AC1F']:/\.(mp3|ogg|flac|wav|m4a)$/i.test(n)?['music','#D9467A']:['doc','#687183'];
 const fsize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(1)+' GB';
 const fdate=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
@@ -1501,7 +1496,7 @@ const ENRX=[[/^(\d+) öğe$/,(m,n)=>n==='1'?'1 item':`${n} items`],[/^(\d+) öğ
 [/^Yeni sürüm var: (.+)$/,'New version available: $1'],[/^Güncelleme var: (.+)$/,'Update available: $1'],[/^(.+) kuruldu\. Uygulamak için masaüstünü yeniden başlat\.$/,'$1 installed. Restart the desktop to apply it.'],
 [/^Olmadı: (.+)$/,'Failed: $1'],[/^(.+) bölümüne kuruldu\.$/,'Installed on $1.'],[/^Dosyalar kopyalanıyor \(%(\d+)\)$/,'Copying files ($1%)'],[/^Hama OS (\S+) \(canlı USB\)$/,'Hama OS $1 (live USB)'],
 [/^(\S+) bölümü \((.+)\)$/,(m,a,b)=>`Partition ${a} (${b.replace('biçimsiz','unformatted')})`],[/^(\S+) bölümündeki her şey \((.+)\)$/,'Everything on $1 ($2)'],[/^(\S+) bölümü \(boş\)$/,'Partition $1 (empty)'],
-[/^(\S+) diskindeki her şey \((\d+) bölüm\)$/,'Everything on $1 ($2 partitions)'],[/^“(.+)” için web'de ara$/,'Search the web for “$1”'],[/^(.+) açılıyor\.\.\. Masaüstüne dönmek için programı kapat\.$/,'Opening $1... Close the program to return to the desktop.'],
+[/^(\S+) diskindeki her şey \((\d+) bölüm\)$/,'Everything on $1 ($2 partitions)'],[/^“(.+)” için web'de ara$/,'Search the web for “$1”'],
 [/^Renkler internetsiz de çalışır\. Şu anki fotoğraf: (.+) \/ Unsplash$/,'Colours work without internet. Current photo: $1 / Unsplash'],[/^Disk bulunamadı: ?(.*)$/,'Disk not found: $1'],[/^Beklenmeyen hata \(satır (\d+)\)$/,'Unexpected error (line $1)'],
 [/^(.+) uygulamasında aç$/,'Open in $1'],[/^(.+)\. Ayrıntılar (\S+) dosyasında\.$/,(m,a,b)=>`${EN[a]||a}. Details are in ${b}.`],[/^Güncelleme var: (.+)\. Ayarlar > Güncellemeler$/,'Update available: $1. Settings > Updates'],[/^Hama OS: Güncelleme var: (.+)\. Ayarlar > Güncellemeler$/,'Hama OS: Update available: $1. Settings > Updates'],
 ];
@@ -1515,7 +1510,7 @@ Object.assign(EN,{'Saat dilimi':'Time zone','Disk':'Disk','Nerede yaşıyorsun? 
 'Yeniden adlandır':'Rename','Çöpe taşı':'Move to trash','Çöpe taşınamadı':'Couldn\'t move to trash','Bu öğe taşınamadı.':'This item couldn\'t be moved.','Yeniden adlandırılamadı':'Couldn\'t rename','Bu adda bir öğe olabilir ya da ad geçersiz.':'An item with this name may exist or the name is invalid.',
 'Klasör oluşturulamadı':'Couldn\'t create folder','Dosyalar, Hama OS kurulu bilgisayarda açılır.':'Files opens on a computer with Hama OS installed.','Resim':'Image','Resim açılamadı':'Couldn\'t open the image','Dosya okunamadı ya da çok büyük.':'The file couldn\'t be read or is too big.',
 'Dosya açılamadı':'Couldn\'t open the file','Dosya okunamadı ya da 2 MB\'tan büyük.':'The file couldn\'t be read or is bigger than 2 MB.','Kaydedildi':'Saved','Kaydedilmedi':'Not saved','Kaydedilemedi':'Couldn\'t save','Dosyaya yazılamadı.':'Couldn\'t write to the file.',
-'LibreOffice bu dosyayı açamadı.':'LibreOffice couldn\'t open this file.','Bu dosya açılamıyor':'This file can\'t be opened','Bu dosya türü için Hama OS\'ta bir uygulama yok.':'Hama OS has no app for this file type.',
+'Bu dosya açılamıyor':'This file can\'t be opened','Bu dosya türü için Hama OS\'ta bir uygulama yok.':'Hama OS has no app for this file type.',
 'Sistem raporu':'System report','Rapor hazırlanıyor...':'Preparing report...','Kopyala':'Copy','Rapor kopyalandı':'Report copied','Kopyalanamadı':'Couldn\'t copy','Rapor oluşturulamadı':'Couldn\'t create the report','Sistem raporu hazırlanamadı.':'The system report couldn\'t be prepared.',
 'Oluştur':'Create','Bir şey çalışmıyorsa raporu oluştur; ekranın fotoğrafını ya da ~/hama-rapor.txt dosyasını gönder':'If something doesn\'t work, create the report and send a photo of the screen or the ~/hama-rapor.txt file',
 'Önizlemede rapor yok':'No report in the preview','Sistem raporu Hama OS kurulu ya da USB\'den açılmış bilgisayarda oluşturulur.':'The system report is created on a computer running Hama OS.',
@@ -2438,7 +2433,6 @@ const wins={};let front=null,z=10,spawn=0;
 const barTop=()=>document.body.classList.contains('bar-top')?(parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60):0;
 function openApp(id){
   if(APPS[id].open)return APPS[id].open();
-  if(APPS[id].native)return launchNative(id);
   if(wins[id]){focusWin(id);return}
   const d=$('#desk'),W=d.clientWidth,H=d.clientHeight;
   const A=APPS[id],sz=st.wsz&&st.wsz[id],w=Math.min(sz?sz[0]:A.w||660,W-40),h=Math.min(sz?sz[1]:A.h||430,H-110);

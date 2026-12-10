@@ -154,10 +154,6 @@ function cursorPref() {
   return { theme, size: k.CUR_SIZE || 'normal', cur: `${process.env.XCURSOR_THEME || ''}/${process.env.XCURSOR_SIZE || ''}` };
 }
 // Yerel uygulamalar (GTK): tam sayı ölçek ya da yazı tipi ölçeği
-function gtkScaleEnv() {
-  const s = parseFloat(process.env.HAMA_SCALE) || 1;
-  return s >= 1.75 ? { GDK_SCALE: '2' } : s > 1 ? { GDK_DPI_SCALE: String(s) } : {};
-}
 // Kablolu ağ: kart var mı, bağlı mı (NetworkManager)
 async function ethernet() {
   const o = await run('nmcli', ['-t', '-f', 'TYPE,STATE', 'device']);
@@ -212,7 +208,7 @@ async function status() {
   const kbd = kbdDevice();
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
-    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, office: fs.existsSync('/usr/bin/libreoffice'), charge: charge() !== null },
+    cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel() };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
@@ -601,46 +597,13 @@ async function setKeyboard(id, id2) {
   if (!isLive()) await run('localectl', ['set-x11-keymap', lay, '', vari, opt], 10000);
   return true;
 }
-// Sistem dili: sonraki oturumda geçerli olur (LibreOffice gibi programlar da bu dili kullanır)
+// Sistem dili: sonraki oturumda geçerli olur
 async function setLocale(lang) {
   if (!['tr', 'en'].includes(lang)) return false;
   const loc = lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8';
   fs.mkdirSync(CONF, { recursive: true });
   fs.writeFileSync(path.join(CONF, 'locale'), `LANG=${loc}\n`);
   if (!isLive()) await run('localectl', ['set-locale', `LANG=${loc}`], 10000);
-  return true;
-}
-
-// ---------------- Masaüstü programları (LibreOffice) ----------------
-// --nologo: LibreOffice'in açılış penceresi kapanırken cage 0.1.5 çöküyordu (wlroots dinleyici hatası)
-const NATIVE = { writer: ['libreoffice', ['--writer', '--nologo']], calc: ['libreoffice', ['--calc', '--nologo']], impress: ['libreoffice', ['--impress', '--nologo']] };
-// LibreOffice HiDPI: GTK3 kesirli ölçek bilmez; %125-%150'de yazılar büyür ama araç çubuğu ikonları küçük kalır.
-// Bu ölçeklerde LibreOffice'in kendi "büyük ikon" ayarı açılır (SymbolSet: 0 küçük, 1 büyük, 2 otomatik, 3 çok büyük).
-function officeScale() {
-  const sc = parseFloat(process.env.HAMA_SCALE) || 1;
-  if (sc <= 1 || sc >= 1.75) return;
-  const dir = path.join(HOME, '.config/libreoffice/4/user'), f = path.join(dir, 'registrymodifications.xcu');
-  const item = '<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="SymbolSet" oor:op="fuse"><value>1</value></prop></item>';
-  try {
-    let x = '';
-    try { x = fs.readFileSync(f, 'utf8'); } catch { /* ilk açılış */ }
-    if (/oor:name="SymbolSet"[^>]*><value>1<\/value>/.test(x)) return;
-    if (!x) {
-      fs.mkdirSync(dir, { recursive: true });
-      x = '<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n</oor:items>\n';
-    }
-    x = x.replace(/<item oor:path="\/org\.openoffice\.Office\.Common\/Misc"><prop oor:name="SymbolSet"[^\n]*?<\/item>\n?/, '');
-    x = x.replace('</oor:items>', item + '\n</oor:items>');
-    fs.writeFileSync(f, x);
-  } catch { /* LibreOffice yine açılır */ }
-}
-function launch(id) {
-  const n = NATIVE[id];
-  if (!n || !fs.existsSync('/usr/bin/' + n[0])) return false;
-  officeScale();
-  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3', ...gtkScaleEnv() };
-  const p = spawn(n[0], n[1], { detached: true, stdio: 'ignore', env });
-  p.unref();
   return true;
 }
 
@@ -1062,16 +1025,6 @@ function fsAppend(p, data) {
   const f = inHome(p); if (!f) return false;
   try { fs.appendFileSync(f, Buffer.from(data)); return true; } catch { return false; }
 }
-// Ofis belgeleri LibreOffice ile açılır
-const OFFICE = /\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|pdf)$/i;
-function openWithOffice(p) {
-  const f = inHome(p); if (!f || !OFFICE.test(f) || !fs.existsSync('/usr/bin/libreoffice')) return false;
-  officeScale();
-  const env = { ...process.env, ...readKV(path.join(CONF, 'locale')), GDK_BACKEND: 'wayland', SAL_USE_VCLPLUGIN: 'gtk3', ...gtkScaleEnv() };
-  spawn('libreoffice', ['--nologo', f], { detached: true, stdio: 'ignore', env }).unref();
-  return true;
-}
-
 // ---------------- Bluetooth aygıtları ----------------
 const MAC = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i;
 async function btDevices(scan) {
@@ -1598,5 +1551,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, officeScale, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, openWithOffice, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
-  setKeyboard, setLocale, launch, screenDevice, kbdDevice, LAYOUTS };
+module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+  setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };
