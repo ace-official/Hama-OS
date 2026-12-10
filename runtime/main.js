@@ -537,6 +537,34 @@ handle('hama:printerAdd', (o) => sys.printerAdd(o));
 handle('hama:printerOp', (op, n) => sys.printerOp(op, n));
 handle('hama:printCancel', (id) => sys.printCancel(id));
 // Schnell (torrent): aria2 yönetimi runtime/torrent.js'te
+// Ekran sunucusu animasyonları (hama-comp, os/src/hama-comp/hama_anim.c): kabuk pencere animasyonlarını
+// ekran sunucusuna yaptırır; pencerenin görüntüsü ekran kartında taşınır, Chromium bu sırada çizmez.
+// hama-cage altında soket yoktur, kabuk eski yolu (anlık görüntü + sayfa içi animasyon) kullanır.
+let comp = null, compReq = 0, compBuf = '';
+const compWait = new Map();
+function compConnect() {
+  const p = process.env.HAMA_COMP_SOCK; if (!p) return;
+  const s = require('net').createConnection(p);
+  s.setNoDelay(true);
+  s.on('connect', () => { comp = s; });
+  s.on('data', (d) => {
+    compBuf += d;
+    for (let i; (i = compBuf.indexOf('\n')) >= 0;) {
+      const l = compBuf.slice(0, i); compBuf = compBuf.slice(i + 1);
+      const [id, st, ...m] = l.split(' '); const r = compWait.get(id);
+      if (r) { compWait.delete(id); r(st === 'ok' ? true : (m.join(' ') || 'hata')); }
+    }
+  });
+  s.on('error', () => {});
+  s.on('close', () => { comp = null; for (const r of compWait.values()) r(false); compWait.clear(); setTimeout(compConnect, 2000); });
+}
+compConnect();
+handle('hama:comp', (cmds) => new Promise((res) => {
+  if (!comp) return res(false);
+  const id = 'r' + (++compReq); compWait.set(id, res);
+  comp.write(`${id} ${String(cmds).replace(/[\r\n]/g, ' ')}\n`);
+  setTimeout(() => { if (compWait.has(id)) { compWait.delete(id); res(false); } }, 3000);
+}));
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir

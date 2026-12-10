@@ -35,6 +35,7 @@
 #include <wlr/util/region.h>
 
 #include "output.h"
+#include "hama_anim.h"
 #include "seat.h"
 #include "server.h"
 #include "view.h"
@@ -141,11 +142,13 @@ handle_output_frame(struct wl_listener *listener, void *data)
 		return;
 	}
 
+	hama_anim_tick(output->server);
 	wlr_scene_output_commit(output->scene_output, NULL);
 
 	struct timespec now = {0};
 	clock_gettime(CLOCK_MONOTONIC, &now);
 	wlr_scene_output_send_frame_done(output->scene_output, &now);
+	hama_anim_frame_done(output->server, &now);
 }
 
 static void

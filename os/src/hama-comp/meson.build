@@ -75,6 +75,7 @@ conf_data.set_quoted('CAGE_VERSION', version)
 
 
 cage_sources = [
+  'hama_anim.c',
   'cage.c',
   'idle_inhibit_v1.c',
   'output.c',

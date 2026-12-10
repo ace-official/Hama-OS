@@ -91,6 +91,8 @@ GN="$W/x/os/rootfs/etc/systemd/system/getty@tty1.service.d/hama-autologin.conf"
 if [ -f "$GN" ] && [ -x /usr/local/sbin/hama-login ] && { [ ! -e "$GT" ] || grep -q -- '--autologin hama ' "$GT"; }; then
   install -D -m 644 "$GN" "$GT"
 fi
+# 1.1.0 tty2-6 girişlerini kapatmıştı; geri açıldı (kurtarma için konsol kalır)
+rm -f /etc/systemd/logind.conf.d/hama.conf
 systemctl daemon-reload
 # Yeni sürümün istediği sistem paketleri (yazdırma vb.). İnternet sorunu güncellemeyi durdurmaz;
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.

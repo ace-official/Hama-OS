@@ -40,6 +40,8 @@ struct cg_server {
 	struct wlr_scene_output_layout *scene_output_layout;
 
 	struct wlr_scene *scene;
+	struct wlr_scene_tree *view_tree;	 /* Hama: pencereler */
+	struct wlr_scene_tree *overlay_tree; /* Hama: animasyon katmanları */
 	/* Includes disabled outputs; depending on the output_mode
 	 * some outputs may be disabled. */
 	struct wl_list outputs; // cg_output::link
@@ -62,7 +64,7 @@ struct cg_server {
 	struct wlr_relative_pointer_manager_v1 *relative_pointer_manager;
 
 	bool xdg_decoration;
-	bool allow_vt_switch; /* Hama: her zaman false (yazı ekranına geçiş yok) */
+	bool allow_vt_switch;
 	bool enable_xwayland; /* Hama: -x ile açılır (Rivo için), varsayılan kapalı */
 	bool return_app_code;
 	bool terminated;

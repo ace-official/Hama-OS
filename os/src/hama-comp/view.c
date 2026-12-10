@@ -124,7 +124,7 @@ view_unmap(struct cg_view *view)
 void
 view_map(struct cg_view *view, struct wlr_surface *surface)
 {
-	view->scene_tree = wlr_scene_subsurface_tree_create(&view->server->scene->tree, surface);
+	view->scene_tree = wlr_scene_subsurface_tree_create(view->server->view_tree, surface);
 	if (!view->scene_tree) {
 		wl_resource_post_no_memory(surface->resource);
 		return;

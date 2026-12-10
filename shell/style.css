@@ -1393,3 +1393,8 @@ body[data-theme=koyu] .seciss{background:color-mix(in srgb,#C98A1A 18%,var(--w-c
 @container fm (max-width:470px){.fm .frow{grid-template-columns:28px minmax(0,1fr) 68px}.fm .frow>span:nth-child(5){display:none}.fsrch{width:104px}.fm #fFwd{display:none}}
 body.tablet .flist.grid .frow{padding:12px 6px 10px}
 body[data-theme=koyu] .fm .frow.sel{background:rgba(var(--acc-rgb),.34)}body[data-theme=koyu] .fm .frow.sel:hover{background:rgba(var(--acc-rgb),.42)}
+
+/* Ekran sunucusu animasyonları (hama-comp): pencere hazırlanırken görünmez; açıldıktan sonra gölgesi yumuşakça gelir */
+.win.cahide{visibility:hidden!important;transition:none!important}
+.win.cash{box-shadow:none!important}
+.win.shin{animation:winshin .18s ease-out}@keyframes winshin{from{box-shadow:none}}

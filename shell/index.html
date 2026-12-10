@@ -2452,9 +2452,15 @@ function openApp(id){
     if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
     if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b),{acts:msgActs(id)})}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
   // Hama uygulamaları (mağazadan) dosyalarını yükleyip ilk kez çizdikten sonra açılır; çizim animasyonun ortasına denk gelip takılmasın
+  if(caOn()){el.classList.add('cahide');el.classList.remove('opening');
+    const go=()=>{if(!el.isConnected)return;const ic=caIcon(id);
+      caIn(el,()=>el.classList.remove('cahide'),r=>ic?caShrink(r,.1,ic.left+ic.width/2,ic.top+ic.height/2):caShrink(r,.92,r.left+r.width/2,r.top+r.height/2),0,280,'.16 1 .3 1')
+        .then(ok=>{if(!ok){el.classList.remove('cahide')}})};
+    if(el._ready)Promise.race([el._ready.catch(()=>{}),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(go));else go()}
+  else{
   const go=()=>{if(!el.isConnected)return;el.style.willChange='transform';void el.offsetWidth;wanim(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('opening')));
     setTimeout(()=>{el.style.willChange=''},420)};
-  if(el._ready)Promise.race([el._ready.catch(()=>{}),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(go));else go();
+  if(el._ready)Promise.race([el._ready.catch(()=>{}),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(go));else go();}
   // Sayfa, pencere açılış animasyonu bittikten sonra yüklenir (animasyon sırasında yeni süreç başlatılmaz)
   const lazy=[...el.querySelectorAll('webview[data-src]')];
   if(lazy.length)setTimeout(()=>lazy.forEach(w=>{if(!w.isConnected||w.getAttribute('src'))return;w.addEventListener('did-finish-load',()=>kickPaint(),{once:true});w.setAttribute('src',w.dataset.src);if(front===id)setTimeout(()=>{try{w.focus()}catch{}},50)}),300);
@@ -2471,6 +2477,29 @@ function aim(id){const el=wins[id],b=$(`#pins [data-app="${id}"]`);if(!el||!b)re
 // Bazı ekran sürücülerinde (sanal makine) kompozitör yeni kare istemezse ekran donuk kalır; birkaç küçük boyama ile dürt
 let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pkEl.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:99999;background:#000;opacity:0';document.body.appendChild(pkEl)}
   let n=0;const t=setInterval(()=>{pkEl.style.opacity=n%2?'0.01':'0.02';if(++n>12){clearInterval(t);pkEl.style.opacity='0'}},33)}
+/* ---------- Ekran sunucusu animasyonları (hama-comp) ----------
+   Pencerenin o anki görüntüsünü ekran sunucusu tutar ve ekran kartında taşır/soldurur; Chromium bu sırada
+   sayfayı yeniden çizmez. Açılırken ekranın eski hâli "dondurulur", pencere arkada hazırlanır, görüntüsü
+   simgeden büyüyerek gelir. Soket yoksa (hama-cage) ya da bir adım olmazsa eski yol kullanılır. */
+let caN=0;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim');
+const caR=r=>{const k=window.devicePixelRatio||1;return[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)).join(' ')};
+const caRafs=n=>new Promise(res=>{const f=()=>--n>0?requestAnimationFrame(f):res();requestAnimationFrame(f)});
+const caIcon=id=>{const b=$(`#pins [data-app="${id}"]`);return b&&b.offsetWidth?b.getBoundingClientRect():null};
+// Dikdörtgeni merkezi (cx,cy) olacak biçimde k katına küçült
+const caShrink=(r,k,cx,cy)=>({left:cx-r.width*k/2,top:cy-r.height*k/2,width:r.width*k,height:r.height*k});
+const caEnd=(r,a)=>`${caR(r)} ${a}`;
+async function caSnap(id,r){return(await H.comp(`snap ${id} ${caR(r)}`).catch(()=>false))===true}
+// Kapanış / küçültme: görüntü alınır, pencere hemen kaldırılır, görüntü hedefe uçar
+async function caOut(el,hide,to,a,ms,ease){if(!caOn())return false;const r=el.getBoundingClientRect();if(!r.width||!r.height)return false;
+  const id='o'+(++caN);if(!await caSnap(id,r))return false;
+  hide();await caRafs(2);const t=to(r);
+  H.comp(`anim ${id} ${caEnd(t,a)} ${ms} ${ease}; wait ${id}`).then(()=>H.comp(`drop ${id}`));return true}
+// Açılış / geri getirme: ekran dondurulur, pencere arkada son hâline gelir, görüntüsü "from"dan büyür
+async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'+(++caN),w='w'+caN;
+  if((await H.comp(`snap ${f} 0 0 0 0`).catch(()=>false))!==true){show();return false}
+  show();el.classList.add('cash');await caRafs(2);const r=el.getBoundingClientRect();
+  const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}; anim ${w} ${caEnd(r,1)} ${ms} ${ease}; wait ${w}`).catch(()=>false))===true;
+  await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
   // Tarayıcı sekmeleri animasyon bitince kapanır (kapanırken pencere boş görünmesin)
   let after=null;if(id==='browser'&&BROWSER){const B=BROWSER;BROWSER=null;after=()=>B.closeAll()}
@@ -2488,6 +2517,7 @@ function closeAnim(el,after){
   const live=!!liveWv(el),end=()=>{try{after&&after()}catch{}el.remove();kickPaint()};
   // Görünmeyen (küçültülmüş ya da başka masaüstündeki) pencere beklemeden kapanır
   if(document.body.classList.contains('noanim')||el.classList.contains('min')||!el.offsetWidth||getComputedStyle(el).visibility==='hidden'){el._pre=null;end();return}
+  if(caOn()){el._pre=null;caOut(el,end,r=>{const k=.94;return{left:r.left+r.width*(1-k)/2,top:r.top+r.height*.6*(1-k)+8,width:r.width*k,height:r.height*k}},0,160,'.4 0 1 1').then(ok=>{if(!ok&&el.isConnected){el.classList.add('closing');setTimeout(end,170);kickPaint()}});return}
   if(!live){el.classList.add('closing');setTimeout(end,170);kickPaint();return}
   const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
   Promise.race([(pre||winShot(el,90)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),pre?60:90))]).then(async sh=>{
@@ -2542,6 +2572,9 @@ function preShot(el){if(!el||el.classList.contains('min')||!liveWv(el))return;el
 document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .wt .mn,.win .wt .mx,.win .wt .x');if(mn){preShot(mn.closest('.win'));return}
   const t=e.target.closest('#pins .ti[data-app]');if(t&&front===t.dataset.app)preShot(wins[t.dataset.app])},true);
 async function minimize(id){const el=wins[id];if(!el||el.classList.contains('min')||el._minP||el._restoring)return;el._wantMin=true;el._minP=true;
+  if(caOn()){el._pre=null;aim(id);const ic=caIcon(id);
+    const ok=await caOut(el,()=>{el._shot=null;el._ca=true;el.classList.add('noanim','min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},.5,230,'.4 0 .8 .4').catch(()=>false);
+    el._minP=false;if(ok){front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown');return}el._minP=true;el._ca=false}
   const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
   let sh=null,g=null;try{sh=await Promise.race([(pre||winShot(el,110)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),110))]);if(sh&&el._wantMin)g=await ghost(el,sh.url,sh.r,sh.img)}finally{el._minP=false}
   if(!el._wantMin||wins[id]!==el){g&&g.remove();return}
@@ -2560,6 +2593,9 @@ async function restoreGhost(el){el._restoring=true;try{
   if(!el._wantMin){requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));renderPins();focusInto(el)}else el.classList.add('min');
   kickPaint();setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},90)}finally{el._restoring=false}}
 function focusWin(id){if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
+  if(was&&el._ca&&caOn()){el._ca=false;el._restoring=true;el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');
+    const ic=caIcon(id);caIn(el,()=>{el.classList.remove('min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},.5,280,'.16 1 .3 1')
+      .finally(()=>{el._restoring=false;if(el._wantMin){minimize(id);return}requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));focusInto(el)});return}
   if(was){aim(id);if(el._shot&&el.classList.contains('noanim')){el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');restoreGhost(el);return}el.classList.remove('noanim');wanim(el)}el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup');focusInto(el)}
 function focusInto(el){const a=document.activeElement;if(a&&el.contains(a))return;
   const wv=el.classList.contains('wbrowser')?el.querySelector('.bpane.on webview'):el.querySelector('webview[src]');

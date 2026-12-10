@@ -80,8 +80,8 @@ if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
 fi
 
 START=$(date +%s)
-# Yazı ekranına (tty) geçiş kapalı: Ctrl+Alt+F1-F12 bir şey yapmaz
-LD_PRELOAD="$PRE" "$CAGE" -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
+# -s: Ctrl+Alt+F1-F12 ile yazı ekranına (tty) geçilebilir (kurtarma için)
+LD_PRELOAD="$PRE" "$CAGE" -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
 RAN=$(( $(date +%s) - START ))
 [ -n "$WD" ] && kill "$WD" 2>/dev/null

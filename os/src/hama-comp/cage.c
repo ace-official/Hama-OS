@@ -62,6 +62,7 @@
 #if CAGE_HAS_XWAYLAND
 #include "xwayland.h"
 #endif
+#include "hama_anim.h"
 
 void
 server_terminate(struct cg_server *server)
@@ -233,6 +234,7 @@ usage(FILE *file, const char *cage)
 		" -h\t Display this help message\n"
 		" -m extend Extend the display across all connected outputs (default)\n"
 		" -m last Use only the last connected output\n"
+		" -s\t Allow VT switching\n"
 		" -x\t Enable XWayland (off by default)\n"
 		" -v\t Show the version number and exit\n"
 		"\n"
@@ -263,7 +265,7 @@ parse_args(struct cg_server *server, int argc, char *argv[])
 			}
 			break;
 		case 's':
-			/* Hama: yazı ekranına (tty) geçiş kapalı; eski oturum betikleri için seçenek yok sayılır */
+			server->allow_vt_switch = true;
 			break;
 		case 'x':
 			server->enable_xwayland = true;
@@ -303,11 +305,9 @@ hama_path_match(const char *exe, const char *item, size_t len)
 	return strlen(exe) == len && strncmp(exe, item, len) == 0;
 }
 
-static bool
-hama_client_allowed(const struct wl_client *client, bool xwayland)
+bool
+hama_pid_allowed(pid_t pid, bool xwayland)
 {
-	pid_t pid = 0;
-	wl_client_get_credentials((struct wl_client *)client, &pid, NULL, NULL);
 	if (pid <= 0) {
 		return false;
 	}
@@ -318,6 +318,11 @@ hama_client_allowed(const struct wl_client *client, bool xwayland)
 	snprintf(link, sizeof(link), "/proc/%d/exe", (int)pid);
 	ssize_t n = readlink(link, exe, sizeof(exe) - 1);
 	if (n <= 0) {
+		static pid_t last_unknown = 0;
+		if (pid != last_unknown) {
+			last_unknown = pid;
+			wlr_log_errno(WLR_ERROR, "Programın yolu okunamadı, reddedildi (pid %d)", (int)pid);
+		}
 		return false;
 	}
 	exe[n] = '\0';
@@ -350,6 +355,14 @@ hama_client_allowed(const struct wl_client *client, bool xwayland)
 		wlr_log(WLR_ERROR, "Izin verilmeyen program reddedildi: %s (pid %d)", exe, (int)pid);
 	}
 	return false;
+}
+
+static bool
+hama_client_allowed(const struct wl_client *client, bool xwayland)
+{
+	pid_t pid = 0;
+	wl_client_get_credentials((struct wl_client *)client, &pid, NULL, NULL);
+	return hama_pid_allowed(pid, xwayland);
 }
 
 static bool
@@ -442,6 +455,15 @@ main(int argc, char *argv[])
 	server.scene = wlr_scene_create();
 	if (!server.scene) {
 		wlr_log(WLR_ERROR, "Unable to create scene");
+		ret = 1;
+		goto end;
+	}
+
+	/* Hama: pencereler altta, animasyon katmanları (hama_anim.c) onların üstünde */
+	server.view_tree = wlr_scene_tree_create(&server.scene->tree);
+	server.overlay_tree = wlr_scene_tree_create(&server.scene->tree);
+	if (!server.view_tree || !server.overlay_tree) {
+		wlr_log(WLR_ERROR, "Unable to create scene trees");
 		ret = 1;
 		goto end;
 	}
@@ -673,6 +695,7 @@ main(int argc, char *argv[])
 	} else {
 		wlr_log(WLR_DEBUG, "Cage " CAGE_VERSION " is running on Wayland display %s", socket);
 	}
+	hama_anim_init(&server);
 
 #if CAGE_HAS_XWAYLAND
 	if (xwayland) {
@@ -695,6 +718,7 @@ main(int argc, char *argv[])
 	wlr_xwayland_destroy(xwayland);
 	wlr_xcursor_manager_destroy(xcursor_manager);
 #endif
+	hama_anim_finish(&server);
 	wl_display_destroy_clients(server.wl_display);
 
 	wl_list_remove(&server.new_virtual_pointer.link);
