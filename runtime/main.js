@@ -16,6 +16,7 @@ delete process.env.HAMA_AUTHED;
 const sys = require('./system');
 const audio = require('./audio');
 const sec = require('./security');
+const rivo = require('./rivo');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
@@ -540,31 +541,74 @@ handle('hama:printCancel', (id) => sys.printCancel(id));
 // Ekran sunucusu animasyonları (hama-comp, os/src/hama-comp/hama_anim.c): kabuk pencere animasyonlarını
 // ekran sunucusuna yaptırır; pencerenin görüntüsü ekran kartında taşınır, Chromium bu sırada çizmez.
 // hama-cage altında soket yoktur, kabuk eski yolu (anlık görüntü + sayfa içi animasyon) kullanır.
+// Rivo pencereleri de buradan yönetilir (hama_wm.c): "!" ile başlayan satırlar ekran sunucusunun olaylarıdır
+// (yeni pencere, başlık, odak, Super tuşu); kabuğa "hama:compev" ile iletilir.
 let comp = null, compReq = 0, compBuf = '';
 const compWait = new Map();
+const compEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:compev', ev); };
+function compParse(l) {
+  const m = l.match(/^! (\w+) ?(.*)$/); if (!m) return;
+  const [t, rest] = [m[1], m[2]];
+  if (t === 'view') { const [id, app, title, shown] = rest.split('\t'); compEv({ t, id: +id, app: app || '', title: title || '', shown: shown !== '0' }); }
+  else if (t === 'title') { const [id, title] = rest.split('\t'); compEv({ t, id: +id, title: title || '' }); }
+  else if (t === 'gone' || t === 'focus') compEv({ t, id: +rest || 0 });
+  else if (t === 'key') compEv({ t, key: rest });
+}
+function compSend(cmds, ms = 3000) {
+  return new Promise((res) => {
+    if (!comp) return res({ st: 'off', msg: '' });
+    const id = 'r' + (++compReq); compWait.set(id, res);
+    comp.write(`${id} ${String(cmds).replace(/[\r\n]/g, ' ')}\n`);
+    setTimeout(() => { if (compWait.has(id)) { compWait.delete(id); res({ st: 'timeout', msg: '' }); } }, ms);
+  });
+}
+// Rivo açıksa ekran sunucusuna bildirilir: Flatpak programları bağlanabilir, X11 (oyunlar) hazırlanır
+async function compRivo() {
+  if (!rivo.enabled()) return;
+  const r = await compSend('rivo 1');
+  if (r.st === 'ok') rivo.setDisplay(r.msg.trim());
+}
 function compConnect() {
   const p = process.env.HAMA_COMP_SOCK; if (!p) return;
   const s = require('net').createConnection(p);
   s.setNoDelay(true);
-  s.on('connect', () => { comp = s; });
+  s.on('connect', () => { comp = s; compRivo(); compEv({ t: 'connect' }); });
   s.on('data', (d) => {
     compBuf += d;
     for (let i; (i = compBuf.indexOf('\n')) >= 0;) {
       const l = compBuf.slice(0, i); compBuf = compBuf.slice(i + 1);
+      if (l[0] === '!') { compParse(l); continue; }
       const [id, st, ...m] = l.split(' '); const r = compWait.get(id);
-      if (r) { compWait.delete(id); r(st === 'ok' ? true : (m.join(' ') || 'hata')); }
+      if (r) { compWait.delete(id); r({ st, msg: m.join(' ') }); }
     }
   });
   s.on('error', () => {});
-  s.on('close', () => { comp = null; for (const r of compWait.values()) r(false); compWait.clear(); setTimeout(compConnect, 2000); });
+  s.on('close', () => { comp = null; for (const r of compWait.values()) r({ st: 'off', msg: '' }); compWait.clear(); setTimeout(compConnect, 2000); });
 }
 compConnect();
-handle('hama:comp', (cmds) => new Promise((res) => {
-  if (!comp) return res(false);
-  const id = 'r' + (++compReq); compWait.set(id, res);
-  comp.write(`${id} ${String(cmds).replace(/[\r\n]/g, ' ')}\n`);
-  setTimeout(() => { if (compWait.has(id)) { compWait.delete(id); res(false); } }, 3000);
-}));
+handle('hama:comp', async (cmds) => { const r = await compSend(cmds); return r.st === 'ok' ? true : r.st === 'err' ? (r.msg || 'hata') : false; });
+// Hama Rivo (runtime/rivo.js)
+rivo.init((ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:rivoEvent', ev); });
+handle('hama:rivo', async (op, a) => {
+  const id = typeof a === 'string' ? a : (a && typeof a.id === 'string' ? a.id : '');
+  switch (op) {
+    case 'status': return rivo.status();
+    case 'enable': { const r = rivo.enable(!!a); if (a) await compRivo(); return r; }
+    case 'setup': return sys.rivoInstall();
+    case 'remote': return rivo.setupRemote();
+    case 'catalog': return rivo.catalog(a === 'en' ? 'en' : 'tr');
+    case 'installed': return rivo.installed();
+    case 'updates': return rivo.updates();
+    case 'install': return rivo.install(id);
+    case 'uninstall': return rivo.uninstall(id);
+    case 'update': return rivo.update(id || '');
+    case 'cancel': return rivo.cancel(id);
+    case 'run': { await compRivo(); return rivo.run(id); }
+    case 'scale': return rivo.setScale(a && a.id ? a.id : null, a ? a.v : null);
+    case 'removeAll': return rivo.removeAll();
+    default: return { error: 'bad' };
+  }
+});
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir

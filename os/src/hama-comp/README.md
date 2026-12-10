@@ -7,12 +7,29 @@ Cage'den farkları:
 - Yalnızca Hama'nın kendi programları bağlanabilir (`/opt/hama/electron/`, `/usr/bin/grim`).
   İzin listesinde olmayan programa hiçbir Wayland arayüzü gösterilmez. `HAMA_COMP_ALLOW`
   (":" ile ayrılmış yol listesi, "/" ile biten klasör demektir) listeye ekleme yapar.
-- XWayland varsayılan olarak kapalı; `-x` ile açılır (ileride Hama Rivo için).
+- XWayland varsayılan olarak kapalı; `-x` ile ya da kabuktan `rivo 1` ile (tembel) açılır.
 - Pencere animasyonları ekran sunucusunda çizilir (`hama_anim.c`). Kabuk, `HAMA_COMP_SOCK`
   soketinden satır komutları gönderir: `snap`, `set`, `anim`, `wait`, `drop`, `dropall`, `ping`.
   `snap` ekranın o anki görüntüsünü kopyalar (programın tamponu kilitlenmez), görüntü kabuğun
   üstünde ayrı bir katmanda büyür/küçülür/solar; kabuk bu sırada arkada rahatça çizer.
   Katmanlar 4 sn sonra kendiliğinden silinir. Yazı ekranına geçiş (`-s`, Ctrl+Alt+F1-F12) açıktır.
+
+## Hama Rivo pencereleri (`hama_wm.c`)
+
+Rivo (Mağaza'dan yüklenen isteğe bağlı uygulama) Flathub programlarını Flatpak ile kurar.
+Bu programların pencerelerini ekran sunucusu yönetir:
+
+- "Yabancı" pencere: X11 (Xwayland) pencereleri, `wp_security_context` ile bağlanan Flatpak
+  programları ve `xdg-desktop-portal-gtk`. Kabuğun pencerelerinin üstündeki ayrı bir katmanda durur,
+  çalışma alanını (`area`) kaplar; tam ekran isteyen oyun rafı da kaplar.
+- Arayüz süzgeci: Flatpak'in kendisi yalnızca güvenlik bağlamı arayüzünü görür (Rivo açıkken);
+  kutudaki programlar kısıtlı bir listeyi görür (ekran görüntüsü, giriş yakalama vb. yok).
+  Başka kökteki (chroot/kapsayıcı) süreçler reddedilir.
+- Komutlar: `area X Y W H`, `cover 0|1` (menü/kilit açıkken gizle), `wshow ID`, `wmin ID|all`,
+  `wclose ID|all`, `rivo 1` (yanıt: X11 DISPLAY), `wlist` (olaylara abone ol).
+- Olaylar (`!` ile başlar): `view ID\tAPPID\tBAŞLIK\tGÖRÜNÜR`, `title ID\tBAŞLIK`, `gone ID`,
+  `focus ID|0`, `key super` (yabancı pencere odaktayken tek başına Super).
+- Oyunlar için imleç kilitleme/sınırlama (`pointer-constraints-v1`).
 
 ## Derleme (Ubuntu 26.04, wlroots 0.19)
 

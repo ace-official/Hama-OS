@@ -5,6 +5,8 @@
 set -u
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 L=${1:-/opt/hama/packages-extra.txt}
+# Varsayılan liste (yazdırma vb.) dışında bir liste ise (Rivo) yazdırma ayarı yapılmaz
+MAIN=0; [ "$L" = /opt/hama/packages-extra.txt ] && MAIN=1
 S=/run/hama-packages; mkdir -p "$S"; chmod 755 "$S"
 st() { printf '{"state":"%s","msg":"%s","time":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
 exec 9>/run/hama-packages.lock
@@ -29,11 +31,11 @@ if [ ${#M[@]} -gt 0 ]; then
   fi
   apt-get clean || true
 fi
-[ -x /usr/local/sbin/hama-printing-setup ] && /usr/local/sbin/hama-printing-setup --restart
+[ $MAIN = 1 ] && [ -x /usr/local/sbin/hama-printing-setup ] && /usr/local/sbin/hama-printing-setup --restart
 missing
 if [ ${#M[@]} -gt 0 ]; then
   # Yazdırma için asıl gereken CUPS; sadece bir sürücü eksikse yine de çalışır
-  if dpkg-query -W -f='${Status}' cups 2>/dev/null | grep -q "ok installed"; then st done "Eksik: ${M[*]}"; exit 0; fi
+  if [ $MAIN = 1 ] && dpkg-query -W -f='${Status}' cups 2>/dev/null | grep -q "ok installed"; then st done "Eksik: ${M[*]}"; exit 0; fi
   st error "İnternet bağlantını kontrol et"; exit 1
 fi
 st done

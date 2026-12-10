@@ -18,6 +18,7 @@
 #include <sys/wait.h>
 #include <limits.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
@@ -63,6 +64,7 @@
 #include "xwayland.h"
 #endif
 #include "hama_anim.h"
+#include "hama_wm.h"
 
 void
 server_terminate(struct cg_server *server)
@@ -305,6 +307,37 @@ hama_path_match(const char *exe, const char *item, size_t len)
 	return strlen(exe) == len && strncmp(exe, item, len) == 0;
 }
 
+/* Programın dosya yolu. Başka bir kök dizinde (Flatpak/bwrap kutusu gibi) çalışan programın yolu
+ * güvenilmez: o kutunun içinde istediği yolu oluşturabilir. Böyle programlar için false. */
+bool
+hama_pid_exe(pid_t pid, char *exe, size_t len)
+{
+	if (pid <= 0 || len < 2) {
+		return false;
+	}
+	char link[64];
+	snprintf(link, sizeof(link), "/proc/%d/root", (int)pid);
+	struct stat mine, theirs;
+	/* HAMA_COMP_TEST: geliştirme sırasında ekran sunucusu chroot içinde çalışır, kök farklı görünür */
+	if (!getenv("HAMA_COMP_TEST") && (stat("/", &mine) != 0 || stat(link, &theirs) != 0 ||
+					  mine.st_dev != theirs.st_dev || mine.st_ino != theirs.st_ino)) {
+		return false;
+	}
+	snprintf(link, sizeof(link), "/proc/%d/exe", (int)pid);
+	ssize_t n = readlink(link, exe, len - 1);
+	if (n <= 0) {
+		return false;
+	}
+	exe[n] = '\0';
+	/* Güncelleme çalışan programın dosyasını değiştirdiyse yol " (deleted)" ile biter */
+	const char *del = " (deleted)";
+	size_t dl = strlen(del);
+	if ((size_t)n > dl && strcmp(exe + n - dl, del) == 0) {
+		exe[n - dl] = '\0';
+	}
+	return true;
+}
+
 bool
 hama_pid_allowed(pid_t pid, bool xwayland)
 {
@@ -314,23 +347,14 @@ hama_pid_allowed(pid_t pid, bool xwayland)
 	if (pid == getpid()) {
 		return true;
 	}
-	char link[64], exe[PATH_MAX];
-	snprintf(link, sizeof(link), "/proc/%d/exe", (int)pid);
-	ssize_t n = readlink(link, exe, sizeof(exe) - 1);
-	if (n <= 0) {
+	char exe[PATH_MAX];
+	if (!hama_pid_exe(pid, exe, sizeof(exe))) {
 		static pid_t last_unknown = 0;
 		if (pid != last_unknown) {
 			last_unknown = pid;
-			wlr_log_errno(WLR_ERROR, "Programın yolu okunamadı, reddedildi (pid %d)", (int)pid);
+			wlr_log(WLR_ERROR, "Programın yolu okunamadı ya da başka bir kökte, reddedildi (pid %d)", (int)pid);
 		}
 		return false;
-	}
-	exe[n] = '\0';
-	/* Güncelleme çalışan programın dosyasını değiştirdiyse yol " (deleted)" ile biter */
-	const char *del = " (deleted)";
-	size_t dl = strlen(del);
-	if ((size_t)n > dl && strcmp(exe + n - dl, del) == 0) {
-		exe[n - dl] = '\0';
 	}
 	if (xwayland && strcmp(exe, "/usr/bin/Xwayland") == 0) {
 		return true;
@@ -357,21 +381,6 @@ hama_pid_allowed(pid_t pid, bool xwayland)
 	return false;
 }
 
-static bool
-hama_client_allowed(const struct wl_client *client, bool xwayland)
-{
-	pid_t pid = 0;
-	wl_client_get_credentials((struct wl_client *)client, &pid, NULL, NULL);
-	return hama_pid_allowed(pid, xwayland);
-}
-
-static bool
-hama_global_filter(const struct wl_client *client, const struct wl_global *global, void *data)
-{
-	(void)global;
-	struct cg_server *server = data;
-	return hama_client_allowed(client, server->enable_xwayland);
-}
 
 int
 main(int argc, char *argv[])
@@ -403,7 +412,7 @@ main(int argc, char *argv[])
 		return 1;
 	}
 
-	wl_display_set_global_filter(server.wl_display, hama_global_filter, &server);
+	wl_display_set_global_filter(server.wl_display, hama_wm_global_filter, &server);
 
 	server.display_destroy.notify = handle_display_destroy;
 	wl_display_add_destroy_listener(server.wl_display, &server.display_destroy);
@@ -461,8 +470,9 @@ main(int argc, char *argv[])
 
 	/* Hama: pencereler altta, animasyon katmanları (hama_anim.c) onların üstünde */
 	server.view_tree = wlr_scene_tree_create(&server.scene->tree);
+	server.rivo_tree = wlr_scene_tree_create(&server.scene->tree);
 	server.overlay_tree = wlr_scene_tree_create(&server.scene->tree);
-	if (!server.view_tree || !server.overlay_tree) {
+	if (!server.view_tree || !server.rivo_tree || !server.overlay_tree) {
 		wlr_log(WLR_ERROR, "Unable to create scene trees");
 		ret = 1;
 		goto end;
@@ -471,6 +481,7 @@ main(int argc, char *argv[])
 	server.scene_output_layout = wlr_scene_attach_output_layout(server.scene, server.output_layout);
 
 	struct wlr_compositor *compositor = wlr_compositor_create(server.wl_display, 6, server.renderer);
+	server.compositor = compositor;
 	if (!compositor) {
 		wlr_log(WLR_ERROR, "Unable to create the wlroots compositor");
 		ret = 1;
@@ -636,46 +647,13 @@ main(int argc, char *argv[])
 		goto end;
 	}
 
-#if CAGE_HAS_XWAYLAND
-	struct wlr_xcursor_manager *xcursor_manager = NULL;
-	struct wlr_xwayland *xwayland = NULL;
+	hama_wm_init(&server);
+
+	/* Hama: X11 yalnızca -x ile ya da kabuk Rivo'yu açınca (hama_wm "rivo 1") başlar */
+	unsetenv("DISPLAY");
 	if (server.enable_xwayland) {
-		xwayland = wlr_xwayland_create(server.wl_display, compositor, true);
-		if (!xwayland) {
-			wlr_log(WLR_ERROR, "Cannot create XWayland server");
-		}
+		hama_wm_xwayland_start(&server);
 	}
-	if (!xwayland) {
-		unsetenv("DISPLAY");
-	} else {
-		server.new_xwayland_surface.notify = handle_xwayland_surface_new;
-		wl_signal_add(&xwayland->events.new_surface, &server.new_xwayland_surface);
-
-		xcursor_manager = wlr_xcursor_manager_create(DEFAULT_XCURSOR, XCURSOR_SIZE);
-		if (!xcursor_manager) {
-			wlr_log(WLR_ERROR, "Cannot create XWayland XCursor manager");
-			ret = 1;
-			goto end;
-		}
-
-		if (setenv("DISPLAY", xwayland->display_name, true) < 0) {
-			wlr_log_errno(WLR_ERROR,
-				      "Unable to set DISPLAY for XWayland. Clients may not be able to connect");
-		} else {
-			wlr_log(WLR_DEBUG, "XWayland is running on display %s", xwayland->display_name);
-		}
-
-		if (!wlr_xcursor_manager_load(xcursor_manager, 1)) {
-			wlr_log(WLR_ERROR, "Cannot load XWayland XCursor theme");
-		}
-		struct wlr_xcursor *xcursor = wlr_xcursor_manager_get_xcursor(xcursor_manager, DEFAULT_XCURSOR, 1);
-		if (xcursor) {
-			struct wlr_xcursor_image *image = xcursor->images[0];
-			wlr_xwayland_set_cursor(xwayland, image->buffer, image->width * 4, image->width, image->height,
-						image->hotspot_x, image->hotspot_y);
-		}
-	}
-#endif
 
 	const char *socket = wl_display_add_socket_auto(server.wl_display);
 	if (!socket) {
@@ -697,12 +675,6 @@ main(int argc, char *argv[])
 	}
 	hama_anim_init(&server);
 
-#if CAGE_HAS_XWAYLAND
-	if (xwayland) {
-		wlr_xwayland_set_seat(xwayland, server.seat->seat);
-	}
-#endif
-
 	if (optind < argc && !spawn_primary_client(&server, argv + optind, &pid, &sigchld_source)) {
 		ret = 1;
 		goto end;
@@ -711,13 +683,7 @@ main(int argc, char *argv[])
 	seat_center_cursor(server.seat);
 	wl_display_run(server.wl_display);
 
-#if CAGE_HAS_XWAYLAND
-	if (xwayland) {
-		wl_list_remove(&server.new_xwayland_surface.link);
-	}
-	wlr_xwayland_destroy(xwayland);
-	wlr_xcursor_manager_destroy(xcursor_manager);
-#endif
+	hama_wm_finish(&server);
 	hama_anim_finish(&server);
 	wl_display_destroy_clients(server.wl_display);
 

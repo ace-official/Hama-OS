@@ -46,6 +46,7 @@
 #include "seat.h"
 #include "server.h"
 #include "view.h"
+#include "hama_wm.h"
 #if CAGE_HAS_XWAYLAND
 #include "xwayland.h"
 #endif
@@ -295,6 +296,9 @@ handle_key_event(struct wlr_keyboard *keyboard, struct cg_seat *seat, void *data
 	int nsyms = xkb_state_key_get_syms(keyboard->xkb_state, keycode, &syms);
 
 	bool handled = false;
+	for (int i = 0; i < nsyms; i++) {
+		hama_wm_key(seat, syms[i], event->state == WL_KEYBOARD_KEY_STATE_PRESSED);
+	}
 	uint32_t modifiers = wlr_keyboard_get_modifiers(keyboard);
 	if ((modifiers & WLR_MODIFIER_ALT) && event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
 		/* If Alt is held down and this button was pressed, we
@@ -1054,6 +1058,7 @@ process_cursor_motion(struct cg_seat *seat, uint32_t time_msec, double dx, doubl
 		drag_icon_update_position(drag_icon);
 	}
 
+	hama_wm_pointer_focus(seat);
 	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
 }
 
@@ -1080,7 +1085,17 @@ handle_cursor_motion_relative(struct wl_listener *listener, void *data)
 	struct cg_seat *seat = wl_container_of(listener, seat, cursor_motion_relative);
 	struct wlr_pointer_motion_event *event = data;
 
-	wlr_cursor_move(seat->cursor, &event->pointer->base, event->delta_x, event->delta_y);
+	/* Hama: oyun imleci kilitlediyse imleç yerinde kalır, yalnızca hareket miktarı gönderilir */
+	if (hama_wm_pointer_locked(seat)) {
+		wlr_relative_pointer_manager_v1_send_relative_motion(
+			seat->server->relative_pointer_manager, seat->seat, (uint64_t)event->time_msec * 1000,
+			event->delta_x, event->delta_y, event->unaccel_dx, event->unaccel_dy);
+		wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
+		return;
+	}
+	double mx = event->delta_x, my = event->delta_y;
+	hama_wm_pointer_clamp(seat, &mx, &my);
+	wlr_cursor_move(seat->cursor, &event->pointer->base, mx, my);
 	process_cursor_motion(seat, event->time_msec, event->delta_x, event->delta_y, event->unaccel_dx,
 			      event->unaccel_dy);
 	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
@@ -1362,6 +1377,10 @@ seat_set_focus(struct cg_seat *seat, struct cg_view *view)
 	if (!view || prev_view == view) {
 		return;
 	}
+	/* Hama: gizli (küçültülmüş ya da menü/kilit altında kalan) Rivo penceresi odak alamaz */
+	if (!hama_wm_can_focus(view)) {
+		return;
+	}
 
 #if CAGE_HAS_XWAYLAND
 	if (view->type == CAGE_XWAYLAND_VIEW) {
@@ -1399,6 +1418,13 @@ seat_set_focus(struct cg_seat *seat, struct cg_view *view)
 		wlr_seat_keyboard_notify_enter(wlr_seat, view->wlr_surface, NULL, 0, NULL);
 	}
 
+	process_cursor_motion(seat, -1, 0, 0, 0, 0);
+	hama_wm_focused(view);
+}
+
+void
+seat_pointer_refresh(struct cg_seat *seat)
+{
 	process_cursor_motion(seat, -1, 0, 0, 0, 0);
 }
 

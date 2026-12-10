@@ -97,6 +97,8 @@ systemctl daemon-reload
 # Yeni sürümün istediği sistem paketleri (yazdırma vb.). İnternet sorunu güncellemeyi durdurmaz;
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
 [ -f "$W/x/os/packages-extra.txt" ] && install -m 644 "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt"
+# Rivo'nun paketleri yalnızca kullanıcı Rivo'yu yüklerse kurulur (hama-rivo@)
+[ -f "$W/x/os/packages-rivo.txt" ] && install -m 644 "$W/x/os/packages-rivo.txt" "$HAMA/packages-rivo.txt"
 if [ -x /usr/local/sbin/hama-packages ]; then status running "Sistem paketleri kuruluyor" 85; /usr/local/sbin/hama-packages || echo "paketler eksik kaldı"; fi
 # 0.9.25 Hama Security: güvenlik duvarı bir kez açılır, virüs tanımları güncellenmeye başlar
 [ -x /usr/local/sbin/hama-security-setup ] && { /usr/local/sbin/hama-security-setup || echo "güvenlik duvarı açılamadı"; }

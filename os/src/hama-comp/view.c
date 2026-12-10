@@ -20,6 +20,7 @@
 #include "seat.h"
 #include "server.h"
 #include "view.h"
+#include "hama_wm.h"
 #if CAGE_HAS_XWAYLAND
 #include "xwayland.h"
 #endif
@@ -80,19 +81,31 @@ view_center(struct cg_view *view, struct wlr_box *layout_box)
 	int width, height;
 	view->impl->get_geometry(view, &width, &height);
 
-	view->lx = (layout_box->width - width) / 2;
-	view->ly = (layout_box->height - height) / 2;
+	view->lx = layout_box->x + (layout_box->width - width) / 2;
+	view->ly = layout_box->y + (layout_box->height - height) / 2;
 
 	if (view->scene_tree) {
 		wlr_scene_node_set_position(&view->scene_tree->node, view->lx, view->ly);
 	}
+#if CAGE_HAS_XWAYLAND
+	if (view->type == CAGE_XWAYLAND_VIEW) {
+		struct cg_xwayland_view *xv = xwayland_view_from_view(view);
+		if (xv->xwayland_surface && width > 0 && height > 0) {
+			wlr_xwayland_surface_configure(xv->xwayland_surface, view->lx, view->ly, width, height);
+		}
+	}
+#endif
 }
 
 void
 view_position(struct cg_view *view)
 {
 	struct wlr_box layout_box;
-	wlr_output_layout_get_box(view->server->output_layout, NULL, &layout_box);
+	if (view->foreign) {
+		hama_wm_view_box(view, &layout_box);
+	} else {
+		wlr_output_layout_get_box(view->server->output_layout, NULL, &layout_box);
+	}
 
 	if (view_is_primary(view) || view_extends_output_layout(view, &layout_box)) {
 		view_maximize(view, &layout_box);
@@ -113,18 +126,30 @@ view_position_all(struct cg_server *server)
 void
 view_unmap(struct cg_view *view)
 {
+	struct cg_server *server = view->server;
+	bool focused = server->seat && server->seat->seat->keyboard_state.focused_surface == view->wlr_surface;
+	hama_wm_view_unmapped(view);
+
 	wl_list_remove(&view->link);
 
 	wlr_scene_node_destroy(&view->scene_tree->node);
 
 	view->wlr_surface->data = NULL;
 	view->wlr_surface = NULL;
+	view->placed = false;
+
+	if (focused) {
+		wlr_seat_keyboard_notify_clear_focus(server->seat->seat);
+		hama_wm_focus_best(server);
+	}
 }
 
 void
 view_map(struct cg_view *view, struct wlr_surface *surface)
 {
-	view->scene_tree = wlr_scene_subsurface_tree_create(view->server->view_tree, surface);
+	/* Hama: Rivo pencereleri kabuğun üstündeki ayrı katmanda */
+	view->scene_tree = wlr_scene_subsurface_tree_create(
+		view->foreign ? view->server->rivo_tree : view->server->view_tree, surface);
 	if (!view->scene_tree) {
 		wl_resource_post_no_memory(surface->resource);
 		return;
@@ -144,6 +169,7 @@ view_map(struct cg_view *view, struct wlr_surface *surface)
 	}
 
 	wl_list_insert(&view->server->views, &view->link);
+	hama_wm_view_mapped(view);
 	seat_set_focus(view->server->seat, view);
 }
 
@@ -158,20 +184,20 @@ view_destroy(struct cg_view *view)
 
 	view->impl->destroy(view);
 
-	/* If there is a previous view in the list, focus that. */
-	bool empty = wl_list_empty(&server->views);
-	if (!empty) {
-		struct cg_view *prev = wl_container_of(server->views.next, prev, link);
-		seat_set_focus(server->seat, prev);
+	/* Hama: odak en üstteki görünür Rivo penceresine, yoksa kabuğa */
+	if (!wl_list_empty(&server->views) && !seat_get_focus(server->seat)) {
+		hama_wm_focus_best(server);
 	}
 }
 
 void
 view_init(struct cg_view *view, struct cg_server *server, enum cg_view_type type, const struct cg_view_impl *impl)
 {
+	static unsigned next_id = 0;
 	view->server = server;
 	view->type = type;
 	view->impl = impl;
+	view->id = ++next_id;
 }
 
 struct cg_view *

@@ -55,6 +55,7 @@ svg{display:block}
 .ti.on{background:var(--bar-hover)}
 .ti svg{width:var(--tis);height:var(--tis)}
 .ti .dot{position:absolute;bottom:-1px;left:50%;width:18px;height:4px;margin-left:-9px;border-radius:2px;background:var(--ink-2);opacity:.75;transform:scaleX(0);transition:transform .5s cubic-bezier(.22,1,.36,1),background-color .4s,opacity .4s}
+.ti .rvic{width:var(--tis);height:var(--tis);border-radius:22%;object-fit:contain;pointer-events:none}
 /* Sadece transform: genişlik canlandırılınca raf her karede yeniden çiziliyordu */
 .ti.run .dot{transform:scaleX(.34)}
 .ti.run.front .dot{transform:none;background:var(--ink);opacity:1}

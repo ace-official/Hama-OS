@@ -32,6 +32,11 @@ struct cg_view {
 
 	enum cg_view_type type;
 	const struct cg_view_impl *impl;
+
+	/* Hama: Rivo penceresi (Flatpak ya da X11) */
+	unsigned id;
+	bool foreign, hidden, fullscreen, placed;
+	struct wl_listener set_title;
 };
 
 struct cg_view_impl {

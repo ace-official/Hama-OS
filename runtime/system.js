@@ -1538,6 +1538,13 @@ async function relUpStart() {
   const b = battery(); if (b.bat != null && !b.charging && b.bat < 50) return { error: 'battery' };
   return (await run('systemctl', ['start', '--no-block', `hama-release-upgrade@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
 }
+// Hama Rivo: Flatpak ve yardımcıları (hama-rivo@<kullanıcı>), yönetici + son 5 dakikadaki şifre onayı
+const rivoInstall = async () => {
+  if (isLive()) return { error: 'live' };
+  if (!isAdmin()) return { error: 'denied' };
+  if (!authOk()) return { error: 'auth' };
+  return (await run('systemctl', ['start', '--no-block', `hama-rivo@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
+};
 const printingInstall = async () => {
   if (!authOk()) return { error: 'auth' };
   return (await run('systemctl', ['start', '--no-block', `hama-packages@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
@@ -1553,5 +1560,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

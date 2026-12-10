@@ -10,6 +10,7 @@ polkit.addRule(function (action, subject) {
   if (here && unit == "hama-auth@" + subject.user + ".service") return polkit.Result.YES;
   // Eski sürüme dönme, sistem paketleri, Ubuntu yükseltmesi: yönetici, kendi adına; betik son 5 dakikadaki şifre onayını ister
   if (admin && (unit == "hama-rollback@" + subject.user + ".service" || unit == "hama-packages@" + subject.user + ".service" ||
+      unit == "hama-rivo@" + subject.user + ".service" ||
       unit == "hama-release-upgrade@" + subject.user + ".service")) return polkit.Result.YES;
   // Güncellemeden sonra masaüstü açılmazsa otomatik dönüş (betik sadece bekleyen güncelleme varsa çalışır)
   if (here && unit == "hama-rollback.service") return polkit.Result.YES;

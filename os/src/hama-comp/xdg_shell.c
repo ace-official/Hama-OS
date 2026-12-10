@@ -17,6 +17,7 @@
 #include "server.h"
 #include "view.h"
 #include "xdg_shell.h"
+#include "hama_wm.h"
 
 static void
 xdg_decoration_set_mode(struct cg_xdg_decoration *xdg_decoration)
@@ -192,12 +193,21 @@ handle_xdg_toplevel_request_fullscreen(struct wl_listener *listener, void *data)
 	 * Certain clients do not like figuring out their own window geometry if they
 	 * display in fullscreen mode, so we set it here.
 	 */
-	struct wlr_box layout_box;
-	wlr_output_layout_get_box(xdg_shell_view->view.server->output_layout, NULL, &layout_box);
-	wlr_xdg_toplevel_set_size(xdg_shell_view->xdg_toplevel, layout_box.width, layout_box.height);
+	struct cg_view *view = &xdg_shell_view->view;
+	bool fs = xdg_shell_view->xdg_toplevel->requested.fullscreen;
+	if (view->foreign) {
+		/* Hama: Rivo penceresi tam ekranda rafı da kaplar, çıkınca çalışma alanına döner */
+		view->fullscreen = fs;
+		if (xdg_shell_view->xdg_toplevel->base->initialized) {
+			view_position(view);
+		}
+	} else {
+		struct wlr_box layout_box;
+		wlr_output_layout_get_box(view->server->output_layout, NULL, &layout_box);
+		wlr_xdg_toplevel_set_size(xdg_shell_view->xdg_toplevel, layout_box.width, layout_box.height);
+	}
 
-	wlr_xdg_toplevel_set_fullscreen(xdg_shell_view->xdg_toplevel,
-					xdg_shell_view->xdg_toplevel->requested.fullscreen);
+	wlr_xdg_toplevel_set_fullscreen(xdg_shell_view->xdg_toplevel, fs);
 }
 
 static void
@@ -245,9 +255,18 @@ handle_xdg_toplevel_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xdg_shell_view->unmap.link);
 	wl_list_remove(&xdg_shell_view->destroy.link);
 	wl_list_remove(&xdg_shell_view->request_fullscreen.link);
+	wl_list_remove(&xdg_shell_view->view.set_title.link);
 	xdg_shell_view->xdg_toplevel = NULL;
 
 	view_destroy(view);
+}
+
+static void
+handle_xdg_toplevel_set_title(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_view *view = wl_container_of(listener, view, set_title);
+	hama_wm_view_title(view);
 }
 
 static const struct cg_view_impl xdg_shell_view_impl = {
@@ -285,6 +304,11 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	wl_signal_add(&toplevel->events.destroy, &xdg_shell_view->destroy);
 	xdg_shell_view->request_fullscreen.notify = handle_xdg_toplevel_request_fullscreen;
 	wl_signal_add(&toplevel->events.request_fullscreen, &xdg_shell_view->request_fullscreen);
+
+	xdg_shell_view->view.set_title.notify = handle_xdg_toplevel_set_title;
+	wl_signal_add(&toplevel->events.set_title, &xdg_shell_view->view.set_title);
+	/* Hama: Flatpak programının penceresi mi? (güvenlik bağlamından anlaşılır) */
+	xdg_shell_view->view.foreign = hama_wm_view_is_foreign(&xdg_shell_view->view, toplevel->base->surface);
 
 	toplevel->base->data = xdg_shell_view;
 }

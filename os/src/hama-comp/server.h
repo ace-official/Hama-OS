@@ -9,6 +9,7 @@
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/types/wlr_relative_pointer_v1.h>
 #include <wlr/types/wlr_xdg_decoration_v1.h>
+#include <wlr/util/box.h>
 #include <wlr/util/log.h>
 
 #if CAGE_HAS_XWAYLAND
@@ -41,7 +42,19 @@ struct cg_server {
 
 	struct wlr_scene *scene;
 	struct wlr_scene_tree *view_tree;	 /* Hama: pencereler */
+	struct wlr_scene_tree *rivo_tree;	 /* Hama: Rivo (Flatpak/X11) pencereleri, kabuğun üstünde */
 	struct wlr_scene_tree *overlay_tree; /* Hama: animasyon katmanları */
+	struct wlr_compositor *compositor;
+	struct wlr_security_context_manager_v1 *security_context;
+	struct wlr_pointer_constraints_v1 *pointer_constraints;
+	struct wl_listener new_pointer_constraint;
+#if CAGE_HAS_XWAYLAND
+	struct wlr_xwayland *xwayland;
+	struct wlr_xcursor_manager *xcursor_manager;
+#endif
+	bool rivo;	     /* Hama: Rivo açık, Flatpak programları bağlanabilir */
+	bool covered;	     /* Hama: kabuk menü/kilit gösteriyor, Rivo pencereleri gizli */
+	struct wlr_box work; /* Hama: Rivo pencerelerinin alanı (raf hariç), boşsa tüm ekran */
 	/* Includes disabled outputs; depending on the output_mode
 	 * some outputs may be disabled. */
 	struct wl_list outputs; // cg_output::link

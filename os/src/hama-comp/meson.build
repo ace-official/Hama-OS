@@ -52,6 +52,7 @@ wayland_scanner_server = generator(
 server_protocols = [
   [wl_protocol_dir, 'stable/xdg-shell/xdg-shell.xml'],
   [wl_protocol_dir, 'stable/tablet/tablet-v2.xml'],
+  [wl_protocol_dir, 'unstable/pointer-constraints/pointer-constraints-unstable-v1.xml'],
 ]
 
 server_protos_headers = []
@@ -76,6 +77,7 @@ conf_data.set_quoted('CAGE_VERSION', version)
 
 cage_sources = [
   'hama_anim.c',
+  'hama_wm.c',
   'cage.c',
   'idle_inhibit_v1.c',
   'output.c',

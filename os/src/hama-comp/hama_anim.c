@@ -47,6 +47,7 @@
 #include <wlr/util/log.h>
 
 #include "hama_anim.h"
+#include "hama_wm.h"
 #include "server.h"
 #include "view.h"
 
@@ -87,6 +88,7 @@ struct hama_client {
 	struct wl_event_source *src;
 	char buf[8192];
 	size_t len;
+	bool events; /* "wlist" dedi: Rivo pencere olaylarını alır */
 };
 
 struct hama_state {
@@ -541,8 +543,22 @@ handle_ttl(void *data)
 }
 
 /* ---------- komutlar ---------- */
+void
+hama_anim_emit(const char *line)
+{
+	if (!state) {
+		return;
+	}
+	struct hama_client *c;
+	wl_list_for_each (c, &state->clients, link) {
+		if (c->events) {
+			send_line(c, line);
+		}
+	}
+}
+
 static const char *
-run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred)
+run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred, char *out, size_t outlen)
 {
 	char *save = NULL;
 	char *verb = strtok_r(cmd, " \t", &save);
@@ -561,6 +577,17 @@ run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred)
 	}
 	if (strcmp(verb, "ping") == 0) {
 		return NULL;
+	}
+	if (strcmp(verb, "wlist") == 0) {
+		c->events = true;
+		hama_wm_list(state->server);
+		return NULL;
+	}
+	{
+		const char *werr = NULL;
+		if (hama_wm_cmd(state->server, verb, argc, argv, out, outlen, &werr)) {
+			return werr;
+		}
 	}
 	if (strcmp(verb, "dropall") == 0) {
 		struct hama_overlay *o, *tmp;
@@ -653,9 +680,10 @@ run_line(struct hama_client *c, char *line)
 	char *rest = save ? save : (char *)"";
 	const char *err = NULL;
 	bool deferred = false;
+	char msg[128] = "";
 	char *csave = NULL;
 	for (char *cmd = strtok_r(rest, ";", &csave); cmd; cmd = strtok_r(NULL, ";", &csave)) {
-		err = run_cmd(c, cmd, req, &deferred);
+		err = run_cmd(c, cmd, req, &deferred, msg, sizeof(msg));
 		if (err) {
 			break;
 		}
@@ -666,6 +694,8 @@ run_line(struct hama_client *c, char *line)
 	char out[160];
 	if (err) {
 		snprintf(out, sizeof(out), "%s err %s\n", req, err);
+	} else if (msg[0]) {
+		snprintf(out, sizeof(out), "%s ok %s\n", req, msg);
 	} else {
 		snprintf(out, sizeof(out), "%s ok\n", req);
 	}

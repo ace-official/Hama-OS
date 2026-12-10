@@ -1,0 +1,6 @@
+# Hama Rivo (isteğe bağlı): Mağaza'dan Rivo yüklenince kurulur, Hama'nın kendisi bunlara ihtiyaç duymaz.
+# Flatpak: Flathub'daki programlar kendi kutularında (sandbox) çalışır.
+flatpak
+# Programların dosya seçme, bağlantı açma gibi isteklerini karşılar (kutudan dışarıya güvenli kapı)
+xdg-desktop-portal
+xdg-desktop-portal-gtk
