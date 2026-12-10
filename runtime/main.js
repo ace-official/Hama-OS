@@ -33,6 +33,23 @@ app.userAgentFallback = CHROME_UA;
 
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 
+// Ekran kartı hızlandırması: Chromium bazı ekran kartlarını kara listede tutup çizimi işlemciye bırakıyor,
+// animasyonlar bu yüzden kasıyordu. Kara liste yok sayılır, sayfa çizimi de ekran kartında yapılır.
+// Ekran kartı süreci üst üste çökerse bu sürüm güvenli modda (bayraksız) açılır; güncellemeden sonra yeniden denenir.
+const GPU_SAFE = path.join(require('os').homedir(), '.config', 'hama', 'gpu-safe');
+const gpuSafe = (() => { try { return require('fs').readFileSync(GPU_SAFE, 'utf8').split(' ')[0] === sys.version(); } catch { return false; } })();
+if (!gpuSafe) {
+  app.commandLine.appendSwitch('ignore-gpu-blocklist');
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+  app.commandLine.appendSwitch('enable-zero-copy');
+}
+let gpuCrashes = 0;
+app.on('child-process-gone', (_e, d) => {
+  if (d.type !== 'GPU' || gpuSafe || d.reason === 'clean-exit') return;
+  if (++gpuCrashes >= 2) try { require('fs').mkdirSync(path.dirname(GPU_SAFE), { recursive: true }); require('fs').writeFileSync(GPU_SAFE, `${sys.version()} ${new Date().toISOString()} ${d.reason}\n`); } catch { /* */ }
+});
+global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
+
 // Ekran ölçeği (HiDPI): sayfa yakınlaştırmasıyla uygulanır. --force-device-scale-factor Wayland'de
 // (cage) pencereyi ekranın bir köşesine sıkıştırıyordu.
 const SCALE = Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));

@@ -643,6 +643,7 @@ async function report() {
     await sh('Radyolar (rfkill)', 'rfkill', ['list']),
     `## Pil\n${listDir('/sys/class/power_supply').map((n) => `${n}: ${rd(`/sys/class/power_supply/${n}/type`)} ${rd(`/sys/class/power_supply/${n}/status`)} ${rd(`/sys/class/power_supply/${n}/capacity`)}`).join('\n') || '(yok)'}\n`,
     `## Ekran ölçeği\nşu an: ${process.env.HAMA_SCALE || '1'}  otomatik: ${autoScale || '-'}\n${listDir('/sys/class/drm').filter((n) => /-/.test(n) && rd(`/sys/class/drm/${n}/status`) === 'connected').map((n) => `${n}: ${rd(`/sys/class/drm/${n}/modes`).split('\n')[0]}`).join('\n')}\n`,
+    `## Ekran kartı${global.hamaGpu && global.hamaGpu().safe ? ' (güvenli mod: hızlandırma bayrakları kapalı)' : ''}\n${(() => { try { return Object.entries(global.hamaGpu().status).map(([k, v]) => `${k}: ${v}`).join('\n'); } catch { return '(okunamadı)'; } })()}\n`,
     `## Fn tuşları\nokunan aygıtlar: ${((global.hamaInput || {}).watching || []).join(', ') || '(yok)'}\nson tuşlar: ${((global.hamaInput || {}).last || []).join(' ') || '(yok)'}\n`,
     `## Giriş aygıtları\n${(rd('/proc/bus/input/devices').match(/^N: Name=.*$/gm) || []).map((x) => x.slice(8)).join('\n')}\n`,
     await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
