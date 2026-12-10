@@ -718,7 +718,7 @@ function endShell(ms) {
   setTimeout(() => {
     flushStore();
     for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }
-    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim().match(/^(hama-)?cage$/)) process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
+    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim().match(/^(hama-)?cage$|^hama-comp$/)) process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
     app.exit(0);
   }, ms);
 }

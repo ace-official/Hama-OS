@@ -629,6 +629,7 @@ async function report() {
     `Hama OS ${version()}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
     `Bilgisayar: ${rd('/sys/class/dmi/id/sys_vendor')} ${rd('/sys/class/dmi/id/product_name')}  Çekirdek: ${os.release()}`,
     `Kullanıcı: ${os.userInfo().username}  XDG_RUNTIME_DIR=${process.env.XDG_RUNTIME_DIR || '-'}  oturum=${sid}`,
+    `Ekran sunucusu: ${(() => { try { return fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); } catch { return '-'; } })()}`,
     `Dil: ${process.env.LANG || '-'}  Klavye: ${keyboard()}  Saat dilimi: ${timezone()}\n`,
     await sh('Gruplar', 'id', []),
     await sh('Oturum (logind)', 'loginctl', ['show-session', sid, '-p', 'Active', '-p', 'Seat', '-p', 'Type', '-p', 'Remote']),
@@ -692,7 +693,7 @@ function inputSet(o) {
 }
 
 // ---------------- Çizim tableti ----------------
-// hama-cage (os/src/cage-tablet.patch) bu dosyayı kalem yaklaştıkça yeniden okur; yeniden başlatma gerekmez.
+// hama-comp / hama-cage bu dosyayı kalem yaklaştıkça yeniden okur; yeniden başlatma gerekmez.
 const TABLET_DEF = { mode: 'pen', left: 0, ratio: 0, curve: 1, output: '' };
 function keyBit(hex, bit) {
   const w = (hex || '').trim().split(/\s+/).reverse(), i = Math.floor(bit / 64);
@@ -727,7 +728,7 @@ function tabletGet() {
       c[m[1]] = typeof TABLET_DEF[m[1]] === 'number' ? (parseFloat(m[2]) || 0) : m[2].trim();
     }
   } catch { /* henüz ayar yok */ }
-  let shim = false; try { shim = /^hama-cage$/.test(fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim()); } catch { /* yok */ }
+  let shim = false; try { shim = /^hama-(cage|comp)$/.test(fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim()); } catch { /* yok */ }
   return { cfg: c, devices: tabletDevices(), outputs: drmOutputs(), active: shim };
 }
 function tabletSet(o) {
