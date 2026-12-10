@@ -277,7 +277,7 @@ body.tablet .rv-tabs button{padding:9px 15px}
       if (e.state === 'start') { jobs[e.id] = { kind: e.kind, pct: null }; redraw(); return; }
       if (e.state === 'progress') { if (jobs[e.id]) jobs[e.id].pct = e.pct; if (!progOnly(e.id)) redraw(); return; }
       delete jobs[e.id];
-      if (e.state === 'error') UI.errBox({ install: 'Kurulamadı', remove: 'Kaldırılamadı', update: 'Güncellenemedi' }[e.kind] || 'Hata', `${e.id === '*' ? t('Güncellemeler') : name(e.id)}${e.msg ? '\n' + e.msg : ''}`);
+      if (e.state === 'error') UI.errBox({ install: 'Kurulamadı', remove: 'Kaldırılamadı', update: 'Güncellenemedi' }[e.kind] || 'Hata', `${e.id === '*' ? t('Güncellemeler') : name(e.id)}${e.msg ? '\n\n' + e.msg : ''}\n\n${t('Ayrıntılar')}: ~/.cache/hama/rivo.log`);
       if (e.state === 'done') UI.hint(`${e.id === '*' ? t('Programlar') : name(e.id)} ${t({ install: 'kuruldu', remove: 'kaldırıldı', update: 'güncellendi' }[e.kind] || '')}`);
       await loadInst(); if (e.kind === 'update' || e.kind === 'remove') loadUpd(); redraw();
     });
@@ -291,7 +291,7 @@ body.tablet .rv-tabs button{padding:9px 15px}
       if ('more' in d) { S.n += PAGE; redraw(); return; }
       if ('back' in d) { S.detail = null; draw(); return; }
       if (d.d) { S.detail = d.d; draw(); return; }
-      if (d.add) { const r = await H.rivo('install', d.add).catch(() => null); if (!r || r.error) UI.errBox(t('Kurulamadı'), name(d.add)); return; }
+      if (d.add) { const r = await H.rivo('install', d.add).catch(() => null); if (!r || r.error) UI.errBox(t('Kurulamadı'), `${name(d.add)}\n\n${t({ busy: 'Bu program için başka bir işlem sürüyor.', flatpak: 'Flatpak kurulu değil. Rivo\'yu kapatıp açınca hazırlık ekranı gelir.' }[r && r.error] || 'Kurulum başlatılamadı.')}`); return; }
       if (d.rm) {
         if (!(await UI.confirm(`${name(d.rm)} ${t('kaldırılsın mı?')}`, t('Programın kayıtlı verileri (oyun ilerlemesi dahil) de silinebilir.'), t('Kaldır')))) return;
         const r = await H.rivo('uninstall', d.rm).catch(() => null); if (!r || r.error) UI.errBox(t('Kaldırılamadı'), name(d.rm)); return;

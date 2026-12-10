@@ -29,6 +29,17 @@ let emit = () => {};
 let display = '';
 const jobs = new Map(); // id -> child process
 
+// Kayıt: ~/.cache/hama/rivo.log (Flatpak'in çıktısı; sorun olursa buradan bakılır, ~256 KB'ta yarıya iner)
+const LOG = path.join(HOME, '.cache', 'hama', 'rivo.log');
+function log(s) {
+  try {
+    fs.mkdirSync(path.dirname(LOG), { recursive: true });
+    if (fs.existsSync(LOG) && fs.statSync(LOG).size > 256 * 1024) { const b = fs.readFileSync(LOG, 'utf8'); fs.writeFileSync(LOG, b.slice(b.length / 2)); }
+    fs.appendFileSync(LOG, `[${new Date().toISOString()}] ${String(s).replace(/\r/g, '\n').trimEnd()}\n`);
+  } catch { /* */ }
+}
+// Hatanın kullanıcıya gösterilecek satırı: "error:" satırı, yoksa son anlamlı satır
+const errLine = (t) => { const L = String(t || '').replace(/\r/g, '\n').split('\n').map((l) => l.trim()).filter((l) => l && !/^\s*\d{1,3}%|^(Looking|Info:)/i.test(l)); return (L.filter((l) => /error|hata|failed/i.test(l)).pop() || L.pop() || '').replace(/^error:\s*/i, '').slice(0, 300); };
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const hasFlatpak = () => fs.existsSync(FP);
 const enabled = () => fs.existsSync(MARK);
@@ -37,7 +48,8 @@ function fp(args, timeout = 60000) {
   return new Promise((resolve) => {
     if (!hasFlatpak()) return resolve({ ok: false, out: '', err: 'flatpak yok', code: -1 });
     execFile(FP, args, { timeout, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, LC_ALL: 'C' } }, (e, out, err) => {
-      resolve({ ok: !e, out: String(out || ''), err: String(err || ''), code: e ? (e.code ?? -1) : 0 });
+      if (e && !/remote-ls|^list$/.test(args[1] || '')) log(`flatpak ${args.join(' ')} -> ${e.code ?? e.signal ?? -1}\n${String(err || e.message || '').slice(-4000)}`);
+      resolve({ ok: !e, out: String(out || ''), err: String(err || (e && e.message) || ''), code: e ? (e.code ?? -1) : 0 });
     });
   });
 }
@@ -92,9 +104,9 @@ function enable(on) {
 async function setupRemote() {
   if (!hasFlatpak()) return { error: 'flatpak' };
   const a = await fp(['--user', 'remote-add', '--if-not-exists', 'flathub', REPO], 120000);
-  if (!a.ok) return { error: 'remote', msg: a.err.trim().split('\n').pop() };
+  if (!a.ok) return { error: 'remote', msg: errLine(a.err) };
   const b = await fp(['--user', 'update', '--appstream', 'flathub', '--noninteractive'], 300000);
-  if (!b.ok) return { error: 'appstream', msg: b.err.trim().split('\n').pop() };
+  if (!b.ok) return { error: 'appstream', msg: errLine(b.err) };
   return { ok: true };
 }
 
@@ -202,9 +214,10 @@ async function updates() {
 function job(id, kind, args) {
   if (jobs.has(id)) return { error: 'busy' };
   if (!hasFlatpak()) return { error: 'flatpak' };
+  log(`flatpak ${args.join(' ')}`);
   const p = spawn(FP, args, { env: { ...process.env, LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] });
   jobs.set(id, p);
-  let last = -1, tail = '';
+  let last = -1, tail = '', ended = false;
   const onData = (d) => {
     const s = d.toString();
     tail = (tail + s).slice(-2000);
@@ -217,16 +230,19 @@ function job(id, kind, args) {
   p.stdout.on('data', onData);
   p.stderr.on('data', onData);
   emit({ id, kind, state: 'start' });
-  p.on('close', (code, sig) => {
-    jobs.delete(id);
+  const end = (code, sig, extra) => {
+    if (ended) return; ended = true; jobs.delete(id);
+    log(`-> ${kind} ${id}: ${code === 0 ? 'tamam' : sig || code}${extra ? ' ' + extra : ''}\n${code === 0 ? '' : tail}`);
     if (code === 0) emit({ id, kind, state: 'done' });
-    else emit({ id, kind, state: sig ? 'cancelled' : 'error', msg: tail.replace(/\r/g, '\n').trim().split('\n').filter((l) => /error|hata/i.test(l)).pop() || '' });
-  });
+    else emit({ id, kind, state: sig ? 'cancelled' : 'error', msg: errLine(extra || tail) });
+  };
+  p.on('error', (e) => end(-1, null, e.message));
+  p.on('close', (code, sig) => end(code, sig));
   return { ok: true };
 }
 function install(id) {
   if (!ID_RE.test(id)) return { error: 'bad' };
-  return job(id, 'install', ['--user', 'install', '-y', '--noninteractive', 'flathub', id]);
+  return job(id, 'install', ['--user', 'install', '-y', '--noninteractive', '--or-update', 'flathub', id]);
 }
 function uninstall(id) {
   if (!ID_RE.test(id)) return { error: 'bad' };
