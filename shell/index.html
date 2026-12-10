@@ -2461,7 +2461,7 @@ function openApp(id){
   // Hama uygulamaları (mağazadan) dosyalarını yükleyip ilk kez çizdikten sonra açılır; çizim animasyonun ortasına denk gelip takılmasın
   if(caOn()){el.classList.add('cahide');el.classList.remove('opening');
     const go=()=>{if(!el.isConnected)return;const ic=caIcon(id);
-      caIn(el,()=>el.classList.remove('cahide'),r=>ic?caShrink(r,.1,ic.left+ic.width/2,ic.top+ic.height/2):caShrink(r,.92,r.left+r.width/2,r.top+r.height/2),0,280,'.16 1 .3 1')
+      caIn(el,()=>el.classList.remove('cahide'),r=>ic?caShrink(r,.1,ic.left+ic.width/2,ic.top+ic.height/2):caShrink(r,.92,r.left+r.width/2,r.top+r.height/2),1,280,'.16 1 .3 1')
         .then(ok=>{if(!ok){el.classList.remove('cahide')}})};
     if(el._ready)Promise.race([el._ready.catch(()=>{}),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(go));else go()}
   else{
@@ -2495,6 +2495,8 @@ const caIcon=id=>{const b=$(`#pins [data-app="${id}"]`);return b&&b.offsetWidth?
 // Dikdörtgeni merkezi (cx,cy) olacak biçimde k katına küçült
 const caShrink=(r,k,cx,cy)=>({left:cx-r.width*k/2,top:cy-r.height*k/2,width:r.width*k,height:r.height*k});
 const caEnd=(r,a)=>`${caR(r)} ${a}`;
+// Kabuğa kesin bir yeni kare çizdirir (köşede görünmez 1 piksel, rengi her seferinde değişir)
+let caK=null,caKn=0;const caKick=()=>{if(!caK){caK=document.createElement('div');caK.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:1';document.body.appendChild(caK)}caK.style.background=`rgba(0,0,0,${(++caKn&1)?.011:.012})`};
 async function caSnap(id,r){return(await H.comp(`snap ${id} ${caR(r)}`).catch(()=>false))===true}
 // Kapanış / küçültme: görüntü alınır, pencere hemen kaldırılır, görüntü hedefe uçar
 async function caOut(el,hide,to,a,ms,ease){if(!caOn())return false;const r=el.getBoundingClientRect();if(!r.width||!r.height)return false;
@@ -2502,11 +2504,13 @@ async function caOut(el,hide,to,a,ms,ease){if(!caOn())return false;const r=el.ge
   hide();await caRafs(2);const t=to(r);
   H.comp(`anim ${id} ${caEnd(t,a)} ${ms} ${ease}; wait ${id}`).then(()=>H.comp(`drop ${id}`));return true}
 // Açılış / geri getirme: ekran dondurulur, pencere arkada son hâline gelir, görüntüsü "from"dan büyür
+// Görüntü baştan opak (a0=1): saydam başlayınca ilk karelerde arkadaki alan pencerenin içinden görünüyor, "arkası kopyalanıp büyüyor" gibi duruyordu
 async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'+(++caN),w='w'+caN;
-  if((await H.comp(`snap ${f} 0 0 0 0; mark`).catch(()=>false))!==true){show();return false}
-  // Pencerenin görüntüsü, kabuk onu gerçekten çizip ekran sunucusuna gönderdikten sonra alınır (fresh);
-  // yoksa yavaş ekran kartında ilk karelerde pencerenin arkasındaki alan büyüyordu
-  show();el.classList.add('cash');await caRafs(2);await H.comp('fresh 1 160').catch(()=>{});const r=el.getBoundingClientRect();
+  if((await H.comp(`snap ${f} 0 0 0 0`).catch(()=>false))!==true){show();return false}
+  // Pencerenin görüntüsü, kabuk onu gerçekten çizip ekran sunucusuna gönderdikten sonra alınır. Sayım (mark) pencere
+  // gösterildikten SONRA başlar ve 2 kare beklenir: önce başlatılınca başlatıcının kapanış karesi sayılıyor, görüntü
+  // pencere çizilmeden alınıyor, arkadaki alan büyüyordu. İkinci kareyi caKick garanti eder.
+  show();H.comp('mark').catch(()=>{});await caRafs(2);el.classList.add('cash');caKick();await H.comp('fresh 2 160').catch(()=>{});const r=el.getBoundingClientRect();
   const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}; anim ${w} ${caEnd(r,1)} ${ms} ${ease}; wait ${w}`).catch(()=>false))===true;
   await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
@@ -2582,7 +2586,7 @@ document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.ta
   const t=e.target.closest('#pins .ti[data-app]');if(t&&front===t.dataset.app)preShot(wins[t.dataset.app])},true);
 async function minimize(id){const el=wins[id];if(!el||el.classList.contains('min')||el._minP||el._restoring)return;el._wantMin=true;el._minP=true;
   if(caOn()){el._pre=null;aim(id);const ic=caIcon(id);
-    const ok=await caOut(el,()=>{el._shot=null;el._ca=true;el.classList.add('noanim','min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},.5,230,'.4 0 .8 .4').catch(()=>false);
+    const ok=await caOut(el,()=>{el._shot=null;el._ca=true;el.classList.add('noanim','min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},1,230,'.4 0 .8 .4').catch(()=>false);
     el._minP=false;if(ok){front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown');return}el._minP=true;el._ca=false}
   const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
   let sh=null,g=null;try{sh=await Promise.race([(pre||winShot(el,110)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),110))]);if(sh&&el._wantMin)g=await ghost(el,sh.url,sh.r,sh.img)}finally{el._minP=false}
@@ -2603,7 +2607,7 @@ async function restoreGhost(el){el._restoring=true;try{
   kickPaint();setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},90)}finally{el._restoring=false}}
 function focusWin(id){rvYield();if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
   if(was&&el._ca&&caOn()){el._ca=false;el._restoring=true;el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');
-    const ic=caIcon(id);caIn(el,()=>{el.classList.remove('min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},.5,280,'.16 1 .3 1')
+    const ic=caIcon(id);caIn(el,()=>{el.classList.remove('min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},1,280,'.16 1 .3 1')
       .finally(()=>{el._restoring=false;if(el._wantMin){minimize(id);return}requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));focusInto(el)});return}
   if(was){aim(id);if(el._shot&&el.classList.contains('noanim')){el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');restoreGhost(el);return}el.classList.remove('noanim');wanim(el)}el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup');focusInto(el)}
 function focusInto(el){const a=document.activeElement;if(a&&el.contains(a))return;
