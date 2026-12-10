@@ -55,6 +55,7 @@ struct cg_server {
 	bool rivo;	     /* Hama: Rivo açık, Flatpak programları bağlanabilir */
 	bool covered;	     /* Hama: kabuk menü/kilit gösteriyor, Rivo pencereleri gizli */
 	struct wlr_box work; /* Hama: Rivo pencerelerinin alanı (raf hariç), boşsa tüm ekran */
+	int title_h;	     /* Hama: kabuğun Rivo başlık çubuğunun yüksekliği (piksel) */
 	/* Includes disabled outputs; depending on the output_mode
 	 * some outputs may be disabled. */
 	struct wl_list outputs; // cg_output::link

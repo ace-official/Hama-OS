@@ -2695,15 +2695,32 @@ function toggleApp(id){
    (var: raf bu satırlardan önce de çizilebiliyor) */
 var RV=null;
 const RV_COVER='.pop.open:not(#osd):not(#toast),#lock.show,#modal.show,#welcome.show,#ctx,#fpop,#dview,#clip,#picker,#shotSel,#shotBar,#prdlg,#aod';
-const RV_IC='<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#3B4250"/><path d="M8 10.2h8a3 3 0 0 1 2.9 2.2l.9 3.4a1.6 1.6 0 0 1-2.7 1.5l-2-2H8.9l-2 2a1.6 1.6 0 0 1-2.7-1.5l.9-3.4A3 3 0 0 1 8 10.2z" fill="#fff"/><path d="M8.6 12.2v2M7.6 13.2h2" stroke="#3B4250" stroke-width="1" stroke-linecap="round"/><circle cx="15.4" cy="12.8" r=".7" fill="#3B4250"/><circle cx="16.8" cy="14" r=".7" fill="#3B4250"/></svg>';
+// İkonu bulunamayan programın raf simgesi: diğer Hama simgeleri gibi tek renk
+const RV_IC='<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7.6 6.5h8.8A4.6 4.6 0 0 1 21 11.1v3.6a2.8 2.8 0 0 1-4.8 2l-1.8-1.8H9.6l-1.8 1.8a2.8 2.8 0 0 1-4.8-2v-3.6a4.6 4.6 0 0 1 4.6-4.6zM7.2 9.6v1.3H5.9v1.5h1.3v1.3h1.5v-1.3H10v-1.5H8.7V9.6zm8.9.3a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
 function rvSend(c){if(RV&&RV.on)H.comp(c).catch(()=>{})}
 // Kenara çekil: kabuğun bir penceresi öne geliyor
 function rvYield(){if(!RV)return;const s=Object.values(RV.views).filter(v=>v.shown);if(!s.length)return;s.forEach(v=>v.shown=false);rvSend('wmin all');rvRender()}
 function rvArea(){if(!RV||!RV.on)return;const b=document.querySelector('.bar'),W=innerWidth,Hh=innerHeight;let y=0,h=Hh;
   if(b){const r=b.getBoundingClientRect();if(r.height>0&&getComputedStyle(b).display!=='none'){if(document.body.classList.contains('bar-top')){y=Math.min(Hh,Math.round(r.bottom));h=Hh-y}else h=Math.max(1,Math.round(r.top))}}
-  const a=caR({left:0,top:y,width:W,height:h});if(a!==RV.area){RV.area=a;rvSend('area '+a)}}
+  // Başlık çubuğu çalışma alanının tepesinde; yüksekliği ekran sunucusuna söylenir (çerçevesiz programlar altına yerleşir)
+  const bar=rvBarEl();bar.style.top=y+'px';const th=Math.round(bar.firstElementChild.getBoundingClientRect().height*(window.devicePixelRatio||1));
+  const a=caR({left:0,top:y,width:W,height:h})+' '+th;if(a!==RV.area){RV.area=a;rvSend('area '+a)}}
+// Rafta programın simgesinin dikdörtgeni (küçültme/geri getirme animasyonu oraya/oradan)
+function rvIconR(k){const b=$(`#pins [data-rv="${CSS.escape(k)}"]`);return b&&b.offsetWidth?' '+caR(b.getBoundingClientRect()):''}
+// Kabuğun çizdiği Rivo başlık çubuğu: Hama pencerelerinin başlığıyla aynı (ikon, ad, küçült, kapat)
+function rvBarEl(){let e=$('#rvbar');if(e)return e;e=document.createElement('div');e.id='rvbar';
+  e.innerHTML=`<div class="wt"><span class="rvbi"></span><span class="n"></span><button class="mn" aria-label="Küçült" title="Küçült">${I.minus}</button><button class="x" aria-label="Kapat" title="Kapat">${I.close}</button></div>`;
+  e.addEventListener('click',ev=>{const id=+e.dataset.id;if(!id)return;if(ev.target.closest('.mn'))rvMinView(id);else if(ev.target.closest('.x'))rvSend('wclose '+id)});
+  document.body.appendChild(e);return e}
+function rvBar(){if(!RV)return;const e=rvBarEl(),vs=Object.values(RV.views).filter(v=>v.shown);
+  const v=!RV.cover&&vs.length?(vs.find(x=>x.id===RV.focus)||vs[vs.length-1]):null,on=!!(v&&v.deco);
+  e.classList.toggle('on',on);if(!on){e.dataset.id='';return}
+  e.dataset.id=v.id;const m=rvApp(v.app),ic=m&&m.ic?`<img class="rvic" src="${esc('file://'+encodeURI(m.ic))}" alt="">`:RV_IC,n=v.title||(m&&m.n)||v.app||'';
+  const bi=e.querySelector('.rvbi');if(bi._ic!==ic){bi.innerHTML=ic;bi._ic=ic}e.querySelector('.n').textContent=n}
+// Bir pencereyi rafdaki simgesine küçült (başlıktaki tuş ya da programın kendi küçült tuşu)
+function rvMinView(id){const v=RV.views[id];if(!v)return;const k=rvKey(v);v.shown=false;rvSend('wmin '+id+rvIconR(k));rvRender()}
 // Menü, başlatıcı, kilit ekranı... açıkken Rivo pencereleri gizlenir (ekran sunucusu klavyeyi kabuğa verir)
-function rvCoverCheck(){if(!RV)return;clearTimeout(RV.ct);RV.ct=0;const c=Object.keys(RV.views).length&&document.querySelector(RV_COVER)?1:0;if(c!==RV.cover){RV.cover=c;rvSend('cover '+c)}}
+function rvCoverCheck(){if(!RV)return;clearTimeout(RV.ct);RV.ct=0;const c=Object.keys(RV.views).length&&document.querySelector(RV_COVER)?1:0;if(c!==RV.cover){RV.cover=c;rvSend('cover '+c);rvBar()}}
 // rAF değil: Rivo penceresi ekranı kaplarken kabuk çizilmez, rAF beklerdi
 const rvSched=()=>{if(RV&&!RV.ct)RV.ct=setTimeout(rvCoverCheck,0)};
 function rvWatch(){const any=Object.keys(RV.views).length>0;
@@ -2716,16 +2733,21 @@ function rvKey(v){const m=rvApp(v.app);return m?m.id:(v.app||'?')}
 function rvGroups(){const g=new Map();for(const v of Object.values(RV.views).sort((a,b)=>a.id-b.id)){const k=rvKey(v);if(!g.has(k))g.set(k,[]);g.get(k).push(v)}return g}
 function rvLoadInst(){if(!H||!H.rivo||RV.instP)return;RV.instP=H.rivo('installed').then(l=>{RV.inst=Array.isArray(l)?l:[];rvRender()}).catch(()=>{}).finally(()=>{RV.instP=null})}
 function rvRender(){if(!RV)return;const box=$('#pins');if(!box)return;const G=rvGroups();
-  box.querySelectorAll('[data-rv]').forEach(b=>{if(!G.has(b.dataset.rv))b.remove()});
+  // Kapanan programın simgesi diğer uygulamalarınki gibi küçülerek gider, yenisi büyüyerek gelir
+  box.querySelectorAll('[data-rv]').forEach(b=>{if(G.has(b.dataset.rv))return;if(document.body.classList.contains('noanim')){b.remove();return}
+    b.removeAttribute('data-rv');b.classList.remove('run','front');b.classList.add('tout');setTimeout(()=>b.remove(),260)});
   for(const [k,vs] of G){let b=box.querySelector(`[data-rv="${CSS.escape(k)}"]`);const m=rvApp(vs[0].app);
     const n=m?m.n:(vs.find(v=>v.title)||{}).title||k,ic=m&&m.ic?`<img class="rvic" src="${esc('file://'+encodeURI(m.ic))}" alt="">`:RV_IC;
-    if(!b){b=document.createElement('button');b.className='ti rv run';b.dataset.rv=k}
+    if(!b){b=document.createElement('button');b.className='ti rv run';b.dataset.rv=k;
+      if(!document.body.classList.contains('noanim')){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
     if(b._ic!==ic){b.innerHTML=ic+'<i class="dot"></i>';b._ic=ic}
     b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&v.id===RV.focus));
-    box.appendChild(b)}}
+    if(b.parentNode!==box||b.nextElementSibling&&!b.nextElementSibling.dataset.rv&&!b.nextElementSibling.classList.contains('tout'))box.appendChild(b)}
+  rvBar()}
 function rvClick(k){const vs=rvGroups().get(k);if(!vs)return;hideAll();closeCtx();rvCoverCheck();
-  if(vs.some(v=>v.shown&&v.id===RV.focus)){vs.forEach(v=>v.shown=false);rvSend(vs.map(v=>'wmin '+v.id).join('; '))}
-  else{vs.forEach(v=>v.shown=true);rvSend(vs.map(v=>'wshow '+v.id).join('; '));if(front){front=null;renderPins()}}
+  const ir=rvIconR(k);
+  if(vs.some(v=>v.shown&&v.id===RV.focus)){vs.forEach(v=>v.shown=false);rvSend(vs.map(v=>'wmin '+v.id+ir).join('; '))}
+  else{Object.values(RV.views).forEach(v=>v.shown=false);vs.forEach(v=>v.shown=true);rvSend(vs.map(v=>'wshow '+v.id+ir).join('; '));if(front){front=null;renderPins()}}
   rvRender()}
 function rivoOff(){if(!H||!H.rivo)return;rvSend('wclose all');H.rivo('enable',false).catch(()=>{});
   confirmBox('Rivo programları da silinsin mi?','Rivo ile kurduğun programlar ve oyunlar diskte kalır. Silinirlerse kayıtlı oyun ilerlemesi gibi verileri de gider.','Hepsini sil').then(ok=>{
@@ -2733,7 +2755,8 @@ function rivoOff(){if(!H||!H.rivo)return;rvSend('wclose all');H.rivo('enable',fa
 if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,cover:null,area:'',inst:null,ct:0,mo:null,instP:null};
   H.onComp(e=>{if(!e)return;
     if(e.t==='connect'){RV.views={};RV.area='';RV.cover=null;rvArea();H.comp('wlist').catch(()=>{});rvWatch();rvRender();return}
-    if(e.t==='view'){const old=RV.views[e.id];RV.views[e.id]={id:e.id,app:e.app,title:e.title,shown:!!e.shown};if(!old&&e.shown&&front){front=null;renderPins()}if(!rvApp(e.app))rvLoadInst();rvWatch();rvRender();return}
+    if(e.t==='minreq'){rvMinView(e.id);return}
+    if(e.t==='view'){const old=RV.views[e.id];RV.views[e.id]={id:e.id,app:e.app,title:e.title,shown:!!e.shown,deco:!!e.deco};if(!old&&e.shown&&front){front=null;renderPins()}if(!rvApp(e.app))rvLoadInst();rvWatch();rvRender();return}
     if(e.t==='title'){const v=RV.views[e.id];if(v){v.title=e.title;rvRender()}return}
     if(e.t==='gone'){delete RV.views[e.id];if(RV.focus===e.id)RV.focus=0;rvWatch();rvRender();return}
     if(e.t==='focus'){RV.focus=e.id;const v=RV.views[e.id];if(v){v.shown=true;if(front){front=null;renderPins()}}rvRender();return}

@@ -39,6 +39,14 @@ void hama_wm_view_mapped(struct cg_view *view);
 void hama_wm_view_unmapped(struct cg_view *view);
 void hama_wm_view_title(struct cg_view *view);
 void hama_wm_focus_best(struct cg_server *server);
+/* Çerçeve durumu değişti (xdg süsleme kipi, X11 _MOTIF_WM_HINTS) */
+void hama_wm_view_deco(struct cg_view *view);
+/* Program kendi küçültme tuşuna bastı: kabuk simgesine doğru küçültür */
+void hama_wm_view_minreq(struct cg_view *view);
+/* Wayland istemcisi Rivo programı mı (Flatpak ya da yardımcısı) */
+bool hama_wm_client_foreign(struct cg_server *server, const struct wl_client *client);
+/* hama_anim.c: animasyon sırasında pencereyi (ve iletişim kutularını) örter/geri açar; küçültülmüş olan kapalı kalır */
+void hama_wm_view_veil(struct cg_view *root, bool veiled);
 
 /* Odak (seat.c) */
 bool hama_wm_can_focus(struct cg_view *view);

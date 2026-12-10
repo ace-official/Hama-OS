@@ -108,6 +108,8 @@ EOF
 # 5) Hama OS dosyaları
 log "Hama OS dosyaları kopyalanıyor"
 cp -a "$ROOT_DIR/os/rootfs/." "$CHROOT/"
+# GSettings varsayılanları (Rivo: GTK programlarında küçült tuşu); şema yoksa paket kurulunca derlenir
+in_chroot sh -c '[ ! -x /usr/bin/glib-compile-schemas ] || glib-compile-schemas /usr/share/glib-2.0/schemas' || true
 chmod 755 "$CHROOT/usr/local/bin/hama-session" "$CHROOT"/usr/local/sbin/hama-*
 chmod 640 "$CHROOT/etc/hama/update.conf"; in_chroot chgrp sudo /etc/hama/update.conf
 in_chroot systemctl enable hama-live-password.service

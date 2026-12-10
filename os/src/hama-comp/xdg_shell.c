@@ -23,12 +23,24 @@ static void
 xdg_decoration_set_mode(struct cg_xdg_decoration *xdg_decoration)
 {
 	enum wlr_xdg_toplevel_decoration_v1_mode mode;
-	if (xdg_decoration->server->xdg_decoration) {
+	struct wlr_xdg_toplevel *toplevel = xdg_decoration->wlr_decoration->toplevel;
+	/* Hama: Rivo programlarının çerçevesini (başlık ve tuşlar) kabuk çizer; kabuk kendisi çerçevesiz */
+	bool foreign = toplevel && toplevel->resource &&
+		       hama_wm_client_foreign(xdg_decoration->server, wl_resource_get_client(toplevel->resource));
+	if (xdg_decoration->server->xdg_decoration || foreign) {
 		mode = WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
 	} else {
 		mode = WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
 	}
 	wlr_xdg_toplevel_decoration_v1_set_mode(xdg_decoration->wlr_decoration, mode);
+	struct cg_xdg_shell_view *xv = toplevel && toplevel->base ? toplevel->base->data : NULL;
+	if (xv && xv->view.foreign) {
+		bool ssd = mode == WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
+		if (xv->view.ssd != ssd) {
+			xv->view.ssd = ssd;
+			hama_wm_view_deco(&xv->view);
+		}
+	}
 }
 
 static void
@@ -211,6 +223,16 @@ handle_xdg_toplevel_request_fullscreen(struct wl_listener *listener, void *data)
 }
 
 static void
+handle_xdg_toplevel_request_minimize(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_xdg_shell_view *xdg_shell_view = wl_container_of(listener, xdg_shell_view, request_minimize);
+	if (xdg_shell_view->view.wlr_surface) {
+		hama_wm_view_minreq(&xdg_shell_view->view);
+	}
+}
+
+static void
 handle_xdg_toplevel_unmap(struct wl_listener *listener, void *data)
 {
 	struct cg_xdg_shell_view *xdg_shell_view = wl_container_of(listener, xdg_shell_view, unmap);
@@ -237,7 +259,10 @@ handle_xdg_toplevel_commit(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	wlr_xdg_toplevel_set_wm_capabilities(xdg_shell_view->xdg_toplevel, XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN);
+	/* Hama: Rivo programı küçültebilir (GTK 4 küçült tuşunu buna göre gösterir) */
+	wlr_xdg_toplevel_set_wm_capabilities(xdg_shell_view->xdg_toplevel,
+					     XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN |
+						     (xdg_shell_view->view.foreign ? XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE : 0));
 
 	/* When an xdg_surface performs an initial commit, the compositor must
 	 * reply with a configure so the client can map the surface. */
@@ -255,6 +280,7 @@ handle_xdg_toplevel_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xdg_shell_view->unmap.link);
 	wl_list_remove(&xdg_shell_view->destroy.link);
 	wl_list_remove(&xdg_shell_view->request_fullscreen.link);
+	wl_list_remove(&xdg_shell_view->request_minimize.link);
 	wl_list_remove(&xdg_shell_view->view.set_title.link);
 	xdg_shell_view->xdg_toplevel = NULL;
 
@@ -304,6 +330,8 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	wl_signal_add(&toplevel->events.destroy, &xdg_shell_view->destroy);
 	xdg_shell_view->request_fullscreen.notify = handle_xdg_toplevel_request_fullscreen;
 	wl_signal_add(&toplevel->events.request_fullscreen, &xdg_shell_view->request_fullscreen);
+	xdg_shell_view->request_minimize.notify = handle_xdg_toplevel_request_minimize;
+	wl_signal_add(&toplevel->events.request_minimize, &xdg_shell_view->request_minimize);
 
 	xdg_shell_view->view.set_title.notify = handle_xdg_toplevel_set_title;
 	wl_signal_add(&toplevel->events.set_title, &xdg_shell_view->view.set_title);

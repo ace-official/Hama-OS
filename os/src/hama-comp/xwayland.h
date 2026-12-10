@@ -16,6 +16,8 @@ struct cg_xwayland_view {
 	struct wl_listener map;
 	struct wl_listener request_fullscreen;
 	struct wl_listener request_configure;
+	struct wl_listener request_minimize;
+	struct wl_listener set_decorations;
 };
 
 struct cg_xwayland_view *xwayland_view_from_view(struct cg_view *view);

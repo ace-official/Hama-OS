@@ -36,6 +36,10 @@ struct cg_view {
 	/* Hama: Rivo penceresi (Flatpak ya da X11) */
 	unsigned id;
 	bool foreign, hidden, fullscreen, placed;
+	bool ssd;	       /* xdg: çerçeveyi ekran sunucusu (kabuğun başlık çubuğu) çizer */
+	unsigned yielded;      /* üstüne başka Rivo penceresi açılınca gizlendi (sıra no), 0: hayır */
+	void *anim;	       /* hama_anim.c: sürmekte olan animasyon katmanı */
+	void *open_wait;       /* hama_anim.c: açılış, doğru boyutta ilk kareyi bekliyor */
 	struct wl_listener set_title;
 };
 

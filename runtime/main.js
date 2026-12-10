@@ -549,9 +549,10 @@ const compEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('ha
 function compParse(l) {
   const m = l.match(/^! (\w+) ?(.*)$/); if (!m) return;
   const [t, rest] = [m[1], m[2]];
-  if (t === 'view') { const [id, app, title, shown] = rest.split('\t'); compEv({ t, id: +id, app: app || '', title: title || '', shown: shown !== '0' }); }
+  // deco: başlık çubuğunu kabuk çizsin mi (program kendi çerçevesini çizmiyor)
+  if (t === 'view') { const [id, app, title, shown, deco] = rest.split('\t'); compEv({ t, id: +id, app: app || '', title: title || '', shown: shown !== '0', deco: deco === '1' }); }
   else if (t === 'title') { const [id, title] = rest.split('\t'); compEv({ t, id: +id, title: title || '' }); }
-  else if (t === 'gone' || t === 'focus') compEv({ t, id: +rest || 0 });
+  else if (t === 'gone' || t === 'focus' || t === 'minreq') compEv({ t, id: +rest || 0 });
   else if (t === 'key') compEv({ t, key: rest });
 }
 function compSend(cmds, ms = 3000) {

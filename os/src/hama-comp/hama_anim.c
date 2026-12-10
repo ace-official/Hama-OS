@@ -78,6 +78,9 @@ struct hama_overlay {
 	/* bitince yanıt bekleyen istek */
 	struct hama_client *waiter;
 	char wait_req[32];
+	/* Rivo penceresi animasyonu (sahibi ekran sunucusu): bitince pencere açılır, katman silinir */
+	int vkind;
+	struct cg_view *view;
 };
 
 struct hama_client {
@@ -509,7 +512,10 @@ cmd_snap(struct hama_client *c, const char *id, double x, double y, double w, do
 	return o->n ? NULL : "görüntü yok";
 }
 
-static void
+static void view_overlay_end(struct hama_overlay *o);
+
+/* Döner: animasyon sürüyor mu (bittiyse Rivo katmanı silinmiş olabilir, o kullanılmaz) */
+static bool
 anim_step(struct hama_overlay *o, int64_t now)
 {
 	double p = o->dur > 0 ? (double)(now - o->t0) / (double)o->dur : 1;
@@ -529,7 +535,11 @@ anim_step(struct hama_overlay *o, int64_t now)
 		o->animating = false;
 		o->born = now; /* bitince katman 4 sn daha yaşayabilir (kabuk "drop" der) */
 		overlay_finish_wait(o);
+		if (o->vkind) {
+			view_overlay_end(o);
+		}
 	}
+	return !done;
 }
 
 void
@@ -544,8 +554,7 @@ hama_anim_tick(struct cg_server *server)
 	struct hama_overlay *o, *tmp;
 	wl_list_for_each_safe (o, tmp, &state->overlays, link) {
 		if (o->animating) {
-			anim_step(o, now);
-			more |= o->animating;
+			more |= anim_step(o, now);
 		}
 	}
 	if (more) {
@@ -570,7 +579,17 @@ frame_done_iter(struct wlr_scene_buffer *sb, int sx, int sy, void *data)
 void
 hama_anim_frame_done(struct cg_server *server, const struct timespec *now)
 {
-	if (!state || wl_list_empty(&state->overlays)) {
+	if (!state) {
+		return;
+	}
+	/* Açılışı bekleyen (örtülü) Rivo penceresi de yeni boyutta çizebilsin */
+	struct cg_view *v;
+	wl_list_for_each (v, &server->views, link) {
+		if (v->open_wait && v->wlr_surface) {
+			wlr_surface_send_frame_done(v->wlr_surface, now);
+		}
+	}
+	if (wl_list_empty(&state->overlays)) {
 		return;
 	}
 	wlr_scene_node_for_each_buffer(&server->view_tree->node, frame_done_iter, (void *)now);
@@ -605,6 +624,319 @@ handle_ttl(void *data)
 		ttl_arm();
 	}
 	return 0;
+}
+
+/* ---------- Rivo pencereleri ---------- */
+
+/* Katmanı bitirir: pencere yeniden görünür (küçültülmüşse kapalı kalır), katman silinir */
+static void
+view_overlay_end(struct hama_overlay *o)
+{
+	struct cg_view *v = o->view;
+	o->view = NULL;
+	o->vkind = 0;
+	if (v) {
+		v->anim = NULL;
+		if (v->scene_tree) {
+			hama_wm_view_veil(v, false);
+		}
+	}
+	overlay_destroy(o);
+}
+
+static void open_wait_end(struct cg_view *v, bool animate);
+
+void
+hama_anim_view_cancel(struct cg_view *view)
+{
+	if (state && view->open_wait) {
+		open_wait_end(view, false);
+	}
+	if (state && view->anim) {
+		view_overlay_end(view->anim);
+	}
+}
+
+struct bbox_ctx {
+	double x0, y0, x1, y1;
+	bool any;
+};
+
+static void
+bbox_iter(struct wlr_scene_buffer *sb, int sx, int sy, void *data)
+{
+	struct bbox_ctx *b = data;
+	if (!sb->buffer) {
+		return;
+	}
+	bool rot = sb->transform & WL_OUTPUT_TRANSFORM_90;
+	double dw = sb->dst_width > 0 ? sb->dst_width : (rot ? sb->buffer->height : sb->buffer->width);
+	double dh = sb->dst_height > 0 ? sb->dst_height : (rot ? sb->buffer->width : sb->buffer->height);
+	if (dw <= 0 || dh <= 0) {
+		return;
+	}
+	if (!b->any) {
+		*b = (struct bbox_ctx){sx, sy, sx + dw, sy + dh, true};
+		return;
+	}
+	b->x0 = fmin(b->x0, sx);
+	b->y0 = fmin(b->y0, sy);
+	b->x1 = fmax(b->x1, sx + dw);
+	b->y1 = fmax(b->y1, sy + dh);
+}
+
+/* Pencerenin (açılır menüleri dahil) şu anki görüntüsü, ekranla kırpılmış. Görünmüyorsa NULL. */
+static struct hama_overlay *
+view_snap(struct cg_view *v, int kind)
+{
+	struct cg_server *server = state ? state->server : NULL;
+	if (!server || server->covered || !v->scene_tree || !v->scene_tree->node.enabled) {
+		return NULL;
+	}
+	hama_anim_view_cancel(v);
+	struct bbox_ctx b = {0};
+	wlr_scene_node_for_each_buffer(&v->scene_tree->node, bbox_iter, &b);
+	struct wlr_box full;
+	wlr_output_layout_get_box(server->output_layout, NULL, &full);
+	if (b.any) {
+		b.x0 = fmax(b.x0, full.x);
+		b.y0 = fmax(b.y0, full.y);
+		b.x1 = fmin(b.x1, full.x + full.width);
+		b.y1 = fmin(b.y1, full.y + full.height);
+	}
+	if (!b.any || b.x1 - b.x0 < 8 || b.y1 - b.y0 < 8) {
+		return NULL;
+	}
+	struct hama_overlay *o = calloc(1, sizeof(*o));
+	if (!o) {
+		return NULL;
+	}
+	o->tree = wlr_scene_tree_create(server->overlay_tree);
+	if (!o->tree) {
+		free(o);
+		return NULL;
+	}
+	snprintf(o->id, sizeof(o->id), "rivo-%u-%d", v->id, kind);
+	o->born = now_ms();
+	wl_list_insert(state->overlays.prev, &o->link);
+	struct snap_ctx ctx = {.o = o, .cx = b.x0, .cy = b.y0, .cw = b.x1 - b.x0, .ch = b.y1 - b.y0};
+	wlr_scene_node_for_each_buffer(&v->scene_tree->node, snap_piece, &ctx);
+	if (!o->n) {
+		overlay_destroy(o);
+		return NULL;
+	}
+	o->bw = o->w = ctx.cw;
+	o->bh = o->h = ctx.ch;
+	o->x = ctx.cx;
+	o->y = ctx.cy;
+	o->a = 1;
+	o->vkind = kind;
+	return o;
+}
+
+/* (x,y,w,h) dikdörtgenini merkezi (cx,cy) olacak biçimde k katına küçültür */
+static void
+shrink(double r[5], double bw, double bh, double k, double cx, double cy)
+{
+	r[2] = bw * k;
+	r[3] = bh * k;
+	r[0] = cx - r[2] / 2;
+	r[1] = cy - r[3] / 2;
+}
+
+static void
+overlay_go(struct hama_overlay *o, const double from[5], const double to[5], int ms, const double bz[4])
+{
+	o->x = from[0];
+	o->y = from[1];
+	o->w = from[2];
+	o->h = from[3];
+	o->a = from[4];
+	overlay_apply(o);
+	memcpy(o->f, from, sizeof(o->f));
+	memcpy(o->t, to, sizeof(o->t));
+	memcpy(o->bz, bz, sizeof(o->bz));
+	o->dur = ms;
+	o->t0 = now_ms();
+	o->animating = true;
+	ttl_arm();
+	schedule_frames();
+}
+
+static const double EASE_IN_OUT_OPEN[4] = {.16, 1, .3, 1};
+static const double EASE_AWAY[4] = {.4, 0, .8, .4};
+static const double EASE_CLOSE[4] = {.4, 0, 1, 1};
+
+/* Kabuktaki pencerelerle aynı: açılış 280 ms içten dışa, simgeye 230 ms, kapanış 160 ms solarak */
+static void
+open_now(struct cg_view *v)
+{
+	struct hama_overlay *o = view_snap(v, 1);
+	if (!o) {
+		return;
+	}
+	double to[5] = {o->x, o->y, o->bw, o->bh, 1}, from[5];
+	shrink(from, o->bw, o->bh, .92, o->x + o->bw / 2, o->y + o->bh / 2);
+	from[4] = 1;
+	o->view = v;
+	v->anim = o;
+	hama_wm_view_veil(v, true);
+	overlay_go(o, from, to, 280, EASE_IN_OUT_OPEN);
+}
+
+/* X11 programları ilk karelerini kendi boyutlarında çizip sonra yerleştirildikleri boyuta geçer: açılış
+ * animasyonu küçük bir kareyle başlıyordu. Pencere örtülü bekler; doğru boyuttaki kareden sonraki kare gelince
+ * (en fazla 250 + 80 ms) animasyon başlar. */
+struct open_wait {
+	struct cg_view *v;
+	bool sized; /* doğru boyuta geçti; içeriğini çizdiği bir sonraki kare beklenir */
+	struct wl_listener commit;
+	struct wl_event_source *timer;
+};
+
+static bool
+open_size_ok(struct cg_view *v)
+{
+	if (!v->wlr_surface) {
+		return true;
+	}
+	struct wlr_box box;
+	hama_wm_view_box(v, &box);
+	int w = v->wlr_surface->current.width, h = v->wlr_surface->current.height;
+	return w > 0 && h > 0 && abs(w - box.width) <= 2 && abs(h - box.height) <= 2;
+}
+
+static void
+open_wait_end(struct cg_view *v, bool animate)
+{
+	struct open_wait *w = v->open_wait;
+	if (!w) {
+		return;
+	}
+	v->open_wait = NULL;
+	wl_list_remove(&w->commit.link);
+	if (w->timer) {
+		wl_event_source_remove(w->timer);
+	}
+	free(w);
+	hama_wm_view_veil(v, false);
+	if (animate) {
+		open_now(v);
+	}
+}
+
+static void
+open_wait_commit(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct open_wait *w = wl_container_of(listener, w, commit);
+	if (w->sized) {
+		open_wait_end(w->v, true);
+	} else if (open_size_ok(w->v)) {
+		/* X11 programı yeni boyuttaki ilk karede henüz içeriğini çizmemiş olur */
+		w->sized = true;
+		if (w->timer) {
+			wl_event_source_timer_update(w->timer, 80);
+		}
+		schedule_frames();
+	} else {
+		schedule_frames();
+	}
+}
+
+static int
+open_wait_timeout(void *data)
+{
+	open_wait_end(data, true);
+	return 0;
+}
+
+void
+hama_anim_view_open(struct cg_view *v)
+{
+	if (!state || !v->wlr_surface || state->server->covered || v->hidden) {
+		return;
+	}
+	hama_anim_view_cancel(v);
+	if (open_size_ok(v)) {
+		open_now(v);
+		return;
+	}
+	struct open_wait *w = calloc(1, sizeof(*w));
+	if (!w) {
+		open_now(v);
+		return;
+	}
+	w->v = v;
+	w->commit.notify = open_wait_commit;
+	wl_signal_add(&v->wlr_surface->events.commit, &w->commit);
+	w->timer = wl_event_loop_add_timer(wl_display_get_event_loop(state->server->wl_display), open_wait_timeout, v);
+	if (w->timer) {
+		wl_event_source_timer_update(w->timer, 250);
+	}
+	v->open_wait = w;
+	hama_wm_view_veil(v, true);
+	schedule_frames();
+}
+
+void
+hama_anim_view_close(struct cg_view *v)
+{
+	struct hama_overlay *o = view_snap(v, 2);
+	if (!o) {
+		return;
+	}
+	const double k = .94;
+	double from[5] = {o->x, o->y, o->bw, o->bh, 1}, to[5];
+	shrink(to, o->bw, o->bh, k, o->x + o->bw / 2, o->y + o->bh / 2 + o->bh * .1 * (1 - k) + 8);
+	to[4] = 0;
+	overlay_go(o, from, to, 160, EASE_CLOSE); /* pencere gidiyor: katman ona bağlanmaz */
+}
+
+static void
+icon_target(double r[5], struct hama_overlay *o, const struct wlr_box *icon)
+{
+	double cx, cy;
+	if (icon && icon->width > 0 && icon->height > 0) {
+		cx = icon->x + icon->width / 2.0;
+		cy = icon->y + icon->height / 2.0;
+	} else {
+		struct wlr_box full;
+		wlr_output_layout_get_box(state->server->output_layout, NULL, &full);
+		cx = o->x + o->bw / 2;
+		cy = full.y + full.height;
+	}
+	shrink(r, o->bw, o->bh, .08, cx, cy);
+	r[4] = 1;
+}
+
+void
+hama_anim_view_min(struct cg_view *v, const struct wlr_box *icon)
+{
+	struct hama_overlay *o = view_snap(v, 3);
+	if (!o) {
+		return;
+	}
+	double from[5] = {o->x, o->y, o->bw, o->bh, 1}, to[5];
+	icon_target(to, o, icon);
+	o->view = v; /* geri getirilirse hemen biter */
+	v->anim = o;
+	overlay_go(o, from, to, 230, EASE_AWAY);
+}
+
+void
+hama_anim_view_show(struct cg_view *v, const struct wlr_box *icon)
+{
+	struct hama_overlay *o = view_snap(v, 4);
+	if (!o) {
+		return;
+	}
+	double to[5] = {o->x, o->y, o->bw, o->bh, 1}, from[5];
+	icon_target(from, o, icon);
+	o->view = v;
+	v->anim = o;
+	hama_wm_view_veil(v, true);
+	overlay_go(o, from, to, 280, EASE_IN_OUT_OPEN);
 }
 
 /* ---------- komutlar ---------- */

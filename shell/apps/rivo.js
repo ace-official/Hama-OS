@@ -20,7 +20,15 @@
 .rv h3{margin:18px 0 10px;font-size:15px;font-weight:600}.rv h3:first-child{margin-top:0}
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .rv-card{display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:12px;background:var(--w-card);border:1px solid var(--w-line);color:var(--w-fg);min-width:0;position:relative}
-.rv-card:hover{border-color:color-mix(in srgb,var(--btn) 45%,var(--w-line))}
+.rv-card{transition:border-color .18s,box-shadow .18s,transform .18s cubic-bezier(.2,.8,.3,1)}
+.rv-card:hover{border-color:color-mix(in srgb,var(--btn) 45%,var(--w-line));box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}
+.rv-card:active{transform:scale(.985)}
+.rv-tabs button,.rv-chips button{transition:background-color .18s,color .18s,box-shadow .18s}
+/* Sayfa geçişi: sekme değişince içerik aşağıdan, ayrıntı sayfası sağdan gelir */
+.rv-body.rv-in{animation:rvIn .26s cubic-bezier(.2,.8,.3,1)}.rv-body.rv-inr{animation:rvInR .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes rvIn{from{opacity:0;transform:translateY(10px)}}@keyframes rvInR{from{opacity:0;transform:translateX(22px)}}
+.rv img.rv-ic{animation:rvFade .3s ease-out}@keyframes rvFade{from{opacity:0}}
+body.noanim .rv *,body.noanim .rv-body{animation:none!important;transition:none!important}
 .rv-card>div{min-width:0;flex:1}.rv-card b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-card small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.72;font-size:12.5px;line-height:1.35;margin-top:2px}
 .rv-tag{position:absolute;top:8px;right:10px;font-size:11px;opacity:.7}
@@ -257,9 +265,10 @@ body.tablet .rv-tabs button{padding:9px 15px}
       if (!S.ready) return;
       host.querySelectorAll('.rv-tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
       q.hidden = S.tab !== 'disc';
-      const sc = body.scrollTop;
+      const sc = body.scrollTop, keep = body._keep;
       body.innerHTML = S.detail ? drawDetail(S.detail) : S.tab === 'disc' ? drawDisc() : S.tab === 'lib' ? drawLib() : S.tab === 'upd' ? drawUpd() : drawSet();
-      body._keep ? (body.scrollTop = sc) : (body.scrollTop = 0); body._keep = false;
+      keep ? (body.scrollTop = sc) : (body.scrollTop = 0); body._keep = false;
+      if (!keep) { body.classList.remove('rv-in', 'rv-inr'); void body.offsetWidth; body.classList.add(S.detail ? 'rv-inr' : 'rv-in'); }
     }
     const redraw = () => { body._keep = true; draw(); };
     // İlerleme: yalnızca çubuk güncellenir (her yüzdede sayfa yeniden çizilmesin)

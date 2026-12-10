@@ -139,6 +139,25 @@ handle_xwayland_surface_request_configure(struct wl_listener *listener, void *da
 }
 
 static void
+handle_xwayland_surface_request_minimize(struct wl_listener *listener, void *data)
+{
+	struct cg_xwayland_view *xwayland_view = wl_container_of(listener, xwayland_view, request_minimize);
+	struct wlr_xwayland_minimize_event *ev = data;
+	if (ev && ev->minimize && xwayland_view->view.wlr_surface) {
+		hama_wm_view_minreq(&xwayland_view->view);
+	}
+}
+
+/* Hama: _MOTIF_WM_HINTS değişti (oyun kendi çerçevesini çizer mi) */
+static void
+handle_xwayland_surface_set_decorations(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_xwayland_view *xwayland_view = wl_container_of(listener, xwayland_view, set_decorations);
+	hama_wm_view_deco(&xwayland_view->view);
+}
+
+static void
 handle_xwayland_surface_set_title(struct wl_listener *listener, void *data)
 {
 	(void)data;
@@ -178,6 +197,8 @@ handle_xwayland_surface_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xwayland_view->destroy.link);
 	wl_list_remove(&xwayland_view->request_fullscreen.link);
 	wl_list_remove(&xwayland_view->request_configure.link);
+	wl_list_remove(&xwayland_view->request_minimize.link);
+	wl_list_remove(&xwayland_view->set_decorations.link);
 	wl_list_remove(&xwayland_view->view.set_title.link);
 	/* Hama: cage bunları bırakmıyordu; wlroots 0.19 pencere kapanınca assert ile çöküyordu */
 	wl_list_remove(&xwayland_view->associate.link);
@@ -242,6 +263,10 @@ handle_xwayland_surface_new(struct wl_listener *listener, void *data)
 	wl_signal_add(&xwayland_surface->events.request_fullscreen, &xwayland_view->request_fullscreen);
 	xwayland_view->request_configure.notify = handle_xwayland_surface_request_configure;
 	wl_signal_add(&xwayland_surface->events.request_configure, &xwayland_view->request_configure);
+	xwayland_view->request_minimize.notify = handle_xwayland_surface_request_minimize;
+	wl_signal_add(&xwayland_surface->events.request_minimize, &xwayland_view->request_minimize);
+	xwayland_view->set_decorations.notify = handle_xwayland_surface_set_decorations;
+	wl_signal_add(&xwayland_surface->events.set_decorations, &xwayland_view->set_decorations);
 	xwayland_view->view.set_title.notify = handle_xwayland_surface_set_title;
 	wl_signal_add(&xwayland_surface->events.set_title, &xwayland_view->view.set_title);
 	/* Hama: X11 pencereleri her zaman Rivo penceresidir */

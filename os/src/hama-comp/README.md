@@ -26,10 +26,20 @@ Bu programların pencerelerini ekran sunucusu yönetir:
 - Arayüz süzgeci: Flatpak'in kendisi yalnızca güvenlik bağlamı arayüzünü görür (Rivo açıkken);
   kutudaki programlar kısıtlı bir listeyi görür (ekran görüntüsü, giriş yakalama vb. yok).
   Başka kökteki (chroot/kapsayıcı) süreçler reddedilir.
-- Komutlar: `area X Y W H`, `cover 0|1` (menü/kilit açıkken gizle), `wshow ID`, `wmin ID|all`,
-  `wclose ID|all`, `rivo 1` (yanıt: X11 DISPLAY), `wlist` (olaylara abone ol).
-- Olaylar (`!` ile başlar): `view ID\tAPPID\tBAŞLIK\tGÖRÜNÜR`, `title ID\tBAŞLIK`, `gone ID`,
-  `focus ID|0`, `key super` (yabancı pencere odaktayken tek başına Super).
+- Komutlar: `area X Y W H [TH]` (TH: kabuğun çizdiği başlık çubuğu yüksekliği), `cover 0|1`
+  (menü/kilit açıkken gizle), `wshow ID [X Y W H]`, `wmin ID|all [X Y W H]` (X Y W H: raftaki
+  simgenin yeri; animasyon oraya küçülür/oradan büyür), `wclose ID|all`, `rivo 1` (yanıt: X11
+  DISPLAY), `wlist` (olaylara abone ol).
+- Olaylar (`!` ile başlar): `view ID\tAPPID\tBAŞLIK\tGÖRÜNÜR\tDEKOR`, `title ID\tBAŞLIK`, `gone ID`,
+  `focus ID|0`, `minreq ID` (program küçültülmek istedi), `key super` (yabancı pencere odaktayken
+  tek başına Super).
+- Başlık çubuğu: GTK programları kendi çubuğunu çizer (simge durumuna küçült + kapat, GSettings
+  `90_hama-rivo.gschema.override`). Kendi çubuğu olmayan pencereler (xdg-decoration'da sunucu
+  tarafı, X11'de `decorations` tam) `DEKOR=1` alır: alan TH kadar aşağı kayar, kabuk üstüne Hama
+  çubuğunu koyar.
+- Animasyonlar ekran sunucusunda: açılış (doğru boyutta ilk kare beklenir), kapanış, küçültme ve
+  geri getirme. Yeni pencere açılınca diğerleri geri çekilir; kapanınca/küçülünce en son geri
+  çekilen geri gelir.
 - Oyunlar için imleç kilitleme/sınırlama (`pointer-constraints-v1`).
 
 ## Derleme (Ubuntu 26.04, wlroots 0.19)

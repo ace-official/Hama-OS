@@ -55,7 +55,15 @@ svg{display:block}
 .ti.on{background:var(--bar-hover)}
 .ti svg{width:var(--tis);height:var(--tis)}
 .ti .dot{position:absolute;bottom:-1px;left:50%;width:18px;height:4px;margin-left:-9px;border-radius:2px;background:var(--ink-2);opacity:.75;transform:scaleX(0);transition:transform .5s cubic-bezier(.22,1,.36,1),background-color .4s,opacity .4s}
-.ti .rvic{width:var(--tis);height:var(--tis);border-radius:22%;object-fit:contain;pointer-events:none}
+.ti .rvic{width:var(--tis);height:var(--tis);object-fit:contain;pointer-events:none}
+/* Rivo programının başlık çubuğu (çerçevesini kendisi çizmeyen programlar): Hama pencere başlığıyla aynı.
+   Gizliyken de yer kaplar (yüksekliği ölçülür, ekran sunucusuna söylenir) */
+#rvbar{position:fixed;left:0;right:0;top:0;z-index:5900;visibility:hidden;pointer-events:none}
+#rvbar.on{visibility:visible;pointer-events:auto}
+#rvbar .wt{box-shadow:0 1px 0 rgba(0,0,0,.06)}
+#rvbar .rvbi{display:grid;place-items:center;width:18px;height:18px;flex:none}#rvbar .rvbi svg,#rvbar .rvbi .rvic{width:18px;height:18px;object-fit:contain}
+#rvbar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.wt-acc #rvbar .wt{background:var(--btn);color:var(--btn-fg)}body.wt-acc #rvbar .wt button:hover{background:rgba(255,255,255,.16)}
 /* Sadece transform: genişlik canlandırılınca raf her karede yeniden çiziliyordu */
 .ti.run .dot{transform:scaleX(.34)}
 .ti.run.front .dot{transform:none;background:var(--ink);opacity:1}
