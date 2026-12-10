@@ -89,6 +89,14 @@ struct hama_client {
 	char buf[8192];
 	size_t len;
 	bool events; /* "wlist" dedi: Rivo pencere olaylarını alır */
+	/* "mark" / "fresh": kabuk yeni bir kare gönderene kadar bekleme */
+	struct wlr_surface *fr_surface;
+	struct wl_listener fr_commit;
+	struct wl_listener fr_destroy;
+	struct wl_event_source *fr_timer;
+	unsigned fr_count, fr_want;
+	char fr_req[32];
+	bool fr_waiting;
 };
 
 struct hama_state {
@@ -158,6 +166,63 @@ send_line(struct hama_client *c, const char *s)
 		}
 		off += (size_t)w;
 	}
+}
+
+/* Açılış animasyonunda pencerenin görüntüsü, kabuk o pencereyi gerçekten çizip gönderdikten sonra alınmalı.
+ * Yoksa (yavaş ekran kartında) görüntü pencerenin arkasındaki alan olur. "mark": sayaç sıfırlanır, kabuğun
+ * yüzeyi izlenir; "fresh N MS": mark'tan beri N yeni kare geldiyse hemen, yoksa gelince ya da MS sonra yanıt. */
+static void
+fresh_reply(struct hama_client *c)
+{
+	if (!c->fr_waiting) {
+		return;
+	}
+	c->fr_waiting = false;
+	if (c->fr_timer) {
+		wl_event_source_timer_update(c->fr_timer, 0);
+	}
+	char line[64];
+	snprintf(line, sizeof(line), "%s ok\n", c->fr_req);
+	send_line(c, line);
+}
+
+static void
+fresh_stop(struct hama_client *c)
+{
+	if (c->fr_surface) {
+		wl_list_remove(&c->fr_commit.link);
+		wl_list_remove(&c->fr_destroy.link);
+		c->fr_surface = NULL;
+	}
+}
+
+static void
+fresh_handle_commit(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct hama_client *c = wl_container_of(listener, c, fr_commit);
+	if (c->fr_surface && (c->fr_surface->current.committed & WLR_SURFACE_STATE_BUFFER)) {
+		c->fr_count++;
+		if (c->fr_waiting && c->fr_count >= c->fr_want) {
+			fresh_reply(c);
+		}
+	}
+}
+
+static void
+fresh_handle_destroy(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct hama_client *c = wl_container_of(listener, c, fr_destroy);
+	fresh_stop(c);
+	fresh_reply(c);
+}
+
+static int
+fresh_timeout(void *data)
+{
+	fresh_reply(data);
+	return 0;
 }
 
 static void
@@ -589,6 +654,41 @@ run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred, char 
 			return werr;
 		}
 	}
+	if (strcmp(verb, "mark") == 0) {
+		fresh_stop(c);
+		c->fr_count = 0;
+		struct cg_view *v = shell_view(c->pid);
+		if (v && v->wlr_surface) {
+			c->fr_surface = v->wlr_surface;
+			c->fr_commit.notify = fresh_handle_commit;
+			wl_signal_add(&v->wlr_surface->events.commit, &c->fr_commit);
+			c->fr_destroy.notify = fresh_handle_destroy;
+			wl_signal_add(&v->wlr_surface->events.destroy, &c->fr_destroy);
+		}
+		return NULL;
+	}
+	if (strcmp(verb, "fresh") == 0) {
+		unsigned want = argc > 0 ? (unsigned)strtoul(argv[0], NULL, 10) : 1;
+		long ms = argc > 1 ? strtol(argv[1], NULL, 10) : 150;
+		if (ms < 1 || ms > 1000) {
+			ms = 150;
+		}
+		if (!c->fr_surface || c->fr_count >= want || c->fr_waiting) {
+			return NULL;
+		}
+		if (!c->fr_timer) {
+			c->fr_timer = wl_event_loop_add_timer(wl_display_get_event_loop(state->server->wl_display), fresh_timeout, c);
+		}
+		if (!c->fr_timer) {
+			return NULL;
+		}
+		c->fr_want = want;
+		c->fr_waiting = true;
+		snprintf(c->fr_req, sizeof(c->fr_req), "%s", req);
+		wl_event_source_timer_update(c->fr_timer, (int)ms);
+		*deferred = true;
+		return NULL;
+	}
 	if (strcmp(verb, "dropall") == 0) {
 		struct hama_overlay *o, *tmp;
 		wl_list_for_each_safe (o, tmp, &state->overlays, link) {
@@ -713,6 +813,10 @@ client_destroy(struct hama_client *c)
 		if (o->owner == c) {
 			overlay_destroy(o);
 		}
+	}
+	fresh_stop(c);
+	if (c->fr_timer) {
+		wl_event_source_remove(c->fr_timer);
 	}
 	wl_event_source_remove(c->src);
 	close(c->fd);

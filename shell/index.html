@@ -2503,8 +2503,10 @@ async function caOut(el,hide,to,a,ms,ease){if(!caOn())return false;const r=el.ge
   H.comp(`anim ${id} ${caEnd(t,a)} ${ms} ${ease}; wait ${id}`).then(()=>H.comp(`drop ${id}`));return true}
 // Açılış / geri getirme: ekran dondurulur, pencere arkada son hâline gelir, görüntüsü "from"dan büyür
 async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'+(++caN),w='w'+caN;
-  if((await H.comp(`snap ${f} 0 0 0 0`).catch(()=>false))!==true){show();return false}
-  show();el.classList.add('cash');await caRafs(2);const r=el.getBoundingClientRect();
+  if((await H.comp(`snap ${f} 0 0 0 0; mark`).catch(()=>false))!==true){show();return false}
+  // Pencerenin görüntüsü, kabuk onu gerçekten çizip ekran sunucusuna gönderdikten sonra alınır (fresh);
+  // yoksa yavaş ekran kartında ilk karelerde pencerenin arkasındaki alan büyüyordu
+  show();el.classList.add('cash');await caRafs(2);await H.comp('fresh 1 160').catch(()=>{});const r=el.getBoundingClientRect();
   const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}; anim ${w} ${caEnd(r,1)} ${ms} ${ease}; wait ${w}`).catch(()=>false))===true;
   await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
