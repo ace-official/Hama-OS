@@ -82,6 +82,7 @@ body.wt-acc #rvbar .wt{background:var(--btn);color:var(--btn-fg)}body.wt-acc #rv
 .pop{position:absolute;background:var(--panel);box-shadow:var(--shadow);z-index:6000;opacity:0;visibility:hidden;transition:opacity .2s,transform .3s cubic-bezier(.2,.9,.25,1),visibility 0s .3s}
 .pop.open.left,.pop.open.right{transform:none}
 .pop.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s cubic-bezier(.2,.9,.25,1)}
+.pop.snap{transition:none!important}
 .pop.enter .app,.pop.enter .tile,.pop.enter .card,.pop.enter .web,.pop.enter .fhead,.pop.enter .slider,.pop.enter .qtop,.pop.enter .cg span{animation:pin .42s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--i,0)*24ms + 60ms)}
 .pop.left{left:0;border-radius:0 var(--r) var(--r) 0;transform:translateX(-30px);transform-origin:left bottom}
 .pop.right{right:0;border-radius:var(--r) 0 0 var(--r);transform:translateX(30px);transform-origin:right bottom}

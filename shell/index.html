@@ -1781,6 +1781,10 @@ function show(name){
   if(name==='power')$('#power').innerHTML=`${st.guest?`<button class="pwi" data-pw="logout">${I.user}Misafir oturumunu kapat</button><div class="pwsep"></div>`:''}<button class="pwi" data-pw="lock">${I.lock}Kilitle</button><button class="pwi" data-pw="suspend">${I.moon}Uyku</button><div class="pwsep"></div><button class="pwi" data-pw="reboot">${I.reboot}Yeniden başlat</button><button class="pwi danger" data-pw="poweroff">${I.power}Kapat</button>`;
 }
 function hideAll(){const fp=$('#fpop');if(fp)fp.remove();if(typeof OSK!=='undefined'&&OSK.on&&OSK.t&&!OSK.t.id&&OSK.t.el.closest&&OSK.t.el.closest('.pop'))oskHide();Object.keys(pops).forEach(k=>{pops[k].classList.remove('open');btns[k].classList.remove('on')});openPop=null;const lp=document.getElementById('lpm');if(lp)lp.hidden=true}
+// Uygulama açılınca paneller solarak değil, anında kapanır (önce hideAll çağrılmış olsa bile süren solma kesilir)
+function snapPops(){const vis=Object.values(pops).filter(p=>p.classList.contains('open')||getComputedStyle(p).visibility!=='hidden');
+  if(openPop||$('#fpop'))hideAll();if(!vis.length)return;vis.forEach(p=>p.classList.add('snap'));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>vis.forEach(p=>p.classList.remove('snap'))))}
 ['launcher','quick','center','cal'].forEach(k=>btns[k].addEventListener('click',e=>{e.stopPropagation();show(openPop==='power'&&k==='quick'?'power':k)}));
 Object.values(pops).forEach(p=>p.addEventListener('pointerdown',e=>e.stopPropagation()));
 document.addEventListener('pointerdown',e=>{if(!openPop&&!$('#fpop'))return;const t=e.target;if(!t.closest)return;
@@ -2469,6 +2473,7 @@ addEventListener('resize',()=>{if(wgReady)document.querySelectorAll('#wgs .wg').
 const wins={};let front=null,z=10,spawn=0;
 const barTop=()=>document.body.classList.contains('bar-top')?(parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60):0;
 function openApp(id){
+  snapPops();closeCtx();
   if(APPS[id].open)return APPS[id].open();
   rvYield();
   if(wins[id]){focusWin(id);return}

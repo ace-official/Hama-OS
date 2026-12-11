@@ -43,7 +43,10 @@ awk -v t="$XCURSOR_THEME" -v z="$XCURSOR_SIZE" '
   sec && /^cursor-(theme|size)=/ { next }
   { print }
   END { if (!done) { if (!sec) print "[org/gnome/desktop/interface]"; print "cursor-theme=\x27" t "\x27"; print "cursor-size=" z } }' "$KF" > "$KF.new" && mv "$KF.new" "$KF"
-export WLR_NO_HARDWARE_CURSORS=1
+# Yazılım imleci yalnızca sanal makinelerde (orada donanım imleci kayboluyor). Gerçek makinede imleç ekran
+# kartının imleç katmanında çizilir: fare her kıpırdadığında ekran baştan birleştirilmez ve tam ekran kabuk
+# (tarayıcı kaydırırken) doğrudan ekrana verilir.
+if systemd-detect-virt -q -v 2>/dev/null; then export WLR_NO_HARDWARE_CURSORS=1; fi
 
 HAMA_DIR="${HAMA_DIR:-/opt/hama}"
 STATE="$HAMA_DIR/state"
