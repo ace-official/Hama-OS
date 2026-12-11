@@ -1760,8 +1760,8 @@ document.addEventListener('pointerdown',e=>{if(!openPop&&!$('#fpop'))return;cons
   if(t.closest('.pop,#fpop,#ctx,#modal,#picker,#lock')||Object.values(btns).some(b=>b&&b.contains(t))||t.closest('#pins .ti[data-app^="f_"]'))return;hideAll()},true);
 if(H&&H.onGuestDown)H.onGuestDown(()=>{if(openPop||$('#fpop'))hideAll();closeCtx()});
 /* Klavye kısayolları (Ayarlar > Kısayollar'dan değiştirilir) */
-const KEYS0={shotBar:'Shift+Meta+S',screenshot:'PrintScreen',shotArea:'Shift+PrintScreen',launcher:'Meta',quick:'Meta+A',lock:'Meta+L',files:'Meta+E',browser:'Meta+B',settings:'Meta+I',clip:'Meta+V',emoji:'Meta+.',mag:'Meta+M',close:'Alt+F4',minimize:'Meta+ArrowDown',maximize:'Meta+ArrowUp',fullscreen:'F11',next:'Alt+Tab',volup:'Alt+ArrowUp',voldown:'Alt+ArrowDown',deskView:'Meta+Z',deskPrev:'Ctrl+Meta+ArrowLeft',deskNext:'Ctrl+Meta+ArrowRight',deskMovePrev:'Ctrl+Shift+Meta+ArrowLeft',deskMoveNext:'Ctrl+Shift+Meta+ArrowRight'};
-const KEYN={shotBar:'Ekran görüntüsü aracı',screenshot:'Ekran görüntüsü',shotArea:'Ekran görüntüsü (alan seç)',launcher:'Başlatıcıyı aç',quick:'Hızlı ayarlar',lock:'Ekranı kilitle',files:'Dosyalar',browser:'Tarayıcı',settings:'Ayarlar',clip:'Pano geçmişi',emoji:'Emoji',mag:'Büyüteç',close:'Pencereyi kapat',minimize:'Pencereyi küçült',maximize:'Tam ekran (pencere)',fullscreen:'Tam ekran (raf gizli)',next:'Sonraki pencere',volup:'Sesi aç',voldown:'Sesi kıs',deskView:'Masaüstlerini göster',deskPrev:'Önceki masaüstü',deskNext:'Sonraki masaüstü',deskMovePrev:'Pencereyi önceki masaüstüne taşı',deskMoveNext:'Pencereyi sonraki masaüstüne taşı'};
+const KEYS0={shotBar:'Shift+Meta+S',screenshot:'PrintScreen',shotArea:'Shift+PrintScreen',launcher:'Meta',quick:'Meta+A',lock:'Meta+L',files:'Meta+E',browser:'Meta+B',settings:'Meta+I',clip:'Meta+V',emoji:'Meta+.',mag:'Meta+M',close:'Alt+F4',minimize:'Meta+ArrowDown',maximize:'Meta+ArrowUp',fullscreen:'F11',next:'Alt+Tab',volup:'Alt+ArrowUp',voldown:'Alt+ArrowDown',deskView:'Meta+Z',deskPrev:'Ctrl+Meta+ArrowLeft',deskNext:'Ctrl+Meta+ArrowRight',deskMovePrev:'Ctrl+Shift+Meta+ArrowLeft',deskMoveNext:'Ctrl+Shift+Meta+ArrowRight',slowAnim:'Ctrl+Alt+Shift+S'};
+const KEYN={shotBar:'Ekran görüntüsü aracı',screenshot:'Ekran görüntüsü',shotArea:'Ekran görüntüsü (alan seç)',launcher:'Başlatıcıyı aç',quick:'Hızlı ayarlar',lock:'Ekranı kilitle',files:'Dosyalar',browser:'Tarayıcı',settings:'Ayarlar',clip:'Pano geçmişi',emoji:'Emoji',mag:'Büyüteç',close:'Pencereyi kapat',minimize:'Pencereyi küçült',maximize:'Tam ekran (pencere)',fullscreen:'Tam ekran (raf gizli)',next:'Sonraki pencere',volup:'Sesi aç',voldown:'Sesi kıs',deskView:'Masaüstlerini göster',deskPrev:'Önceki masaüstü',deskNext:'Sonraki masaüstü',deskMovePrev:'Pencereyi önceki masaüstüne taşı',deskMoveNext:'Pencereyi sonraki masaüstüne taşı',slowAnim:'Yavaş animasyon (video çekmek için)'};
 const keyMap=()=>({...KEYS0,...(st.keys||{})});
 const comboOf=e=>{const k=e.key===' '?'Space':e.key.length===1?e.key.toUpperCase():e.key;if(['Control','Alt','Shift','Meta','AltGraph'].includes(k))return null;
   return [e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Meta',k].filter(Boolean).join('+')};
@@ -1770,7 +1770,8 @@ function runAction(a){const f=front&&wins[front]?front:null;
   if(['files','browser','settings','close','minimize','maximize','fullscreen','next','deskView','deskPrev','deskNext','deskMovePrev','deskMoveNext'].includes(a))hideAll();if(a!=='deskView')closeDeskView();
   ({shotBar:()=>shotBar(),screenshot:()=>{lastDomPrint=Date.now();takeShot()},shotArea:()=>{lastDomPrint=Date.now();shotArea()},launcher:()=>show('launcher'),quick:()=>show('quick'),lock:()=>lockNow(),files:()=>openApp('files'),browser:()=>openApp('browser'),settings:()=>openApp('settings'),clip:()=>openClip('clip'),mag:()=>{st.mag=!st.mag;save();applyMag(true);syncSettings()},emoji:()=>openClip('emoji'),
     close:()=>f&&closeWin(f),minimize:()=>f&&minimize(f),maximize:()=>f&&toggleMax(f),fullscreen:()=>f&&toggleFull(f),next:()=>nextWin(),volup:()=>setVol(st.vol+5),voldown:()=>setVol(st.vol-5),
-    deskView:()=>deskView(),deskPrev:()=>goDesk(curDesk-1),deskNext:()=>goDesk(curDesk+1),deskMovePrev:()=>f&&deskMoveWin(f,curDesk-1,true),deskMoveNext:()=>f&&deskMoveWin(f,curDesk+1,true)}[a]||(()=>{}))()}
+    deskView:()=>deskView(),deskPrev:()=>goDesk(curDesk-1),deskNext:()=>goDesk(curDesk+1),deskMovePrev:()=>f&&deskMoveWin(f,curDesk-1,true),deskMoveNext:()=>f&&deskMoveWin(f,curDesk+1,true),
+    slowAnim:()=>{caSlow=caSlow>1?1:10;hint(caSlow>1?'Animasyonlar 10 kat yavaş. Kapatmak için aynı kısayola bas.':'Animasyonlar normal hızda')}}[a]||(()=>{}))()}
 let keyCapture=null,metaAlone=false;
 let kbIdx=0;try{kbIdx=+sessionStorage.getItem('hama:kbIdx')||0}catch{}
 function kbSwitched(){if(!st.keyboard2)return;kbIdx=kbIdx?0:1;try{sessionStorage.setItem('hama:kbIdx',kbIdx)}catch{}
@@ -2488,36 +2489,41 @@ let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pk
    Pencerenin o anki görüntüsünü ekran sunucusu tutar ve ekran kartında taşır/soldurur; Chromium bu sırada
    sayfayı yeniden çizmez. Açılırken ekranın eski hâli "dondurulur", pencere arkada hazırlanır, görüntüsü
    simgeden büyüyerek gelir. Soket yoksa (hama-cage) ya da bir adım olmazsa eski yol kullanılır. */
-let caN=0;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim');
+// caSlow: animasyonlar 10 kat yavaş (Ctrl+Alt+Shift+S), hızlı geçen bir hatayı telefonla çekebilmek için
+let caN=0,caSlow=1;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim');
 const caR=r=>{const k=window.devicePixelRatio||1;return[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)).join(' ')};
 const caRafs=n=>new Promise(res=>{const f=()=>--n>0?requestAnimationFrame(f):res();requestAnimationFrame(f)});
 const caIcon=id=>{const b=$(`#pins [data-app="${id}"]`);return b&&b.offsetWidth?b.getBoundingClientRect():null};
 // Dikdörtgeni merkezi (cx,cy) olacak biçimde k katına küçült
 const caShrink=(r,k,cx,cy)=>({left:cx-r.width*k/2,top:cy-r.height*k/2,width:r.width*k,height:r.height*k});
 const caEnd=(r,a)=>`${caR(r)} ${a}`;
-// Kabuğa kesin bir yeni kare çizdirir (köşede görünmez 1 piksel, rengi her seferinde değişir)
-let caK=null,caKn=0;const caKick=()=>{if(!caK){caK=document.createElement('div');caK.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:1';document.body.appendChild(caK)}caK.style.background=`rgba(0,0,0,${(++caKn&1)?.011:.012})`};
+// Kabuğun bir değişikliği gerçekten ekran sunucusuna gönderdiğinin işareti: değişiklikle AYNI anda köşe pikseline (0,0)
+// her seferinde farklı bir renk konur, ekran sunucusu ("want") gelen karede o rengi görünce yanıt verir. Kare saymak
+// ekran kartlı makinede güvenilir değildi: pencere gösterilmeden önce yola çıkmış kareler sayılıyor, görüntü pencere
+// çizilmeden alınıyor, pencerenin yerine arkası büyüyordu.
+let caT=null,caTn=0;
+const caTok=()=>{if(!caT){caT=document.createElement('div');caT.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:2147483647';document.body.appendChild(caT)}
+  const k=caTn=caTn%30+1,r=4+k*4,g=124-k*4;caT.style.background=`rgb(${r},${g},6)`;caT.style.display='block';return `${r} ${g} 6`};
+const caTokOff=()=>{if(caT)caT.style.display='none'};
+const caWait=(tok,ms)=>H.comp(`want ${tok} ${ms}`).catch(()=>false);
 async function caSnap(id,r){return(await H.comp(`snap ${id} ${caR(r)}`).catch(()=>false))===true}
 // Kapanış / küçültme: görüntü alınır, pencere hemen kaldırılır, görüntü hedefe uçar
 async function caOut(el,hide,to,a,ms,ease){if(!caOn())return false;const r=el.getBoundingClientRect();if(!r.width||!r.height)return false;
   const id='o'+(++caN);if(!await caSnap(id,r))return false;
-  hide();await caRafs(2);const t=to(r);
-  H.comp(`anim ${id} ${caEnd(t,a)} ${ms} ${ease}; wait ${id}`).then(()=>H.comp(`drop ${id}`));return true}
+  // Görüntü pencerenin yerinde dururken kabuğun pencere kalkmış hâli ekrana gelene kadar beklenir; yoksa ekran kartlı
+  // yavaş makinede görüntü küçülürken altından hâlâ eski ekran görünüyordu
+  hide();await caWait(caTok(),400);caTokOff();const t=to(r);
+  H.comp(`anim ${id} ${caEnd(t,a)} ${ms*caSlow} ${ease}; wait ${id}`).then(()=>H.comp(`drop ${id}`));return true}
 // Açılış / geri getirme: ekran dondurulur, pencere arkada son hâline gelir, görüntüsü "from"dan büyür
 // Görüntü baştan opak (a0=1): saydam başlayınca ilk karelerde arkadaki alan pencerenin içinden görünüyor, "arkası kopyalanıp büyüyor" gibi duruyordu
 async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'+(++caN),w='w'+caN;
   if((await H.comp(`snap ${f} 0 0 0 0`).catch(()=>false))!==true){show();return false}
-  // Pencerenin görüntüsü, kabuk onu gerçekten çizip ekran sunucusuna gönderdikten sonra alınır. Sayım (mark) pencere
-  // gösterildikten SONRA başlar ve 2 kare beklenir: önce başlatılınca başlatıcının kapanış karesi sayılıyor, görüntü
-  // pencere çizilmeden alınıyor, arkadaki alan büyüyordu. İkinci kareyi caKick garanti eder.
-  show();H.comp('mark').catch(()=>{});await caRafs(2);el.classList.add('cash');caKick();
-  // Ağır pencere (Ayarlar, Dosyalar...) gerçek makinede 160 ms içinde çizilemiyordu; süre dolunca görüntü yine alınıyor, pencerenin
-  // yerine arkası büyüyordu (web uygulamasının penceresi hafif olduğu için onda görünmüyordu). Artık 700 ms beklenir; kare yine
-  // gelmezse (ekran sunucusu "zaman" der) eski görüntü canlandırılmaz, pencere animasyonsuz görünür.
-  const fresh=await H.comp('fresh 2 700').catch(()=>false);
-  if(fresh!==true){await H.comp(`drop ${f}`).catch(()=>{});el.classList.remove('cash');return true}
+  // Pencerenin görüntüsü, kabuk onu gerçekten çizip ekran sunucusuna gönderdikten sonra alınır (caTok). Ağır pencere
+  // gerçek makinede geç çizilebilir: 700 ms içinde gelmezse eski görüntü canlandırılmaz, pencere animasyonsuz görünür.
+  show();el.classList.add('cash');const tok=caTok();
+  if((await caWait(tok,700))!==true){caTokOff();await H.comp(`drop ${f}`).catch(()=>{});el.classList.remove('cash');return true}
   const r=el.getBoundingClientRect();
-  const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}; anim ${w} ${caEnd(r,1)} ${ms} ${ease}; wait ${w}`).catch(()=>false))===true;
+  const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}`).then(v=>{caTokOff();return v===true&&H.comp(`anim ${w} ${caEnd(r,1)} ${ms*caSlow} ${ease}; wait ${w}`)}).catch(()=>false))===true;
   await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
   // Tarayıcı sekmeleri animasyon bitince kapanır (kapanırken pencere boş görünmesin)

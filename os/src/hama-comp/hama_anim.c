@@ -21,6 +21,7 @@
 
 #define _GNU_SOURCE
 
+#include <drm_fourcc.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -100,6 +101,9 @@ struct hama_client {
 	unsigned fr_count, fr_want;
 	char fr_req[32];
 	bool fr_waiting;
+	/* "want": köşe pikselinde beklenen renk */
+	bool fr_tok;
+	int fr_rgb[3];
 };
 
 struct hama_state {
@@ -200,6 +204,53 @@ fresh_stop(struct hama_client *c)
 	}
 }
 
+/* "want R G B MS": kare saymak ekran kartlı makinede güvenilir değil (pencere gösterilmeden önce yola çıkmış kareler
+ * de sayılıyor, görüntü pencere çizilmeden alınıyordu). Kabuk değişikliği yaptığı anda köşe pikseline (0,0) her
+ * seferinde farklı bir renk koyar; o renk gelen karede görülünce değişiklik de kesin o karededir. Renk okunamazsa
+ * (desteklenmeyen biçim) istekten sonraki ilk kare kabul edilir. */
+static int
+shell_corner(struct wlr_surface *s, int rgb[3])
+{
+	struct wlr_texture *tex = s ? wlr_surface_get_texture(s) : NULL;
+	if (!tex) {
+		return -1;
+	}
+	uint32_t fmt = wlr_texture_preferred_read_format(tex);
+	bool bgr = fmt == DRM_FORMAT_ARGB8888 || fmt == DRM_FORMAT_XRGB8888;
+	if (!bgr && fmt != DRM_FORMAT_ABGR8888 && fmt != DRM_FORMAT_XBGR8888) {
+		return -1;
+	}
+	uint8_t px[4] = {0};
+	struct wlr_texture_read_pixels_options o = {
+		.data = px,
+		.format = fmt,
+		.stride = 4,
+		.src_box = {0, 0, 1, 1},
+	};
+	if (!wlr_texture_read_pixels(tex, &o)) {
+		return -1;
+	}
+	rgb[0] = bgr ? px[2] : px[0];
+	rgb[1] = px[1];
+	rgb[2] = bgr ? px[0] : px[2];
+	return 0;
+}
+
+static bool
+want_match(struct hama_client *c, bool committed)
+{
+	int rgb[3];
+	if (shell_corner(c->fr_surface, rgb) < 0) {
+		return committed;
+	}
+	for (int i = 0; i < 3; i++) {
+		if (abs(rgb[i] - c->fr_rgb[i]) > 3) {
+			return false;
+		}
+	}
+	return true;
+}
+
 static void
 fresh_handle_commit(struct wl_listener *listener, void *data)
 {
@@ -207,7 +258,7 @@ fresh_handle_commit(struct wl_listener *listener, void *data)
 	struct hama_client *c = wl_container_of(listener, c, fr_commit);
 	if (c->fr_surface && (c->fr_surface->current.committed & WLR_SURFACE_STATE_BUFFER)) {
 		c->fr_count++;
-		if (c->fr_waiting && c->fr_count >= c->fr_want) {
+		if (c->fr_waiting && (c->fr_tok ? want_match(c, true) : c->fr_count >= c->fr_want)) {
 			fresh_reply(c, true);
 		}
 	}
@@ -987,9 +1038,17 @@ run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred, char 
 			return werr;
 		}
 	}
-	if (strcmp(verb, "mark") == 0) {
+	if (strcmp(verb, "mark") == 0 || strcmp(verb, "want") == 0) {
+		bool want = verb[0] == 'w';
+		if (c->fr_waiting) {
+			return "bekleniyor";
+		}
+		if (want && argc < 3) {
+			return "eksik";
+		}
 		fresh_stop(c);
 		c->fr_count = 0;
+		c->fr_tok = false;
 		struct cg_view *v = shell_view(c->pid);
 		if (v && v->wlr_surface) {
 			c->fr_surface = v->wlr_surface;
@@ -998,6 +1057,33 @@ run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred, char 
 			c->fr_destroy.notify = fresh_handle_destroy;
 			wl_signal_add(&v->wlr_surface->events.destroy, &c->fr_destroy);
 		}
+		if (!want) {
+			return NULL;
+		}
+		if (!c->fr_surface) {
+			return "kabuk penceresi yok";
+		}
+		for (int i = 0; i < 3; i++) {
+			c->fr_rgb[i] = (int)strtol(argv[i], NULL, 10);
+		}
+		c->fr_tok = true;
+		if (want_match(c, false)) {
+			return NULL; /* zaten ekranda */
+		}
+		long ms = argc > 3 ? strtol(argv[3], NULL, 10) : 500;
+		if (ms < 1 || ms > 2000) {
+			ms = 500;
+		}
+		if (!c->fr_timer) {
+			c->fr_timer = wl_event_loop_add_timer(wl_display_get_event_loop(state->server->wl_display), fresh_timeout, c);
+		}
+		if (!c->fr_timer) {
+			return NULL;
+		}
+		c->fr_waiting = true;
+		snprintf(c->fr_req, sizeof(c->fr_req), "%s", req);
+		wl_event_source_timer_update(c->fr_timer, (int)ms);
+		*deferred = true;
 		return NULL;
 	}
 	if (strcmp(verb, "fresh") == 0) {
@@ -1006,6 +1092,7 @@ run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred, char 
 		if (ms < 1 || ms > 1000) {
 			ms = 150;
 		}
+		c->fr_tok = false;
 		if (!c->fr_surface || c->fr_count >= want || c->fr_waiting) {
 			return NULL;
 		}

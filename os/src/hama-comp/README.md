@@ -10,7 +10,7 @@ Cage'den farkları:
 - XWayland varsayılan olarak kapalı; `-x` ile ya da kabuktan `rivo 1` ile (tembel) açılır.
 - Pencere animasyonları ekran sunucusunda çizilir (`hama_anim.c`). Kabuk, `HAMA_COMP_SOCK`
   soketinden satır komutları gönderir: `snap`, `set`, `anim`, `wait`, `drop`, `dropall`, `ping`,
-  `mark` ve `fresh N MS` (açılışta pencerenin görüntüsü, kabuk onu gerçekten çizip gönderdikten sonra alınır; MS içinde kare gelmezse `err zaman`, kabuk o zaman eski görüntüyü canlandırmaz).
+  `want R G B MS`: kabuk bir değişikliği (pencere aç/kapat) yaptığı anda köşe pikseline (0,0) her seferinde farklı bir renk koyar; ekran sunucusu gelen karede o rengi görünce yanıt verir, MS içinde gelmezse `err zaman` (kare saymak ekran kartlı makinede güvenilir değildi, yolda kalmış eski kareler sayılıyordu). Eski `mark` / `fresh N MS` de duruyor.
   `snap` ekranın o anki görüntüsünü kopyalar (programın tamponu kilitlenmez), görüntü kabuğun
   üstünde ayrı bir katmanda büyür/küçülür/solar; kabuk bu sırada arkada rahatça çizer.
   Katmanlar 4 sn sonra kendiliğinden silinir. Yazı ekranına geçiş (`-s`, Ctrl+Alt+F1-F12) açıktır.
