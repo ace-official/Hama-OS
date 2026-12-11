@@ -14,6 +14,8 @@ Cage'den farkları:
   `snap` ekranın o anki görüntüsünü kopyalar (programın tamponu kilitlenmez), görüntü kabuğun
   üstünde ayrı bir katmanda büyür/küçülür/solar; kabuk bu sırada arkada rahatça çizer.
   Katmanlar 4 sn sonra kendiliğinden silinir. Yazı ekranına geçiş (`-s`, Ctrl+Alt+F1-F12) açıktır.
+- linux-dmabuf sahneye bağlıdır (`wlr_scene_set_linux_dmabuf_v1`): istemci doğrudan ekrana verilebilecek
+  tamponlar ayırır, tam ekran kabuk ve video kareleri bir kez daha kopyalanmadan gösterilir (direct scanout).
 
 ## Hama Rivo pencereleri (`hama_wm.c`)
 

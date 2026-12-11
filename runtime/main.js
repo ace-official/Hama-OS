@@ -43,6 +43,16 @@ if (!gpuSafe) {
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
   app.commandLine.appendSwitch('enable-gpu-rasterization');
   app.commandLine.appendSwitch('enable-zero-copy');
+  // Video: kareler ekran kartının video birimiyle çözülür (VA-API). Yoksa YouTube'daki VP9/AV1 videolar
+  // işlemcide çözülüyor, 1080p60 ve üstünde kare atlıyordu. Sürücü yoksa Chromium kendisi yazılıma döner.
+  // Kabuk zaten --enable-features ile açılıyor; aynı anahtar iki kez verilirse biri kaybolur, birleştirilir.
+  const hwVideo = !require('fs').existsSync(path.join(require('os').homedir(), '.config', 'hama', 'hwvideo-off'));
+  const feats = new Set((app.commandLine.getSwitchValue('enable-features') || '').split(',').filter(Boolean));
+  if (hwVideo) {
+    ['AcceleratedVideoDecodeLinuxGL', 'AcceleratedVideoDecodeLinuxZeroCopyGL', 'VaapiVideoDecoder', 'VaapiVideoDecodeLinuxGL',
+      'VaapiIgnoreDriverChecks', 'AcceleratedVideoEncoder'].forEach((f) => feats.add(f));
+    app.commandLine.appendSwitch('enable-features', [...feats].join(','));
+  } else app.commandLine.appendSwitch('disable-accelerated-video-decode');
 }
 let gpuCrashes = 0;
 app.on('child-process-gone', (_e, d) => {

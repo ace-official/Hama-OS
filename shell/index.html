@@ -82,6 +82,8 @@
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+// Değişmeyen yazıyı/simgeyi yeniden yazma: her yazış rafın yeniden çizilmesi demek (video oynarken boşuna kare)
+const setH=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}},setT=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
 const S=(d,extra='')=>`<svg viewBox="0 0 24 24" ${extra}>${d}</svg>`;
 const F='fill="currentColor"', L='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 
@@ -322,6 +324,7 @@ function renderSettings(el){
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?'Açık':'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
       ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Çözünürlük<small class="notr">${resText()}</small></span></div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>${scaleRow()}${cursorRow()}
+      ${st.hwvideo!==undefined&&H?`<div class="set"><span>Videoları ekran kartı çözsün<small>Videolar daha akıcı oynar, pil daha az gider. Görüntü bozulursa kapat. Yeniden başlatınca geçerli olur.</small></span><button class="sw" data-hwv aria-pressed="${!!st.hwvideo}" aria-label="Aç/kapat"></button></div>`:''}
       <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür.':'Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}<br>Pille çalışırken 15 dakika sonra uyku moduna geçer.</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
       <div class="set"><span>Ekranı kilitle<small>Boşta kalınca</small></span><select class="tin" id="sIdle" style="width:150px">${[[2,'2 dakika'],[5,'5 dakika'],[10,'10 dakika'],[30,'30 dakika'],[0,'Hiçbir zaman']].map(([v,n])=>`<option value="${v}" ${st.idle===v?'selected':''}>${n}</option>`).join('')}</select></div>`,
     inp:()=>{const d=INP||{cfg:{}},c=d.cfg,on=k=>`<button class="sw" data-ik="${k}" aria-pressed="${c[k]>0}" aria-label="Aç/kapat"></button>`,
@@ -1579,7 +1582,7 @@ function toggle(k){if(k==='saver')return setSaver(!st.saver);if(k==='pmode')retu
   if(k==='air'||k==='wifi'||k==='bt')sysSet(k,st[k]);save();if(openPop==='quick')renderQuick();syncSettings();refreshStatus()}
 function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
-function refreshStatus(){if(wgReady)wgUpd('bat');const t=batText();$('#lBat').hidden=!t;$('#lBat').firstElementChild&&($('#lBat').firstElementChild.outerHTML=I.batt(st.bat,st.charging));$('#lBatT').textContent=t;$('#lWifi').classList.toggle('na',!st.online);$('#bVol').classList.toggle('na',!st.cap.audio)}
+function refreshStatus(){if(wgReady)wgUpd('bat');const t=batText();if($('#lBat').hidden!==!t)$('#lBat').hidden=!t;{const lb=$('#lBat'),bh=I.batt(st.bat,st.charging);if(lb.firstElementChild&&lb._b!==bh){lb._b=bh;lb.firstElementChild.outerHTML=bh}}setT($('#lBatT'),t);$('#lWifi').classList.toggle('na',!st.online);$('#bVol').classList.toggle('na',!st.cap.audio)}
 // Kilit ekranında başka bir kullanıcı seçiliyse (kullanıcı değiştirme) o gösterilir
 let lockSel=null,usersAt=0,profSent='';
 const uInit=u=>((u.me?st.name:u.name).trim()[0]||'?').toLocaleUpperCase('tr');
@@ -1587,7 +1590,7 @@ const avStyleOf=c=>/^#[0-9a-f]{6}$/i.test(c||'')?`background:${c};color:${c.toUp
 const uAv=u=>u.me?avStyle():avStyleOf(u.color);
 // Ad ve profil rengi kilit ekranında diğer hesaplara da görünsün
 function shareProfile(){if(!H||!H.profileSave||st.live)return;const k=st.color+'|'+st.name;if(k===profSent)return;profSent=k;H.profileSave({color:st.color,name:st.name}).catch(()=>{profSent=''})}
-function applyUser(){shareProfile();if(lockSel)return;$('#lAv').textContent=initial();$('#lAv').style.cssText=avStyle();$('#lName').textContent=st.name}
+function applyUser(){shareProfile();if(lockSel)return;const av=$('#lAv'),cs=avStyle();setT(av,initial());if(av._cs!==cs){av._cs=cs;av.style.cssText=cs}setT($('#lName'),st.name)}
 // Arka plan resmi ekranın gerçek çözünürlüğünde tutulur. localStorage'a sığmazsa dosyadan okunur.
 const wallTarget=()=>{const d=window.devicePixelRatio||1;return{w:Math.min(3840,Math.round(screen.width*d)),h:Math.min(3840,Math.round(screen.height*d))}};
 async function makeWall(src){const img=new Image();img.src=src;await img.decode();
@@ -1643,7 +1646,7 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
     fit=(ss,ll,bg,min)=>{let L2=ll;while(L2>.05&&con(toHex(h,ss,L2),bg)<min)L2-=.01;return toHex(h,ss,L2)};
   const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
-async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','comp','prevVersion','base','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','comp','prevVersion','base','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel','hwvideo'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
@@ -1662,6 +1665,8 @@ async function backupLoad(){const ps=await pickFiles({accept:'.json'},'Ayarlar')
 function settingsExtra(el){
   const m=el.querySelector('#sm');
   m.addEventListener('click',async e=>{
+    const hwv=e.target.closest('[data-hwv]');if(hwv&&!hwv.disabled){const v=!st.hwvideo;hwv.disabled=true;hwv.setAttribute('aria-pressed',String(v));PEND.hwvideo=Date.now();
+      H.set('hwvideo',v).then(ok=>{if(ok){st.hwvideo=v;hint(trUI('Yeniden başlatınca geçerli olur'))}else errBox('Ayar kaydedilemedi','Tekrar dene.');renderSettings(el)}).catch(()=>renderSettings(el));return}
     if(e.target.closest('[data-aod]')){st.aod=!aodOn();save();renderSettings(el);return}
     const bk=e.target.closest('[data-bkp]');if(bk){bk.dataset.bkp==='save'?backupSave():backupLoad();return}
     const pm=e.target.closest('[data-pmset]');if(pm){setPMode(pm.dataset.pmset);renderSettings(el);return}
@@ -2166,7 +2171,7 @@ function renderLauncher(){
 /* Başlatıcı araması: uygulamalar, ayarlar, dosyalar, hesap makinesi ve web */
 const SETS=[['acc','user','Hesap','hesap ad isim şifre parola profil renk parmak izi kullanıcı'],['lang','globe','Dil ve klavye','dil klavye düzen saat dilimi bölge türkçe ingilizce language keyboard'],
   ['net','wifi','Ağ','ağ wifi wi-fi internet kablosuz ethernet vpn erişim noktası hotspot uçak modu network'],['bt','bt','Bluetooth','bluetooth kulaklık eşleştir hoparlör'],
-  ['disp','monitor','Ekran','ekran parlaklık çözünürlük ölçek gece ışığı kilitle her zaman açık aod display brightness'],['pwr','battico','Pil ve güç','pil şarj sınır koru güç modu performans tasarruf dengeli battery power'],['inp','mouse','Touchpad ve fare','touchpad fare imleç kaydırma dokunmatik mouse çizim tableti kalem wacom basınç tablet pen'],
+  ['disp','monitor','Ekran','ekran parlaklık çözünürlük ölçek gece ışığı kilitle her zaman açık aod video ekran kartı donanım display brightness hardware'],['pwr','battico','Pil ve güç','pil şarj sınır koru güç modu performans tasarruf dengeli battery power'],['inp','mouse','Touchpad ve fare','touchpad fare imleç kaydırma dokunmatik mouse çizim tableti kalem wacom basınç tablet pen'],
   ['snd','speaker','Ses','ses hoparlör mikrofon çıkış sessiz volume'],['stor','hdd','Depolama','depolama disk alan çöp önbellek storage'],
   ['cust','palette','Özelleştirme','özelleştirme tema koyu açık vurgu rengi duvar kağıdı arka plan raf ikon wallpaper'],['a11y','access','Erişilebilirlik','erişilebilirlik büyüteç yüksek kontrast yazı boyutu imleç boyutu'],
   ['keys','keyb','Kısayollar','kısayol tuş klavye kısayolları shortcut'],['upd','update','Güncellemeler','güncelleme sürüm yükselt update'],['about','info','Hakkında','yedek yedekle geri yükle backup hakkında sürüm sistem bilgisi rapor about']];
@@ -2259,7 +2264,7 @@ let osdT;
 function osd(icon,pct){$('#osd').classList.remove('txt');$('#osdIco').innerHTML=icon;$('#osdFill').style.width=Math.max(0,Math.min(100,pct))+'%';$('#osd').classList.add('open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1800)}
 function setVol(v,quiet,push=true){
   st.vol=Math.max(0,Math.min(100,Math.round(v)));if(push)sysSet('vol',st.vol);
-  $('#volIco').innerHTML=I.vol(st.vol);
+  setH($('#volIco'),I.vol(st.vol));
   // Gösterge sadece ses gerçekten değişince güncellenir; arka plandaki durum yenilemesi parlaklık göstergesini ezmesin
   if(!quiet){$('#osd').classList.remove('txt');$('#osdIco').innerHTML=I.vol(st.vol);$('#osdFill').style.width=st.vol+'%';kick($('#bVol'),'pulse');$('#osd').classList.add('open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),1800)}
 }
@@ -2340,7 +2345,7 @@ const msgActs=(app,open)=>[['1 saat sessize al',()=>muteApp(app,60)],['Aç',open
 
 
 /* ---------- Saat + takvim ---------- */
-function tick(){wgTick();const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});const bc=$('#bClock');if(st.barDate){bc.innerHTML=`<span>${esc(t)}</span><small>${esc(n.toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}</small>`;bc.classList.add('dated')}else{bc.textContent=t;bc.classList.remove('dated')}$('#lClock').textContent=t;$('#lDate').textContent=n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'})}
+function tick(){wgTick();const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});const bc=$('#bClock');if(st.barDate){setH(bc,`<span>${esc(t)}</span><small>${esc(n.toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}</small>`);if(!bc.classList.contains('dated'))bc.classList.add('dated')}else{if(bc._h!==undefined){bc._h=undefined;bc.textContent=''}setT(bc,t);if(bc.classList.contains('dated'))bc.classList.remove('dated')}setT($('#lClock'),t);setT($('#lDate'),n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}))}
 tick();setInterval(tick,5000);
 let calMonth=new Date(),calSel=null;
 function renderCal(){
@@ -3604,7 +3609,7 @@ async function guestOut(){if(!H||!st.guest)return;
   const r=await H.guestLogout().catch(()=>({error:'fail'}));if(r&&r.ok){hideAll();boot('Oturum kapatılıyor...');return}
   errBox('Oturum kapatılamadı','Bilgisayarı yeniden başlatırsan misafir oturumu da kapanır.')}
 function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('#pw').value='';
-  if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lName').textContent=u.name}else applyUser();
+  if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lAv')._cs=undefined;$('#lName').textContent=u.name}else applyUser();
   $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockMode();lockUsers();if(locked()&&lock.classList.contains('auth'))(lockNoPw()?$('#lGo'):$('#pw')).focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
 function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;if(H&&H.authForget)H.authForget().catch(()=>{})}

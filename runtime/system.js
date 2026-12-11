@@ -209,7 +209,7 @@ async function status() {
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
-    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel() };
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel(), hwvideo: !fs.existsSync(path.join(CONF, 'hwvideo-off')) };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -229,6 +229,13 @@ async function set(key, value) {
     }
     case 'bri':
       return setLed(screenDevice(), Math.max(5, Math.min(100, Number(value) | 0)), 1);
+    case 'hwvideo': {
+      // Donanımla video çözme (VA-API). Bazı sürücülerde görüntü bozulursa kapatılır; yeniden başlatınca geçerli.
+      const f = path.join(CONF, 'hwvideo-off');
+      fs.mkdirSync(CONF, { recursive: true });
+      if (value) { try { fs.unlinkSync(f); } catch { /* yok */ } } else fs.writeFileSync(f, 'off\n');
+      return true;
+    }
     case 'cursor': {
       const v = value || {};
       const t = { koyu: 'Bibata-Modern-Classic', acik: 'Bibata-Modern-Ice', klasik: 'Adwaita' }[v.theme];

@@ -29,7 +29,9 @@
 #include <wlr/types/wlr_export_dmabuf_v1.h>
 #include <wlr/types/wlr_gamma_control_v1.h>
 #include <wlr/types/wlr_idle_inhibit_v1.h>
+#include <wlr/types/wlr_drm.h>
 #include <wlr/types/wlr_idle_notify_v1.h>
+#include <wlr/types/wlr_linux_dmabuf_v1.h>
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/types/wlr_output_management_v1.h>
 #include <wlr/types/wlr_presentation_time.h>
@@ -447,7 +449,25 @@ main(int argc, char *argv[])
 		goto end;
 	}
 
-	wlr_renderer_init_wl_display(server.renderer, server.wl_display);
+	/* Hama: wl_shm ve linux-dmabuf ayrı kurulur ki sahne (scene) dmabuf'a bağlanabilsin. Böylece istemci
+	 * (Electron) doğrudan ekrana verilebilecek (direct scanout) tamponlar ayırır: tam ekran kabuk ve video
+	 * kareleri ekran kartında bir kez daha kopyalanmadan gösterilir. Yazılım çiziminde (pixman) sadece wl_shm. */
+	struct wlr_linux_dmabuf_v1 *linux_dmabuf = NULL;
+	if (!wlr_renderer_init_wl_shm(server.renderer, server.wl_display)) {
+		wlr_log(WLR_ERROR, "Unable to initialize wl_shm");
+		ret = 1;
+		goto end;
+	}
+	if (wlr_renderer_get_texture_formats(server.renderer, WLR_BUFFER_CAP_DMABUF) != NULL) {
+		/* Eski Xwayland ve Mesa sürümleri için wl_drm de (wlroots'un varsayılanı gibi) */
+		if (wlr_renderer_get_drm_fd(server.renderer) >= 0) {
+			wlr_drm_create(server.wl_display, server.renderer);
+		}
+		linux_dmabuf = wlr_linux_dmabuf_v1_create_with_renderer(server.wl_display, 4, server.renderer);
+		if (!linux_dmabuf) {
+			wlr_log(WLR_ERROR, "Unable to create linux-dmabuf, clients will use shared memory");
+		}
+	}
 
 	wl_list_init(&server.views);
 	wl_list_init(&server.outputs);
@@ -466,6 +486,9 @@ main(int argc, char *argv[])
 		wlr_log(WLR_ERROR, "Unable to create scene");
 		ret = 1;
 		goto end;
+	}
+	if (linux_dmabuf) {
+		wlr_scene_set_linux_dmabuf_v1(server.scene, linux_dmabuf);
 	}
 
 	/* Hama: pencereler altta, animasyon katmanları (hama_anim.c) onların üstünde */

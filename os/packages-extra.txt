@@ -26,3 +26,11 @@ network-manager-openvpn
 clamav
 clamav-freshclam
 ufw
+# Videoyu ekran kartı çözsün (VA-API, 1.3.3): Chromium'un kullandığı kütüphane ve sürücüler.
+# Intel (Broadwell ve sonrası: intel-media, daha eskiler: i965), AMD ve diğerleri (Mesa).
+libva2
+libva-drm2
+libva-wayland2
+intel-media-va-driver
+i965-va-driver
+mesa-va-drivers
