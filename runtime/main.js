@@ -309,36 +309,27 @@ ipcMain.on('hama:magPos', (e, x, y) => {
 });
 
 // ---------------- Pano geçmişi (Super+V) ----------------
-// Kopyalanan metinler (ve resimler) sadece bellekte tutulur; oturum kapanınca silinir.
-const { clipboard, nativeImage } = require('electron');
+// Kopyalanan metinler sadece bellekte tutulur; oturum kapanınca silinir. Resim tutulmaz.
+// Electron 45'te ana süreçteki pano asenkron (Promise döner); eski sürümde senkron. İkisi de desteklenir.
+const { clipboard } = require('electron');
 const clipHist = [];
-let clipSeq = 0, clipText = null, clipFmt = '', clipTimer = null;
-const CLIP_MAX = 30, CLIP_IMG_MAX = 6;
-function clipPush(it) {
-  if (it.type === 'text') { const i = clipHist.findIndex((x) => x.type === 'text' && x.text === it.text); if (i >= 0) clipHist.splice(i, 1); }
-  it.id = ++clipSeq; it.at = Date.now(); clipHist.unshift(it);
-  let imgs = 0;
-  for (let i = 0; i < clipHist.length; i++) if (clipHist[i].type === 'image' && ++imgs > CLIP_IMG_MAX) clipHist.splice(i--, 1);
+let clipSeq = 0, clipText = null, clipBusy = false;
+const CLIP_MAX = 30;
+const clipRead = async () => { const v = clipboard.readText(); return String((v && typeof v.then === 'function' ? await v : v) || ''); };
+const clipWrite = async (t) => { const v = clipboard.writeText(t); if (v && typeof v.then === 'function') await v; };
+function clipPush(text) {
+  const i = clipHist.findIndex((x) => x.text === text); if (i >= 0) clipHist.splice(i, 1);
+  clipHist.unshift({ id: ++clipSeq, at: Date.now(), type: 'text', text });
   if (clipHist.length > CLIP_MAX) clipHist.length = CLIP_MAX;
 }
-function clipTick() {
+async function clipTick() {
+  if (clipBusy) return; clipBusy = true;
   try {
-    const fmt = clipboard.availableFormats().join(',');
-    const t = clipboard.readText();
-    if (t !== clipText) { clipText = t; if (t && t.trim() && t.length <= 200000) clipPush({ type: 'text', text: t }); }
-    if (fmt !== clipFmt) {
-      clipFmt = fmt;
-      if (!t && /image\//.test(fmt)) {
-        const img = clipboard.readImage();
-        if (!img.isEmpty()) {
-          const s = img.getSize(), th = s.width > s.height * 1.5 ? img.resize({ width: 300 }) : img.resize({ height: 160 });
-          clipPush({ type: 'image', png: img.toPNG(), thumb: th.toDataURL(), w: s.width, h: s.height });
-        }
-      }
-    }
-  } catch { /* pano okunamadı */ }
+    const t = await clipRead();
+    if (t !== clipText) { clipText = t; if (t.trim() && t.length <= 200000) clipPush(t); }
+  } catch { /* pano okunamadı */ } finally { clipBusy = false; }
 }
-app.whenReady().then(() => { clipTimer = setInterval(clipTick, 900); });
+app.whenReady().then(() => { setInterval(clipTick, 900); });
 // Hedef: kabuğun kendisi ya da kabuktaki bir <webview>
 function typeTarget(id) {
   if (!win) return null;
@@ -346,13 +337,12 @@ function typeTarget(id) {
   const wc = webContents.fromId(id);
   return wc && wc.getType() === 'webview' && wc.hostWebContents === win.webContents ? wc : null;
 }
-handle('hama:clipList', () => clipHist.map(({ png, ...x }) => x));
+handle('hama:clipList', () => clipHist.map((x) => ({ ...x })));
 handle('hama:clipDel', (id) => { const i = clipHist.findIndex((x) => x.id === id); if (i >= 0) clipHist.splice(i, 1); return true; });
 handle('hama:clipClear', () => { clipHist.length = 0; return true; });
-handle('hama:clipUse', (id, target, paste) => {
+handle('hama:clipUse', async (id, target, paste) => {
   const it = clipHist.find((x) => x.id === id); if (!it) return false;
-  if (it.type === 'text') { clipboard.writeText(it.text); clipText = it.text; clipPush({ type: 'text', text: it.text }); }
-  else { clipboard.writeImage(nativeImage.createFromBuffer(it.png)); clipFmt = clipboard.availableFormats().join(','); clipText = clipboard.readText(); const i = clipHist.indexOf(it); clipHist.splice(i, 1); clipHist.unshift(it); }
+  await clipWrite(it.text); clipText = it.text; clipPush(it.text);
   const wc = paste ? typeTarget(target) : null;
   if (wc) wc.paste();
   return true;
