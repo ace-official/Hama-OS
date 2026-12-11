@@ -59,6 +59,7 @@ static const char *const sandbox_ok[] = {
 	"zxdg_decoration_manager_v1",
 	"org_kde_kwin_server_decoration_manager",
 	"wp_viewporter",
+	"wp_fractional_scale_manager_v1",
 	"wp_presentation",
 	"zwp_linux_dmabuf_v1",
 	"wp_linux_drm_syncobj_manager_v1",

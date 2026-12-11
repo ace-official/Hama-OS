@@ -43,6 +43,7 @@
 #include <wlr/types/wlr_single_pixel_buffer_v1.h>
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_viewporter.h>
+#include <wlr/types/wlr_fractional_scale_v1.h>
 #include <wlr/types/wlr_virtual_keyboard_v1.h>
 #include <wlr/types/wlr_virtual_pointer_v1.h>
 #if CAGE_HAS_XWAYLAND
@@ -595,6 +596,12 @@ main(int argc, char *argv[])
 		wlr_log(WLR_ERROR, "Unable to create the viewporter interface");
 		ret = 1;
 		goto end;
+	}
+
+	/* Küsuratlı ölçek (1,25 / 1,5 / 1,75): programlar ekranın gerçek pikselinde, doğru ölçekte çizer;
+	 * ekran sunucusu büyütüp küçültmez. Bildirimi sahne (wlr_scene_surface) kendisi gönderir. */
+	if (!wlr_fractional_scale_manager_v1_create(server.wl_display, 1)) {
+		wlr_log(WLR_ERROR, "Unable to create the fractional scale manager");
 	}
 
 	struct wlr_presentation *presentation = wlr_presentation_create(server.wl_display, server.backend, 2);

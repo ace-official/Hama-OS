@@ -13,8 +13,19 @@ export XKB_DEFAULT_OPTIONS="${XKB_DEFAULT_OPTIONS:-}"
 # Dil: kullanıcının seçimi geçerli (canlı USB'de sistem dili değiştirilemez)
 [ -r "$HOME/.config/hama/locale" ] && . "$HOME/.config/hama/locale" && export LANG
 export ELECTRON_OZONE_PLATFORM_HINT=wayland
+HAMA_DIR="${HAMA_DIR:-/opt/hama}"
+VER=$(cat "$HAMA_DIR/VERSION" 2>/dev/null)
+# Ekran sunucusu: Hama'nın kendisi (os/src/hama-comp). Bu sürümde üst üste açılamadıysa
+# bir öncekine (tablet yamalı cage), o da yoksa stok cage'e dönülür.
+CAGE=cage; hama-cage -v >/dev/null 2>&1 && CAGE=hama-cage
+COMPOFF="$HOME/.cache/hama-comp-off"
+if hama-comp -v >/dev/null 2>&1 && [ "$(cat "$COMPOFF" 2>/dev/null)" != "$VER" ]; then CAGE=hama-comp; fi
 # Ekran ölçeği (HiDPI): kabuk ve imleç aynı ölçeği kullanır
 HAMA_SCALE=$(hama-scale 2>/dev/null || echo 1); export HAMA_SCALE
+# hama-comp küsuratlı ölçeği kendisi uygular (programlar ekranın gerçek pikselinde, vektörel çizer).
+# Eski ekran sunucularında ölçek kabukta sayfa yakınlaştırmasıyla yapılır.
+NATIVE=0; [ "$CAGE" = hama-comp ] && NATIVE=1
+HAMA_NATIVE_SCALE=$NATIVE; export HAMA_NATIVE_SCALE
 # İmleç: tema ve boyut (Ayarlar > Ekran). Hem cage hem Chromium aynısını kullanır.
 # Chromium imleci GTK ayarından (GSettings) okur; ayarlar düz metin dosyasında tutulur (keyfile).
 CUR_THEME=Bibata-Modern-Classic; CUR_SIZE=normal
@@ -22,7 +33,9 @@ CUR_THEME=Bibata-Modern-Classic; CUR_SIZE=normal
 case "$CUR_THEME" in Bibata-Modern-Classic|Bibata-Modern-Ice|Adwaita) ;; *) CUR_THEME=Bibata-Modern-Classic ;; esac
 [ -d "/usr/share/icons/$CUR_THEME/cursors" ] || CUR_THEME=Adwaita
 case "$CUR_SIZE" in kucuk) base=20 ;; buyuk) base=32 ;; cokbuyuk) base=40 ;; *) base=24 ;; esac
-XCURSOR_THEME=$CUR_THEME; XCURSOR_SIZE=$(awk -v s="$HAMA_SCALE" -v b="$base" 'BEGIN{printf "%d", b*s}')
+# Yerel ölçekte imleci ekran sunucusu ve Chromium ölçekler; boyut ölçeksiz verilir (yoksa iki kez büyür)
+CSCALE=$HAMA_SCALE; [ "$NATIVE" = 1 ] && CSCALE=1
+XCURSOR_THEME=$CUR_THEME; XCURSOR_SIZE=$(awk -v s="$CSCALE" -v b="$base" 'BEGIN{printf "%d", b*s}')
 export XCURSOR_THEME XCURSOR_SIZE GSETTINGS_BACKEND=keyfile
 KF="$HOME/.config/glib-2.0/settings/keyfile"; mkdir -p "$(dirname "$KF")"; touch "$KF"
 awk -v t="$XCURSOR_THEME" -v z="$XCURSOR_SIZE" '
@@ -53,11 +66,6 @@ PRE=""; [ -r "$INPUT_SO" ] && PRE="$INPUT_SO" && export HAMA_INPUT_SHIM=1
 
 # Güncellemeden sonraki ilk açılış: masaüstü belli sürede "hazırım" demezse (siyah ekranda takılma,
 # donma) oturum kapatılır ve aşağıda eski sürüme dönülür.
-# Ekran sunucusu: Hama'nın kendisi (os/src/hama-comp). Bu sürümde üst üste açılamadıysa
-# bir öncekine (tablet yamalı cage), o da yoksa stok cage'e dönülür.
-CAGE=cage; hama-cage -v >/dev/null 2>&1 && CAGE=hama-cage
-COMPOFF="$HOME/.cache/hama-comp-off"
-if hama-comp -v >/dev/null 2>&1 && [ "$(cat "$COMPOFF" 2>/dev/null)" != "$VER" ]; then CAGE=hama-comp; fi
 
 WAITED="$HOME/.cache/hama-update-timeout"; rm -f "$WAITED"
 WD=""

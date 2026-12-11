@@ -62,10 +62,13 @@ app.on('child-process-gone', (_e, d) => {
 });
 global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
 
-// Ekran ölçeği (HiDPI): sayfa yakınlaştırmasıyla uygulanır. --force-device-scale-factor Wayland'de
-// (cage) pencereyi ekranın bir köşesine sıkıştırıyordu.
+// Ekran ölçeği (HiDPI). hama-comp ile (HAMA_NATIVE_SCALE=1) ölçeği ekran sunucusu verir: Chromium her şeyi
+// ekranın gerçek pikselinde ve doğru ölçekte (1,75 gibi küsuratlıda da) vektörel çizer, yakınlaştırma yok.
+// Eski ekran sunucularında (cage) küsuratlı ölçek yok; orada sayfa yakınlaştırmasıyla uygulanır.
 const SCALE = Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
-const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - SCALE) > 0.01) c.setZoomFactor(SCALE); }; c.on('did-finish-load', z); c.on('did-navigate', z); c.on('did-navigate-in-page', z); };
+const NATIVE_SCALE = process.env.HAMA_NATIVE_SCALE === '1';
+const ZOOM = NATIVE_SCALE ? 1 : SCALE;
+const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - ZOOM) > 0.01) c.setZoomFactor(ZOOM); }; c.on('did-finish-load', z); c.on('did-navigate', z); c.on('did-navigate-in-page', z); };
 
 // Web uygulamaları (webview) da aynı ölçekte kalsın; site değişince Chromium yakınlaştırmayı sıfırlayabiliyor
 app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZoom(c); });
@@ -96,7 +99,9 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webviewTag: true,
-      zoomFactor: SCALE,
+      zoomFactor: ZOOM,
+      // Kabuk, ekran sunucusuna koordinat gönderirken bunu bilmeli (yerel ölçekte çarpan 1)
+      additionalArguments: NATIVE_SCALE ? ['--hama-native-scale'] : [],
       // Güvenlik: geliştirici araçları kapalı. Açık olsaydı kilit ekranında Ctrl+Shift+I ile kabuğun
       // konsolu açılıp kilit atlanabilir ve sistem köprüsü kullanılabilirdi.
       devTools: DEV,
@@ -127,7 +132,7 @@ app.on('web-contents-created', (_e, wc) => {
     prefs.nodeIntegration = false;
     prefs.contextIsolation = true;
     prefs.sandbox = true;
-    prefs.zoomFactor = SCALE;
+    prefs.zoomFactor = ZOOM;
     // PDF görüntüleyici: sadece ev klasöründeki .pdf dosyaları, Chromium'un PDF eklentisiyle
     let local = null;
     try { local = /^file:\/\//.test(params.src || '') ? decodeURI(new URL(params.src).pathname) : null; } catch { local = null; }
@@ -186,7 +191,7 @@ app.on('web-contents-created', (_e, wc) => {
     // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
     wc.on('context-menu', (_e, p) => {
       if (!win) return;
-      // p.x/p.y pencereye göre DIP; kabuk CSS pikseline çevir (kabuk SCALE ile yakınlaştırılmış)
+      // p.x/p.y pencereye göre DIP; kabuk CSS pikseline çevir (eski yöntemde kabuk yakınlaştırılmış)
       const zf = win.webContents.getZoomFactor() || 1;
       win.webContents.send('hama:guest-ctx', wc.id, { x: p.x / zf, y: p.y / zf, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
         edit: p.isEditable, canCut: p.editFlags.canCut, canCopy: p.editFlags.canCopy, canPaste: p.editFlags.canPaste,
@@ -305,7 +310,7 @@ handle('hama:mag', (on, level) => {
 });
 ipcMain.on('hama:magPos', (e, x, y) => {
   if (!mag || !win || e.sender !== win.webContents || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  mag.shell = { x: x * SCALE, y: y * SCALE, t: Date.now() };
+  mag.shell = { x: x * ZOOM, y: y * ZOOM, t: Date.now() };
 });
 
 // ---------------- Pano geçmişi (Super+V) ----------------
@@ -379,7 +384,7 @@ handle('hama:typeKey', (target, key) => {
 });
 handle('hama:popupBounds', (id, r) => {
   const v = popups.get(id); if (!v || !r) return false;
-  const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
+  const k = ZOOM, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
   v.setBounds(b); if (r.focus) v.webContents.focus(); return true;
 });
 // Sistem izleyici: genel kaynaklar + her uygulamanın (sayfa süreci) işlemci ve bellek kullanımı
@@ -642,7 +647,8 @@ handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
 handle('hama:setLocale', (l) => sys.setLocale(l));
 // Ekran görüntüsü: grim (wlroots ekran kopyalama; tam ekran uygulamalar da görünür), yoksa kabuğun kendi görüntüsü.
-// rect CSS pikseli; ekran ölçeğiyle gerçek piksele çevrilir.
+// rect CSS pikseli. Yerel ölçekte grim de CSS pikseli (mantıksal birim) alır ve görüntüyü tam çözünürlükte
+// kaydeder; eski yöntemde ekran ölçeğiyle gerçek piksele çevrilir.
 handle('hama:screenshot', async (rect) => {
   const dirs = await sys.userDirs();
   const dir = path.join(dirs.pictures, 'Ekran görüntüleri');
@@ -651,7 +657,7 @@ handle('hama:screenshot', async (rect) => {
   const name = `Ekran görüntüsü ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.png`;
   const file = path.join(dir, name);
   const r = rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w >= 2 && rect.h >= 2
-    ? { x: Math.round(rect.x * SCALE), y: Math.round(rect.y * SCALE), w: Math.round(rect.w * SCALE), h: Math.round(rect.h * SCALE) } : null;
+    ? { x: Math.round(rect.x * ZOOM), y: Math.round(rect.y * ZOOM), w: Math.round(rect.w * ZOOM), h: Math.round(rect.h * ZOOM) } : null;
   const grim = await new Promise((res) => {
     const p = spawn('grim', r ? ['-g', `${r.x},${r.y} ${r.w}x${r.h}`, file] : [file], { stdio: 'ignore' });
     p.on('error', () => res(false)); p.on('exit', (c) => res(c === 0));

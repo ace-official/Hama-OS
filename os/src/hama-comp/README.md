@@ -16,6 +16,10 @@ Cage'den farkları:
   Katmanlar 4 sn sonra kendiliğinden silinir. Yazı ekranına geçiş (`-s`, Ctrl+Alt+F1-F12) açıktır.
 - linux-dmabuf sahneye bağlıdır (`wlr_scene_set_linux_dmabuf_v1`): istemci doğrudan ekrana verilebilecek
   tamponlar ayırır, tam ekran kabuk ve video kareleri bir kez daha kopyalanmadan gösterilir (direct scanout).
+- Küsuratlı ölçek (`wp_fractional_scale_v1`): oturum `HAMA_NATIVE_SCALE=1` ve `HAMA_SCALE` (ör. 1.75)
+  verir, ekran bu ölçekle açılır. Kabuk (Chromium) her şeyi ekranın gerçek pikselinde, doğru ölçekte
+  vektörel çizer; sayfa yakınlaştırması ve ekran sunucusunda büyütme/küçültme yoktur. Kabuğun gönderdiği
+  koordinatlar mantıksal birimdedir (CSS pikseli). X11 (Xwayland) programları ölçeği bilmez, sahne onları büyütür.
 
 ## Hama Rivo pencereleri (`hama_wm.c`)
 
@@ -54,3 +58,7 @@ Bu programların pencerelerini ekran sunucusu yönetir:
 
     WLR_BACKENDS=x11 WLR_RENDERER=pixman build/hama-comp -- \
       /opt/hama/electron/electron --ozone-platform=wayland /opt/hama/runtime
+
+Belirli bir çözünürlük ve ölçek denemek için (yalnızca `HAMA_COMP_TEST=1` iken):
+
+    HAMA_COMP_TEST=1 HAMA_COMP_MODE=2880x1800 HAMA_NATIVE_SCALE=1 HAMA_SCALE=1.75 build/hama-comp ...

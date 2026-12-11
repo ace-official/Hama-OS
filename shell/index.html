@@ -2521,7 +2521,9 @@ let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pk
    simgeden büyüyerek gelir. Soket yoksa (hama-cage) ya da bir adım olmazsa eski yol kullanılır. */
 // caSlow: animasyonlar 10 kat yavaş (Ctrl+Alt+Shift+S), hızlı geçen bir hatayı telefonla çekebilmek için
 let caN=0,caSlow=1;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim');
-const caR=r=>{const k=window.devicePixelRatio||1;return[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)).join(' ')};
+// Ekran sunucusu birimi: yerel ölçekte CSS pikseli; eski (yakınlaştırmalı) yöntemde fiziksel piksel
+const compK=()=>(H&&H.compK)||window.devicePixelRatio||1;
+const caR=r=>{const k=compK();return[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)).join(' ')};
 const caRafs=n=>new Promise(res=>{const f=()=>--n>0?requestAnimationFrame(f):res();requestAnimationFrame(f)});
 const caIcon=id=>{const b=$(`#pins [data-app="${id}"]`);return b&&b.offsetWidth?b.getBoundingClientRect():null};
 // Dikdörtgeni merkezi (cx,cy) olacak biçimde k katına küçült
@@ -2745,7 +2747,7 @@ function rvYield(){if(!RV)return;const s=Object.values(RV.views).filter(v=>v.sho
 function rvArea(){if(!RV||!RV.on)return;const b=document.querySelector('.bar'),W=innerWidth,Hh=innerHeight;let y=0,h=Hh;
   if(b){const r=b.getBoundingClientRect();if(r.height>0&&getComputedStyle(b).display!=='none'){if(document.body.classList.contains('bar-top')){y=Math.min(Hh,Math.round(r.bottom));h=Hh-y}else h=Math.max(1,Math.round(r.top))}}
   // Başlık çubuğu çalışma alanının tepesinde; yüksekliği ekran sunucusuna söylenir (çerçevesiz programlar altına yerleşir)
-  const bar=rvBarEl();bar.style.top=y+'px';const th=Math.round(bar.firstElementChild.getBoundingClientRect().height*(window.devicePixelRatio||1));
+  const bar=rvBarEl();bar.style.top=y+'px';const th=Math.round(bar.firstElementChild.getBoundingClientRect().height*compK());
   const a=caR({left:0,top:y,width:W,height:h})+' '+th;if(a!==RV.area){RV.area=a;rvSend('area '+a)}}
 // Rafta programın simgesinin dikdörtgeni (küçültme/geri getirme animasyonu oraya/oradan)
 function rvIconR(k){const b=$(`#pins [data-rv="${CSS.escape(k)}"]`);return b&&b.offsetWidth?' '+caR(b.getBoundingClientRect()):''}

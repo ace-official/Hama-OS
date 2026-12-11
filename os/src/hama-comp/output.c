@@ -12,7 +12,9 @@
 #include "config.h"
 
 #include <assert.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
@@ -234,6 +236,23 @@ handle_output_destroy(struct wl_listener *listener, void *data)
 	output_destroy(output);
 }
 
+/* HAMA_NATIVE_SCALE=1 iken HAMA_SCALE (1 ile 3 arası, 1/8 adımlara yuvarlanır: wp_fractional_scale
+ * 120'de bir hassasiyetle çalışır, 1/8 adımlar tam bölünür ve piksel kayması olmaz). */
+static double
+output_env_scale(void)
+{
+	const char *on = getenv("HAMA_NATIVE_SCALE");
+	const char *v = getenv("HAMA_SCALE");
+	if (!on || strcmp(on, "1") != 0 || !v) {
+		return 1.0;
+	}
+	double s = strtod(v, NULL);
+	if (!(s >= 1.0 && s <= 3.0)) {
+		return 1.0;
+	}
+	return (double)(long)(s * 8.0 + 0.5) / 8.0;
+}
+
 void
 handle_new_output(struct wl_listener *listener, void *data)
 {
@@ -299,14 +318,29 @@ handle_new_output(struct wl_listener *listener, void *data)
 		output_disable(next);
 	}
 
-	if (!wlr_xcursor_manager_load(server->seat->xcursor_manager, wlr_output->scale)) {
-		wlr_log(WLR_ERROR, "Cannot load XCursor theme for output '%s' with scale %f", wlr_output->name,
-			wlr_output->scale);
+	/* Ekran ölçeği (HiDPI): oturum HAMA_NATIVE_SCALE=1 ile HAMA_SCALE'i buraya bırakır. Kabuk da
+	 * sayfa yakınlaştırması yerine bu ölçekte doğrudan çizer (küsuratlı ölçekte bile vektörel, net). */
+	/* Geliştirme: sanal ekranda belirli bir çözünürlük denemek için (HAMA_COMP_TEST=1 HAMA_COMP_MODE=2880x1800) */
+	int tw = 0, th = 0;
+	if (getenv("HAMA_COMP_TEST") && getenv("HAMA_COMP_MODE") &&
+			sscanf(getenv("HAMA_COMP_MODE"), "%dx%d", &tw, &th) == 2 && tw > 0 && th > 0) {
+		wlr_output_state_set_custom_mode(&state, tw, th, 0);
+	}
+
+	double scale = output_env_scale();
+	if (scale != 1.0) {
+		wlr_output_state_set_scale(&state, (float)scale);
 	}
 
 	wlr_log(WLR_DEBUG, "Enabling new output %s", wlr_output->name);
 	if (wlr_output_commit_state(wlr_output, &state)) {
 		output_layout_add_auto(output);
+	}
+
+	/* İmleç, ekranın (ölçek uygulanmış) gerçek boyutunda yüklenir */
+	if (!wlr_xcursor_manager_load(server->seat->xcursor_manager, wlr_output->scale)) {
+		wlr_log(WLR_ERROR, "Cannot load XCursor theme for output '%s' with scale %f", wlr_output->name,
+			wlr_output->scale);
 	}
 
 	view_position_all(output->server);

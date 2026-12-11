@@ -46,6 +46,8 @@ contextBridge.exposeInMainWorld('hama', {
   onAudio: (cb) => ipcRenderer.on('hama:audio', (_e, i) => cb(i)),
   onDevice: (cb) => ipcRenderer.on('hama:device', (_e, d) => cb(d)),
   wiki: (kind, arg) => ipcRenderer.invoke('hama:wiki', kind, arg),
+  // Ekran sunucusu koordinat çarpanı: yerel ölçekte 1 (CSS pikseli = ekran sunucusu birimi), değilse 0 (devicePixelRatio kullanılır)
+  compK: process.argv.includes('--hama-native-scale') ? 1 : 0,
   mic: () => ipcRenderer.invoke('hama:mic'),
   micSet: (o) => ipcRenderer.invoke('hama:micSet', o),
   onMic: (cb) => ipcRenderer.on('hama:mic', (_e, m) => cb(m)),
