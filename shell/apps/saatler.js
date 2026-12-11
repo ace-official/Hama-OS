@@ -23,8 +23,8 @@
 .ck-al .i span{font-size:12.5px;opacity:.7}
 .ck-al.off .t,.ck-al.off .i{opacity:.45}
 .ck-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 16px 8px;gap:6px}
-.ck-empty svg{width:150px;height:150px}
-.ck-empty p{margin:6px 0 0;font-size:17px;font-weight:500;max-width:340px;line-height:1.35}
+.ck-fill{min-height:100%;display:flex;flex-direction:column}
+.ck-none{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;margin:0 0 40px;padding:0 16px;font-size:15px;line-height:1.4;opacity:.5}
 .ck-empty small{opacity:.65;margin-bottom:10px}
 .ck-sheet{position:absolute;inset:0;background:rgba(10,6,20,.32);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
 .ck-dlg{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--w-card);border-radius:22px;box-shadow:0 18px 48px rgba(10,6,20,.3);padding:20px 22px}
@@ -94,18 +94,6 @@
     plus: SVG('<path d="M12 5v14M5 12h14"/>'), up: SVG('<path d="m6 15 6-6 6 6"/>'), down: SVG('<path d="m6 9 6 6 6-6"/>'),
     x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'), play: SVG('<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>'), stop: SVG('<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>'),
   };
-  // Boş alarm listesi: uyuyan çalar saat
-  const SLEEPY = `<svg viewBox="0 0 160 160" aria-hidden="true"><ellipse cx="80" cy="142" rx="44" ry="6" fill="currentColor" opacity=".08"/>
-<path d="M50 132 l-8 10 M110 132 l8 10" stroke="currentColor" stroke-width="6" stroke-linecap="round" opacity=".55"/>
-<circle cx="40" cy="44" r="14" fill="var(--fill)" opacity=".85"/><circle cx="120" cy="44" r="14" fill="var(--fill)" opacity=".85"/>
-<circle cx="80" cy="88" r="48" fill="var(--fill)"/><circle cx="80" cy="88" r="40" fill="var(--w-card)"/>
-<path d="M62 84 q6 6 12 0 M86 84 q6 6 12 0" stroke="var(--w-fg)" stroke-width="3" fill="none" stroke-linecap="round"/>
-<path d="M72 104 q8 5 16 0" stroke="var(--w-fg)" stroke-width="3" fill="none" stroke-linecap="round"/>
-<circle cx="62" cy="98" r="4" fill="#F4A6BF" opacity=".7"/><circle cx="98" cy="98" r="4" fill="#F4A6BF" opacity=".7"/>
-<text x="118" y="30" font-size="16" font-weight="700" fill="currentColor" opacity=".55" font-family="Ubuntu,sans-serif">z</text>
-<text x="130" y="18" font-size="12" font-weight="700" fill="currentColor" opacity=".4" font-family="Ubuntu,sans-serif">z</text>
-<text x="140" y="9" font-size="9" font-weight="700" fill="currentColor" opacity=".3" font-family="Ubuntu,sans-serif">z</text></svg>`;
-
   // Bilinen şehirlerin Türkçe adları (saat dilimi → ad)
   const TRN = {
     'Europe/Istanbul': 'İstanbul', 'Europe/London': 'Londra', 'Europe/Paris': 'Paris', 'Europe/Berlin': 'Berlin', 'Europe/Rome': 'Roma', 'Europe/Madrid': 'Madrid',
@@ -164,8 +152,10 @@
       const L = D().alarms;
       const next = L.filter((a) => a.on).map((a) => CK.nextAt(a, Date.now())).sort((x, y) => x - y)[0];
       if (!L.length) {
-        page.innerHTML = `<div class="ck-empty">${SLEEPY}<p>${esc(t('Hiçbir alarmınız yok, herkes sizi kıskanıyor olmalı.'))}</p><small>${esc(t('Erken kalkman gerekirse buradayım.'))}</small>
-          <button class="sbtn" data-act="new">${esc(t('Alarm ekle'))}</button></div>`;
+        // Boş liste: ortada yalnızca soluk bir yazı; yeni alarm üstteki + ile
+        page.innerHTML = `<div class="ck-fill"><div class="ck-head"><div><h2>${esc(t('Alarmlar'))}</h2></div>
+          <button class="ck-add" data-act="new" title="${esc(t('Alarm ekle'))}" aria-label="${esc(t('Alarm ekle'))}">${IC.plus}</button></div>
+          <p class="ck-none">${esc(t('Alarmınız yok, herkes sizi kıskanıyor olmalı.'))}</p></div>`;
         return;
       }
       page.innerHTML = `<div class="ck-head"><div><h2>${esc(t('Alarmlar'))}</h2><small>${next ? esc(t('Sonraki alarm') + ' ' + inText(next - Date.now())) : esc(t('Hepsi kapalı'))}</small></div>

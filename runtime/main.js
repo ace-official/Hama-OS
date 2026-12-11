@@ -759,8 +759,8 @@ handle('hama:adblockGet', (id) => {
 handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? req : {}));
 
 // Aygıt kartının fotoğrafı: Wikipedia araması ve küçük resim. Kabuk değil buradan istenir; Wikimedia, tarayıcı kimliğiyle
-// gelen otomatik istekleri engelliyor, kendini tanıtan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
-const WIKI_UA = 'HamaOS/1 (device photo lookup)';
+// gelen otomatik istekleri engelliyor; kimliğinde iletişim adresi (proje sayfası) olan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
+const WIKI_UA = 'HamaOS/1 (https://github.com/ace-official/Hama-OS)';
 ipcMain.handle('hama:wiki', async (e, kind, arg) => {
   if (!win || win.isDestroyed() || e.sender !== win.webContents) return null;
   const { net } = require('electron');
