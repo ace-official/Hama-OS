@@ -489,21 +489,20 @@ if(H&&H.onAudio)H.onAudio(i=>{if(!i)return;aT=0;loadOuts(true);setTimeout(pull,4
   if(i.reason==='new'&&(i.kind==='bt'||i.kind==='usb')){setTimeout(()=>{if(Date.now()-devLast>9000)audioOsd(i)},3500);return}
   audioOsd(i)});
 function audioOsd(i){$('#osdIco').innerHTML=I[AOI[i.kind]]||I.speaker;$('#osdTxt').textContent=String(i.name||'');$('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),2200)}
-/* Aygıt bağlandı kartı: kulaklık, fare, klavye, oyun kolu... (resimler devart.js'te) */
+/* Aygıt bağlandı kartı: ad, "Bağlandı" ve pil. İnternet varsa aygıtın gerçek fotoğrafı (devphoto.js);
+   kart zıplamasın diye fotoğraf en fazla 2,5 sn beklenir, sonra kart tek seferde açılır. Fotoğraf yoksa resim yok. */
 let devLast=0;
-async function devShow(d){if(!d||!d.name)return;try{await loadScript('devart.js')}catch{return}
-  const A=window.HamaDevArt;if(!A)return;const c=A.classify(d);devLast=Date.now();const b=d.battery;
+async function devShow(d){if(!d||!d.name)return;devLast=Date.now();const b=d.battery;
+  let ph=null;
+  if(d.bus!=='jack'){try{await loadScript('devphoto.js')}catch{}
+    const A=window.HamaDevPhoto;
+    if(A)ph=await Promise.race([A.photo(d.name,st.online!==false&&navigator.onLine).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
+    if(ph){const ok=await new Promise(r=>{const im=new Image();im.onload=()=>r(true);im.onerror=()=>r(false);im.src=ph.img});if(!ok)ph=null}}
+  devLast=Date.now();
   const bat=b!=null&&isFinite(b)?`<br><span class="devbat${b<=20?' low':''}"><i><b style="width:${Math.max(2,Math.round(b*16/100))}px"></b></i>${LANG()==='en'?b+'%':'%'+b}</span>`:'';
-  const tag='d'+Date.now();
-  notify('settings',String(d.name).slice(0,60),trUI('Bağlandı'),{art:A.svg(c),html:`<b>${esc(trUI('Bağlandı'))}</b> · ${esc(trUI(A.fun(c.kind)))}${bat}`,auto:6000,
-    acts:[['Kapat'],['Ayarlar',()=>openSetSec(d.bus==='bt'?'bt':d.bus==='jack'?'snd':'inp')]]});
-  const t=$('#toast');t.dataset.dev=tag;
-  // İnternet varsa aygıtın gerçek fotoğrafı gelince çizimin yerine geçer (kart hâlâ açıksa)
-  if(d.bus==='jack')return;
-  const ph=await A.photo(d.name,st.online!==false&&navigator.onLine).catch(()=>null);
-  if(!ph||t.dataset.dev!==tag||!t.classList.contains('open'))return;
-  const im=new Image();im.alt='';im.src=ph.img;im.onload=()=>{if(t.dataset.dev!==tag)return;const a=t.querySelector('.nart');a.innerHTML='';a.appendChild(im);a.classList.add('photo');
-    t.querySelector('.nb').insertAdjacentHTML('beforeend',`<small class="devsrc">${esc(trUI('Resim'))}: Wikipedia</small>`)}}
+  notify('settings',String(d.name).slice(0,60),trUI('Bağlandı'),{dev:1,art:ph?`<img alt="" src="${esc(ph.img)}">`:'',
+    html:`<b>${esc(trUI('Bağlandı'))}</b>${bat}${ph?`<small class="devsrc">${esc(trUI('Resim'))}: Wikipedia</small>`:''}`,auto:6000,
+    acts:[['Kapat'],['Ayarlar',()=>openSetSec(d.bus==='bt'?'bt':d.bus==='jack'?'snd':'inp')]]})}
 if(H&&H.onDevice)H.onDevice(d=>devShow(d));
 // Arka plan yenilemesi (her 5 sn) Ayarlar'ı baştan çizer. Kullanıcı bir şey yazıyorsa ya da bir alanı
 // değiştirip henüz uygulamadıysa (Wi-Fi şifresi, şifre değiştirme, açılır listeler) çizilmez; yazılan silinmesin.
@@ -2343,9 +2342,9 @@ let toastActs=[];
 function notify(app,from,text,o={}){
   const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});
   if(st.dnd&&!o.force||!o.force&&(st.muted||{})[app]>Date.now()){st.unread=true;syncBell();return}
-  const t=$('#toast');t.classList.toggle('dev',!!o.art);t.querySelector('.nart').innerHTML=o.art||'';t.querySelector('.nart').classList.remove('photo');delete t.dataset.dev;
+  const t=$('#toast');t.classList.toggle('dev',!!o.dev);t.classList.toggle('noart',!!o.dev&&!o.art);t.querySelector('.nart').innerHTML=o.art||'';
   // Resimli kart (aygıt bağlandı): başlık aygıtın adı, altında kısa yazı
-  if(o.art){t.querySelector('.nt').textContent=from;t.querySelector('.nb').innerHTML=o.html||esc(text)}
+  if(o.dev){t.querySelector('.nt').textContent=from;t.querySelector('.nb').innerHTML=o.html||esc(text)}
   else{t.querySelector('.nt').innerHTML=I[app]+esc(trUI(APPS[app].n));t.querySelector('.nb').textContent=`${from}: ${text}`}t.dataset.app=app;
   toastActs=o.acts||[['Kapat'],['Aç',()=>openApp(app)]];
   $('#tActs').innerHTML=toastActs.map(([l],i)=>`<button class="sbtn${i===toastActs.length-1&&toastActs.length>1?'':' ghost'}" data-i="${i}">${esc(trUI(l))}</button>`).join('');
