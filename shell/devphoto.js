@@ -21,7 +21,6 @@
     const ks = Object.keys(c).sort((a, b) => c[b].t - c[a].t); ks.slice(24).forEach((x) => delete c[x]);
     try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* dolu */ }
   }
-  const toData = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ok(''); r.readAsDataURL(blob); });
   async function photo(name, online) {
     const q = query(name), key = q.toLowerCase();
     const want = tokens(q).filter((x) => !BRANDS.test(x) && !GENERIC.test(x));
@@ -29,21 +28,34 @@
     const c = cacheGet()[key];
     if (c && Date.now() - c.t < 30 * 864e5) return c.v || null;
     if (!online) return null;
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+    const W = window.hama && window.hama.wiki;
+    if (!W) return null;
     try {
-      const u = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=320&gsrsearch=' + encodeURIComponent(q);
-      const j = await (await fetch(u, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })).json();
-      const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index);
-      // Sayfa başlığı modelin ayırt edici bir kelimesini içermeli (yalnızca marka eşleşmesi = logo, kabul edilmez); SVG (logo/çizim) değil
-      const hit = pages.find((p) => p.thumbnail && !/\.svg\//i.test(p.thumbnail.source) && want.some((w) => tokens(p.title).some((x) => x === w || (w.length >= 5 && (x.startsWith(w) || w.startsWith(x))))));
+      // İstek sistem tarafından gider (main.js: hama:wiki). 429 vb. hata: kaydetme, sonra yeniden denenir
+      const j = await W('search', q);
+      if (!j || !j.pages) return null;
+      const pages = j.pages.slice().sort((a, b) => a.index - b.index);
+      // Sayfa başlığı modelin ayırt edici bir kelimesini içermeli (yalnızca marka eşleşmesi = logo, kabul edilmez); SVG (logo/çizim) değil.
+      // Birden çok sayfa uyarsa modele en çok benzeyen seçilir ("Galaxy Buds 2" > "Galaxy Buds serisi").
+      const score = (title) => {
+        const tt = tokens(title), flat = title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+        return want.reduce((n, w) => n + (flat.includes(w.replace(/[^\p{L}\p{N}]/gu, '')) ? 2 : tt.some((x) => w.length >= 5 && (x.startsWith(w) || w.startsWith(x))) ? 1 : 0), 0);
+      };
+      let hit = null, best = 0;
+      for (const p of pages) {
+        if (!p.thumbnail || /\.svg\//i.test(p.thumbnail.source)) continue;
+        const sc = score(p.title);
+        if (sc > best) { best = sc; hit = p; }
+      }
       let v = null;
       if (hit) {
-        const b = await (await fetch(hit.thumbnail.source, { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })).blob();
-        if (/^image\//.test(b.type) && b.size < 400000) { const d = await toData(b); if (d) v = { img: d, title: hit.title }; }
+        const r = await W('img', hit.thumbnail.source);
+        if (!r || r.status) return null;                                    // resim alınamadı: "yok" diye kaydetme
+        v = { img: r.img, title: hit.title };
       }
       cachePut(key, v);
       return v;
-    } catch { return null; } finally { clearTimeout(tm); }
+    } catch { return null; }
   }
 
   window.HamaDevPhoto = { photo, query };

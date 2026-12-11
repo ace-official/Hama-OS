@@ -758,6 +758,34 @@ handle('hama:adblockGet', (id) => {
 });
 handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? req : {}));
 
+// Aygıt kartının fotoğrafı: Wikipedia araması ve küçük resim. Kabuk değil buradan istenir; Wikimedia, tarayıcı kimliğiyle
+// gelen otomatik istekleri engelliyor, kendini tanıtan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
+const WIKI_UA = 'HamaOS/1 (device photo lookup)';
+ipcMain.handle('hama:wiki', async (e, kind, arg) => {
+  if (!win || win.isDestroyed() || e.sender !== win.webContents) return null;
+  const { net } = require('electron');
+  const get = (u) => net.fetch(u, { headers: { 'User-Agent': WIKI_UA, 'Api-User-Agent': WIKI_UA }, credentials: 'omit', signal: AbortSignal.timeout(8000) });
+  try {
+    if (kind === 'search') {
+      const q = String(arg || '').slice(0, 60).trim(); if (!q) return null;
+      const r = await get('https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=320&gsrsearch=' + encodeURIComponent(q));
+      if (!r.ok) return { status: r.status };
+      const j = await r.json();
+      return { pages: Object.values((j.query && j.query.pages) || {}).map((p) => ({ index: p.index, title: String(p.title || ''), thumbnail: p.thumbnail ? { source: String(p.thumbnail.source) } : null })) };
+    }
+    if (kind === 'img') {
+      const u = new URL(String(arg || ''));
+      if (u.protocol !== 'https:' || !/^(upload|thumb)\.wikimedia\.org$/.test(u.hostname)) return null;
+      const r = await get(u.href);
+      if (!r.ok) return { status: r.status };
+      const type = String(r.headers.get('content-type') || '').split(';')[0];
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
+      const buf = Buffer.from(await r.arrayBuffer());
+      return buf.length < 400000 ? { img: `data:${type};base64,${buf.toString('base64')}` } : null;
+    }
+  } catch { /* çevrimdışı ya da zaman aşımı */ }
+  return null;
+});
 // Sayfanın Notification API'si (webview-preload) izni buradan sorar
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;

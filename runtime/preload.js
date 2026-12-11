@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('hama', {
   audioSelect: (sink, port) => ipcRenderer.invoke('hama:audioSelect', String(sink), String(port || '')),
   onAudio: (cb) => ipcRenderer.on('hama:audio', (_e, i) => cb(i)),
   onDevice: (cb) => ipcRenderer.on('hama:device', (_e, d) => cb(d)),
+  wiki: (kind, arg) => ipcRenderer.invoke('hama:wiki', kind, arg),
   mic: () => ipcRenderer.invoke('hama:mic'),
   micSet: (o) => ipcRenderer.invoke('hama:micSet', o),
   onMic: (cb) => ipcRenderer.on('hama:mic', (_e, m) => cb(m)),
