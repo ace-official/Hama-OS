@@ -2510,7 +2510,13 @@ async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'
   // Pencerenin görüntüsü, kabuk onu gerçekten çizip ekran sunucusuna gönderdikten sonra alınır. Sayım (mark) pencere
   // gösterildikten SONRA başlar ve 2 kare beklenir: önce başlatılınca başlatıcının kapanış karesi sayılıyor, görüntü
   // pencere çizilmeden alınıyor, arkadaki alan büyüyordu. İkinci kareyi caKick garanti eder.
-  show();H.comp('mark').catch(()=>{});await caRafs(2);el.classList.add('cash');caKick();await H.comp('fresh 2 160').catch(()=>{});const r=el.getBoundingClientRect();
+  show();H.comp('mark').catch(()=>{});await caRafs(2);el.classList.add('cash');caKick();
+  // Ağır pencere (Ayarlar, Dosyalar...) gerçek makinede 160 ms içinde çizilemiyordu; süre dolunca görüntü yine alınıyor, pencerenin
+  // yerine arkası büyüyordu (web uygulamasının penceresi hafif olduğu için onda görünmüyordu). Artık 700 ms beklenir; kare yine
+  // gelmezse (ekran sunucusu "zaman" der) eski görüntü canlandırılmaz, pencere animasyonsuz görünür.
+  const fresh=await H.comp('fresh 2 700').catch(()=>false);
+  if(fresh!==true){await H.comp(`drop ${f}`).catch(()=>{});el.classList.remove('cash');return true}
+  const r=el.getBoundingClientRect();
   const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}; anim ${w} ${caEnd(r,1)} ${ms} ${ease}; wait ${w}`).catch(()=>false))===true;
   await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
 function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}

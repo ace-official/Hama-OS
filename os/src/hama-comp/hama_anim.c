@@ -173,9 +173,10 @@ send_line(struct hama_client *c, const char *s)
 
 /* Açılış animasyonunda pencerenin görüntüsü, kabuk o pencereyi gerçekten çizip gönderdikten sonra alınmalı.
  * Yoksa (yavaş ekran kartında) görüntü pencerenin arkasındaki alan olur. "mark": sayaç sıfırlanır, kabuğun
- * yüzeyi izlenir; "fresh N MS": mark'tan beri N yeni kare geldiyse hemen, yoksa gelince ya da MS sonra yanıt. */
+ * yüzeyi izlenir; "fresh N MS": mark'tan beri N yeni kare geldiyse hemen "ok", gelince "ok"; MS içinde
+ * gelmezse hata ("zaman"). Hata alan kabuk eski görüntüyü canlandırmaz. */
 static void
-fresh_reply(struct hama_client *c)
+fresh_reply(struct hama_client *c, bool ok)
 {
 	if (!c->fr_waiting) {
 		return;
@@ -185,7 +186,7 @@ fresh_reply(struct hama_client *c)
 		wl_event_source_timer_update(c->fr_timer, 0);
 	}
 	char line[64];
-	snprintf(line, sizeof(line), "%s ok\n", c->fr_req);
+	snprintf(line, sizeof(line), ok ? "%s ok\n" : "%s err zaman\n", c->fr_req);
 	send_line(c, line);
 }
 
@@ -207,7 +208,7 @@ fresh_handle_commit(struct wl_listener *listener, void *data)
 	if (c->fr_surface && (c->fr_surface->current.committed & WLR_SURFACE_STATE_BUFFER)) {
 		c->fr_count++;
 		if (c->fr_waiting && c->fr_count >= c->fr_want) {
-			fresh_reply(c);
+			fresh_reply(c, true);
 		}
 	}
 }
@@ -218,13 +219,13 @@ fresh_handle_destroy(struct wl_listener *listener, void *data)
 	(void)data;
 	struct hama_client *c = wl_container_of(listener, c, fr_destroy);
 	fresh_stop(c);
-	fresh_reply(c);
+	fresh_reply(c, false);
 }
 
 static int
 fresh_timeout(void *data)
 {
-	fresh_reply(data);
+	fresh_reply(data, false);
 	return 0;
 }
 
