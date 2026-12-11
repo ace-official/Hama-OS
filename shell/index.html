@@ -57,6 +57,7 @@
 
   <!-- Bildirim -->
   <div class="pop right top" id="toast" role="alert">
+    <div class="nart" aria-hidden="true"></div>
     <div class="nt"><span class="ic-discord"></span>Discord</div>
     <div class="nb"></div>
     <div class="row" id="tActs"></div>
@@ -156,6 +157,7 @@ const I={
   music:S('<path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>',F),
   photos:S('<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',F),
   calc:S('<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-5.97 4.06L14.09 6l1.41 1.41L16.91 6l1.06 1.06-1.41 1.41 1.41 1.41-1.06 1.06-1.41-1.4-1.41 1.41-1.06-1.06 1.41-1.41-1.41-1.42zM6.25 7.72h5v1.5h-5v-1.5zM11.5 16h-2v2H8v-2H6v-1.5h2v-2h1.5v2h2V16zm6.5 1.25h-5v-1.5h5v1.5zm0-2.5h-5v-1.5h5v1.5z"/>',F),
+  saatler:S('<path d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39 6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 0 0 0-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>',F),
   notes:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>',F),
   term:S('<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z"/>',F),
   camera:S('<circle cx="12" cy="12" r="3.2"/><path d="M9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>',F),
@@ -240,7 +242,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',notes:'#D9AC1F',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const WEBHOST={};
 const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
@@ -279,6 +281,7 @@ const APPS={
         else{if(e==='Hata')e='';if(ops.includes(k)&&ops.includes(e.slice(-1)))e=e.slice(0,-1);if(ops.includes(k)&&!e)return;e+=k}show()};
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
+  saatler:{n:'Saatler',w:760,h:600,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('saatler',el.querySelector('.ahost'))}},
   notes:{n:'Notlar',w:520,h:420,flush:1,body:()=>`<div class="ed"><div class="fbar nbar"><span class="nst" id="nSt"></span><button class="sbtn" id="nSave" disabled title="Ctrl+S">Kaydet</button></div><textarea class="note" id="note" spellcheck="false" placeholder="Not yaz…"></textarea></div>`,
     init(el){const t=el.querySelector('#note'),b=el.querySelector('#nSave'),stx=el.querySelector('#nSt');let saved='';try{saved=localStorage.getItem('hama:notes')||''}catch{}t.value=saved;
       const sync=()=>{const d=t.value!==saved;b.disabled=!d;stx.textContent=d?'Kaydedilmedi':'';stx.classList.toggle('dirty',d)};
@@ -481,7 +484,27 @@ const outRows=()=>{if(!aOuts)return '<div class="empty">Yükleniyor...</div>';if
 function loadOuts(force){if(!H||!H.audioOuts||(!force&&Date.now()-aT<2500))return;aT=Date.now();
   H.audioOuts().then(o=>{if(!o)return;const ch=JSON.stringify(o.list)!==JSON.stringify(aOuts&&aOuts.list);aOuts=o;if(ch&&wins.settings&&wins.settings.dataset.sec==='snd')renderSettings(wins.settings)}).catch(()=>{})}
 if(H&&H.onAudio)H.onAudio(i=>{if(!i)return;aT=0;loadOuts(true);setTimeout(pull,400);if(i.reason==='list')return;
-  $('#osdIco').innerHTML=I[AOI[i.kind]]||I.speaker;$('#osdTxt').textContent=String(i.name||'');$('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),2200)});
+  // Kulaklık takıldı: resimli kart. Bluetooth/USB ses aygıtı: kartı aygıt izleyicisi gösterir; gelmezse kısa gösterge
+  if(i.reason==='plug'&&i.kind==='phones'){devShow({kind:'wired',name:trUI('Kulaklık'),bus:'jack'});return}
+  if(i.reason==='new'&&(i.kind==='bt'||i.kind==='usb')){setTimeout(()=>{if(Date.now()-devLast>9000)audioOsd(i)},3500);return}
+  audioOsd(i)});
+function audioOsd(i){$('#osdIco').innerHTML=I[AOI[i.kind]]||I.speaker;$('#osdTxt').textContent=String(i.name||'');$('#osd').classList.add('txt','open');clearTimeout(osdT);osdT=setTimeout(()=>$('#osd').classList.remove('open'),2200)}
+/* Aygıt bağlandı kartı: kulaklık, fare, klavye, oyun kolu... (resimler devart.js'te) */
+let devLast=0;
+async function devShow(d){if(!d||!d.name)return;try{await loadScript('devart.js')}catch{return}
+  const A=window.HamaDevArt;if(!A)return;const c=A.classify(d);devLast=Date.now();const b=d.battery;
+  const bat=b!=null&&isFinite(b)?`<br><span class="devbat${b<=20?' low':''}"><i><b style="width:${Math.max(2,Math.round(b*16/100))}px"></b></i>${LANG()==='en'?b+'%':'%'+b}</span>`:'';
+  const tag='d'+Date.now();
+  notify('settings',String(d.name).slice(0,60),trUI('Bağlandı'),{art:A.svg(c),html:`<b>${esc(trUI('Bağlandı'))}</b> · ${esc(trUI(A.fun(c.kind)))}${bat}`,auto:6000,
+    acts:[['Kapat'],['Ayarlar',()=>openSetSec(d.bus==='bt'?'bt':d.bus==='jack'?'snd':'inp')]]});
+  const t=$('#toast');t.dataset.dev=tag;
+  // İnternet varsa aygıtın gerçek fotoğrafı gelince çizimin yerine geçer (kart hâlâ açıksa)
+  if(d.bus==='jack')return;
+  const ph=await A.photo(d.name,st.online!==false&&navigator.onLine).catch(()=>null);
+  if(!ph||t.dataset.dev!==tag||!t.classList.contains('open'))return;
+  const im=new Image();im.alt='';im.src=ph.img;im.onload=()=>{if(t.dataset.dev!==tag)return;const a=t.querySelector('.nart');a.innerHTML='';a.appendChild(im);a.classList.add('photo');
+    t.querySelector('.nb').insertAdjacentHTML('beforeend',`<small class="devsrc">${esc(trUI('Resim'))}: Wikipedia</small>`)}}
+if(H&&H.onDevice)H.onDevice(d=>devShow(d));
 // Arka plan yenilemesi (her 5 sn) Ayarlar'ı baştan çizer. Kullanıcı bir şey yazıyorsa ya da bir alanı
 // değiştirip henüz uygulamadıysa (Wi-Fi şifresi, şifre değiştirme, açılır listeler) çizilmez; yazılan silinmesin.
 function editing(m){if(!m)return false;const a=document.activeElement;
@@ -1454,7 +1477,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','camera','notes','sysmon','security','printers','install'];
+const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -2082,7 +2105,7 @@ const GAMEAPPS=['sudoku','solitaire','chess','mines'];
 const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))):loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
-  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,
+  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,
     setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
@@ -2320,7 +2343,10 @@ let toastActs=[];
 function notify(app,from,text,o={}){
   const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});
   if(st.dnd&&!o.force||!o.force&&(st.muted||{})[app]>Date.now()){st.unread=true;syncBell();return}
-  const t=$('#toast');t.querySelector('.nt').innerHTML=I[app]+esc(trUI(APPS[app].n));t.querySelector('.nb').textContent=`${from}: ${text}`;t.dataset.app=app;
+  const t=$('#toast');t.classList.toggle('dev',!!o.art);t.querySelector('.nart').innerHTML=o.art||'';t.querySelector('.nart').classList.remove('photo');delete t.dataset.dev;
+  // Resimli kart (aygıt bağlandı): başlık aygıtın adı, altında kısa yazı
+  if(o.art){t.querySelector('.nt').textContent=from;t.querySelector('.nb').innerHTML=o.html||esc(text)}
+  else{t.querySelector('.nt').innerHTML=I[app]+esc(trUI(APPS[app].n));t.querySelector('.nb').textContent=`${from}: ${text}`}t.dataset.app=app;
   toastActs=o.acts||[['Kapat'],['Aç',()=>openApp(app)]];
   $('#tActs').innerHTML=toastActs.map(([l],i)=>`<button class="sbtn${i===toastActs.length-1&&toastActs.length>1?'':' ghost'}" data-i="${i}">${esc(trUI(l))}</button>`).join('');
   clearTimeout(t._hide);if(o.auto)t._hide=setTimeout(()=>{if(t.classList.contains('open')){t.classList.remove('open');st.unread=true;syncBell()}},o.auto);
@@ -3554,6 +3580,79 @@ let lastAct=Date.now();
 setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-lastAct,lim=st.idle*60000;
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
+/* ---------- Saatler: alarm ve zamanlayıcı ----------
+   Saatler uygulaması kapalıyken de çalışır; veriler hama:saatler kaydında. Bilgisayar uykudayken çalamaz: uyanınca
+   10 dakikaya kadar gecikmiş alarm yine çalar. Yarım saat içinde alarm/zamanlayıcı varsa AOD bilgisayarı uyutmaz. */
+const CK_KEY='hama:saatler';
+const ckD=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(CK_KEY)||'{}')||{}}catch{}return Object.assign({alarms:[],cities:[],timer:null,sw:null,snz:[]},d)})();
+const ckL=new Set();
+const ckSave=()=>{try{localStorage.setItem(CK_KEY,JSON.stringify(ckD))}catch{}};
+const ckEmit=()=>ckL.forEach(f=>{try{f()}catch{}});
+const ckDay=(a,c)=>!a.days||!a.days.length||a.days.includes(c.getDay());
+// Bir sonraki ve en son geçmiş çalma anı (tekrarsız alarmda gün sınırı yok)
+function ckNext(a,now){const d=new Date(now);for(let i=0;i<8;i++){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,a.h,a.m,0,0);if(c.getTime()>now&&ckDay(a,c))return c.getTime()}return now+864e5}
+function ckPrev(a,now){const d=new Date(now);for(let i=0;i<8;i++){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i,a.h,a.m,0,0);if(c.getTime()<=now&&ckDay(a,c))return c.getTime()}return 0}
+const ckHM=(h,m)=>new Date(2000,0,1,h,m).toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});
+let ckCur=null,ckAC=null,ckSnd=null,ckPrevT=0,ckVol=null;
+// Sesler: WebAudio ile üretilir (dosya yok). Çalarken ses yavaşça yükselir.
+function ckSoundStart(name,ramp){ckSoundStop();try{ckAC=ckAC||new AudioContext();if(ckAC.state==='suspended')ckAC.resume()}catch{return}
+  const ac=ckAC,out=ac.createGain(),t0=ac.currentTime;out.connect(ac.destination);
+  out.gain.setValueAtTime(ramp?.14:.6,t0);if(ramp)out.gain.linearRampToValueAtTime(.9,t0+30);
+  const note=(f,t,d,type,v,f2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.8);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)};
+  const P={marimba:{len:2.4,play:t=>[523.25,659.25,783.99,1046.5,783.99,659.25].forEach((f,i)=>{note(f,t+i*.16,.55,'sine',.42);note(f*4,t+i*.16,.1,'sine',.07)})},
+    zil:{len:2,play:t=>[0,.5].forEach(o=>{note(880,t+o,1.4,'sine',.32);note(2429,t+o,.8,'sine',.11);note(4752,t+o,.4,'sine',.05)})},
+    dijital:{len:1.4,play:t=>{for(let i=0;i<4;i++)note(1760,t+i*.15,.09,'square',.1)}},
+    kus:{len:2.8,play:t=>[[2600,3400],[2900,2300],[3100,3900],[2500,3300]].forEach(([a,b],i)=>note(a,t+i*.22+(i>1?.6:0),.16,'sine',.22,b))}};
+  const s=P[name]||P.marimba;let next=ac.currentTime+.05;const sched=()=>{while(next<ac.currentTime+1.5){s.play(next);next+=s.len}};sched();
+  ckSnd={out,iv:setInterval(sched,400)}}
+function ckSoundStop(){if(!ckSnd)return;clearInterval(ckSnd.iv);try{ckSnd.out.gain.cancelScheduledValues(0);ckSnd.out.disconnect()}catch{}ckSnd=null}
+function ckRing(r){if(ckCur&&ckCur.kind==='alarm'&&r.kind==='alarm'&&ckCur.a.id===r.a.id)return;ckCur=r;
+  // Ekran AOD'de ya da kararmışsa uyan
+  if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide()}
+  if(bo.dataset.wake)wake();
+  let el=$('#ckRing');if(!el){el=document.createElement('div');el.id='ckRing';el.setAttribute('role','alertdialog');el.setAttribute('aria-live','assertive');document.body.appendChild(el)}
+  const isT=r.kind==='timer',a=r.a||{};
+  el.innerHTML=`<div class="ckr-ic">${I.saatler}</div><div class="ckr-t notr">${isT?esc(trUI('Süre doldu')):esc(ckHM(a.h,a.m))}</div>
+    <div class="ckr-l">${esc(isT?(r.label||trUI('Zamanlayıcı')):(a.label||trUI('Alarm')))}</div>
+    <div class="ckr-b">${isT?`<button class="sbtn ghost" data-ck="again">+1 ${esc(trUI('dk'))}</button>`:`<button class="sbtn ghost" data-ck="snooze">${esc(trUI('Ertele'))} · ${a.snooze||5} ${esc(trUI('dk'))}</button>`}<button class="sbtn" data-ck="stop">${esc(trUI(isT?'Tamam':'Kapat'))}</button></div>`;
+  el.classList.add('show');setTimeout(()=>{const b=el.querySelector('[data-ck=stop]');b&&b.focus()},50);
+  // Ses çok kısıksa alarm boyunca biraz aç, sonra geri al
+  if(H&&ckVol===null&&st.vol<25){ckVol=st.vol;setVol(40,true)}
+  ckSoundStart(isT?'dijital':(a.sound||'marimba'),!isT);
+  clearTimeout(ckRing._t);ckRing._t=setTimeout(()=>ckStop(true),10*60e3)}
+function ckStop(missed){const el=$('#ckRing');if(el)el.classList.remove('show');ckSoundStop();clearTimeout(ckRing._t);
+  if(ckVol!==null){setVol(ckVol,true);ckVol=null}
+  const r=ckCur;ckCur=null;
+  if(missed&&r)notify('saatler',trUI('Saatler'),r.kind==='timer'?trUI('Zamanlayıcının süresi doldu'):`${r.a.label||trUI('Alarm')} (${ckHM(r.a.h,r.a.m)}) ${trUI('çaldı, cevap verilmedi')}`,{force:true,acts:[['Kapat'],['Aç',()=>openApp('saatler')]]})}
+document.addEventListener('click',e=>{const b=e.target.closest('#ckRing [data-ck]');if(!b)return;const r=ckCur;const k=b.dataset.ck;ckStop(false);if(!r)return;
+  if(k==='snooze'){const m=r.a.snooze||5;ckD.snz=[...(ckD.snz||[]).filter(z=>z.id!==r.a.id),{id:r.a.id,at:Date.now()+m*60000}];ckSave();ckEmit();hint(`${m} ${trUI('dakika sonra tekrar çalacak')}`)}
+  if(k==='again')CKAPI.timerStart(60000,r.label)});
+function ckTick(){const now=Date.now();let ch=false;
+  for(const a of ckD.alarms){if(!a.on)continue;
+    if(!a.days||!a.days.length){if(a.at&&now>=a.at){a.on=false;a.done=a.at;ch=true;if(now-a.at<6e5)ckRing({kind:'alarm',a})}}
+    else{const p=ckPrev(a,now);if(p&&p>(a.since||0)&&p!==a.done&&now-p<6e5){a.done=p;ch=true;ckRing({kind:'alarm',a})}}}
+  if(ckD.snz&&ckD.snz.length)ckD.snz=ckD.snz.filter(z=>{if(now<z.at)return true;ch=true;const a=ckD.alarms.find(x=>x.id===z.id);if(a&&now-z.at<6e5)ckRing({kind:'alarm',a});return false});
+  const T=ckD.timer;if(T&&T.end&&now>=T.end){ckD.timer=null;ch=true;ckRing({kind:'timer',label:T.label})}
+  if(ch){ckSave();ckEmit()}}
+setInterval(ckTick,1000);
+const ckSoon=()=>{const now=Date.now(),lim=now+30*60e3;return ckD.alarms.some(a=>a.on&&CKAPI.nextAt(a,now)<lim)||!!(ckD.timer&&ckD.timer.end)||!!(ckD.snz&&ckD.snz.length)};
+const CKAPI={data:()=>ckD,save(){ckSave();ckEmit()},on(f){ckL.add(f);return()=>ckL.delete(f)},
+  sounds:[['marimba','Marimba'],['zil','Zil'],['dijital','Dijital'],['kus','Kuşlar']],
+  nextAt:(a,now)=>(!a.days||!a.days.length)&&a.at&&a.at>now?a.at:ckNext(a,now),
+  putAlarm(e){const now=Date.now(),a={...e,id:e.id||'a'+now.toString(36),since:now,done:0};if(a.on===undefined)a.on=true;
+    if(!a.days||!a.days.length)a.at=ckNext(a,now);else delete a.at;
+    const i=ckD.alarms.findIndex(x=>x.id===a.id);if(i<0)ckD.alarms.push(a);else ckD.alarms[i]=a;ckD.alarms.sort((x,y)=>x.h*60+x.m-(y.h*60+y.m));
+    ckD.snz=(ckD.snz||[]).filter(z=>z.id!==a.id);ckSave();ckEmit()},
+  delAlarm(id){ckD.alarms=ckD.alarms.filter(x=>x.id!==id);ckD.snz=(ckD.snz||[]).filter(z=>z.id!==id);ckSave();ckEmit()},
+  preview(n){if(ckCur)return;ckSoundStart(n,false);clearTimeout(ckPrevT);ckPrevT=setTimeout(()=>{if(!ckCur)ckSoundStop()},3200)},
+  stopPreview(){if(!ckCur){clearTimeout(ckPrevT);ckSoundStop()}},
+  timerLeft(){const T=ckD.timer;return !T?0:T.end?Math.max(0,T.end-Date.now()):T.left},
+  timerStart(ms,label){ckD.timer={dur:ms,end:Date.now()+ms,left:ms,label:label||''};ckSave();ckEmit()},
+  timerPause(){const T=ckD.timer;if(T&&T.end){T.left=Math.max(0,T.end-Date.now());T.end=0;ckSave();ckEmit()}},
+  timerResume(){const T=ckD.timer;if(T&&!T.end){T.end=Date.now()+T.left;ckSave();ckEmit()}},
+  timerCancel(){ckD.timer=null;ckSave();ckEmit()},
+  timerAdd(ms){const T=ckD.timer;if(!T)return;T.dur+=ms;if(T.end)T.end+=ms;else T.left+=ms;ckSave();ckEmit()}};
 /* ---------- Her zaman açık ekran ---------- */
 // Kilitliyken bir süre dokunulmazsa kararmış kilit ekranında saat, tarih, pil ve bildirimler görünür. OLED'de siyah pikseller yanmaz,
 // bu yüzden pil harcamaz. İçerik her dakika biraz yer değiştirir (iz kalmasın), parlaklık düşürülür; dokununca kilit ekranı gelir.
@@ -3585,7 +3684,7 @@ setInterval(()=>{const now=Date.now(),gap=now-aodTickT;aodTickT=now;
   if(gap>30000&&document.body.classList.contains('aod')){lastAct=now;aodHide();return}
   if(!aodOn()||!locked()||lock.classList.contains('auth')||$('#welcome').classList.contains('show')||bo.classList.contains('show')){aodHide();return}
   if(now-lastAct>20000)aodShow();
-  if(document.body.classList.contains('aod')){if(st.charging||st.bat==null)aodSince=now;else if(now-aodSince>AOD_SLEEP&&H){aodSince=now;H.power('suspend').catch(()=>{})}}},2000);
+  if(document.body.classList.contains('aod')){if(st.charging||st.bat==null)aodSince=now;else if(now-aodSince>AOD_SLEEP&&H&&!ckSoon()){aodSince=now;H.power('suspend').catch(()=>{})}}},2000);
 /* ---------- Kilit ---------- */
 // Gerçek sistemde dil, sistemden gelince uygulanır (önce yanlış dile çevrilmesin)
 if(!H||st.lang){curLang=LANG();applyLang()}

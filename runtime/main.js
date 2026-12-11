@@ -21,6 +21,7 @@ const rivo = require('./rivo');
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
 const adblock = optional('./adblock', { blocks: () => false, pageExtras: () => null, get: () => ({ on: false }), set: () => null });
+const devices = optional('./devices', { start: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
@@ -1063,5 +1064,7 @@ app.whenReady().then(() => {
   sec.init(sys, (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:sec', ev); }).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
   audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); });
+  // Kulaklık, fare, klavye, oyun kolu... bağlanınca kabuk resimli bir kart gösterir
+  devices.start((d) => { if (win && !win.isDestroyed()) win.webContents.send('hama:device', d); });
 });
 app.on('window-all-closed', () => app.quit());

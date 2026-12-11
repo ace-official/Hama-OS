@@ -34,3 +34,5 @@ libva-wayland2
 intel-media-va-driver
 i965-va-driver
 mesa-va-drivers
+# Aygıt bağlandı kartı (1.3.4): Bluetooth bağlantılarını D-Bus'tan dinlemek için gdbus
+libglib2.0-bin
