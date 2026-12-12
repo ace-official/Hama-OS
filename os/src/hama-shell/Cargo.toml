@@ -1,0 +1,20 @@
+[package]
+name = "hama-shell"
+version = "0.1.0"
+edition = "2021"
+description = "Hama OS kabuğu (Orbit), Rust ile: raf, başlatıcı, hızlı ayarlar, bildirimler, widgetlar"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "wgpu", "wayland", "crisp", "web-colors", "svg", "canvas", "tokio", "advanced"] }
+iced_layershell = "0.19.1"
+iced_runtime = "0.14"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
