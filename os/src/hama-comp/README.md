@@ -27,30 +27,44 @@ Rivo (Mağaza'dan yüklenen isteğe bağlı uygulama) Flathub programlarını Fl
 Bu programların pencerelerini ekran sunucusu yönetir:
 
 - "Yabancı" pencere: X11 (Xwayland) pencereleri, `wp_security_context` ile bağlanan Flatpak
-  programları ve `xdg-desktop-portal-gtk`. Kabuğun pencerelerinin üstündeki ayrı bir katmanda durur,
-  çalışma alanını (`area`) kaplar; tam ekran isteyen oyun rafı da kaplar.
+  programları ve `xdg-desktop-portal-gtk`. Kabuğun pencerelerinin üstündeki ayrı bir katmanda,
+  çalışma alanında (`area`) yüzer: programın istediği boyutta ortada açılır (aynı yerde başka pencere
+  varsa çapraz kayar), alandan büyük isteyen büyütülmüş açılır; tam ekran isteyen oyun rafı da kaplar.
+  Birden çok pencere aynı anda görünür; tıklanan öne gelir.
+- Taşıma/boyutlandırma: çerçevesini kendisi çizen programlar (GTK, Sober) `xdg_toplevel.move/resize`
+  ister (X11'de `_NET_WM_MOVERESIZE`); bizim çizdiğimiz çubukta başlıktan sürükle, kenarın 7 px
+  dışından ya da çubuğun üst kenarından boyutlandır. Büyütülmüş pencere sürüklenince eski boyutuna
+  döner (imleç başlıkta aynı oranda kalır); ekranın üst kenarına bırakılan pencere büyür; başlığa çift
+  tıklama büyütür/geri alır. Pencere alanın dışına kaçamaz (başlığından tutulabilecek kadar kalır).
+- `wm_capabilities`: wlroots bit bayraklarıyla (`WLR_XDG_TOPLEVEL_WM_CAPABILITIES_*`) küçült, büyüt
+  ve tam ekran bildirilir. 1.3.7'ye kadar protokol sıra numaraları gidiyordu; küçültme hiç
+  bildirilmediği için GTK'nın küçült tuşu pasifti.
 - Arayüz süzgeci: Flatpak'in kendisi yalnızca güvenlik bağlamı arayüzünü görür (Rivo açıkken);
   kutudaki programlar kısıtlı bir listeyi görür (ekran görüntüsü, giriş yakalama vb. yok).
   Başka kökteki (chroot/kapsayıcı) süreçler reddedilir.
-- Komutlar: `area X Y W H [TH]` (TH: kabuğun çizdiği başlık çubuğu yüksekliği), `cover 0|1`
+- Komutlar: `area X Y W H [TH]` (TH: başlık çubuğu yüksekliği, kabuğun pencere başlığıyla aynı), `cover 0|1`
   (menü/kilit açıkken gizle), `wshow ID [X Y W H]`, `wmin ID|all [X Y W H]` (X Y W H: raftaki
   simgenin yeri; animasyon oraya küçülür/oradan büyür), `wclose ID|all`, `rivo 1` (yanıt: X11
-  DISPLAY), `wlist` (olaylara abone ol).
-- Olaylar (`!` ile başlar): `view ID\tAPPID\tBAŞLIK\tGÖRÜNÜR\tDEKOR`, `title ID\tBAŞLIK`, `gone ID`,
+  DISPLAY), `wlist` (olaylara abone ol), `wmax ID [0|1]` (büyüt/geri al), `deco ARKA YAZI ÜZERİNE
+  YAZI-TİPİ PX KALINLIK` (başlık çubuğunun görünümü: renkler `#rrggbbaa`, yazı tipinde boşluk yerine `+`).
+- Olaylar (`!` ile başlar): `view ID\tAPPID\tBAŞLIK\tGÖRÜNÜR\t0` (son alan eskiden kabuğun çubuk
+  çizip çizmeyeceğiydi, artık hep 0), `title ID\tBAŞLIK`, `gone ID`,
   `focus ID|0`, `minreq ID` (program küçültülmek istedi), `key super` (yabancı pencere odaktayken
   tek başına Super).
-- Başlık çubuğu: GTK programları kendi çubuğunu çizer (simge durumuna küçült + kapat, GSettings
-  `90_hama-rivo.gschema.override`). Kendi çubuğu olmayan pencereler (xdg-decoration'da sunucu
-  tarafı, X11'de `decorations` tam) `DEKOR=1` alır: alan TH kadar aşağı kayar, kabuk üstüne Hama
-  çubuğunu koyar.
+- Başlık çubuğu: GTK programları kendi çubuğunu çizer (küçült + büyüt + kapat, GSettings
+  `90_hama-rivo.gschema.override`). Kendi çubuğu olmayan pencerelerin (xdg-decoration'da sunucu
+  tarafı, X11'de `decorations` tam) çubuğunu ekran sunucusu çizer (`hama_deco.c`, cairo + pango):
+  pencerenin sahne ağacında, içeriğin hemen üstünde, onunla birlikte taşınır ve üst üste binmede
+  doğru sırada kalır. Görünüm kabuğun pencere başlığıyla aynı (ikon, ad, küçült/büyüt/kapat, kapat
+  üzerine gelince #C2456B); renk ve yazı tipini kabuk `deco` ile verir, ekran ölçeğinde net çizilir.
+  Simge: Flatpak'in dışa aktardığı hicolor PNG (`app_id` doğrulanır).
 - Animasyonlar ekran sunucusunda: açılış (doğru boyutta ilk kare beklenir), kapanış, küçültme ve
-  geri getirme. Yeni pencere açılınca diğerleri geri çekilir; kapanınca/küçülünce en son geri
-  çekilen geri gelir.
+  geri getirme.
 - Oyunlar için imleç kilitleme/sınırlama (`pointer-constraints-v1`).
 
 ## Derleme (Ubuntu 26.04, wlroots 0.19)
 
-    apt install meson ninja-build pkg-config libwlroots-0.19-dev libxkbcommon-dev wayland-protocols
+    apt install meson ninja-build pkg-config libwlroots-0.19-dev libxkbcommon-dev wayland-protocols libpango1.0-dev libcairo2-dev
     meson setup build --buildtype=release && ninja -C build
     strip -o ../../rootfs/usr/local/bin/hama-comp build/hama-comp
 

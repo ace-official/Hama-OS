@@ -5,8 +5,10 @@
  * Hama Rivo pencereleri (Flatpak programları ve X11 oyunları).
  *
  * Kabuk (Hama'nın Electron arayüzü) her zaman en altta, tüm ekranı kaplar. Rivo pencereleri onun
- * üstünde ayrı bir katmanda, rafın dışında kalan "çalışma alanına" yayılır (tam ekran isteyen oyun tüm
- * ekranı kaplar). Kabuk bunları animasyon soketinden yönetir: gösterir, küçültür, kapatır; menü ya da kilit
+ * üstünde ayrı bir katmanda, rafın dışında kalan "çalışma alanında" yüzer: taşınır, kenarından
+ * boyutlandırılır, büyütülünce alanı kaplar (tam ekran isteyen oyun tüm ekranı kaplar). Çerçevesini kendisi
+ * çizmeyen pencerenin başlık çubuğunu ekran sunucusu çizer (hama_deco.c).
+ * Kabuk bunları animasyon soketinden yönetir: gösterir, küçültür, kapatır; menü ya da kilit
  * ekranı açıkken tamamen gizler ("cover"). Yeni pencere, başlık ve odak değişiklikleri kabuğa "!" ile
  * başlayan satırlarla bildirilir.
  *
@@ -16,6 +18,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <sys/types.h>
 #include <wayland-server-core.h>
 #include <wlr/util/box.h>
@@ -45,6 +48,11 @@ void hama_wm_view_deco(struct cg_view *view);
 void hama_wm_view_minreq(struct cg_view *view);
 /* Wayland istemcisi Rivo programı mı (Flatpak ya da yardımcısı) */
 bool hama_wm_client_foreign(struct cg_server *server, const struct wl_client *client);
+/* Yüzen pencereler: her kare (boyut/çubuk), programın taşıma/boyutlandırma/büyütme istekleri */
+void hama_wm_view_commit(struct cg_view *view);
+void hama_wm_view_request_grab(struct cg_view *view, uint32_t edges, bool move);
+void hama_wm_view_request_max(struct cg_view *view, bool max);
+bool hama_wm_view_configure_req(struct cg_view *view, int w, int h);
 /* hama_anim.c: animasyon sırasında pencereyi (ve iletişim kutularını) örter/geri açar; küçültülmüş olan kapalı kalır */
 void hama_wm_view_veil(struct cg_view *root, bool veiled);
 
@@ -53,10 +61,14 @@ bool hama_wm_can_focus(struct cg_view *view);
 void hama_wm_focused(struct cg_view *view);
 void hama_wm_key(struct cg_seat *seat, uint32_t sym, bool pressed);
 bool hama_wm_pointer_locked(struct cg_seat *seat);
+/* İmleç hareketi / tuşu: başlık çubuğu, kenardan boyutlandırma, sürükleme. true: pencereye gönderilmez
+ * (tuş için: odak değişikliğini biz yaptık) */
+bool hama_wm_pointer_motion(struct cg_seat *seat, uint32_t time);
+bool hama_wm_pointer_button(struct cg_seat *seat, uint32_t button, bool pressed, uint32_t time);
 void hama_wm_pointer_clamp(struct cg_seat *seat, double *dx, double *dy);
 void hama_wm_pointer_focus(struct cg_seat *seat);
 
-/* Soket komutları (hama_anim.c): area, cover, wshow, wmin, wclose, rivo, wlist. İşlendiyse true. */
+/* Soket komutları (hama_anim.c): area, cover, wshow, wmin, wmax, wclose, deco, rivo, wlist. İşlendiyse true. */
 bool hama_wm_cmd(struct cg_server *server, const char *verb, int argc, char **argv, char *out, size_t outlen,
 		 const char **err);
 void hama_wm_list(struct cg_server *server);

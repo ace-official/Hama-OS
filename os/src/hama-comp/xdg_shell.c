@@ -14,6 +14,7 @@
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/log.h>
 
+#include "seat.h"
 #include "server.h"
 #include "view.h"
 #include "xdg_shell.h"
@@ -186,7 +187,8 @@ maximize(struct cg_view *view, int output_width, int output_height)
 {
 	struct cg_xdg_shell_view *xdg_shell_view = xdg_shell_view_from_view(view);
 	wlr_xdg_toplevel_set_size(xdg_shell_view->xdg_toplevel, output_width, output_height);
-	wlr_xdg_toplevel_set_maximized(xdg_shell_view->xdg_toplevel, true);
+	/* Hama: Rivo penceresi yüzerken büyütülmüş sayılmaz (GTK gölgesini ve köşelerini buna göre çizer) */
+	wlr_xdg_toplevel_set_maximized(xdg_shell_view->xdg_toplevel, !view->foreign || view->maximized);
 }
 
 static void
@@ -233,6 +235,54 @@ handle_xdg_toplevel_request_minimize(struct wl_listener *listener, void *data)
 }
 
 static void
+handle_xdg_toplevel_request_maximize(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_xdg_shell_view *xv = wl_container_of(listener, xv, request_maximize);
+	struct wlr_xdg_toplevel *tl = xv->xdg_toplevel;
+	if (!tl->base->initialized) {
+		/* İlk kare öncesi: yerleşirken uygulanır */
+		xv->view.maximized = tl->requested.maximized;
+		return;
+	}
+	if (xv->view.foreign) {
+		hama_wm_view_request_max(&xv->view, tl->requested.maximized);
+	}
+	/* İsteğe her durumda yanıt verilir */
+	wlr_xdg_surface_schedule_configure(tl->base);
+}
+
+/* Hama: çerçevesini kendisi çizen program (GTK) başlığından sürükleniyor / kenarından boyutlandırılıyor */
+static bool
+grab_ok(struct cg_xdg_shell_view *xv, struct wlr_seat_client *client, uint32_t serial)
+{
+	struct cg_server *server = xv->view.server;
+	return xv->view.foreign && xv->view.wlr_surface && server->seat && client &&
+	       client->seat == server->seat->seat &&
+	       wlr_seat_validate_pointer_grab_serial(server->seat->seat, xv->view.wlr_surface, serial);
+}
+
+static void
+handle_xdg_toplevel_request_move(struct wl_listener *listener, void *data)
+{
+	struct cg_xdg_shell_view *xv = wl_container_of(listener, xv, request_move);
+	struct wlr_xdg_toplevel_move_event *ev = data;
+	if (grab_ok(xv, ev->seat, ev->serial)) {
+		hama_wm_view_request_grab(&xv->view, 0, true);
+	}
+}
+
+static void
+handle_xdg_toplevel_request_resize(struct wl_listener *listener, void *data)
+{
+	struct cg_xdg_shell_view *xv = wl_container_of(listener, xv, request_resize);
+	struct wlr_xdg_toplevel_resize_event *ev = data;
+	if (grab_ok(xv, ev->seat, ev->serial)) {
+		hama_wm_view_request_grab(&xv->view, ev->edges, false);
+	}
+}
+
+static void
 handle_xdg_toplevel_unmap(struct wl_listener *listener, void *data)
 {
 	struct cg_xdg_shell_view *xdg_shell_view = wl_container_of(listener, xdg_shell_view, unmap);
@@ -259,10 +309,18 @@ handle_xdg_toplevel_commit(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	/* Hama: Rivo programı küçültebilir (GTK 4 küçült tuşunu buna göre gösterir) */
+	/* Hama: Rivo programı küçültebilir ve büyütebilir (GTK küçült/büyüt tuşlarını buna göre etkinleştirir).
+	 * Dikkat: wlroots bit bayrakları (WLR_...) ister; protokolün sıra numaraları (XDG_...) değil. Eskiden
+	 * XDG_ sabitleri gidiyordu, küçültme hiç bildirilmiyordu: Sober'in küçült tuşu çalışmıyordu. */
+	bool foreign = xdg_shell_view->view.foreign;
 	wlr_xdg_toplevel_set_wm_capabilities(xdg_shell_view->xdg_toplevel,
-					     XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN |
-						     (xdg_shell_view->view.foreign ? XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE : 0));
+					     WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN |
+						     (foreign ? WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE |
+									WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE
+							      : 0));
+	if (foreign && view_is_primary(&xdg_shell_view->view)) {
+		xdg_shell_view->view.maximized = xdg_shell_view->xdg_toplevel->requested.maximized;
+	}
 
 	/* When an xdg_surface performs an initial commit, the compositor must
 	 * reply with a configure so the client can map the surface. */
@@ -281,6 +339,9 @@ handle_xdg_toplevel_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xdg_shell_view->destroy.link);
 	wl_list_remove(&xdg_shell_view->request_fullscreen.link);
 	wl_list_remove(&xdg_shell_view->request_minimize.link);
+	wl_list_remove(&xdg_shell_view->request_maximize.link);
+	wl_list_remove(&xdg_shell_view->request_move.link);
+	wl_list_remove(&xdg_shell_view->request_resize.link);
 	wl_list_remove(&xdg_shell_view->view.set_title.link);
 	xdg_shell_view->xdg_toplevel = NULL;
 
@@ -332,6 +393,12 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	wl_signal_add(&toplevel->events.request_fullscreen, &xdg_shell_view->request_fullscreen);
 	xdg_shell_view->request_minimize.notify = handle_xdg_toplevel_request_minimize;
 	wl_signal_add(&toplevel->events.request_minimize, &xdg_shell_view->request_minimize);
+	xdg_shell_view->request_maximize.notify = handle_xdg_toplevel_request_maximize;
+	wl_signal_add(&toplevel->events.request_maximize, &xdg_shell_view->request_maximize);
+	xdg_shell_view->request_move.notify = handle_xdg_toplevel_request_move;
+	wl_signal_add(&toplevel->events.request_move, &xdg_shell_view->request_move);
+	xdg_shell_view->request_resize.notify = handle_xdg_toplevel_request_resize;
+	wl_signal_add(&toplevel->events.request_resize, &xdg_shell_view->request_resize);
 
 	xdg_shell_view->view.set_title.notify = handle_xdg_toplevel_set_title;
 	wl_signal_add(&toplevel->events.set_title, &xdg_shell_view->view.set_title);
@@ -387,7 +454,8 @@ handle_new_xdg_popup(struct wl_listener *listener, void *data)
 	}
 	switch (parent->role) {
 	case WLR_XDG_SURFACE_ROLE_TOPLEVEL:;
-		parent_scene_tree = view->scene_tree;
+		/* Hama: yüzeylerin ağacı (kabın içinde, gölge payı kadar kaydırılmış) */
+		parent_scene_tree = view->surface_tree;
 		break;
 	case WLR_XDG_SURFACE_ROLE_POPUP:
 		parent_scene_tree = parent->data;

@@ -21,6 +21,7 @@
 #include "server.h"
 #include "view.h"
 #include "hama_wm.h"
+#include "xdg_shell.h"
 #if CAGE_HAS_XWAYLAND
 #include "xwayland.h"
 #endif
@@ -62,15 +63,34 @@ view_extends_output_layout(struct cg_view *view, struct wlr_box *layout_box)
 	return (layout_box->height < height || layout_box->width < width);
 }
 
+void
+view_place_nodes(struct cg_view *view)
+{
+	if (!view->scene_tree) {
+		return;
+	}
+	wlr_scene_node_set_position(&view->scene_tree->node, view->lx, view->ly);
+	/* xdg: pencere geometrisi yüzeyin içinde olabilir (gölge payı); (lx, ly) geometrinin köşesi */
+	int ox = 0, oy = 0;
+	if (view->type == CAGE_XDG_SHELL_VIEW) {
+		struct cg_xdg_shell_view *xv = (struct cg_xdg_shell_view *)view;
+		if (xv->xdg_toplevel && xv->xdg_toplevel->base) {
+			ox = xv->xdg_toplevel->base->geometry.x;
+			oy = xv->xdg_toplevel->base->geometry.y;
+		}
+	}
+	if (view->surface_tree) {
+		wlr_scene_node_set_position(&view->surface_tree->node, -ox, -oy);
+	}
+}
+
 static void
 view_maximize(struct cg_view *view, struct wlr_box *layout_box)
 {
 	view->lx = layout_box->x;
 	view->ly = layout_box->y;
 
-	if (view->scene_tree) {
-		wlr_scene_node_set_position(&view->scene_tree->node, view->lx, view->ly);
-	}
+	view_place_nodes(view);
 
 	view->impl->maximize(view, layout_box->width, layout_box->height);
 }
@@ -84,9 +104,7 @@ view_center(struct cg_view *view, struct wlr_box *layout_box)
 	view->lx = layout_box->x + (layout_box->width - width) / 2;
 	view->ly = layout_box->y + (layout_box->height - height) / 2;
 
-	if (view->scene_tree) {
-		wlr_scene_node_set_position(&view->scene_tree->node, view->lx, view->ly);
-	}
+	view_place_nodes(view);
 #if CAGE_HAS_XWAYLAND
 	if (view->type == CAGE_XWAYLAND_VIEW) {
 		struct cg_xwayland_view *xv = xwayland_view_from_view(view);
@@ -131,8 +149,11 @@ view_unmap(struct cg_view *view)
 	hama_wm_view_unmapped(view);
 
 	wl_list_remove(&view->link);
+	wl_list_remove(&view->surface_commit.link);
 
 	wlr_scene_node_destroy(&view->scene_tree->node);
+	view->scene_tree = NULL;
+	view->surface_tree = NULL;
 
 	view->wlr_surface->data = NULL;
 	view->wlr_surface = NULL;
@@ -144,20 +165,38 @@ view_unmap(struct cg_view *view)
 	}
 }
 
+static void
+handle_surface_commit(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_view *view = wl_container_of(listener, view, surface_commit);
+	hama_wm_view_commit(view);
+}
+
 void
 view_map(struct cg_view *view, struct wlr_surface *surface)
 {
-	/* Hama: Rivo pencereleri kabuğun üstündeki ayrı katmanda */
-	view->scene_tree = wlr_scene_subsurface_tree_create(
-		view->foreign ? view->server->rivo_tree : view->server->view_tree, surface);
+	/* Hama: Rivo pencereleri kabuğun üstündeki ayrı katmanda. Kap pencereyle birlikte taşınır; içinde yüzeyler
+	 * ve (gerekirse) ekran sunucusunun çizdiği başlık çubuğu var. */
+	view->scene_tree = wlr_scene_tree_create(view->foreign ? view->server->rivo_tree : view->server->view_tree);
 	if (!view->scene_tree) {
 		wl_resource_post_no_memory(surface->resource);
 		return;
 	}
+	view->surface_tree = wlr_scene_subsurface_tree_create(view->scene_tree, surface);
+	if (!view->surface_tree) {
+		wlr_scene_node_destroy(&view->scene_tree->node);
+		view->scene_tree = NULL;
+		wl_resource_post_no_memory(surface->resource);
+		return;
+	}
 	view->scene_tree->node.data = view;
+	view->surface_commit.notify = handle_surface_commit;
+	wl_signal_add(&surface->events.commit, &view->surface_commit);
 
 	view->wlr_surface = surface;
 	surface->data = view;
+	view_place_nodes(view);
 
 #if CAGE_HAS_XWAYLAND
 	/* We shouldn't position override-redirect windows. They set

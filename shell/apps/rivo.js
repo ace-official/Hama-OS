@@ -102,9 +102,9 @@ body.tablet .rv-tabs button{padding:9px 15px}
 
     function icon(id, big) {
       const a = byId(id), i = S.inst.find((x) => x.id === id);
-      const src = i && i.ic ? i.ic : a && a.ic && S.iconDir ? `${S.iconDir}/128x128/${a.ic}` : '';
+      const src = i && i.ic ? i.ic : a && a.ic ? a.ic : '';
       const n = (a || i || { n: id }).n || id;
-      if (src) return `<img class="rv-ic${big ? ' big' : ''}" src="${esc('file://' + encodeURI(src))}" alt="" data-n="${esc(n)}" loading="lazy">`;
+      if (src) return `<img class="rv-ic${big ? ' big' : ''}" src="${esc(/^https:\/\//.test(src) ? src : 'file://' + encodeURI(src))}" alt="" data-n="${esc(n)}" loading="lazy">`;
       return letter(n, big);
     }
     function letter(n, big) {

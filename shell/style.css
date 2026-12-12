@@ -58,12 +58,9 @@ svg{display:block}
 .ti .rvic{width:var(--tis);height:var(--tis);object-fit:contain;pointer-events:none}
 /* Rivo programının başlık çubuğu (çerçevesini kendisi çizmeyen programlar): Hama pencere başlığıyla aynı.
    Gizliyken de yer kaplar (yüksekliği ölçülür, ekran sunucusuna söylenir) */
-#rvbar{position:fixed;left:0;right:0;top:0;z-index:5900;visibility:hidden;pointer-events:none}
-#rvbar.on{visibility:visible;pointer-events:auto}
-#rvbar .wt{box-shadow:0 1px 0 rgba(0,0,0,.06)}
-#rvbar .rvbi{display:grid;place-items:center;width:18px;height:18px;flex:none}#rvbar .rvbi svg,#rvbar .rvbi .rvic{width:18px;height:18px;object-fit:contain}
-#rvbar .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-body.wt-acc #rvbar .wt{background:var(--btn);color:var(--btn-fg)}body.wt-acc #rvbar .wt button:hover{background:rgba(255,255,255,.16)}
+/* Görünmez örnek başlık: Rivo başlık çubuklarını ekran sunucusu çizer, ölçü ve renkleri buradan alır */
+#rvbar{position:fixed;left:0;right:0;top:0;visibility:hidden;pointer-events:none;contain:strict;height:60px}
+body.wt-acc #rvbar .wt{background:var(--btn);color:var(--btn-fg)}
 /* Sadece transform: genişlik canlandırılınca raf her karede yeniden çiziliyordu */
 .ti.run .dot{transform:scaleX(.34)}
 .ti.run.front .dot{transform:none;background:var(--ink);opacity:1}

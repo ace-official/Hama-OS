@@ -854,7 +854,9 @@ open_size_ok(struct cg_view *v)
 	}
 	struct wlr_box box;
 	hama_wm_view_box(v, &box);
-	int w = v->wlr_surface->current.width, h = v->wlr_surface->current.height;
+	/* Pencere geometrisi (GTK gölgeleri hariç); X11'de yüzeyin boyutu */
+	int w = 0, h = 0;
+	v->impl->get_geometry(v, &w, &h);
 	return w > 0 && h > 0 && abs(w - box.width) <= 2 && abs(h - box.height) <= 2;
 }
 

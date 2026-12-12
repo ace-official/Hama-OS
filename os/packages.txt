@@ -38,6 +38,8 @@ alsa-utils
 # Yeni Intel dizüstülerin (Lenovo Yoga vb.) ses kartı firmware'i
 firmware-sof-signed
 cage
+# hama-comp: Rivo pencerelerinin başlık çubuğunu çizer (GTK ile zaten geliyor, açıkça da istenir)
+libpangocairo-1.0-0
 xwayland
 grim
 bibata-cursor-theme

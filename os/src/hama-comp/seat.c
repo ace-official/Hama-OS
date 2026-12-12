@@ -1026,8 +1026,12 @@ handle_cursor_button(struct wl_listener *listener, void *data)
 	struct wlr_pointer_button_event *event = data;
 
 	wlr_seat_pointer_notify_button(seat->seat, event->time_msec, event->button, event->state);
-	press_cursor_button(seat, &event->pointer->base, event->time_msec, event->button, event->state, seat->cursor->x,
-			    seat->cursor->y);
+	/* Hama: Rivo başlık çubuğu / kenarı ise odak ve sürüklemeyi hama_wm yapar */
+	if (!hama_wm_pointer_button(seat, event->button, event->state == WL_POINTER_BUTTON_STATE_PRESSED,
+				    event->time_msec)) {
+		press_cursor_button(seat, &event->pointer->base, event->time_msec, event->button, event->state,
+				    seat->cursor->x, seat->cursor->y);
+	}
 	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
 }
 
@@ -1038,6 +1042,17 @@ process_cursor_motion(struct cg_seat *seat, uint32_t time_msec, double dx, doubl
 	double sx, sy;
 	struct wlr_seat *wlr_seat = seat->seat;
 	struct wlr_surface *surface = NULL;
+
+	/* Hama: pencere sürükleniyor ya da imleç ekran sunucusunun çizdiği başlık çubuğunda / kenarında */
+	if (hama_wm_pointer_motion(seat, time_msec)) {
+		struct cg_drag_icon *di;
+		wl_list_for_each (di, &seat->drag_icons, link) {
+			drag_icon_update_position(di);
+		}
+		hama_wm_pointer_focus(seat);
+		wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
+		return;
+	}
 
 	struct cg_view *view = desktop_view_at(seat->server, seat->cursor->x, seat->cursor->y, &surface, &sx, &sy);
 	if (!view) {

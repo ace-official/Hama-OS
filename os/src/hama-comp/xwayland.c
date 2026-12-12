@@ -93,9 +93,12 @@ static void
 maximize(struct cg_view *view, int output_width, int output_height)
 {
 	struct cg_xwayland_view *xwayland_view = xwayland_view_from_view(view);
-	wlr_xwayland_surface_configure(xwayland_view->xwayland_surface, view->lx, view->ly, output_width,
-				       output_height);
-	wlr_xwayland_surface_set_maximized(xwayland_view->xwayland_surface, true, true);
+	/* Hama: boyutu henüz belli olmayan pencereye 0 boyut gönderilmez; yüzen pencere büyütülmüş sayılmaz */
+	if (output_width > 0 && output_height > 0) {
+		wlr_xwayland_surface_configure(xwayland_view->xwayland_surface, view->lx, view->ly, output_width,
+					       output_height);
+	}
+	wlr_xwayland_surface_set_maximized(xwayland_view->xwayland_surface, view->maximized, view->maximized);
 }
 
 static void
@@ -127,7 +130,10 @@ handle_xwayland_surface_request_configure(struct wl_listener *listener, void *da
 	struct wlr_xwayland_surface_configure_event *ev = data;
 	struct cg_view *view = &xwayland_view->view;
 	if (view->wlr_surface && xwayland_view_should_manage(view) && view_is_primary(view)) {
-		view_position(view);
+		/* Yüzen pencere istediği boyutu alır, yeri bizde kalır */
+		if (!hama_wm_view_configure_req(view, ev->width, ev->height)) {
+			view_position(view);
+		}
 		return;
 	}
 	wlr_xwayland_surface_configure(ev->surface, ev->x, ev->y, ev->width, ev->height);
@@ -135,6 +141,41 @@ handle_xwayland_surface_request_configure(struct wl_listener *listener, void *da
 		view->lx = ev->x;
 		view->ly = ev->y;
 		wlr_scene_node_set_position(&view->scene_tree->node, view->lx, view->ly);
+	}
+}
+
+static void
+handle_xwayland_surface_request_move(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_xwayland_view *xwayland_view = wl_container_of(listener, xwayland_view, request_move);
+	if (xwayland_view->view.wlr_surface) {
+		hama_wm_view_request_grab(&xwayland_view->view, 0, true);
+	}
+}
+
+static void
+handle_xwayland_surface_request_resize(struct wl_listener *listener, void *data)
+{
+	struct cg_xwayland_view *xwayland_view = wl_container_of(listener, xwayland_view, request_resize);
+	struct wlr_xwayland_resize_event *ev = data;
+	if (xwayland_view->view.wlr_surface && ev) {
+		hama_wm_view_request_grab(&xwayland_view->view, ev->edges, false);
+	}
+}
+
+static void
+handle_xwayland_surface_request_maximize(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_xwayland_view *xwayland_view = wl_container_of(listener, xwayland_view, request_maximize);
+	struct wlr_xwayland_surface *xs = xwayland_view->xwayland_surface;
+	bool want = xs->maximized_vert && xs->maximized_horz;
+	struct cg_view *view = &xwayland_view->view;
+	if (view->wlr_surface && xwayland_view_should_manage(view)) {
+		hama_wm_view_request_max(view, want);
+	} else {
+		view->maximized = want;
 	}
 }
 
@@ -199,6 +240,9 @@ handle_xwayland_surface_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xwayland_view->request_configure.link);
 	wl_list_remove(&xwayland_view->request_minimize.link);
 	wl_list_remove(&xwayland_view->set_decorations.link);
+	wl_list_remove(&xwayland_view->request_move.link);
+	wl_list_remove(&xwayland_view->request_resize.link);
+	wl_list_remove(&xwayland_view->request_maximize.link);
 	wl_list_remove(&xwayland_view->view.set_title.link);
 	/* Hama: cage bunları bırakmıyordu; wlroots 0.19 pencere kapanınca assert ile çöküyordu */
 	wl_list_remove(&xwayland_view->associate.link);
@@ -265,6 +309,12 @@ handle_xwayland_surface_new(struct wl_listener *listener, void *data)
 	wl_signal_add(&xwayland_surface->events.request_configure, &xwayland_view->request_configure);
 	xwayland_view->request_minimize.notify = handle_xwayland_surface_request_minimize;
 	wl_signal_add(&xwayland_surface->events.request_minimize, &xwayland_view->request_minimize);
+	xwayland_view->request_move.notify = handle_xwayland_surface_request_move;
+	wl_signal_add(&xwayland_surface->events.request_move, &xwayland_view->request_move);
+	xwayland_view->request_resize.notify = handle_xwayland_surface_request_resize;
+	wl_signal_add(&xwayland_surface->events.request_resize, &xwayland_view->request_resize);
+	xwayland_view->request_maximize.notify = handle_xwayland_surface_request_maximize;
+	wl_signal_add(&xwayland_surface->events.request_maximize, &xwayland_view->request_maximize);
 	xwayland_view->set_decorations.notify = handle_xwayland_surface_set_decorations;
 	wl_signal_add(&xwayland_surface->events.set_decorations, &xwayland_view->set_decorations);
 	xwayland_view->view.set_title.notify = handle_xwayland_surface_set_title;

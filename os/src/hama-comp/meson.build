@@ -39,6 +39,7 @@ wlroots        = dependency('wlroots-0.19', fallback: ['wlroots', 'wlroots'])
 wayland_protos = dependency('wayland-protocols', version: '>=1.14')
 wayland_server = dependency('wayland-server')
 xkbcommon      = dependency('xkbcommon')
+pangocairo     = dependency('pangocairo')
 math           = cc.find_library('m')
 
 wl_protocol_dir = wayland_protos.get_variable('pkgdatadir')
@@ -77,6 +78,7 @@ conf_data.set_quoted('CAGE_VERSION', version)
 
 cage_sources = [
   'hama_anim.c',
+  'hama_deco.c',
   'hama_wm.c',
   'cage.c',
   'idle_inhibit_v1.c',
@@ -111,6 +113,7 @@ executable(
     wayland_server,
     wlroots,
     xkbcommon,
+    pangocairo,
     math,
   ],
   install: true,

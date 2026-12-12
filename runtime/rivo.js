@@ -138,7 +138,13 @@ function parseComponent(c, lang) {
   const id = strip((c.match(/<id>([\s\S]*?)<\/id>/) || [])[1]).replace(/\.desktop$/, '');
   if (!ID_RE.test(id) || /\.(BaseApp|Platform|Sdk)$/.test(id)) return null;
   const cats = [...((c.match(/<categories>([\s\S]*?)<\/categories>/) || [])[1] || '').matchAll(/<category>([^<]+)<\/category>/g)].map((m) => m[1]);
-  const icon = (c.match(/<icon type="cached"[^>]*height="128"[^>]*>([^<]+)<\/icon>/) || c.match(/<icon type="cached"[^>]*>([^<]+)<\/icon>/) || [])[1];
+  // Simgeler: önbellekteki dosyalar (boyut klasörüyle), yoksa Flathub'daki adresi. Hangisinin diskte olduğu catalog() içinde bakılır.
+  const icons = [];
+  for (const m of c.matchAll(/<icon\s+([^>]*)>([^<]+)<\/icon>/g)) {
+    const at = m[1], v = m[2].trim(), w = +((at.match(/width="(\d+)"/) || [])[1] || 0), sc = +((at.match(/scale="(\d+)"/) || [])[1] || 1);
+    if (/type="cached"/.test(at) && /^[^/\\]+\.(png|svg)$/i.test(v)) icons.push({ f: v, w, sc });
+    else if (/type="remote"/.test(at) && /^https:\/\//.test(v)) icons.push({ u: v, w: w * sc });
+  }
   const dev = strip((c.match(/<developer_name>([\s\S]*?)<\/developer_name>/) || [])[1]) ||
     strip(((c.match(/<developer[^>]*>([\s\S]*?)<\/developer>/) || [])[1] || '').match(/<name>([\s\S]*?)<\/name>/)?.[1]);
   const shots = [];
@@ -156,7 +162,8 @@ function parseComponent(c, lang) {
     s: localized(c, 'summary', lang),
     d: description(c, lang),
     cat: cats,
-    ic: icon ? icon.trim() : '',
+    ic: '',
+    icons,
     dev,
     lic: strip((c.match(/<project_license>([\s\S]*?)<\/project_license>/) || [])[1]),
     web: strip((c.match(/<url type="homepage">([\s\S]*?)<\/url>/) || [])[1]),
@@ -164,6 +171,17 @@ function parseComponent(c, lang) {
     ok: /flathub::verification::verified">true</.test(c),
     shots,
   };
+}
+// En uygun simge: 128 piksele en yakın, diskte olan önbellek dosyası (tam yol), yoksa Flathub adresi
+function pickIcon(idir, icons) {
+  const near = (w) => Math.abs((w || 64) - 128);
+  for (const i of icons.filter((x) => x.f).sort((a, b) => near(a.w * a.sc) - near(b.w * b.sc))) {
+    const dirs = [`${i.w}x${i.w}${i.sc > 1 ? '@' + i.sc : ''}`, `${i.w}x${i.w}`, '128x128', '64x64', '128x128@2'];
+    for (const d of dirs) { const f = path.join(idir, d, i.f); if (i.w && fs.existsSync(f)) return f; }
+    for (const d of ['128x128', '64x64', '128x128@2']) { const f = path.join(idir, d, i.f); if (fs.existsSync(f)) return f; }
+  }
+  const r = icons.filter((x) => x.u).sort((a, b) => near(a.w) - near(b.w))[0];
+  return r ? r.u : '';
 }
 let catMem = null;
 async function catalog(lang = 'tr') {
@@ -173,7 +191,7 @@ async function catalog(lang = 'tr') {
   const mt = fs.statSync(src).mtimeMs;
   if (catMem && catMem.mt === mt && catMem.lang === lang) return catMem.res;
   const cached = readJson(CACHE, null);
-  if (cached && cached.mt === mt && cached.lang === lang && Array.isArray(cached.apps)) {
+  if (cached && cached.v === 2 && cached.mt === mt && cached.lang === lang && Array.isArray(cached.apps)) {
     catMem = { mt, lang, res: { apps: cached.apps, iconDir: path.join(AS, 'icons') } };
     return catMem.res;
   }
@@ -185,7 +203,9 @@ async function catalog(lang = 'tr') {
     const a = parseComponent(m[0], lang);
     if (a && !seen.has(a.id)) { seen.add(a.id); apps.push(a); }
   }
-  try { fs.mkdirSync(path.dirname(CACHE), { recursive: true }); fs.writeFileSync(CACHE, JSON.stringify({ mt, lang, apps })); } catch { /* */ }
+  const idir = path.join(AS, 'icons');
+  for (const a of apps) { a.ic = pickIcon(idir, a.icons); delete a.icons; }
+  try { fs.mkdirSync(path.dirname(CACHE), { recursive: true }); fs.writeFileSync(CACHE, JSON.stringify({ v: 2, mt, lang, apps })); } catch { /* */ }
   catMem = { mt, lang, res: { apps, iconDir: path.join(AS, 'icons') } };
   return catMem.res;
 }
