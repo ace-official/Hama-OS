@@ -421,7 +421,7 @@ a.sc .ico svg{width:24px;height:24px}
 .keys .eq{background:var(--btn);color:var(--btn-fg)}
 .keys .zero{grid-column:span 2}
 /* Notlar */
-.note{width:100%;height:100%;border:0;resize:none;background:#FFFCF2;padding:20px 22px;font:14px/1.65 var(--font);color:var(--w-fg);outline:none;display:block}
+.note{width:100%;height:100%;border:0;resize:none;background:var(--w-bg);padding:20px 22px;font:14px/1.65 var(--font);color:var(--w-fg);outline:none;display:block}
 /* Terminal */
 .term{height:100%;background:#1E1927;color:#DCD6E8;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px 14px;overflow:auto;cursor:text}
 .term .p{color:#B79BDB}
