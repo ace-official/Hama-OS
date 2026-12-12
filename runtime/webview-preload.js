@@ -4,10 +4,17 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 let last = 0;
-// Bildirim izni: web uygulamalarında her zaman var, tarayıcı sekmelerinde site sorulur
-const notifPerm = () => { try { return ipcRenderer.sendSync('hama:notif-perm'); } catch { return 'denied'; } };
+// Bildirim izni: web uygulamalarında her zaman var, tarayıcı sekmelerinde site sorulur.
+// Cevap sayfada saklanır: her soruda ana süreci senkron beklemek (WhatsApp gibi sık soran sitelerde) sayfayı takıyordu.
+let permV = null, permAt = 0;
+const notifPerm = () => {
+  const n = Date.now();
+  if (permV && n - permAt < 15000) return permV;
+  try { permV = ipcRenderer.sendSync('hama:notif-perm'); } catch { permV = 'denied'; }
+  permAt = n; return permV;
+};
 contextBridge.exposeInMainWorld('__hamaNotifPerm', () => notifPerm());
-contextBridge.exposeInMainWorld('__hamaNotifReq', () => ipcRenderer.invoke('hama:notif-req').catch(() => 'denied'));
+contextBridge.exposeInMainWorld('__hamaNotifReq', () => ipcRenderer.invoke('hama:notif-req').then((v) => { permV = v; permAt = Date.now(); return v; }).catch(() => 'denied'));
 contextBridge.exposeInMainWorld('__hamaNotify', (title, body) => {
   if (notifPerm() !== 'granted') return;
   const now = Date.now();
@@ -138,3 +145,10 @@ const setVis = (h) => {
   webFrame.executeJavaScript(`window.__hamaVis && window.__hamaVis(${h ? 'true' : 'false'})`).catch(() => {});
 };
 ipcRenderer.on('hama:vis', (_e, h) => setVis(h));
+
+// Performans günlüğü: sitenin kendi kodunun ekranı ne kadar takdığı (50 ms'den uzun işler), yarım dakikada bir
+if (window.PerformanceObserver) {
+  let ms = 0, n = 0;
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { ms += e.duration; n++; } }).observe({ type: 'longtask', buffered: false }); } catch { /* yok */ }
+  setInterval(() => { if (n) { ipcRenderer.send('hama:perf-guest', Math.round(ms), n); ms = 0; n = 0; } }, 30000);
+}

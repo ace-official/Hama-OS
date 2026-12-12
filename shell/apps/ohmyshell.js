@@ -92,7 +92,6 @@
           row('Boyut', '', seg('barSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),
           row('Uygulamalar', '', seg('barCenter', [['false', 'Solda'], ['true', 'Ortada']], String(!!g('barCenter')))),
           row('Saatin altında tarih', '', tog('barDate')),
-          row('Deneysel Rust raf', 'Sürükleme ve ad baloncuğu yok', tog('fastBar'), !S.rustBarOk),
         ])}
         ${card('bas', 'Başlatıcı', [
           row('İkon boyutu', '', seg('icoSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),

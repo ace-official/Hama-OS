@@ -419,6 +419,11 @@ const PERF = { lag: 0, shellLong: 0, shellLongN: 0, file: path.join(require('os'
 global.hamaPerfFile = PERF.file;
 { let last = Date.now(); setInterval(() => { const n = Date.now(); PERF.lag = Math.max(PERF.lag, n - last - 500); last = n; }, 500).unref(); }
 ipcMain.on('hama:perf-shell', (e, ms, n) => { if (!win || e.sender !== win.webContents) return; PERF.shellLong += +ms || 0; PERF.shellLongN += +n || 0; });
+PERF.guest = new Map();
+ipcMain.on('hama:perf-guest', (e, ms, n) => {
+  let h = 'site'; try { h = new URL(e.sender.getURL()).hostname.replace(/^www\./, '') || 'site'; } catch { /* */ }
+  const o = PERF.guest.get(h) || { ms: 0, n: 0 }; o.ms += +ms || 0; o.n += +n || 0; PERF.guest.set(h, o);
+});
 function perfLine() {
   const pfs2 = require('fs'), os2 = require('os');
   const mi = (() => { try { return pfs2.readFileSync('/proc/meminfo', 'utf8'); } catch { return ''; } })();
@@ -439,8 +444,9 @@ function perfLine() {
   const top = procs.slice(0, 8).map((p) => `${p.n} ${p.cpu.toFixed(0)}% ${M(p.mem)}`).join(' | ');
   const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const l = `${hh} açık ${Math.round(process.uptime() / 60)}dk yük ${os2.loadavg()[0].toFixed(1)} boş ${G(kb('MemAvailable'))} swap ${G(kb('SwapTotal') - kb('SwapFree'))} hama ${M(sum)} süreç ${procs.length} takılma ${PERF.lag}ms kabuk-uzun ${Math.round(PERF.shellLong)}ms/${PERF.shellLongN} pano ${global.hamaClipMs}ms || ${top}`;
-  PERF.lag = 0; PERF.shellLong = 0; PERF.shellLongN = 0; global.hamaClipMs = 0;
-  return l;
+  const g = [...PERF.guest].sort((a, b) => b[1].ms - a[1].ms).slice(0, 5).map(([h, o]) => `${h} ${o.ms}ms/${o.n}`).join(', ');
+  PERF.lag = 0; PERF.shellLong = 0; PERF.shellLongN = 0; global.hamaClipMs = 0; PERF.guest.clear();
+  return g ? `${l} || site-uzun: ${g}` : l;
 }
 app.whenReady().then(() => {
   try { require('fs').mkdirSync(path.dirname(PERF.file), { recursive: true }); } catch { /* */ }
@@ -642,36 +648,6 @@ function compConnect() {
 }
 compConnect();
 handle('hama:comp', async (cmds) => { const r = await compSend(cmds); return r.st === 'ok' ? true : r.st === 'err' ? (r.msg || 'hata') : false; });
-// Rust raf (os/src/hama-bar): katman yüzeyi olarak rafın simgelerini çizer.
-// Kabuk modeli gönderir (JSON satırı), raf tıklamaları geri yollar.
-let bar = null, barBuf = '';
-const BAR_BIN = process.env.HAMA_BAR_BIN || '/usr/local/bin/hama-bar';
-const barEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:barev', ev); };
-function barStop() { const p = bar; bar = null; if (p) { try { p.stdin.end('{"t":"quit"}\n'); } catch {} setTimeout(() => { try { p.kill(); } catch {} }, 500); } }
-function barStart() {
-  if (bar) return true;
-  if (!process.env.WAYLAND_DISPLAY || !process.env.HAMA_COMP_SOCK || !fs.existsSync(BAR_BIN)) return false;
-  let p; try { p = spawn(BAR_BIN, [], { stdio: ['pipe', 'pipe', 'ignore'] }); } catch { return false; }
-  bar = p; barBuf = '';
-  p.stdin.on('error', () => {});
-  p.stdout.setEncoding('utf8');
-  p.stdout.on('data', (d) => {
-    barBuf += d; if (barBuf.length > 65536) barBuf = '';
-    for (let i; (i = barBuf.indexOf('\n')) >= 0;) {
-      const l = barBuf.slice(0, i); barBuf = barBuf.slice(i + 1);
-      try { const ev = JSON.parse(l); if (ev && typeof ev.t === 'string') barEv(ev); } catch {}
-    }
-  });
-  p.on('exit', () => { if (bar === p) { bar = null; barEv({ t: 'exit' }); } });
-  p.on('error', () => { if (bar === p) { bar = null; barEv({ t: 'exit' }); } });
-  return true;
-}
-handle('hama:bar', (op, a) => {
-  if (op === 'start') return barStart();
-  if (op === 'stop') { barStop(); return true; }
-  if (op === 'model' && bar && a && typeof a === 'object') { try { bar.stdin.write(JSON.stringify({ ...a, t: 'model' }) + '\n'); } catch { return false; } return true; }
-  return false;
-});
 // Hama Rivo (runtime/rivo.js)
 rivo.init((ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:rivoEvent', ev); });
 handle('hama:rivo', async (op, a) => {
@@ -1010,7 +986,7 @@ function watchInput() {
     p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
-app.on('will-quit', () => { barStop(); for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
+app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
 // Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
 // Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
 function tabletState() {

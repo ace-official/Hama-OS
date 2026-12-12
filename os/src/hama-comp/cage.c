@@ -296,7 +296,6 @@ parse_args(struct cg_server *server, int argc, char *argv[])
 static const char *const hama_allow_default[] = {
 	"/opt/hama/electron/",
 	"/usr/bin/grim",
-	"/usr/local/bin/hama-bar",
 	NULL,
 };
 
@@ -506,7 +505,7 @@ main(int argc, char *argv[])
 
 	server.scene_output_layout = wlr_scene_attach_output_layout(server.scene, server.output_layout);
 
-	/* Hama: raf (hama-bar) için panel yüzeyleri */
+	/* Hama: panel yüzeyleri (wlr-layer-shell) */
 	if (!hama_layer_init(&server)) {
 		wlr_log(WLR_ERROR, "Unable to create the layer shell");
 		ret = 1;
