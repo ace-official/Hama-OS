@@ -2788,26 +2788,28 @@ function rvRender(){if(!RV)return;const box=$('#pins');if(!box)return;const G=rv
     if(!b){b=document.createElement('button');b.className='ti rv run';b.dataset.rv=k;
       if(!document.body.classList.contains('noanim')){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
     if(b._ic!==ic){b.innerHTML=ic+'<i class="dot"></i>';b._ic=ic}
-    b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&v.id===RV.focus));
+    b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&v.id===RV.top));
     if(b.parentNode!==box||b.nextElementSibling&&!b.nextElementSibling.dataset.rv&&!b.nextElementSibling.classList.contains('tout'))box.appendChild(b)}
   rvBar()}
 function rvClick(k){const vs=rvGroups().get(k);if(!vs)return;hideAll();closeCtx();rvCoverCheck();
   const ir=rvIconR(k);
-  if(vs.some(v=>v.shown&&v.id===RV.focus)){vs.forEach(v=>v.shown=false);rvSend(vs.map(v=>'wmin '+v.id+ir).join('; '))}
+  // RV.top: en son öne gelen Rivo penceresi. Rafa tıklayınca klavye odağı kabuğa geçer (RV.focus 0 olur)
+  // ama Rivo pencereleri kabuğun üstünde durduğu için o pencere hâlâ öndedir
+  if(vs.some(v=>v.shown&&v.id===RV.top)){vs.forEach(v=>v.shown=false);rvSend(vs.map(v=>'wmin '+v.id+ir).join('; '))}
   // Rivo pencereleri yüzer: diğer programların pencereleri açık kalır, bu öne gelir
   else{vs.forEach(v=>v.shown=true);rvSend(vs.map(v=>'wshow '+v.id+ir).join('; '));if(front){front=null;renderPins()}}
   rvRender()}
 function rivoOff(){if(!H||!H.rivo)return;rvSend('wclose all');H.rivo('enable',false).catch(()=>{});
   confirmBox('Rivo programları da silinsin mi?','Rivo ile kurduğun programlar ve oyunlar diskte kalır. Silinirlerse kayıtlı oyun ilerlemesi gibi verileri de gider.','Hepsini sil').then(ok=>{
     if(!ok)return;hint(trUI('Rivo programları siliniyor'));H.rivo('removeAll').then(r=>hint(r&&r.ok?trUI('Rivo programları silindi'):trUI('Silinemedi'))).catch(()=>{})})}
-if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,cover:null,area:'',deco:'',inst:null,ct:0,mo:null,instP:null};
+if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,top:0,cover:null,area:'',deco:'',inst:null,ct:0,mo:null,instP:null};
   H.onComp(e=>{if(!e)return;
-    if(e.t==='connect'){RV.views={};RV.area='';RV.deco='';RV.cover=null;rvArea();H.comp('wlist').catch(()=>{});rvWatch();rvRender();return}
+    if(e.t==='connect'){RV.views={};RV.top=0;RV.area='';RV.deco='';RV.cover=null;rvArea();H.comp('wlist').catch(()=>{});rvWatch();rvRender();return}
     if(e.t==='minreq'){rvMinView(e.id);return}
     if(e.t==='view'){const old=RV.views[e.id];RV.views[e.id]={id:e.id,app:e.app,title:e.title,shown:!!e.shown,deco:!!e.deco};if(!old&&e.shown&&front){front=null;renderPins()}if(!rvApp(e.app))rvLoadInst();rvWatch();rvRender();return}
     if(e.t==='title'){const v=RV.views[e.id];if(v){v.title=e.title;rvRender()}return}
-    if(e.t==='gone'){delete RV.views[e.id];if(RV.focus===e.id)RV.focus=0;rvWatch();rvRender();return}
-    if(e.t==='focus'){RV.focus=e.id;const v=RV.views[e.id];if(v){v.shown=true;if(front){front=null;renderPins()}}rvRender();return}
+    if(e.t==='gone'){delete RV.views[e.id];if(RV.focus===e.id)RV.focus=0;if(RV.top===e.id)RV.top=0;rvWatch();rvRender();return}
+    if(e.t==='focus'){RV.focus=e.id;if(e.id)RV.top=e.id;const v=RV.views[e.id];if(v){v.shown=true;if(front){front=null;renderPins()}}rvRender();return}
     if(e.t==='key'&&e.key==='super'){if(locked()||$('#welcome').classList.contains('show'))return;const a=Object.entries(keyMap()).find(([,v])=>v==='Meta');if(a)runAction(a[0])}});
   addEventListener('resize',()=>setTimeout(rvArea,50));
   new MutationObserver(()=>setTimeout(rvArea,0)).observe(document.body,{attributes:true,attributeFilter:['class','data-theme','data-bar','style']});
