@@ -238,6 +238,7 @@
     // Kapanırken bekleyen değişiklik hemen yazılır; notlar zaten saklandığı için soru sorulmaz
     UI.beforeClose && UI.beforeClose(async () => { dropEmpty(null); store(); return true; });
     window.addEventListener('beforeunload', store);
+    UI.onClose && UI.onClose(() => window.removeEventListener('beforeunload', store));
 
     if (D.sel && !cur()) D.sel = null;
     if (!D.sel && D.notes.length) D.sel = D.notes.slice().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at)[0].id;

@@ -358,6 +358,8 @@
       else if (tab === 'alarm') iv = setInterval(() => { if (!host.isConnected) return clearInterval(iv); if (visible() && !sheet) { const s = page.querySelector('.ck-head small'); if (s) drawAlarm(); } }, 30000);
     }
     const off = CK.on(() => { if (!host.isConnected) { off(); return; } if (!sheet || tab !== 'alarm') render(); });
+    // Pencere kapanınca hemen bırak (yoksa bir sonraki alarm olayına kadar bellekte kalıyordu)
+    UI.onClose && UI.onClose(() => { off(); cancelAnimationFrame(raf); clearInterval(iv); raf = 0; iv = 0; });
 
     root.addEventListener('click', (e) => {
       const tb = e.target.closest('[data-tab]');

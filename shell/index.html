@@ -615,7 +615,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
     if(!q&&(cat==='Keşfet'||cat==='Kendi'))html+=`<div class="shsec"><h3>${trUI('Kendi web uygulamanı ekle')}</h3></div><form class="shadd" id="shAdd"><input class="tin" id="shN" placeholder="Ad" maxlength="30" required><input class="tin" id="shU" placeholder="Adres (örnek: example.com)" required><button class="sbtn">Ekle</button></form>`;
     list.innerHTML=html;list.scrollTop=top};
   const show=id=>{detail=id;el.querySelector('#shQ').value='';draw();el.querySelector('#shList').scrollTop=0};
-  el._show=show;el._redraw=draw;LANGHOOK.add(el);
+  el._show=show;el._redraw=draw;LANGHOOK.add(el);winOff(el,()=>LANGHOOK.delete(el));
   el.querySelector('#shQ').oninput=()=>{detail=null;draw()};
   const install=async(id,b)=>{const a=byId(id);if(!a)return;
     if(a.hama){if(b){b.classList.add('busy');b.textContent=trUI('Yükleniyor…')}
@@ -1106,7 +1106,7 @@ async function filesInit(el){const D=await H.userDirs();
     pointerup:e=>{if(band)bandEnd();if(drag)dragEnd(true,e.ctrlKey)},pointercancel:()=>{if(band)bandEnd();if(drag)dragEnd(false)},
     keydown:e=>{if(drag&&drag.on&&e.key==='Escape'){e.stopPropagation();dragEnd(false)}}};
   const unWL=()=>Object.entries(WL).forEach(([k,f])=>window.removeEventListener(k,f,true));
-  Object.entries(WL).forEach(([k,f])=>window.addEventListener(k,f,true));
+  Object.entries(WL).forEach(([k,f])=>window.addEventListener(k,f,true));winOff(el,unWL);
   // Klavye
   let ta='',taT=0;
   const moveFocus=(k,shift,ctrl)=>{const rows=[...list.querySelectorAll('.frow[data-n]')];if(!rows.length)return;let i=rows.findIndex(r=>r.dataset.n===focusN);const grid=V.mode==='grid';
@@ -1485,6 +1485,7 @@ const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
 const SKEY='hama:v1',KEEP=['desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
+if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
 if(st.barStyle==='koyu')st.barStyle='acik';
 // 0.9.12.1: ikonlardaki vurgu rengi tonu varsayılan olarak kalktı (Oh my Shell'den yine açılabilir)
@@ -2101,7 +2102,7 @@ const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
   const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,
-    setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
+    setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},onClose:fn=>{if(!hk&&win)winOff(win,fn)},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
 function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
@@ -2334,9 +2335,9 @@ $('#clist').addEventListener('click',e=>{const c=e.target.closest('[data-n]');if
 $('#clear').addEventListener('click',()=>{const cs=[...$('#clist').querySelectorAll('.card')];cs.forEach((c,i)=>setTimeout(()=>c.classList.add('out'),i*70));setTimeout(()=>{st.notes=[];renderCenter()},cs.length*70+360)});
 /* Bildirim düğmeleri bildirimin türüne göre değişir: o.acts=[[etiket,işlev],...]. İşlevi olmayan düğme bildirimi
    kapatır (bildirim merkezinde okunmamış kalır). Verilmezse: Kapat + uygulamayı aç. */
-let toastActs=[];
+let toastActs=[];const NOTES_MAX=50;
 function notify(app,from,text,o={}){
-  const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});
+  const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});if(st.notes.length>NOTES_MAX)st.notes.length=NOTES_MAX;
   if(st.dnd&&!o.force||!o.force&&(st.muted||{})[app]>Date.now()){st.unread=true;syncBell();return}
   const t=$('#toast');t.classList.toggle('dev',!!o.dev);t.classList.toggle('noart',!!o.dev&&!o.art);t.querySelector('.nart').innerHTML=o.art||'';
   // Resimli kart (aygıt bağlandı): başlık aygıtın adı, altında kısa yazı
@@ -2565,10 +2566,16 @@ function closeWin(id,force){const el=wins[id];if(!el)return;if(!force&&el._befor
 // Kapanış hemen başlar. İçinde site olan pencerede canlı site ölçeklenince ağır sitelerde kasıyordu; onun yerine
 // pencerenin anlık görüntüsü (Kapat'a basıldığı an alınmaya başlar) diğer uygulamalarla aynı animasyonla kapanır.
 // Görüntü 60 ms içinde gelmezse yalnızca saydamlık ve kaydırma canlandırılır (site yeniden çizilmez).
+// Pencerenin document/window'a eklediği dinleyiciler pencere kapanınca sökülür. Sökülmezse her açılışta
+// birikip kapanan pencereyi bellekte tutuyor, her tıklama/tuşta boşuna çalışıyorlardı (uzun kullanımda kasma)
+function winOff(el,f){(el._off||(el._off=[])).push(f)}
+function winOn(el,t,type,f,o){t.addEventListener(type,f,o);winOff(el,()=>t.removeEventListener(type,f,o))}
+function winSub(el,u){if(typeof u==='function')winOff(el,u)}
+function winCleanup(el){const a=el._off;el._off=null;if(a)a.forEach(f=>{try{f()}catch{}})}
 function closeAnim(el,after){
   // Küçültme/taşıma sonrası kalmış "animasyonsuz" işareti kapanışı anında yapıyordu
   el.classList.remove('noanim','dragging','resizing','snapping','opening','wanim');el.getAnimations().forEach(a=>a.cancel());void el.offsetWidth;
-  const live=!!liveWv(el),end=()=>{try{after&&after()}catch{}el.remove();kickPaint()};
+  const live=!!liveWv(el),end=()=>{try{after&&after()}catch{}winCleanup(el);el.remove();kickPaint()};
   // Görünmeyen (küçültülmüş ya da başka masaüstündeki) pencere beklemeden kapanır
   if(document.body.classList.contains('noanim')||el.classList.contains('min')||!el.offsetWidth||getComputedStyle(el).visibility==='hidden'){el._pre=null;end();return}
   if(caOn()){el._pre=null;caOut(el,end,r=>{const k=.94;return{left:r.left+r.width*(1-k)/2,top:r.top+r.height*.6*(1-k)+8,width:r.width*k,height:r.height*k}},0,160,'.4 0 1 1').then(ok=>{if(!ok&&el.isConnected){el.classList.add('closing');setTimeout(end,170);kickPaint()}});return}
@@ -3114,14 +3121,14 @@ function makeBrowser(el){
       if(sw.dataset.ad==='on')await H.adblockSet({on:!now.on});
       else if(now.site)await H.adblockSet({site:now.site,allow:!now.allowed});
       adSync();if(t&&t.wv)setTimeout(()=>{try{t.wv.reload()}catch{}},250)}}
-  document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&!e.target.closest('.bbar [data-b=dl],.bbar [data-b=ad]'))closePop()},true);
+  winOn(el,document,'pointerdown',e=>{if(pop&&!pop.contains(e.target)&&!e.target.closest('.bbar [data-b=dl],.bbar [data-b=ad]'))closePop()},true);
   // Sayfanın içine tıklanınca (webview kabuğa tıklama olayı göndermez) panel kapanır
   el.addEventListener('focusin',e=>{if(pop&&e.target.tagName==='WEBVIEW')closePop()});
-  if(H.onGuestFocus)H.onGuestFocus(id=>{if(pop&&id===popWc)closePop()});
-  if(H.onDl)H.onDl(d=>{if(!wins.browser||!el.isConnected)return;const i=dlItems.findIndex(x=>x.id===d.id);const isNew=i<0;
+  if(H.onGuestFocus)winSub(el,H.onGuestFocus(id=>{if(pop&&id===popWc)closePop()}));
+  if(H.onDl)winSub(el,H.onDl(d=>{if(!wins.browser||!el.isConnected)return;const i=dlItems.findIndex(x=>x.id===d.id);const isNew=i<0;
     if(isNew){dlItems.unshift({...d,exists:true});const b=el.querySelector('.bdlb');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');if(!pop||popKind!=='dl'){if(front==='browser')togglePop('dl')}}
-    else dlItems[i]={...dlItems[i],...d,exists:d.state==='completed'?true:dlItems[i].exists};dlDraw()});
-  if(H.onAdCount)H.onAdCount((id,n)=>{const t=tabs.find(x=>wcid(x)===id);if(!t)return;t.adn=n;if(t.id===cur){adBtn(adInfo);if(pop&&popKind==='ad')adSync()}});
+    else dlItems[i]={...dlItems[i],...d,exists:d.state==='completed'?true:dlItems[i].exists};dlDraw()}));
+  if(H.onAdCount)winSub(el,H.onAdCount((id,n)=>{const t=tabs.find(x=>wcid(x)===id);if(!t)return;t.adn=n;if(t.id===cur){adBtn(adInfo);if(pop&&popKind==='ad')adSync()}}));
   dlLoad();adSync();
   fb.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const t=T();const k=b.dataset.b;if(k==='fclose')closeFind();if((k==='fnext'||k==='fprev')&&t&&t.wv&&fi.value)t.wv.findInPage(fi.value,{forward:k==='fnext',findNext:true})});
   // Kısayollar (pencere odaktayken ya da sayfanın içinden iletilince)
@@ -3139,7 +3146,7 @@ function makeBrowser(el){
     return false}
   el.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.bfind'))return;if(key(e)){e.preventDefault();e.stopPropagation()}});
   // Açılır panel açıkken Esc her yerden kapatsın (panel yeniden çizilince odak gövdeye düşebiliyor)
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop&&el.isConnected){e.preventDefault();closePop()}});
+  winOn(el,document,'keydown',e=>{if(e.key==='Escape'&&pop&&el.isConnected){e.preventDefault();closePop()}});
   add('');
   // Site izin sorusu: sekmenin üstünde küçük balon (kamera, mikrofon, bildirim)
   const PK={camera:['kameranı',BI.cam],microphone:['mikrofonunu',BI.mic],notifications:['bildirim göndermek',BI.bell]};
@@ -3584,7 +3591,8 @@ async function stopRec(){if(!rec)return;const r=rec;rec=null;clearInterval(r.tic
   notify('files','Ekran kaydı','Videolar > Ekran kayıtları klasörüne kaydedildi',{auto:8000,acts:[['Klasörü göster',()=>showFolder(r.dir)],['İzle',()=>openFile(r.file)]]})}
 /* ---------- Boşta kalınca ---------- */
 let lastAct=Date.now();
-['pointermove','pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,()=>{lastAct=Date.now();$('#dim').classList.remove('show')},{capture:true,passive:true}));
+let dimEl=null;
+['pointermove','pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,()=>{lastAct=Date.now();const d=dimEl||(dimEl=$('#dim'));if(d&&d.classList.contains('show'))d.classList.remove('show')},{capture:true,passive:true}));
 setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-lastAct,lim=st.idle*60000;
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
