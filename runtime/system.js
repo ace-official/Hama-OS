@@ -655,6 +655,7 @@ async function report() {
     `## Fn tuşları\nokunan aygıtlar: ${((global.hamaInput || {}).watching || []).join(', ') || '(yok)'}\nson tuşlar: ${((global.hamaInput || {}).last || []).join(' ') || '(yok)'}\n`,
     `## Giriş aygıtları\n${(rd('/proc/bus/input/devices').match(/^N: Name=.*$/gm) || []).map((x) => x.slice(8)).join('\n')}\n`,
     await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
+    `## Performans (dakikada bir, son 45)\n${(() => { try { return fs.readFileSync(global.hamaPerfFile, 'utf8').trim().split('\n').slice(-45).join('\n'); } catch { return '(henüz yok)'; } })()}\n`,
     `## Masaüstü kaydı (son satırlar)\n${rd(path.join(HOME, '.cache', 'hama-session.log')).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-30).join('\n')}\n`,
   ];
   const text = parts.join('\n');

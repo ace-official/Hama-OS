@@ -327,14 +327,23 @@ function clipPush(text) {
   clipHist.unshift({ id: ++clipSeq, at: Date.now(), type: 'text', text });
   if (clipHist.length > CLIP_MAX) clipHist.length = CLIP_MAX;
 }
+// Pano okuması ana süreci bekletir (Wayland'de panonun sahibi olan program yanıt verene kadar). Yavaş kalırsa
+// daha seyrek bakılır: yanıt vermeyen bir program yüzünden bütün masaüstü takılmasın.
+let clipSlow = 0; global.hamaClipMs = 0;
 async function clipTick() {
   if (clipBusy) return; clipBusy = true;
+  const t0 = Date.now();
   try {
     const t = await clipRead();
     if (t !== clipText) { clipText = t; if (t.trim() && t.length <= 200000) clipPush(t); }
-  } catch { /* pano okunamadı */ } finally { clipBusy = false; }
+  } catch { /* pano okunamadı */ } finally {
+    clipBusy = false; const ms = Date.now() - t0;
+    global.hamaClipMs = Math.max(global.hamaClipMs, ms);
+    clipSlow = ms > 40 ? Math.min(clipSlow + 1, 6) : Math.max(clipSlow - 1, 0);
+  }
 }
-app.whenReady().then(() => { setInterval(clipTick, 900); });
+const clipLoop = () => clipTick().finally(() => setTimeout(clipLoop, clipSlow ? 900 * 2 ** clipSlow : 900));
+app.whenReady().then(() => setTimeout(clipLoop, 900));
 // Hedef: kabuğun kendisi ya da kabuktaki bir <webview>
 function typeTarget(id) {
   if (!win) return null;
@@ -403,6 +412,45 @@ handle('hama:resources', () => {
     return { pid: m.pid, type: m.type, cpu: (m.cpu && m.cpu.percentUsage) || 0, mem: ((m.memory && m.memory.workingSetSize) || 0) * 1024, kind: w ? w.kind : null, wcids: w ? w.wcids : [] };
   });
   return r;
+});
+// Performans günlüğü (~/.cache/hama/perf.log, dakikada bir satır; Sistem raporuna eklenir).
+// Uzun kullanımda kasma olursa neyin büyüdüğü (bellek, işlemci, ekran kartı, takılmalar) buradan görülür.
+const PERF = { lag: 0, shellLong: 0, shellLongN: 0, file: path.join(require('os').homedir(), '.cache', 'hama', 'perf.log') };
+global.hamaPerfFile = PERF.file;
+{ let last = Date.now(); setInterval(() => { const n = Date.now(); PERF.lag = Math.max(PERF.lag, n - last - 500); last = n; }, 500).unref(); }
+ipcMain.on('hama:perf-shell', (e, ms, n) => { if (!win || e.sender !== win.webContents) return; PERF.shellLong += +ms || 0; PERF.shellLongN += +n || 0; });
+function perfLine() {
+  const pfs2 = require('fs'), os2 = require('os');
+  const mi = (() => { try { return pfs2.readFileSync('/proc/meminfo', 'utf8'); } catch { return ''; } })();
+  const kb = (k) => +((mi.match(new RegExp('^' + k + ':\\s+(\\d+)', 'm')) || [])[1] || 0);
+  const G = (v) => (v / 1048576).toFixed(1) + 'G', M = (b) => Math.round(b / 1048576) + 'M';
+  const byPid = new Map();
+  for (const wc of webContents.getAllWebContents()) {
+    try {
+      if (wc.isDestroyed()) continue; const pid = wc.getOSProcessId(); if (!pid) continue;
+      let n = wc === (win && win.webContents) ? 'kabuk' : wc.getType();
+      if (n === 'webview') { try { n = new URL(wc.getURL()).hostname.replace(/^www\./, '') || 'boş'; } catch { n = 'site'; } }
+      byPid.set(pid, byPid.has(pid) ? byPid.get(pid) + '+' + n : n);
+    } catch { /* kapanıyor */ }
+  }
+  const procs = app.getAppMetrics().map((m) => ({ n: byPid.get(m.pid) || (m.type === 'Browser' ? 'ana' : m.type === 'GPU' ? 'gpu' : m.type.toLowerCase()), cpu: (m.cpu && m.cpu.percentCPUUsage) || 0, mem: ((m.memory && m.memory.workingSetSize) || 0) * 1024 }));
+  const sum = procs.reduce((a, p) => a + p.mem, 0);
+  procs.sort((a, b) => b.mem - a.mem);
+  const top = procs.slice(0, 8).map((p) => `${p.n} ${p.cpu.toFixed(0)}% ${M(p.mem)}`).join(' | ');
+  const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const l = `${hh} açık ${Math.round(process.uptime() / 60)}dk yük ${os2.loadavg()[0].toFixed(1)} boş ${G(kb('MemAvailable'))} swap ${G(kb('SwapTotal') - kb('SwapFree'))} hama ${M(sum)} süreç ${procs.length} takılma ${PERF.lag}ms kabuk-uzun ${Math.round(PERF.shellLong)}ms/${PERF.shellLongN} pano ${global.hamaClipMs}ms || ${top}`;
+  PERF.lag = 0; PERF.shellLong = 0; PERF.shellLongN = 0; global.hamaClipMs = 0;
+  return l;
+}
+app.whenReady().then(() => {
+  try { require('fs').mkdirSync(path.dirname(PERF.file), { recursive: true }); } catch { /* */ }
+  setInterval(() => {
+    const fs3 = require('fs');
+    try {
+      const st = fs3.statSync(PERF.file); if (st.size > 512 * 1024) fs3.renameSync(PERF.file, PERF.file + '.1');
+    } catch { /* yok */ }
+    try { fs3.appendFileSync(PERF.file, perfLine() + '\n'); } catch { /* yazılamadı */ }
+  }, 60000).unref();
 });
 handle('hama:display', () => {
   const { screen } = require('electron'); const d = screen.getPrimaryDisplay();

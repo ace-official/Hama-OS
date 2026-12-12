@@ -1483,7 +1483,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['rustBar','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
+const SKEY='hama:v1',KEEP=['fastBar','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
@@ -1639,7 +1639,7 @@ function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel
 const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
   glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire',
-  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false,rustBar:true};
+  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false,fastBar:false};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
   // Raf üste alınınca açık pencerelerin başlığı rafın altında kalmasın
   if(b.classList.contains('bar-top')){const T=barTop();document.querySelectorAll('#desk>.win').forEach(w=>{if(!/\b(max|full|snapL|snapR)\b/.test(w.className)&&w.offsetTop<T)w.style.top=(T+10)+'px'})}
@@ -2094,8 +2094,8 @@ const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 let XBAR=()=>{};
 const SHELLAPI={get:k=>st[k],ACC,CLK,BARS,FONTS,DEF:LOOKDEF,customAcc:h=>customAcc(h),
   preview(p){Object.assign(st,p);applyTheme()},
-  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings();if('rustBar' in p)XBAR(p.rustBar!==false)},
-  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings();XBAR(true)}};
+  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings();if('fastBar' in p)XBAR(!!p.fastBar)},
+  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings();XBAR(false)}};
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
 const GAMEAPPS=['sudoku','solitaire','chess','mines'];
@@ -3778,6 +3778,30 @@ window.addEventListener('keydown',e=>{
   if(!lock.classList.contains('auth')){if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key)){e.preventDefault();toAuth(e.key.length===1&&e.key!==' '?e.key:'')}}
   else if(e.key==='Escape')toCurtain();
 },true);
+// Performans günlüğü için kabuğun uzun işleri (50 ms'den uzun, ekranı takan) ana sürece bildirilir
+if(H&&H.perf&&window.PerformanceObserver){let ms=0,n=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries()){ms+=e.duration;n++}}).observe({type:'longtask',buffered:false})}catch{}
+  setInterval(()=>{if(n){H.perf(ms,n);ms=0;n=0}},30000)}
+/* ---------- Gizli siteler ----------
+   Görünmeyen site (küçültülmüş pencere, başka masaüstü, arka sekme, kilit ekranı) arka planda tam hızla çizmeye
+   devam ediyordu; uzun kullanımda açık her web uygulaması işlemciyi ve ekran kartını yiyordu. Siteye haber verilir
+   (runtime/webview-preload.js): kendini arka planda sanar, animasyonları durur. Gizlenince biraz beklenir
+   (hızlı geçişlerde boşuna durup kalkmasın), görününce hemen devam eder. */
+(()=>{if(!H)return;let t=0;
+const send=(w,h)=>{try{w.send('hama:vis',h);w._visSent=h}catch{}};
+function sync(){t=0;const lk=locked();
+  for(const w of document.querySelectorAll('webview')){
+    if(!w._visHook){w._visHook=1;w.addEventListener('dom-ready',()=>{w._visSent=undefined;later()})}
+    let h=lk||!!w.closest('.win.min,.win.offd');if(!h)try{h=!w.checkVisibility({visibilityProperty:true})}catch{}
+    w._visWant=h;
+    if(w._visSent===h){clearTimeout(w._visT);w._visT=0;continue}
+    if(!h){clearTimeout(w._visT);w._visT=0;send(w,false);continue}
+    if(!w._visT)w._visT=setTimeout(()=>{w._visT=0;if(w.isConnected&&w._visWant&&w._visSent!==true)send(w,true)},1500)}}
+const later=()=>{if(!t)t=requestAnimationFrame(sync)};
+const mo=new MutationObserver(later);
+mo.observe($('#desk'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+mo.observe(lock,{attributes:true,attributeFilter:['class']});
+setInterval(later,3000);
+})();
 /* ---------- Rust raf (hama-bar) ----------
    Ekran sunucusunda rafın simgelerini ayrı bir program (os/src/hama-bar) çizer: kabuk kasarken bile raf
    tepki verir. Kabuk rafın arka planını (renk, cam, gölge) çizmeye devam eder; düğmeler gizlenir, her biri
@@ -3877,7 +3901,7 @@ const GEO=/^(--|height|width|padding|top|bottom|left|right|transform|inset)/;
 const trKey=e=>(e.target===document.body&&e.propertyName.startsWith('--'))||(e.target===bar&&GEO.test(e.propertyName))?e.propertyName+(e.target===bar?'@bar':'@body'):'';
 const trOn=e=>{if(!XB.on)return;const k=trKey(e);if(!k)return;XB.tr.add(k);setTimeout(()=>{if(XB.tr.delete(k))later()},1500);if(XB.show)push()};
 const trOff=e=>{if(!XB.on)return;const k=trKey(e);if(!k||!XB.tr.delete(k))return;later()};
-function start(){if(XB.on||st.rustBar===false)return;XB.ready=false;XB.last='';
+function start(){if(XB.on||!st.fastBar)return;XB.ready=false;XB.last='';
   H.bar('start').then(ok=>{if(!ok)return;XB.on=true;
     mo.observe(bar,{subtree:true,childList:true,attributes:true,characterData:true});mo.observe(document.body,{attributes:true,attributeFilter:['class','data-bar','data-size','data-theme','style']});
     XB.iv=setInterval(()=>{if(XB.on&&visible()!==XB.show)later()},600);addEventListener('resize',later);
@@ -3888,7 +3912,7 @@ function fire(b,type,o){const C=type.startsWith('pointer')?PointerEvent:MouseEve
 H.onBar(e=>{if(!e)return;
   if(e.t==='ready'){XB.ready=true;XB.tries=0;document.body.classList.toggle('xbar',!!XB.show);return}
   if(e.t==='exit'){const was=XB.on;XB.on=false;XB.ready=false;unhook();document.body.classList.remove('xbar');
-    if(was&&st.rustBar!==false&&++XB.tries<=3)setTimeout(start,1500*XB.tries);return}
+    if(was&&st.fastBar&&++XB.tries<=3)setTimeout(start,1500*XB.tries);return}
   if(e.t==='wheel'){const b=byKey(e.k);if(b)b.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:e.d>0?100:-100}));return}
   if(e.t==='click'){const b=byKey(e.k);if(!b)return;const k=compK(),r=b.getBoundingClientRect();
     const x=Math.min(r.right-1,Math.max(r.left+1,e.x/k)),y=Math.min(r.bottom-1,Math.max(r.top+1,e.y/k)),btn=e.b==='r'?2:e.b==='m'?1:0,o={clientX:x,clientY:y,screenX:x,screenY:y,button:btn};

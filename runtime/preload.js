@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld('hama', {
   display: () => ipcRenderer.invoke('hama:display'),
   tablet: () => ipcRenderer.invoke('hama:tablet'),
   log: (m) => ipcRenderer.invoke('hama:log', String(m).slice(0, 300)),
+  perf: (ms, n) => ipcRenderer.send('hama:perf-shell', +ms || 0, +n || 0),
   popupClose: (id) => ipcRenderer.invoke('hama:popupClose', id),
   popupShow: (show) => ipcRenderer.invoke('hama:popupShow', show),
   browserTab: (id, on, find, pop) => ipcRenderer.invoke('hama:browserTab', id, on, find, pop),
