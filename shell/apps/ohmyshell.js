@@ -92,6 +92,7 @@
           row('Boyut', '', seg('barSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),
           row('Uygulamalar', '', seg('barCenter', [['false', 'Solda'], ['true', 'Ortada']], String(!!g('barCenter')))),
           row('Saatin altında tarih', '', tog('barDate')),
+          row('Hızlı raf', 'Simgeleri ayrı bir program çizer: kabuk kasarken bile raf hemen tepki verir', tog('rustBar'), !S.rustBarOk),
         ])}
         ${card('bas', 'Başlatıcı', [
           row('İkon boyutu', '', seg('icoSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),

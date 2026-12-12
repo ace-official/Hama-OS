@@ -31,6 +31,7 @@
 
 #include "hama_anim.h"
 #include "hama_deco.h"
+#include "hama_layer.h"
 #include "hama_wm.h"
 #include "output.h"
 #include "seat.h"
@@ -599,6 +600,23 @@ shell_view_any(struct cg_server *server)
 	return NULL;
 }
 
+bool
+hama_wm_fullscreen_on_top(struct cg_server *server)
+{
+	struct cg_view *v = top_visible_foreign(server);
+	return v && v->fullscreen && !v->hidden;
+}
+
+/* Rafa tıklanınca odak kabuğa geçer (eski HTML raftaki gibi: başlatıcıda yazı yazılabilsin) */
+void
+hama_wm_focus_shell(struct cg_server *server)
+{
+	struct cg_view *v = shell_view_any(server);
+	if (v && seat_get_focus(server->seat) != v) {
+		seat_set_focus(server->seat, v);
+	}
+}
+
 void
 hama_wm_focus_best(struct cg_server *server)
 {
@@ -1065,6 +1083,10 @@ hit_test(struct cg_server *server, double x, double y)
 	}
 	double sx, sy;
 	struct wlr_scene_node *node = wlr_scene_node_at(&server->scene->tree.node, x, y, &sx, &sy);
+	/* Rafın (panel yüzeyi) üstünde: pencere kenarı yakalanmaz */
+	if (node && hama_layer_owns_node(server, node)) {
+		return h;
+	}
 	struct cg_view *v = node_view(node);
 	if (v && v->foreign) {
 		if (v->deco && node->type == WLR_SCENE_NODE_BUFFER && hama_deco_owns(v->deco, node)) {

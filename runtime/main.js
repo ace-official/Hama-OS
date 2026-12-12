@@ -594,6 +594,36 @@ function compConnect() {
 }
 compConnect();
 handle('hama:comp', async (cmds) => { const r = await compSend(cmds); return r.st === 'ok' ? true : r.st === 'err' ? (r.msg || 'hata') : false; });
+// Rust raf (os/src/hama-bar): katman yüzeyi olarak rafın simgelerini çizer.
+// Kabuk modeli gönderir (JSON satırı), raf tıklamaları geri yollar.
+let bar = null, barBuf = '';
+const BAR_BIN = process.env.HAMA_BAR_BIN || '/usr/local/bin/hama-bar';
+const barEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:barev', ev); };
+function barStop() { const p = bar; bar = null; if (p) { try { p.stdin.end('{"t":"quit"}\n'); } catch {} setTimeout(() => { try { p.kill(); } catch {} }, 500); } }
+function barStart() {
+  if (bar) return true;
+  if (!process.env.WAYLAND_DISPLAY || !process.env.HAMA_COMP_SOCK || !fs.existsSync(BAR_BIN)) return false;
+  let p; try { p = spawn(BAR_BIN, [], { stdio: ['pipe', 'pipe', 'ignore'] }); } catch { return false; }
+  bar = p; barBuf = '';
+  p.stdin.on('error', () => {});
+  p.stdout.setEncoding('utf8');
+  p.stdout.on('data', (d) => {
+    barBuf += d; if (barBuf.length > 65536) barBuf = '';
+    for (let i; (i = barBuf.indexOf('\n')) >= 0;) {
+      const l = barBuf.slice(0, i); barBuf = barBuf.slice(i + 1);
+      try { const ev = JSON.parse(l); if (ev && typeof ev.t === 'string') barEv(ev); } catch {}
+    }
+  });
+  p.on('exit', () => { if (bar === p) { bar = null; barEv({ t: 'exit' }); } });
+  p.on('error', () => { if (bar === p) { bar = null; barEv({ t: 'exit' }); } });
+  return true;
+}
+handle('hama:bar', (op, a) => {
+  if (op === 'start') return barStart();
+  if (op === 'stop') { barStop(); return true; }
+  if (op === 'model' && bar && a && typeof a === 'object') { try { bar.stdin.write(JSON.stringify({ ...a, t: 'model' }) + '\n'); } catch { return false; } return true; }
+  return false;
+});
 // Hama Rivo (runtime/rivo.js)
 rivo.init((ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:rivoEvent', ev); });
 handle('hama:rivo', async (op, a) => {
@@ -932,7 +962,7 @@ function watchInput() {
     p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
-app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
+app.on('will-quit', () => { barStop(); for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
 // Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
 // Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
 function tabletState() {

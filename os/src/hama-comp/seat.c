@@ -47,6 +47,7 @@
 #include "server.h"
 #include "view.h"
 #include "hama_wm.h"
+#include "hama_layer.h"
 #if CAGE_HAS_XWAYLAND
 #include "xwayland.h"
 #endif
@@ -80,6 +81,11 @@ desktop_view_at(struct cg_server *server, double lx, double ly, struct wlr_surfa
 
 	*surface = scene_surface->surface;
 
+	/* Hama: raf gibi panel yüzeyleri bir pencereye ait değil */
+	if (hama_layer_owns_node(server, node)) {
+		return hama_layer_view_marker();
+	}
+
 	/* Walk up the tree until we find a node with a data pointer. When done,
 	 * we've found the node representing the view. */
 	while (!node->data) {
@@ -106,6 +112,11 @@ press_cursor_button(struct cg_seat *seat, struct wlr_input_device *device, uint3
 		struct wlr_surface *surface;
 		struct cg_view *view = desktop_view_at(server, lx, ly, &surface, &sx, &sy);
 		struct cg_view *current = seat_get_focus(seat);
+		/* Panele (raf) tıklamak odağı kabuğa verir: raf kabuğun parçası */
+		if (view == hama_layer_view_marker()) {
+			hama_wm_focus_shell(seat->server);
+			return;
+		}
 		if (view == current) {
 			return;
 		}
@@ -1055,6 +1066,10 @@ process_cursor_motion(struct cg_seat *seat, uint32_t time_msec, double dx, doubl
 	}
 
 	struct cg_view *view = desktop_view_at(seat->server, seat->cursor->x, seat->cursor->y, &surface, &sx, &sy);
+	/* Raf imleç seçmez: üstüne gelince normal ok (pencere kenarındaki boyutlandırma imleci kalmasın) */
+	if (view == hama_layer_view_marker() && wlr_seat->pointer_state.focused_surface != surface) {
+		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
+	}
 	if (!view) {
 		wlr_seat_pointer_clear_focus(wlr_seat);
 	} else {

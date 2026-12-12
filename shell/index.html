@@ -1483,7 +1483,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
+const SKEY='hama:v1',KEEP=['rustBar','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
@@ -1639,7 +1639,7 @@ function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel
 const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
   glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire',
-  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false};
+  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false,rustBar:true};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
   // Raf üste alınınca açık pencerelerin başlığı rafın altında kalmasın
   if(b.classList.contains('bar-top')){const T=barTop();document.querySelectorAll('#desk>.win').forEach(w=>{if(!/\b(max|full|snapL|snapR)\b/.test(w.className)&&w.offsetTop<T)w.style.top=(T+10)+'px'})}
@@ -2091,10 +2091,11 @@ const NATIVE=[
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 // Oh my Shell'in kabuğa erişimi: ayarları okur, değiştirir, varsayılana döndürür
+let XBAR=()=>{};
 const SHELLAPI={get:k=>st[k],ACC,CLK,BARS,FONTS,DEF:LOOKDEF,customAcc:h=>customAcc(h),
   preview(p){Object.assign(st,p);applyTheme()},
-  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings()},
-  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings()}};
+  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings();if('rustBar' in p)XBAR(p.rustBar!==false)},
+  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings();XBAR(true)}};
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
 const GAMEAPPS=['sudoku','solitaire','chess','mines'];
@@ -3777,5 +3778,125 @@ window.addEventListener('keydown',e=>{
   if(!lock.classList.contains('auth')){if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key)){e.preventDefault();toAuth(e.key.length===1&&e.key!==' '?e.key:'')}}
   else if(e.key==='Escape')toCurtain();
 },true);
+/* ---------- Rust raf (hama-bar) ----------
+   Ekran sunucusunda rafın simgelerini ayrı bir program (os/src/hama-bar) çizer: kabuk kasarken bile raf
+   tepki verir. Kabuk rafın arka planını (renk, cam, gölge) çizmeye devam eder; düğmeler gizlenir, her biri
+   kendi boyutunda bir SVG olarak programa gönderilir. Tıklamalar geri gelir ve düğmeye iletilir.
+   Program yoksa ya da kapanırsa HTML raf olduğu gibi görünür. */
+(()=>{
+if(!H||!H.bar||!H.onBar||!H.comp)return;
+const XB={on:false,ready:false,last:'',tries:0,t:0,show:null,iv:0,tr:new Set()};
+const bar=$('.bar');
+const RES=decodeURIComponent(location.pathname.replace(/[^/]*$/,''));
+// Renkleri programın anladığı biçime çevir (oklch, color-mix, color(srgb …) dahil): 1 piksel çizip oku
+const cc=document.createElement('canvas');cc.width=cc.height=1;const cx=cc.getContext('2d',{willReadFrequently:true});const cMemo=new Map();
+function col(c){if(!c||c==='transparent'||c==='none')return null;let v=cMemo.get(c);if(v!==undefined)return v;
+  cx.clearRect(0,0,1,1);cx.fillStyle='#000';cx.fillStyle=c;cx.fillRect(0,0,1,1);const d=cx.getImageData(0,0,1,1).data;
+  v=d[3]?{hex:'#'+[d[0],d[1],d[2]].map(x=>x.toString(16).padStart(2,'0')).join(''),a:+(d[3]/255).toFixed(3)}:null;
+  if(cMemo.size>400)cMemo.clear();cMemo.set(c,v);return v}
+const hex8=c=>{const v=col(c);return v?v.hex+Math.round(v.a*255).toString(16).padStart(2,'0'):null};
+const n=v=>Math.round(v*100)/100;
+const xa=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const rad=(cs,w,h)=>{const r=cs.borderTopLeftRadius;if(!r||r==='0px')return 0;const p=parseFloat(r);return Math.min(r.endsWith('%')?p/100*Math.min(w,h):p,w/2,h/2)};
+// Düğmenin içindeki opaklık (düğmenin kendisi dahil, raf/şerit hariç)
+function opac(el,root){let o=1;for(let e=el;e;e=e.parentElement){o*=+getComputedStyle(e).opacity;if(e===root)break}return o}
+const SVGP=['fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','opacity','fill-rule'];
+// Satır içi svg'yi bağımsız hale getir: hesaplanmış renkler/kalınlıklar özniteliğe yazılır
+function svgOut(el,ox,oy,o){const r=el.getBoundingClientRect();if(r.width<.5||r.height<.5)return '';
+  const c=el.cloneNode(true),src=[el,...el.querySelectorAll('*')],dst=[c,...c.querySelectorAll('*')];
+  src.forEach((s,i)=>{const d=dst[i];if(!(s instanceof SVGElement)||/^(defs|linearGradient|radialGradient|stop|clipPath|mask|title)$/.test(s.tagName))return;
+    const cs=getComputedStyle(s);d.removeAttribute('class');d.removeAttribute('style');
+    for(const p of SVGP){let v=cs.getPropertyValue(p);if(!v)continue;
+      if(p==='fill'||p==='stroke'){if(v.startsWith('url('))continue;const k=col(v);if(!k){d.setAttribute(p,'none');continue}d.setAttribute(p,k.hex);if(k.a<1)d.setAttribute(p+'-opacity',k.a);continue}
+      if(p==='opacity'&&s===el)continue;if(p.endsWith('opacity')&&v==='1')continue;if(p==='stroke-width')v=parseFloat(v);d.setAttribute(p,v)}});
+  c.setAttribute('x',n(r.left-ox));c.setAttribute('y',n(r.top-oy));c.setAttribute('width',n(r.width));c.setAttribute('height',n(r.height));
+  if(!c.getAttribute('viewBox'))c.setAttribute('viewBox',`0 0 ${n(r.width)} ${n(r.height)}`);
+  // Sayfanın başka yerinde tanımlı renk geçişleri (url(#…)) svg'nin içine alınır
+  const need=new Set(),scan=h=>{for(const m of h.matchAll(/url\(["']?#([^"')]+)["']?\)|href="#([^"]+)"/g))need.add(m[1]||m[2])};scan(c.outerHTML);
+  if(need.size){const df=document.createElementNS('http://www.w3.org/2000/svg','defs');const done=new Set();
+    for(const id of need){if(done.has(id)||c.querySelector('#'+CSS.escape(id)))continue;done.add(id);const e=document.getElementById(id);if(!e)continue;const k=e.cloneNode(true);df.appendChild(k);scan(k.outerHTML)}
+    if(df.firstChild)c.insertBefore(df,c.firstChild)}
+  c.removeAttribute('xmlns');let s=c.outerHTML;return o<1?`<g opacity="${n(o)}">${s}</g>`:s}
+function boxOut(el,cs,ox,oy,o){const r=el.getBoundingClientRect();if(r.width<.5||r.height<.5)return '';const k=col(cs.backgroundColor),bw=parseFloat(cs.borderTopWidth)||0,bk=bw&&cs.borderTopStyle!=='none'?col(cs.borderTopColor):null;
+  if(!k&&!bk)return '';const rr=rad(cs,r.width,r.height);
+  let a=`x="${n(r.left-ox+bw/2)}" y="${n(r.top-oy+bw/2)}" width="${n(r.width-bw)}" height="${n(r.height-bw)}"`;if(rr)a+=` rx="${n(Math.max(0,rr-bw/2))}"`;
+  a+=k?` fill="${k.hex}"`+(k.a<1?` fill-opacity="${k.a}"`:''):' fill="none"';if(bk)a+=` stroke="${bk.hex}" stroke-width="${n(bw)}"`+(bk.a<1?` stroke-opacity="${bk.a}"`:'');
+  if(o<1)a+=` opacity="${n(o)}"`;return `<rect ${a}/>`}
+function textOut(t,ox,oy,o){const s=t.textContent.trim();if(!s)return '';const rg=document.createRange();rg.selectNodeContents(t);const r=rg.getBoundingClientRect();if(r.width<.5)return '';
+  const cs=getComputedStyle(t.parentElement),k=col(cs.color);if(!k)return '';
+  let a=`x="${n(r.left-ox+r.width/2)}" y="${n(r.top-oy+r.height/2)}" text-anchor="middle" dominant-baseline="central" font-family="${xa(cs.fontFamily)}" font-size="${parseFloat(cs.fontSize)}" font-weight="${cs.fontWeight}" fill="${k.hex}"`;
+  const ls=parseFloat(cs.letterSpacing);if(ls)a+=` letter-spacing="${ls}"`;const op=k.a*o;if(op<1)a+=` opacity="${n(op)}"`;
+  return `<text ${a}>${xa(s)}</text>`}
+// Düğmeyi (ve taşan çocuklarını) çiz: [svg gövdesi, kapladığı alan]
+function itemOut(b){const br=b.getBoundingClientRect(),parts=[],rs=[br];
+  const walk=(el)=>{for(const ch of el.childNodes){
+    if(ch.nodeType===3){parts.push(['t',ch]);continue}if(ch.nodeType!==1)continue;
+    const cs=getComputedStyle(ch);if(cs.display==='none')continue;
+    if(ch instanceof SVGSVGElement){parts.push(['s',ch,cs]);rs.push(ch.getBoundingClientRect());continue}
+    if(ch.tagName==='IMG'){parts.push(['i',ch]);rs.push(ch.getBoundingClientRect());continue}
+    parts.push(['b',ch,cs]);const r=ch.getBoundingClientRect();if(r.width>=.5&&r.height>=.5&&(col(cs.backgroundColor)||parseFloat(cs.borderTopWidth)))rs.push(r);walk(ch)}};
+  walk(b);
+  const bb=bar.getBoundingClientRect();
+  let x0=Math.max(bb.left,Math.min(...rs.map(r=>r.left))),y0=Math.max(bb.top,Math.min(...rs.map(r=>r.top))),x1=Math.min(bb.right,Math.max(...rs.map(r=>r.right))),y1=Math.min(bb.bottom,Math.max(...rs.map(r=>r.bottom)));
+  x0=Math.floor(x0);y0=Math.floor(y0);x1=Math.ceil(x1);y1=Math.ceil(y1);
+  const bcs=getComputedStyle(b);let body=boxOut(b,bcs,x0,y0,+bcs.opacity);
+  for(const p of parts){const [k,el,cs]=p;
+    if(k==='t')body+=textOut(el,x0,y0,opac(el.parentElement,b));
+    else if(k==='s'){const o=opac(el,b);body+=boxOut(el,cs,x0,y0,o)+svgOut(el,x0,y0,o)}
+    else if(k==='i'){const r=el.getBoundingClientRect();if(r.width<.5)continue;let src=el.currentSrc||el.src;if(!src.startsWith('file://'))continue;src=decodeURIComponent(new URL(src).pathname);const o=opac(el,b);
+      body+=`<image href="${xa(src)}" x="${n(r.left-x0)}" y="${n(r.top-y0)}" width="${n(r.width)}" height="${n(r.height)}" preserveAspectRatio="xMidYMid meet"${o<1?` opacity="${n(o)}"`:''}/>`}
+    else body+=boxOut(el,cs,x0,y0,opac(el,b))}
+  const w=x1-x0,h=y1-y0;
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" color="${(col(bcs.color)||{hex:'#000'}).hex}">${body}</svg>`,d:[x0,y0,w,h],r:br}}
+const items=()=>[...bar.querySelectorAll('#bLaunch,#pins>.ti:not(.tout),.tray>.ti')].filter(b=>b.offsetWidth&&getComputedStyle(b).display!=='none');
+const keyOf=b=>b.id?'id:'+b.id:b.dataset.app?'app:'+b.dataset.app:b.dataset.rv?'rv:'+b.dataset.rv:'';
+const byKey=k=>items().find(b=>keyOf(b)===k);
+// Raf görünüyor mu: kilit ekranı, tam ekran pencere, rafın üstüne açılan menü varken program çizmez (HTML raf görünür)
+function visible(){if(document.hidden||locked()||XB.tr.size)return false;const bb=bar.getBoundingClientRect();if(bb.height<4||bb.bottom<=0||bb.top>=innerHeight)return false;
+  if(getComputedStyle(bar).visibility==='hidden'||+getComputedStyle(bar).opacity<.99)return false;
+  const pts=[[bb.left+bb.width/2,bb.top+bb.height/2],[bb.left+30,bb.top+bb.height/2],[bb.right-30,bb.top+bb.height/2]];
+  for(const b of items()){const r=b.getBoundingClientRect();pts.push([r.left+r.width/2,r.top+r.height/2])}
+  return pts.every(([x,y])=>{const e=document.elementFromPoint(x,y);return e&&e.closest('.bar')===bar})}
+const kR=r=>{const k=compK();return [r.left,r.top,r.width,r.height].map(v=>n(v*k))};
+function model(){const show=visible(),k=compK(),bb=bar.getBoundingClientRect();
+  const m={show,bar:kR(bb),hover:null,rad:8*k,res:RES,items:[]};
+  if(show){const it=items();m.hover=hex8(getComputedStyle(bar).getPropertyValue('--bar-hover').trim());
+    if(it[0])m.rad=n(rad(getComputedStyle(it[0]),it[0].offsetWidth,it[0].offsetHeight)*k);
+    for(const b of it){const key=keyOf(b);if(!key)continue;const o=itemOut(b);m.items.push({k:key,r:kR(o.r),d:o.d.map(v=>n(v*k)),svg:o.svg})}}
+  return m}
+function push(){XB.t=0;if(!XB.on)return;
+  // Modeli çıkarırken düğmeler görünür sayılmalı: getComputedStyle görünürlüğü okumaz, sorun yok
+  const m=model(),s=JSON.stringify(m);XB.show=m.show;
+  // Gizliyken HTML raf görünür; programın çizdiği simgeler gelene kadar da
+  document.body.classList.toggle('xbar',XB.ready&&m.show);
+  if(s===XB.last)return;XB.last=s;H.bar('model',m)}
+const later=()=>{if(XB.on&&!XB.t)XB.t=setTimeout(push,40)};
+const mo=new MutationObserver(later);
+// Raf boyutu/konumu geçişle değişirken HTML raf görünür (her karede yeniden çizmek yerine), bitince program devralır
+const GEO=/^(--|height|width|padding|top|bottom|left|right|transform|inset)/;
+const trKey=e=>(e.target===document.body&&e.propertyName.startsWith('--'))||(e.target===bar&&GEO.test(e.propertyName))?e.propertyName+(e.target===bar?'@bar':'@body'):'';
+const trOn=e=>{if(!XB.on)return;const k=trKey(e);if(!k)return;XB.tr.add(k);setTimeout(()=>{if(XB.tr.delete(k))later()},1500);if(XB.show)push()};
+const trOff=e=>{if(!XB.on)return;const k=trKey(e);if(!k||!XB.tr.delete(k))return;later()};
+function start(){if(XB.on||st.rustBar===false)return;XB.ready=false;XB.last='';
+  H.bar('start').then(ok=>{if(!ok)return;XB.on=true;
+    mo.observe(bar,{subtree:true,childList:true,attributes:true,characterData:true});mo.observe(document.body,{attributes:true,attributeFilter:['class','data-bar','data-size','data-theme','style']});
+    XB.iv=setInterval(()=>{if(XB.on&&visible()!==XB.show)later()},600);addEventListener('resize',later);
+    document.addEventListener('transitionrun',trOn,true);document.addEventListener('transitionend',trOff,true);document.addEventListener('transitioncancel',trOff,true);push()}).catch(()=>{})}
+function unhook(){mo.disconnect();clearInterval(XB.iv);removeEventListener('resize',later);document.removeEventListener('transitionrun',trOn,true);document.removeEventListener('transitionend',trOff,true);document.removeEventListener('transitioncancel',trOff,true);XB.tr.clear()}
+function stop(){XB.on=false;XB.ready=false;unhook();document.body.classList.remove('xbar');H.bar('stop')}
+function fire(b,type,o){const C=type.startsWith('pointer')?PointerEvent:MouseEvent;b.dispatchEvent(new C(type,{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,...o}))}
+H.onBar(e=>{if(!e)return;
+  if(e.t==='ready'){XB.ready=true;XB.tries=0;document.body.classList.toggle('xbar',!!XB.show);return}
+  if(e.t==='exit'){const was=XB.on;XB.on=false;XB.ready=false;unhook();document.body.classList.remove('xbar');
+    if(was&&st.rustBar!==false&&++XB.tries<=3)setTimeout(start,1500*XB.tries);return}
+  if(e.t==='wheel'){const b=byKey(e.k);if(b)b.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:e.d>0?100:-100}));return}
+  if(e.t==='click'){const b=byKey(e.k);if(!b)return;const k=compK(),r=b.getBoundingClientRect();
+    const x=Math.min(r.right-1,Math.max(r.left+1,e.x/k)),y=Math.min(r.bottom-1,Math.max(r.top+1,e.y/k)),btn=e.b==='r'?2:e.b==='m'?1:0,o={clientX:x,clientY:y,screenX:x,screenY:y,button:btn};
+    fire(b,'pointerdown',{...o,buttons:1<<(btn===1?2:btn===2?1:0)});fire(b,'mousedown',{...o,buttons:1});fire(b,'pointerup',o);fire(b,'mouseup',o);
+    if(btn===0)fire(b,'click',o);else if(btn===2)fire(b,'contextmenu',o);else fire(b,'auxclick',o)}});
+SHELLAPI.rustBarOk=true;
+XBAR=v=>{if(v)start();else if(XB.on)stop()};
+setTimeout(start,300);
+})();
 })();
 </script>

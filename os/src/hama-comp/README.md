@@ -62,6 +62,20 @@ Bu programların pencerelerini ekran sunucusu yönetir:
   geri getirme.
 - Oyunlar için imleç kilitleme/sınırlama (`pointer-constraints-v1`).
 
+## Paneller (`hama_layer.c`)
+
+`wlr-layer-shell-unstable-v1` (sürüm 4) desteği: Hama'nın rafı (`os/src/hama-bar`) ekranın kenarına
+yapışan bir panel yüzeyi olarak çalışır.
+
+- Yalnızca izin listesindeki programlar (`/usr/local/bin/hama-bar`) panel açabilir.
+- Arka plan/alt katman tüm pencerelerin altında, üst/kaplama katmanı Rivo pencerelerinin üstünde,
+  animasyonların altında durur.
+- Öndeki Rivo penceresi tam ekransa üst katman gizlenir (oyunun üstünde raf kalmaz).
+- Panele tıklamak klavye odağını kabuğa verir (eski HTML raftaki gibi: başlatıcıda hemen yazılabilir).
+- Panel ayrılmış alan (exclusive zone) isterse pencereler ona göre küçülür; Hama'nın rafı istemez,
+  alanı kabuk zaten ayırıyor.
+- `protocols/wlr-layer-shell-unstable-v1.xml`: wlr-protocols'tan (MIT).
+
 ## Derleme (Ubuntu 26.04, wlroots 0.19)
 
     apt install meson ninja-build pkg-config libwlroots-0.19-dev libxkbcommon-dev wayland-protocols libpango1.0-dev libcairo2-dev

@@ -41,7 +41,10 @@ void hama_wm_view_box(struct cg_view *view, struct wlr_box *box);
 void hama_wm_view_mapped(struct cg_view *view);
 void hama_wm_view_unmapped(struct cg_view *view);
 void hama_wm_view_title(struct cg_view *view);
+/* Öndeki görünür Rivo penceresi tam ekran mı (üst paneller gizlenir) */
+bool hama_wm_fullscreen_on_top(struct cg_server *server);
 void hama_wm_focus_best(struct cg_server *server);
+void hama_wm_focus_shell(struct cg_server *server);
 /* Çerçeve durumu değişti (xdg süsleme kipi, X11 _MOTIF_WM_HINTS) */
 void hama_wm_view_deco(struct cg_view *view);
 /* Program kendi küçültme tuşuna bastı: kabuk simgesine doğru küçültür */

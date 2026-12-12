@@ -38,6 +38,7 @@
 
 #include "output.h"
 #include "hama_anim.h"
+#include "hama_layer.h"
 #include "seat.h"
 #include "server.h"
 #include "view.h"
@@ -145,6 +146,7 @@ handle_output_frame(struct wl_listener *listener, void *data)
 	}
 
 	hama_anim_tick(output->server);
+	hama_layer_frame_check(output->server);
 	wlr_scene_output_commit(output->scene_output, NULL);
 
 	struct timespec now = {0};
@@ -185,6 +187,7 @@ handle_output_layout_change(struct wl_listener *listener, void *data)
 	struct cg_server *server = wl_container_of(listener, server, output_layout_change);
 
 	view_position_all(server);
+	hama_layer_arrange(server);
 	update_output_manager_config(server);
 }
 
