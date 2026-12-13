@@ -1514,6 +1514,29 @@ async function printCancel(id) {
   if (!/^[A-Za-z0-9][\w.@-]*-\d+$/.test(String(id || ''))) return false;
   return (await runE('cancel', [id])).ok;
 }
+// Renk: istenen her iki durumda da açıkça söylenir. Söylenmezse yazıcının varsayılanı geçer ve birçok
+// sürücüde o "gri"dir (renkli seçilse bile siyah beyaz basılıyordu). Sürücülerin renk seçeneği adı ve
+// değerleri farklı (ColorModel=RGB/CMYK, ColorMode=Color, HPColorMode=..., CNIJColorMode=...):
+// yazıcının kendi seçeneklerinden (lpoptions -l) uygun olan bulunur.
+// Yalnız hem gri hem renkli seçeneği olan ayarlara dokunulur (ör. Brother BRMonoColor=Mono/FullColor)
+const COLOR_KEY = /colou?r|mono|outputmode/i;
+const IS_GRAY = /gray|grey|mono|black|kgray|bw\b|^b$|grayscale/i;
+const IS_COLOR = /^(rgb|cmyk|kcmy|cmy|rgbw|rgbk|color|colour|colou?rprint|fullcolou?r|auto(color)?|on|true)$|colou?r/i;
+async function colorOpts(name, color) {
+  const out = ['-o', 'print-color-mode=' + (color ? 'color' : 'monochrome')];
+  const r = await runE('lpoptions', ['-p', name, '-l'], 8000);
+  if (!r.ok) { out.push('-o', 'ColorModel=' + (color ? 'RGB' : 'Gray')); return out; }
+  for (const line of r.out.split('\n')) {
+    const m = line.match(/^([^/:\s]+)(?:\/[^:]*)?:\s*(.*)$/);
+    if (!m || !COLOR_KEY.test(m[1])) continue;
+    const vals = m[2].split(/\s+/).filter(Boolean).map((v) => v.replace(/^\*/, ''));
+    const col = vals.find((v) => IS_COLOR.test(v) && !IS_GRAY.test(v)), gray = vals.find((v) => IS_GRAY.test(v));
+    if (!col || !gray) continue;
+    const pick = color ? col : gray;
+    if (pick && /^[\w.+-]{1,64}$/.test(pick)) out.push('-o', `${m[1]}=${pick}`);
+  }
+  return out;
+}
 // Hazır PDF dosyasını yazıcıya gönder
 async function printFile(file, name, o = {}) {
   if (!hasCups()) return { ok: false, err: 'cups' };
@@ -1524,7 +1547,7 @@ async function printFile(file, name, o = {}) {
   if (o.pages && /^\s*\d+(\s*-\s*\d*)?(\s*,\s*\d+(\s*-\s*\d*)?)*\s*$/.test(o.pages)) a.push('-o', 'page-ranges=' + o.pages.replace(/\s+/g, ''));
   const sides = { long: 'two-sided-long-edge', short: 'two-sided-short-edge', one: 'one-sided' }[o.duplex];
   if (sides) a.push('-o', 'sides=' + sides);
-  if (o.color === false) a.push('-o', 'print-color-mode=monochrome', '-o', 'ColorModel=Gray');
+  a.push(...await colorOpts(name, o.color !== false));
   if (o.paper === 'A4' || o.paper === 'Letter' || o.paper === 'A5' || o.paper === 'Legal') a.push('-o', 'media=' + o.paper);
   a.push('--', file);
   const r = await runE('lp', a, 30000);
