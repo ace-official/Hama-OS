@@ -92,7 +92,6 @@
           row('Boyut', '', seg('barSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),
           row('Uygulamalar', '', seg('barCenter', [['false', 'Solda'], ['true', 'Ortada']], String(!!g('barCenter')))),
           row('Saatin altında tarih', '', tog('barDate')),
-          row('Rust kabuk (deneysel)', 'Raf, başlatıcı ve açılır panelleri ayrı bir program çizer, kabuk kasarken bile akıcı kalır. Sürükleme ve ad baloncuğu henüz yok', tog('rustShell'), !S.rustShellOk),
         ])}
         ${card('bas', 'Başlatıcı', [
           row('İkon boyutu', '', seg('icoSize', [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']])),

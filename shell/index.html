@@ -669,7 +669,7 @@ function setPMode(m){if(m==='saver')return setSaver(true);st.pmode=m;save();
   hint(m==='perf'?'Performans modu':'Dengeli mod')}
 function cyclePMode(){const o=PMODES.map(x=>x[0]);setPMode(o[(o.indexOf(pmode())+1)%o.length])}
 var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:pmode()==='perf'?3000:5000)}
-function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);if(H&&H.rsh)H.rsh('send',{t:'anim',on:st.anim!==false}).catch(()=>{});
+function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
   if(H&&H.profile){const m=pmode();H.profile(m).then(r=>{if(!r||r.ok||r.missing||m!=='perf'||pmode()!=='perf')return;
     st.pmode='balanced';save();applySaver();if(openPop==='quick')renderQuick();errBox('Performans modu yok','Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.',{info:1})}).catch(()=>{})}
   if(pullT)restartPull()}
@@ -1483,15 +1483,13 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['rustShell','rshOff1','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
+const SKEY='hama:v1',KEEP=['desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
 if(st.barStyle==='koyu')st.barStyle='acik';
 // 0.9.12.1: ikonlardaki vurgu rengi tonu varsayılan olarak kalktı (Oh my Shell'den yine açılabilir)
 if(!st.icoMig){st.icoTint=0;st.icoMig=1}
-// Rust kabuk deneysel: 1.3.15.2 güncellemesinde herkeste bir kez kapatılır (sistemi kilitleyebiliyordu)
-if(!st.rshOff1){st.rustShell=false;st.rshOff1=1}
 // 0.9.5: tek "Oyunlar" uygulaması dört ayrı oyuna bölündü
 {const G4=['sudoku','solitaire','chess','mines'],sw=a=>Array.isArray(a)&&a.includes('oyunlar')?a.flatMap(x=>x==='oyunlar'?G4.filter(g=>!a.includes(g)):[x]):a;
  st.apps=sw(st.apps);if(Array.isArray(st.pins))st.pins=st.pins.includes('sudoku')?st.pins.filter(x=>x!=='oyunlar'):st.pins.map(x=>x==='oyunlar'?'sudoku':x);if(Array.isArray(st.layout))st.layout=sw(st.layout).map(x=>x&&typeof x==='object'&&Array.isArray(x.a)?{...x,a:sw(x.a)}:x)}
@@ -1641,7 +1639,7 @@ function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel
 const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
   glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire',
-  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false,rustShell:false};
+  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
   // Raf üste alınınca açık pencerelerin başlığı rafın altında kalmasın
   if(b.classList.contains('bar-top')){const T=barTop();document.querySelectorAll('#desk>.win').forEach(w=>{if(!/\b(max|full|snapL|snapR)\b/.test(w.className)&&w.offsetTop<T)w.style.top=(T+10)+'px'})}
@@ -1667,7 +1665,7 @@ async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wi
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
-const BKP_SKIP=['rshOff1','desks','lang','kb','vol','bri','wifi','bt','air','muted','kbd','pass','hotspot','saverBri','aodBri','tablet','saver','saverAuto','icoMig','gearLast','apps','pmode'];
+const BKP_SKIP=['desks','lang','kb','vol','bri','wifi','bt','air','muted','kbd','pass','hotspot','saverBri','aodBri','tablet','saver','saverAuto','icoMig','gearLast','apps','pmode'];
 async function backupSave(){const d=new Date(),n=`Hama ayarları ${d.toISOString().slice(0,10)}`;
   const r=await pickSave({name:n,kind:'documents',formats:[['json','Hama yedeği (.json)']]});if(!r)return;
   const o={};KEEP.filter(k=>!BKP_SKIP.includes(k)&&st[k]!==undefined).forEach(k=>o[k]=st[k]);
@@ -2093,11 +2091,10 @@ const NATIVE=[
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 // Oh my Shell'in kabuğa erişimi: ayarları okur, değiştirir, varsayılana döndürür
-let RSH=()=>{};
 const SHELLAPI={get:k=>st[k],ACC,CLK,BARS,FONTS,DEF:LOOKDEF,customAcc:h=>customAcc(h),
   preview(p){Object.assign(st,p);applyTheme()},
-  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings();if('rustShell' in p)RSH(!!p.rustShell)},
-  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings();RSH(false)}};
+  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings()},
+  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings()}};
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
 const GAMEAPPS=['sudoku','solitaire','chess','mines'];
@@ -3809,265 +3806,6 @@ const mo=new MutationObserver(later);
 mo.observe($('#desk'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
 mo.observe(lock,{attributes:true,attributeFilter:['class']});
 setInterval(later,3000);
-})();
-/* ---------- Rust kabuk (hama-shell) ----------
-   Rafı ayrı bir program (os/src/hama-shell) kendisi çizer: kabuk kasarken bile raf akıcı kalır.
-   Buradan yalnız veri gider (uygulamalar, ikonlar, renkler, saat); düzen ve çizim programda.
-   Tıklamalar geri gelir ve HTML raftaki düğmeye iletilir, yani davranış aynı kalır.
-   Program yoksa ya da kapanırsa HTML raf görünür. */
-(()=>{
-if(!H||!H.rsh||!H.onRsh)return;
-const R={on:false,ready:false,show:null,tries:0,t:0,iv:0,sent:new Map(),last:''};
-const bar=$('.bar');
-const cc=document.createElement('canvas');cc.width=cc.height=1;const cx=cc.getContext('2d',{willReadFrequently:true});
-// Her renk biçimini (color-mix, oklch...) #rrggbbaa'ya çevir: 1 piksel çizip oku
-function hex(c){if(!c||c==='none'||c==='transparent')return null;cx.clearRect(0,0,1,1);cx.fillStyle='#000';cx.fillStyle=c;cx.fillRect(0,0,1,1);
-  const d=cx.getImageData(0,0,1,1).data;return d[3]?'#'+[d[0],d[1],d[2],d[3]].map(x=>x.toString(16).padStart(2,'0')).join(''):null}
-const P=['fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','fill-rule','opacity','fill-opacity','stroke-opacity'];
-// Düğmenin ikonu: bağımsız bir svg (hesaplanmış renkler yazılır, başka yerde tanımlı renk geçişleri içine alınır)
-function icon(b){const el=b.querySelector('svg');
-  if(!el){const im=b.querySelector('img');return im?imgSvg(im):''}
-  return svgStr(el)}
-function svgStr(el){
-  const c=el.cloneNode(true),src=[el,...el.querySelectorAll('*')],dst=[c,...c.querySelectorAll('*')];
-  src.forEach((x,i)=>{if(!(x instanceof SVGElement)||/^(defs|linearGradient|radialGradient|stop|clipPath|mask|title)$/.test(x.tagName))return;
-    const cs=getComputedStyle(x),d=dst[i];d.removeAttribute('class');d.removeAttribute('style');
-    for(const p of P){let v=cs.getPropertyValue(p);if(!v)continue;
-      if(p==='fill'||p==='stroke'){if(v.startsWith('url('))continue;const h=hex(v);d.setAttribute(p,h||'none');continue}
-      if(p==='opacity'&&x===el)continue;if(p.endsWith('opacity')&&v==='1')continue;if(p==='stroke-width')v=parseFloat(v);d.setAttribute(p,v)}});
-  // Göreli resim yolları (assets/...) programda çözülemez: tam dosya yoluna çevrilir
-  c.querySelectorAll('image').forEach(im=>{const h=im.getAttribute('href')||im.getAttribute('xlink:href')||'';if(!h||/^data:/.test(h))return;
-    try{const u=new URL(h,location.href);if(u.protocol==='file:')im.setAttribute('href',decodeURIComponent(u.pathname))}catch{}});
-  c.removeAttribute('width');c.removeAttribute('height');c.setAttribute('xmlns','http://www.w3.org/2000/svg');
-  if(!c.getAttribute('viewBox')){const r=el.getBoundingClientRect();c.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`)}
-  const need=new Set(),scan=h=>{for(const m of h.matchAll(/url\(["']?#([^"')]+)["']?\)|href="#([^"]+)"/g))need.add(m[1]||m[2])};scan(c.outerHTML);
-  if(need.size){const df=document.createElementNS('http://www.w3.org/2000/svg','defs');
-    for(const id of need){if(c.querySelector('#'+CSS.escape(id)))continue;const e=document.getElementById(id);if(e)df.appendChild(e.cloneNode(true))}
-    if(df.firstChild)c.insertBefore(df,c.firstChild)}
-  const o=+getComputedStyle(el).opacity;let s=c.outerHTML;if(o<1)s=s.replace('<svg ',`<svg opacity="${o}" `);return s}
-// Rivo uygulamalarının resim ikonları: png olarak svg'nin içine gömülür
-const imgMemo=new Map();
-function imgSvg(im){const k=im.currentSrc||im.src;if(imgMemo.has(k))return imgMemo.get(k);if(!im.complete||!im.naturalWidth)return '';
-  const c=document.createElement('canvas'),n=Math.min(128,Math.max(im.naturalWidth,im.naturalHeight));c.width=c.height=n;
-  try{c.getContext('2d').drawImage(im,0,0,n,n);const v=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}"><image href="${c.toDataURL('image/png')}" width="${n}" height="${n}"/></svg>`;imgMemo.set(k,v);return v}catch{return ''}}
-const keyOf=b=>b.id?'id:'+b.id:b.dataset.app?'app:'+b.dataset.app:b.dataset.rv?'rv:'+b.dataset.rv:'';
-function item(b){const k=keyOf(b),svg=icon(b),same=R.sent.get(k)===svg;R.sent.set(k,svg);
-  const run=b.classList.contains('elsewhere')?3:b.classList.contains('run')?(b.classList.contains('front')?2:1):0;
-  const bd=b.querySelector('.badge'),ic=b.querySelector('svg,img'),br=b.getBoundingClientRect(),ir=ic?ic.getBoundingClientRect():br;
-  return {k,n:b.getAttribute('aria-label')||'',svg:same?'':svg,run,badge:!!bd&&getComputedStyle(bd).display!=='none',w:Math.round(br.width),s:Math.round(Math.max(ir.width,ir.height))}}
-// Program çizmez (HTML raf görünür): kilit ekranı, üstte raf, tam ekran pencere ya da rafın üstüne binen bir şey varken
-function visible(){if(document.hidden||locked()||document.body.classList.contains('bar-top'))return false;const bb=bar.getBoundingClientRect();
-  if(bb.height<4||bb.top>=innerHeight||getComputedStyle(bar).visibility==='hidden'||+getComputedStyle(bar).opacity<.99)return false;
-  const ys=bb.top+bb.height/2;return [bb.left+30,bb.left+bb.width/2,bb.right-30].every(x=>{const e=document.elementFromPoint(x,ys);return e&&e.closest('.bar')===bar})}
-function push(){R.t=0;if(!R.on||!R.ready)return;const show=visible();
-  const m={t:'bar',show};
-  if(show){const cs=getComputedStyle(bar),bs=getComputedStyle(document.body);
-    m.h=bar.getBoundingClientRect().height;m.center=bar.classList.contains('center')||document.body.classList.contains('bar-center');
-    m.ti=parseFloat(bs.getPropertyValue('--ti'))||44;m.tis=parseFloat(bs.getPropertyValue('--tis'))||28;
-    m.theme={bg:hex(cs.backgroundColor),fg:hex(cs.color),fg2:hex(bs.getPropertyValue('--ink-2')),sep:hex(bs.getPropertyValue('--bar-sep')),hover:hex(bs.getPropertyValue('--bar-hover'))};
-    const ck=$('#bClock');m.clock=ck?ck.innerText.trim():'';m.clockPx=ck?parseFloat(getComputedStyle(ck).fontSize):19;m.gap=parseFloat(getComputedStyle($('.tray')).columnGap)||6;
-    m.launch=item($('#bLaunch'));
-    m.pins=[...bar.querySelectorAll('#pins>.ti:not(.tout)')].filter(b=>b.offsetWidth&&keyOf(b)&&!b.classList.contains('tfold')).map(item);
-    m.tray=[...bar.querySelectorAll('.tray>.ti:not(.clock)')].filter(b=>b.offsetWidth).map(item)}
-  const s=JSON.stringify(m);
-  // İkonlar boş gelmiş olsa da (değişmedi) aynı model: göndermeye gerek yok
-  if(s===R.last&&show===R.show)return;R.last=s;
-  H.rsh('send',m).catch(()=>{});
-  if(show!==R.show){R.show=show;
-    // Program yeni modeli çizene kadar HTML raf görünsün; bir sonraki karede gizlenir
-    requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.toggle('rsh',!!R.show&&R.on)))}}
-const later=()=>{if(!R.t)R.t=setTimeout(push,40)};
-const mo=new MutationObserver(later);
-function start(){if(R.on||!st.rustShell)return;R.ready=false;R.last='';R.sent.clear();R.show=null;
-  H.rsh('start').then(ok=>{if(!ok)return;R.on=true;
-    mo.observe(bar,{subtree:true,childList:true,attributes:true,characterData:true});mo.observe(document.body,{attributes:true,attributeFilter:['class','data-bar','data-size','data-theme','style']});
-    R.iv=setInterval(()=>{if(R.on&&visible()!==R.show)later()},500);addEventListener('resize',later)}).catch(()=>{})}
-function stop(){pall(true);L.open=false;L.last='';document.body.classList.remove('rshl');R.on=false;R.ready=false;mo.disconnect();clearInterval(R.iv);removeEventListener('resize',later);document.body.classList.remove('rsh');H.rsh('stop')}
-function fire(b,type,o){const C=type.startsWith('pointer')?PointerEvent:MouseEvent;b.dispatchEvent(new C(type,{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,...o}))}
-H.onRsh(e=>{if(!e)return;
-  if(e.t==='ready'){R.ready=true;R.tries=0;R.last='';R.sent.clear();L.sent.clear();L.last='';L.open=false;SV.clear();pall(true);H.rsh('send',{t:'anim',on:st.anim!==false}).catch(()=>{});push();llater();return}
-  if(e.t==='exit'){pall(true);L.open=false;L.last='';document.body.classList.remove('rshl');const was=R.on;R.on=false;R.ready=false;mo.disconnect();clearInterval(R.iv);document.body.classList.remove('rsh');
-    if(was&&st.rustShell&&++R.tries<=3)setTimeout(start,1500*R.tries);return}
-  if(e.t==='click'){const b=[...bar.querySelectorAll('#bLaunch,#pins>.ti,.tray>.ti')].find(x=>keyOf(x)===e.k);if(!b)return;
-    const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,btn=e.b==='r'?2:e.b==='m'?1:0,o={clientX:x,clientY:y,screenX:x,screenY:y,button:btn};
-    fire(b,'pointerdown',{...o,buttons:1<<(btn===1?2:btn===2?1:0)});fire(b,'mousedown',{...o,buttons:1});fire(b,'pointerup',o);fire(b,'mouseup',o);
-    if(btn===0)fire(b,'click',o);else if(btn===2)fire(b,'contextmenu',o);else fire(b,'auxclick',o)}});
-/* Başlatıcı: kabuk içeriği hesaplar (klasör, arama, hesap makinesi, dosyalar), program çizer.
-   Yazılan arama ve tıklamalar geri gelir; tıklama #lbody içindeki aynı sıradaki düğmeye iletilir. */
-const LP=pops.launcher,L={sent:new Map(),open:false,last:'',f:0};
-// Bir öğeyi (zemin renkleri, köşe yuvarlaklığı, içindeki svg/img) tek svg olarak çiz
-function snap(el){const R0=el.getBoundingClientRect();if(!R0.width)return '';let o='';
-  const at=(s,r)=>s.replace('<svg ',`<svg x="${r.left-R0.left}" y="${r.top-R0.top}" width="${r.width}" height="${r.height}" `);
-  const box=e=>{const r=e.getBoundingClientRect();if(!r.width)return;
-    if(e instanceof SVGSVGElement){o+=at(svgStr(e),r);return}
-    if(e.tagName==='IMG'){const s=imgSvg(e);if(s)o+=at(s,r);return}
-    const cs=getComputedStyle(e),bg=hex(cs.backgroundColor);
-    if(bg){const v=cs.borderTopLeftRadius,rad=Math.min((parseFloat(v)||0)*(v.endsWith('%')?r.width/100:1),r.width/2,r.height/2);
-      o+=`<rect x="${r.left-R0.left}" y="${r.top-R0.top}" width="${r.width}" height="${r.height}" rx="${rad}" fill="${bg}"/>`}
-    for(const c of e.children)box(c)};
-  box(el);return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${R0.width} ${R0.height}">${o}</svg>`}
-// Sığmayan yazı: HTML'deki gibi "…" ile kısaltılmış hali
-const mc=document.createElement('canvas').getContext('2d');
-function fit(el){const t=el.textContent.trim();if(!el.offsetWidth||el.scrollWidth<=el.clientWidth+1)return t.replace(/\s+/g,' ');const cs=getComputedStyle(el);mc.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const W=el.clientWidth;let a=[...t];while(a.length>1&&mc.measureText(a.join('')+'…').width>W)a.pop();return a.join('').trimEnd()+'…'}
-function lent(){const body=$('#lbody'),bs=[...body.querySelectorAll('button')],E=[];
-  const ent=(k,id,b,n,ic,x)=>{const svg=ic?snap(ic):'',same=L.sent.get(id)===svg;L.sent.set(id,svg);E.push({k,id,i:bs.indexOf(b),n,svg:same?'':svg,...x})};
-  const walk=n=>{for(const e of n.children){
-    if(e.classList.contains('fhead')){const b=e.querySelector('[data-back]');ent('fhead','back',b,(e.querySelector('.fname')||{}).value||'',b&&b.querySelector('svg'))}
-    else if(e.classList.contains('lh'))E.push({k:'h',n:e.textContent.trim()});
-    else if(e.tagName==='BUTTON'&&e.classList.contains('app'))ent('app',e.dataset.open?'a:'+e.dataset.open:'f:'+e.dataset.folder,e,fit(e.querySelector('.lbl')||e),e.querySelector('.ico'));
-    else if(e.tagName==='BUTTON'&&e.classList.contains('web')){const sm=e.querySelector('small'),ti=e.querySelector('b');
-      ent('row','r:'+(e.dataset.sset||e.dataset.file||(e.dataset.web!==undefined?'web':e.dataset.calc!==undefined?'calc':bs.indexOf(e))),e,fit(ti||e),e.querySelector('.ico,svg,img'),{sub:sm?fit(sm):'',sel:e.classList.contains('sel')})}
-    else if(e.tagName!=='BUTTON')walk(e)}};
-  walk(body);return E}
-function lpush(){L.f=0;if(!R.on||!R.ready)return;const open=LP.classList.contains('open')&&!locked();
-  if(!open){if(L.open)setTimeout(()=>{if(!L.open)document.body.classList.remove('rshl')},200);else document.body.classList.remove('rshl');if(L.open){L.open=false;L.last='';H.rsh('send',{t:'launcher',open:false}).catch(()=>{})}return}
-  const r=LP.getBoundingClientRect(),cs=getComputedStyle(LP),bs=getComputedStyle(document.body),sr=$('#launcher .search'),ap=$('#lbody .app'),ai=ap&&ap.querySelector('.ico'),al=ap&&ap.querySelector('.lbl');
-  const m={t:'launcher',open:true,x:Math.round(r.left),b:Math.round(innerHeight-r.bottom),w:Math.round(r.width),h:Math.round(r.height),r:parseFloat(cs.borderTopLeftRadius)||10,
-    cols:(getComputedStyle($('#lbody .grid')||LP).gridTemplateColumns||'').split(' ').filter(Boolean).length||4,
-    ico:ai?ai.getBoundingClientRect().width:54,lbl:al&&al.offsetWidth?parseFloat(getComputedStyle(al).fontSize):0,
-    theme:{bg:hex(cs.backgroundColor),fg:hex(bs.getPropertyValue('--ink')),fg2:hex(bs.getPropertyValue('--ink-2')),hover:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.1)`),fbg:hex(getComputedStyle(sr).backgroundColor),ffg:hex(getComputedStyle($('#q')).color),phc:hex(getComputedStyle($('#q'),'::placeholder').color)},fh:sr.getBoundingClientRect().height,gap:$('#lbody').getBoundingClientRect().top-sr.getBoundingClientRect().bottom,sicon:L.si||(L.si=snap(sr.querySelector('svg'))),
-    q:$('#q').value,ph:$('#q').placeholder,e:lent()};
-  const s=JSON.stringify(m);if(s===L.last)return;L.last=s;
-  if(!L.open){L.open=true;requestAnimationFrame(()=>document.body.classList.add('rshl'))}
-  H.rsh('send',m).catch(()=>{})}
-const llater=()=>{if(!L.f)L.f=requestAnimationFrame(lpush)};
-const lmo=new MutationObserver(llater);lmo.observe(LP,{attributes:true,attributeFilter:['class']});lmo.observe($('#lbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
-H.onRsh(e=>{if(!e||!L.open)return;const q=$('#q');
-  if(e.t==='lq'){q.value=String(e.v||'');q.dispatchEvent(new Event('input'))}
-  else if(e.t==='lkey'){if(e.k==='Escape')hideAll();else q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}
-  else if(e.t==='lclick'){const b=$('#lbody').querySelectorAll('button')[e.i];if(b)b.click()}});
-/* Diğer açılır paneller (hızlı ayarlar, bildirimler, takvim, güç): genel ayna.
-   Panelin kutuları (zemin, köşe, çerçeve), yazı satırları, ikonları ve kaydırıcıları konumlarıyla gider; program
-   çizer. Panel yerinde görünmez durur (opacity 0); programdan gelen basma/bırakma o noktadaki öğeye iletilir. */
-const PN=['quick','center','cal','power','osd','toast','lock'],PE={...pops,osd:$('#osd'),toast:$('#toast'),lock:$('#lock')},PS={},SV=new Map();let svN=0;
-// Kilit ekranı: tam ekran, klavyeyi alır, kaymaz; açık olması 'show' sınıfı
-const PKB={lock:1},isWg=n=>n.startsWith('wg:'),pel=n=>isWg(n)?document.querySelector(`#wgs [data-wg="${CSS.escape(n.slice(3))}"]`):PE[n];
-const pOpen=n=>n==='lock'?PE.lock.classList.contains('show'):isWg(n)?wgShow(n):PE[n].classList.contains('open');
-/* Masaüstü bileşenleri: her biri ayrı masaüstü yüzeyi (kabuğun üstünde, Rivo pencerelerinin altında).
-   Üstüne pencere ya da menü gelince, düzenleme kipinde ve yazı alanına tıklanınca o bileşen HTML haline bırakılır;
-   ikisi aynı göründüğü için geçiş fark edilmez. */
-const WHO=new Set();
-function wgCovered(el){const r=el.getBoundingClientRect();if(r.width<2)return true;
-  for(const w of document.querySelectorAll('#desk .win')){const q=w.getBoundingClientRect();if(q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom)continue;
-    const cs=getComputedStyle(w);if(cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>.01)return true}
-  for(let i=0;i<5;i++)for(let j=0;j<5;j++){const t=document.elementFromPoint(r.left+6+(r.width-12)*i/4,r.top+6+(r.height-12)*j/4);
-    if(!t||el.contains(t)||t===document.body||t.id==='desk'||t.id==='wgs'||t.closest('.wall,[data-rsh],#wgs .wg'))continue;return true}
-  return false}
-function wgShow(n){const el=pel(n);return !!el&&!WHO.has(n)&&!wgEdit&&!document.body.classList.contains('wg-edit')&&!locked()&&!wgCovered(el)}
-// Açık/kapalı durumu değişen bileşenleri yolla; pencere hareket ederken her karede, sakinken seyrek bakılır
-let wgHot=0;
-function wgScan(){if(!R.on||!R.ready)return;const h=$('#wgs');if(h&&h!==wgHost){wgHost=h;wgMo.observe(h,{childList:true,subtree:true,characterData:true,attributes:true})}const names=new Set([...document.querySelectorAll('#wgs .wg')].map(e=>'wg:'+e.dataset.wg));
-  for(const n of Object.keys(PS))if(isWg(n)&&!names.has(n)&&PS[n].open){PS[n].open=false;PS[n].last='';H.rsh('send',{t:'panel',p:n,open:false}).catch(()=>{})}
-  for(const n of names){const P=PS[n];if(!P||P.open!==pOpen(n))plater(n)}}
-// Bileşen yoksa ya da program kabuğu kapalıyken hiçbir şey yapılmaz
-(function wgLoop(){const any=R.on&&R.ready&&!!document.querySelector('#wgs .wg');if(any)wgScan();if(any&&performance.now()<wgHot)requestAnimationFrame(wgLoop);else setTimeout(wgLoop,any?300:1000)})();
-const wgKick=()=>{wgHot=performance.now()+700};
-['pointerdown','pointermove','keydown','wheel'].forEach(t=>addEventListener(t,e=>{if(t!=='pointermove'||e.buttons)wgKick()},true));
-// Yalnız pencerenin kendisi değişince (açıldı, taşındı, küçüldü); pencere içindeki değişiklikler sayılmaz
-new MutationObserver(ms=>{for(const m of ms)if(m.type==='childList'?m.target.id==='desk':m.target.classList&&m.target.classList.contains('win')){wgKick();return}}).observe($('#desk'),{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
-// Bileşenin içeriği ya da yeri değişince (saat, sürükleme) yeniden gönder
-const wgMo=new MutationObserver(()=>{for(const e of document.querySelectorAll('#wgs .wg'))plater('wg:'+e.dataset.wg)});let wgHost=null;
-// Arka plan resimleri (duvar kağıdı): CSS filtresiyle (bulanıklık, karartma) tuvale çizilip JPEG olarak bir kez gider
-const IMC=new Map();let imN=0;
-function bgImg(e,cs,r,imgs){const m=/url\(["']?(.*?)["']?\)/.exec(cs.backgroundImage);if(!m||!r.width)return -1;
-  const f=cs.filter==='none'?'':cs.filter,blur=/blur/.test(f),k=m[1]+'|'+f+'|'+Math.round(r.width)+'x'+Math.round(r.height);let c=IMC.get(k);
-  if(c){if(c.id&&!c.sent){c.sent=1;imgs[c.id]=c.b64}return c.id||-1}
-  c={id:0};IMC.set(k,c);if(IMC.size>12)IMC.delete(IMC.keys().next().value);
-  const im=new Image();im.onload=()=>{const sc=blur?.25:Math.min(1,devicePixelRatio||1),W=Math.max(1,Math.round(r.width*sc)),Hh=Math.max(1,Math.round(r.height*sc)),cv=document.createElement('canvas');cv.width=W;cv.height=Hh;
-    const x=cv.getContext('2d'),q=Math.max(W/im.naturalWidth,Hh/im.naturalHeight),dw=im.naturalWidth*q,dh=im.naturalHeight*q;
-    x.filter=f.replace(/blur\(([\d.]+)px\)/,(_,v)=>`blur(${v*sc}px)`)||'none';x.drawImage(im,(W-dw)/2,(Hh-dh)/2,dw,dh);
-    try{c.b64=cv.toDataURL('image/jpeg',.88).split(',')[1];c.id=++imN;for(const n of PN)if(PS[n])PS[n].last='';pall(false)}catch{}};im.src=m[1];return -1}
-// Açılış yönü: OSD yukarıdan, bildirim balonu sağdan, diğerleri aşağıdan gelir
-const PDIR={osd:'down',toast:'right',lock:'none'};
-function mirror(root){const R0=root.getBoundingClientRect(),N=[],HT=[],defs={},imgs={},rg=document.createRange();
-  const rel=(l,t,w,h)=>[l-R0.left,t-R0.top,w,h].map(v=>Math.round(v*10)/10);
-  const sv=s=>{if(!s)return -1;let i=SV.get(s);if(i===undefined){i=++svN;SV.set(s,i);defs[i]=s}return i};
-  const radOf=(cs,r)=>{const v=cs.borderTopLeftRadius;return Math.min((parseFloat(v)||0)*(v.endsWith('%')?r.width/100:1),r.width/2,r.height/2)};
-  const walk=(e,op,clip)=>{const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return;
-    if(e!==root)op*=+cs.opacity;if(op<0.02)return;const r=e.getBoundingClientRect();
-    if(clip&&(r.right<=clip[0]||r.left>=clip[2]||r.bottom<=clip[1]||r.top>=clip[3]))return;
-    const k=clip?rel(clip[0],clip[1],clip[2]-clip[0],clip[3]-clip[1]):null,add=o=>{if(op<.999)o.o=+op.toFixed(3);if(k)o.k=k;N.push(o)},rr=rel(r.left,r.top,r.width,r.height);
-    if(e instanceof SVGSVGElement){if(r.width)add({s:sv(svgStr(e)),r:rr});return}
-    if(e.tagName==='IMG'){if(r.width)add({s:sv(imgSvg(e)),r:rr});return}
-    if(e.tagName==='INPUT'&&/^(password|text|search)$/.test(e.type)){const pc=getComputedStyle(e,'::placeholder');
-      add({g:'input',r:rr,v:e.type==='password'?'•'.repeat(e.value.length):e.value,ph:e.placeholder||'',c:hex(cs.color),pc:hex(pc.color)||hex(cs.color),fs:parseFloat(cs.fontSize),foc:document.activeElement===e});HT.push(rr.concat(0));return}
-    if(e.tagName==='INPUT'&&e.type==='range'){const mn=+e.min||0,mx=+(e.max||100),t0=getComputedStyle(e,'::-webkit-slider-thumb'),ts=t0.width===cs.width?{}:t0;
-      add({g:'range',r:rr,v:(e.value-mn)/((mx-mn)||1),fill:hex(cs.getPropertyValue('--fill')),track:hex(cs.getPropertyValue('--panel-2')),th:hex(ts.backgroundColor)||hex(cs.getPropertyValue('--btn-fg')),ring:hex(cs.getPropertyValue('--ink')),rad:parseFloat(cs.borderTopLeftRadius)||0,tw:parseFloat(ts.width)||6,thh:parseFloat(ts.height)||26});return}
-    const bg=hex(cs.backgroundColor),bw=parseFloat(cs.borderTopWidth)||0,bc=bw&&cs.borderTopStyle!=='none'?hex(cs.borderTopColor):null,rad=radOf(cs,r);
-    if(r.width&&(bg||bc)){const o={r:rr};if(bg)o.b=bg;if(rad)o.rad=+rad.toFixed(1);if(bc){o.bc=bc;o.bw=bw}add(o)}
-    if(cs.backgroundImage!=='none'){const i=bgImg(e,cs,r,imgs);if(i>0)add({img:i,r:rr})}
-    // Çok satırlı yazı alanı (not bileşeni): aynı biçimde geçici bir kutuya yazılıp satırları oradan okunur
-    if(e.tagName==='TEXTAREA'){const d=document.createElement('div'),ph=!e.value;
-      for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','textAlign','overflowWrap','wordBreak'])d.style[k]=cs[k];
-      d.style.cssText+=`;position:fixed;left:${r.left}px;top:${r.top-e.scrollTop}px;width:${e.clientWidth+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.borderRightWidth)||0)}px;box-sizing:border-box;border-style:solid;border-color:transparent;white-space:pre-wrap;background:none;opacity:1;pointer-events:none;color:${ph?getComputedStyle(e,'::placeholder').color:cs.color}`;
-      d.textContent=ph?e.placeholder:e.value;document.body.appendChild(d);
-      const c2=clip?[Math.max(clip[0],r.left),Math.max(clip[1],r.top),Math.min(clip[2],r.right),Math.min(clip[3],r.bottom)]:[r.left,r.top,r.right,r.bottom];
-      try{walk(d,op,c2)}finally{d.remove()}return}
-    if(e!==root&&cs.cursor==='pointer'&&!e.disabled&&r.width&&!(e.parentElement&&getComputedStyle(e.parentElement).cursor==='pointer'&&e.parentElement!==root))HT.push(rr.concat(+rad.toFixed(1)));
-    let nc=clip;if(e!==root&&(cs.overflowX!=='visible'||cs.overflowY!=='visible')){nc=[r.left,r.top,r.right,r.bottom];if(clip)nc=[Math.max(nc[0],clip[0]),Math.max(nc[1],clip[1]),Math.min(nc[2],clip[2]),Math.min(nc[3],clip[3])]}
-    // Ölçeklenmiş öğe (ör. AOD'de küçülen saat): yazı boyutu da ölçeklenir
-    const sc=e.offsetWidth&&r.width?r.width/e.offsetWidth:1,base={c:hex(cs.color),fs:+(parseFloat(cs.fontSize)*sc).toFixed(2),fw:+cs.fontWeight||400};
-    for(const c of e.childNodes){if(c.nodeType===1){walk(c,op,nc);continue}if(c.nodeType!==3||!c.textContent.trim())continue;
-      rg.selectNodeContents(c);const rs=[...rg.getClientRects()].filter(x=>x.width>0);if(!rs.length)continue;const kk=nc?rel(nc[0],nc[1],nc[2]-nc[0],nc[3]-nc[1]):null;
-      const put=(t,q)=>{const o={t,r:rel(q.left,q.top,q.width,q.height),...base};if(op<.999)o.o=+op.toFixed(3);if(kk)o.k=kk;N.push(o)};
-      if(rs.length===1){let t=c.textContent.replace(/\s+/g,' ').trim();if(cs.textOverflow==='ellipsis'&&e.scrollWidth>e.clientWidth+1&&e.childNodes.length===1)t=fit(e);put(t,rs[0]);continue}
-      // Birden çok satıra kırılmış yazı: harf harf satırlara ayır
-      const s=c.textContent;let cur='',top=null,bx=null;
-      for(let i=0;i<s.length;i++){rg.setStart(c,i);rg.setEnd(c,i+1);const q=rg.getBoundingClientRect();
-        if(!q.width){if(/\s/.test(s[i])&&cur)cur+=' ';continue}
-        if(top===null||Math.abs(q.top-top)>q.height/2){if(cur.trim())put(cur.trim(),bx);cur='';top=q.top;bx={left:q.left,top:q.top,width:0,height:q.height}}
-        cur+=s[i];bx.width=q.right-bx.left}
-      if(cur.trim())put(cur.trim(),bx)}};
-  walk(root,1,null);return {n:N,hit:HT,defs,imgs}}
-function ppush(name){const el=pel(name),P=PS[name]||(PS[name]={open:false,last:'',f:0});P.f=0;
-  const open=R.on&&R.ready&&pOpen(name)&&(name==='lock'||!locked());
-  // Program paneli kayarak kapatırken HTML hali görünmesin: bileşenler hemen, paneller animasyondan sonra
-  if(!open){if(el){if(isWg(name)||!P.open)el.removeAttribute('data-rsh');else setTimeout(()=>{if(!PS[name].open)el.removeAttribute('data-rsh')},200)}if(P.open){P.open=false;P.last='';H.rsh('send',{t:'panel',p:name,open:false}).catch(()=>{})}return}
-  const r=el.getBoundingClientRect(),m=mirror(el),bs=getComputedStyle(document.body),tm=new DOMMatrix(getComputedStyle(el).transform);
-  // Kayma animasyonu sürerken bile son konum: dönüşüm (translate) düşülür
-  const msg={t:'panel',p:name,open:true,kb:!!PKB[name],desk:isWg(name),dir:isWg(name)?'none':PDIR[name]||'up',x:Math.round(r.left-tm.m41),b:Math.round(innerHeight-r.bottom+tm.m42),w:Math.ceil(r.width),h:Math.ceil(r.height),hv:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.09)`),n:m.n,hit:m.hit};
-  const s=JSON.stringify(msg);if(s===P.last)return;P.last=s;msg.defs=m.defs;if(Object.keys(m.imgs).length)msg.imgs=m.imgs;
-  // Kilit ekranı: HTML hali ancak program yüzeyini açtığını bildirince gizlenir (arada masaüstü görünmesin)
-  // Yeniden oluşturulan öğe (bileşen yenilenince): yüzey zaten açık, HTML hemen gizlenir
-  if(P.open&&!el.hasAttribute('data-rsh')&&!PKB[name])el.setAttribute('data-rsh','');
-  if(!P.open){P.open=true;if(!PKB[name])requestAnimationFrame(()=>requestAnimationFrame(()=>{if(P.open)el.setAttribute('data-rsh','')}))}
-  H.rsh('send',msg).catch(()=>{})}
-const plater=n=>{const P=PS[n]||(PS[n]={open:false,last:'',f:0});if(!P.f)P.f=requestAnimationFrame(()=>ppush(n))};
-for(const n of PN){const mo2=new MutationObserver(()=>plater(n));mo2.observe(PE[n],{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:undefined});
-  PE[n].addEventListener('scroll',()=>plater(n),true);
-  // CSS geçişi sürerken (perde kalkması, AOD) her karede yeniden gönder
-  let tr=0;const tick=()=>{plater(n);if(tr>0)requestAnimationFrame(tick)};PE[n].addEventListener('transitionrun',()=>{if(!tr++)requestAnimationFrame(tick)});['transitionend','transitioncancel'].forEach(t=>PE[n].addEventListener(t,()=>{tr=Math.max(0,tr-1);plater(n)}));PE[n].addEventListener('input',()=>plater(n),true)}
-function pall(reset){if(reset)WHO.clear();for(const n of new Set([...PN,...Object.keys(PS)])){const P=PS[n],el=pel(n);if(P&&reset){P.open=false;P.last='';if(el)el.removeAttribute('data-rsh')}if(reset&&isWg(n))document.querySelectorAll('#wgs .wg[data-rsh]').forEach(e=>e.removeAttribute('data-rsh'));if(el)plater(n)}}
-const PD={};
-function setRange(inp,X){const r=inp.getBoundingClientRect(),tw=6,mn=+inp.min||0,mx=+(inp.max||100),st=+inp.step||1;
-  const f=Math.min(1,Math.max(0,(X-r.left-tw/2)/((r.width-tw)||1)));const v=Math.round((mn+f*(mx-mn))/st)*st;if(+inp.value!==v){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
-H.onRsh(e=>{if(e&&e.t==='pshown'&&PKB[e.p]){const P=PS[e.p];setTimeout(()=>{if(P&&P.open)PE[e.p].setAttribute('data-rsh','')},120);return}
-  if(!e||e.t!=='pev'||!(PN.includes(e.p)||isWg(e.p)))return;const el=pel(e.p);if(!el||!(isWg(e.p)?PS[e.p]&&PS[e.p].open:pOpen(e.p)))return;
-  if(e.e==='key'){const a=document.activeElement,inp=a&&a.tagName==='INPUT'&&el.contains(a)?a:null;
-    if(!(inp||el).dispatchEvent(new KeyboardEvent('keydown',{key:e.k||e.txt||'',bubbles:true,cancelable:true})))return;
-    if(inp){if(e.k==='Backspace'){inp.value=inp.value.slice(0,-1);inp.dispatchEvent(new Event('input',{bubbles:true}))}
-      else if(e.k==='Enter'){if(inp.form)inp.form.requestSubmit()}
-      else if(e.txt){inp.value+=e.txt;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
-    plater(e.p);return}
-  // Bileşen sürüklenirken yüzey de kayar: program ekrana göre konumu da yollar
-  const r=el.getBoundingClientRect(),X=e.ax!=null?e.ax:r.left+e.x,Y=e.ab!=null?innerHeight-e.ab:r.top+e.y,t=document.elementFromPoint(X,Y),o={clientX:X,clientY:Y,screenX:X,screenY:Y,button:0};
-  if(e.e==='ctx'){if(t&&el.contains(t))fire(t,'contextmenu',{...o,button:2});return}
-  // Bileşende yazı alanı: HTML hali devralır, yazı orada yazılır; odak gidince program geri alır
-  if(e.e==='down'&&isWg(e.p)&&t&&el.contains(t)&&t.closest('textarea,input')){const f=t.closest('textarea,input');WHO.add(e.p);el.removeAttribute('data-rsh');plater(e.p);
-    f.focus();if(f.tagName==='TEXTAREA')f.setSelectionRange(f.value.length,f.value.length);
-    f.addEventListener('blur',()=>{WHO.delete(e.p);plater(e.p)},{once:true});return}
-  if(e.e==='wheel'){let s=t;while(s&&s!==el.parentElement){if(s.scrollHeight>s.clientHeight+1&&/auto|scroll/.test(getComputedStyle(s).overflowY)){s.scrollTop+=e.dy;break}s=s.parentElement}return}
-  if(e.e==='down'){PD.t=t&&el.contains(t)?t:null;PD.range=PD.t&&PD.t.tagName==='INPUT'&&PD.t.type==='range'?PD.t:null;
-    if(PD.range){fire(PD.range,'pointerdown',{...o,buttons:1});setRange(PD.range,X);return}
-    if(PD.t){fire(PD.t,'pointerdown',{...o,buttons:1});fire(PD.t,'mousedown',{...o,buttons:1});if(PD.t.tagName==='INPUT')PD.t.focus()}return}
-  if(e.e==='move'){if(PD.range)setRange(PD.range,X);else if(PD.t){fire(PD.t,'pointermove',{...o,buttons:1});fire(PD.t,'mousemove',{...o,buttons:1})}return}
-  if(e.e==='up'){const d=PD.t;PD.t=null;if(PD.range){const g=PD.range;PD.range=null;fire(g,'pointerup',o);g.dispatchEvent(new Event('change',{bubbles:true}));return}
-    if(!d)return;const u=t&&el.contains(t)?t:d;fire(u,'pointerup',o);fire(u,'mouseup',o);if(u===d||u.contains(d)||d.contains(u))fire(d,'click',o)}});
-SHELLAPI.rustShellOk=true;
-// Kapatma her durumda: açılış yarıda kalmış olsa da program durdurulur
-RSH=v=>{if(v)start();else stop()};
-setTimeout(start,300);
 })();
 })();
 </script>

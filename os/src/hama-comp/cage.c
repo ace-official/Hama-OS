@@ -297,7 +297,6 @@ parse_args(struct cg_server *server, int argc, char *argv[])
  * ayrılmış) listeye ekleme yapar; oturum betiği dışında kimse bu ortamı belirleyemez. */
 static const char *const hama_allow_default[] = {
 	"/opt/hama/electron/",
-	"/usr/local/bin/hama-shell",
 	"/usr/bin/grim",
 	NULL,
 };

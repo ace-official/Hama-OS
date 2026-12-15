@@ -24,7 +24,6 @@ struct cg_view *hama_layer_view_marker(void);
 void hama_layer_frame_check(struct cg_server *server);
 
 /* Çıkış boyutu değişince yeniden yerleştir */
-bool hama_layer_has_kb(void);
 void hama_layer_arrange(struct cg_server *server);
 
 #endif
