@@ -1483,13 +1483,15 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['rustShell','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
+const SKEY='hama:v1',KEEP=['rustShell','rshOff1','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
 if(st.barStyle==='koyu')st.barStyle='acik';
 // 0.9.12.1: ikonlardaki vurgu rengi tonu varsayılan olarak kalktı (Oh my Shell'den yine açılabilir)
 if(!st.icoMig){st.icoTint=0;st.icoMig=1}
+// Rust kabuk deneysel: 1.3.15.2 güncellemesinde herkeste bir kez kapatılır (sistemi kilitleyebiliyordu)
+if(!st.rshOff1){st.rustShell=false;st.rshOff1=1}
 // 0.9.5: tek "Oyunlar" uygulaması dört ayrı oyuna bölündü
 {const G4=['sudoku','solitaire','chess','mines'],sw=a=>Array.isArray(a)&&a.includes('oyunlar')?a.flatMap(x=>x==='oyunlar'?G4.filter(g=>!a.includes(g)):[x]):a;
  st.apps=sw(st.apps);if(Array.isArray(st.pins))st.pins=st.pins.includes('sudoku')?st.pins.filter(x=>x!=='oyunlar'):st.pins.map(x=>x==='oyunlar'?'sudoku':x);if(Array.isArray(st.layout))st.layout=sw(st.layout).map(x=>x&&typeof x==='object'&&Array.isArray(x.a)?{...x,a:sw(x.a)}:x)}
@@ -1665,7 +1667,7 @@ async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wi
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
-const BKP_SKIP=['desks','lang','kb','vol','bri','wifi','bt','air','muted','kbd','pass','hotspot','saverBri','aodBri','tablet','saver','saverAuto','icoMig','gearLast','apps','pmode'];
+const BKP_SKIP=['rshOff1','desks','lang','kb','vol','bri','wifi','bt','air','muted','kbd','pass','hotspot','saverBri','aodBri','tablet','saver','saverAuto','icoMig','gearLast','apps','pmode'];
 async function backupSave(){const d=new Date(),n=`Hama ayarları ${d.toISOString().slice(0,10)}`;
   const r=await pickSave({name:n,kind:'documents',formats:[['json','Hama yedeği (.json)']]});if(!r)return;
   const o={};KEEP.filter(k=>!BKP_SKIP.includes(k)&&st[k]!==undefined).forEach(k=>o[k]=st[k]);
@@ -4036,7 +4038,7 @@ for(const n of PN){const mo2=new MutationObserver(()=>plater(n));mo2.observe(PE[
   PE[n].addEventListener('scroll',()=>plater(n),true);
   // CSS geçişi sürerken (perde kalkması, AOD) her karede yeniden gönder
   let tr=0;const tick=()=>{plater(n);if(tr>0)requestAnimationFrame(tick)};PE[n].addEventListener('transitionrun',()=>{if(!tr++)requestAnimationFrame(tick)});['transitionend','transitioncancel'].forEach(t=>PE[n].addEventListener(t,()=>{tr=Math.max(0,tr-1);plater(n)}));PE[n].addEventListener('input',()=>plater(n),true)}
-function pall(reset){for(const n of PN){const P=PS[n];if(P&&reset){P.open=false;P.last='';PE[n].removeAttribute('data-rsh')}plater(n)}}
+function pall(reset){if(reset)WHO.clear();for(const n of new Set([...PN,...Object.keys(PS)])){const P=PS[n],el=pel(n);if(P&&reset){P.open=false;P.last='';if(el)el.removeAttribute('data-rsh')}if(reset&&isWg(n))document.querySelectorAll('#wgs .wg[data-rsh]').forEach(e=>e.removeAttribute('data-rsh'));if(el)plater(n)}}
 const PD={};
 function setRange(inp,X){const r=inp.getBoundingClientRect(),tw=6,mn=+inp.min||0,mx=+(inp.max||100),st=+inp.step||1;
   const f=Math.min(1,Math.max(0,(X-r.left-tw/2)/((r.width-tw)||1)));const v=Math.round((mn+f*(mx-mn))/st)*st;if(+inp.value!==v){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
@@ -4063,7 +4065,8 @@ H.onRsh(e=>{if(e&&e.t==='pshown'&&PKB[e.p]){const P=PS[e.p];setTimeout(()=>{if(P
   if(e.e==='up'){const d=PD.t;PD.t=null;if(PD.range){const g=PD.range;PD.range=null;fire(g,'pointerup',o);g.dispatchEvent(new Event('change',{bubbles:true}));return}
     if(!d)return;const u=t&&el.contains(t)?t:d;fire(u,'pointerup',o);fire(u,'mouseup',o);if(u===d||u.contains(d)||d.contains(u))fire(d,'click',o)}});
 SHELLAPI.rustShellOk=true;
-RSH=v=>{if(v)start();else if(R.on)stop()};
+// Kapatma her durumda: açılış yarıda kalmış olsa da program durdurulur
+RSH=v=>{if(v)start();else stop()};
 setTimeout(start,300);
 })();
 })();

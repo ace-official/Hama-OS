@@ -54,6 +54,12 @@ fn anim_scale() -> f32 {
     s
 }
 
+/// Kapanış animasyonu kare sayacına bağlı kalmasın: süre dolunca yüzeyi kaldıran Tick kesin gelir
+fn close_timer() -> Task<Msg> {
+    let d = std::time::Duration::from_secs_f32(CLOSE_S * anim_scale() + 0.05);
+    Task::perform(tokio::time::sleep(d), |_| Msg::Tick)
+}
+
 /// Geçen sürenin animasyon süresine oranı (0..1)
 fn frac(t: Instant, d: f32) -> f32 {
     let d = d * anim_scale();
@@ -286,7 +292,7 @@ impl Shell {
             (false, Some(_)) => {
                 // Kayarak kapanır; yüzey Tick'te kaldırılır
                 self.l_close.get_or_insert_with(Instant::now);
-                Task::none()
+                close_timer()
             }
             (true, Some(id)) if moved || opened || self.l_close.is_some() => {
                 if self.l_close.take().is_some() {
@@ -340,7 +346,8 @@ impl Shell {
                 *wid = Some(id);
                 t
             }
-            (false, Some(id)) if p.desk => {
+            // Masaüstü bileşenleri ve kilit (tüm ekranı ve klavyeyi tutar) beklemeden kapanır
+            (false, Some(id)) if p.desk || p.kb => {
                 *wid = None;
                 self.pa.remove(&id);
                 Task::done(Msg::RemoveWindow(id))
@@ -352,7 +359,7 @@ impl Shell {
                     let back = std::time::Duration::from_secs_f32(CLOSE_S * anim_scale() * (1.0 - left));
                     self.pa.insert(id, (Instant::now() - back, true));
                 }
-                Task::none()
+                close_timer()
             }
             (true, Some(id)) if moved || opened || self.pa.get(&id).is_some_and(|a| a.1) => {
                 // Kapanırken yeniden açıldı: kaldığı yerden geri açılır
