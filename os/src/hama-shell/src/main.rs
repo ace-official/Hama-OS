@@ -218,12 +218,19 @@ impl Shell {
         let Some(name) = v.get("p").and_then(|p| p.as_str()) else { return Task::none() };
         let (p, wid) = self.panels.entry(name.to_string()).or_insert_with(|| (panel::Panel::default(), None));
         let (opened, moved) = p.apply(v);
+        // Yüzey kayma payı kadar büyük: panel animasyonda bu payın içinde kayar
+        let sl = launcher::SLIDE as u32;
+        let (size, bottom) = match p.dir {
+            panel::Dir::Up => ((p.w, p.h + sl), (p.b - sl as i32).max(0)),
+            panel::Dir::Down => ((p.w, p.h + sl), p.b),
+            panel::Dir::Right => ((p.w + sl, p.h), p.b),
+        };
         let st = NewLayerShellSettings {
-            size: Some((p.w, p.h + launcher::SLIDE as u32)),
+            size: Some(size),
             layer: Layer::Top,
             anchor: Anchor::Bottom | Anchor::Left,
             exclusive_zone: Some(-1),
-            margin: Some((0, 0, (p.b - launcher::SLIDE as i32).max(0), p.x)),
+            margin: Some((0, 0, bottom, p.x)),
             keyboard_interactivity: KeyboardInteractivity::None,
             namespace: Some(format!("hama-{name}")),
             ..Default::default()
@@ -256,11 +263,18 @@ impl Shell {
             let e = 1.0 - (1.0 - x).powi(3);
             let name = name.clone();
             let c: Element<'_, panel::PEv> = iced::widget::canvas(panel::View { p, svgs: &self.svgs })
-                .width(Length::Fill)
+                .width(p.w as f32)
                 .height(p.h as f32)
                 .into();
             let c: Element<'_, panel::PEv> = container(c)
-                .padding(Padding { top: (1.0 - e) * launcher::SLIDE, bottom: e * launcher::SLIDE, ..Padding::ZERO })
+                .padding({
+                    let (a, b) = ((1.0 - e) * launcher::SLIDE, e * launcher::SLIDE);
+                    match p.dir {
+                        panel::Dir::Up => Padding { top: a, bottom: b, ..Padding::ZERO },
+                        panel::Dir::Down => Padding { top: b, bottom: a, ..Padding::ZERO },
+                        panel::Dir::Right => Padding { left: a, right: b, ..Padding::ZERO },
+                    }
+                })
                 .into();
             return c.map(move |ev| Msg::P(name.clone(), ev));
         }

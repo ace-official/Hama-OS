@@ -3938,7 +3938,9 @@ H.onRsh(e=>{if(!e||!L.open)return;const q=$('#q');
 /* Diğer açılır paneller (hızlı ayarlar, bildirimler, takvim, güç): genel ayna.
    Panelin kutuları (zemin, köşe, çerçeve), yazı satırları, ikonları ve kaydırıcıları konumlarıyla gider; program
    çizer. Panel yerinde görünmez durur (opacity 0); programdan gelen basma/bırakma o noktadaki öğeye iletilir. */
-const PN=['quick','center','cal','power'],PS={},SV=new Map();let svN=0;
+const PN=['quick','center','cal','power','osd','toast'],PE={...pops,osd:$('#osd'),toast:$('#toast')},PS={},SV=new Map();let svN=0;
+// Açılış yönü: OSD yukarıdan, bildirim balonu sağdan, diğerleri aşağıdan gelir
+const PDIR={osd:'down',toast:'right'};
 function mirror(root){const R0=root.getBoundingClientRect(),N=[],HT=[],defs={},rg=document.createRange();
   const rel=(l,t,w,h)=>[l-R0.left,t-R0.top,w,h].map(v=>Math.round(v*10)/10);
   const sv=s=>{if(!s)return -1;let i=SV.get(s);if(i===undefined){i=++svN;SV.set(s,i);defs[i]=s}return i};
@@ -3968,28 +3970,29 @@ function mirror(root){const R0=root.getBoundingClientRect(),N=[],HT=[],defs={},r
         cur+=s[i];bx.width=q.right-bx.left}
       if(cur.trim())put(cur.trim(),bx)}};
   walk(root,1,null);return {n:N,hit:HT,defs}}
-function ppush(name){const el=pops[name],P=PS[name]||(PS[name]={open:false,last:'',f:0});P.f=0;
+function ppush(name){const el=PE[name],P=PS[name]||(PS[name]={open:false,last:'',f:0});P.f=0;
   const open=R.on&&R.ready&&el.classList.contains('open')&&!locked();
   if(!open){el.removeAttribute('data-rsh');if(P.open){P.open=false;P.last='';H.rsh('send',{t:'panel',p:name,open:false}).catch(()=>{})}return}
-  const r=el.getBoundingClientRect(),m=mirror(el),bs=getComputedStyle(document.body);
-  const msg={t:'panel',p:name,open:true,x:Math.round(r.left),b:Math.round(innerHeight-r.bottom),w:Math.ceil(r.width),h:Math.ceil(r.height),hv:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.09)`),n:m.n,hit:m.hit};
+  const r=el.getBoundingClientRect(),m=mirror(el),bs=getComputedStyle(document.body),tm=new DOMMatrix(getComputedStyle(el).transform);
+  // Kayma animasyonu sürerken bile son konum: dönüşüm (translate) düşülür
+  const msg={t:'panel',p:name,open:true,dir:PDIR[name]||'up',x:Math.round(r.left-tm.m41),b:Math.round(innerHeight-r.bottom+tm.m42),w:Math.ceil(r.width),h:Math.ceil(r.height),hv:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.09)`),n:m.n,hit:m.hit};
   const s=JSON.stringify(msg);if(s===P.last)return;P.last=s;msg.defs=m.defs;
   if(!P.open){P.open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(P.open)el.setAttribute('data-rsh','')}))}
   H.rsh('send',msg).catch(()=>{})}
 const plater=n=>{const P=PS[n]||(PS[n]={open:false,last:'',f:0});if(!P.f)P.f=requestAnimationFrame(()=>ppush(n))};
-for(const n of PN){const mo2=new MutationObserver(()=>plater(n));mo2.observe(pops[n],{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:undefined});
-  pops[n].addEventListener('scroll',()=>plater(n),true);pops[n].addEventListener('input',()=>plater(n),true)}
-function pall(reset){for(const n of PN){const P=PS[n];if(P&&reset){P.open=false;P.last='';pops[n].removeAttribute('data-rsh')}plater(n)}}
+for(const n of PN){const mo2=new MutationObserver(()=>plater(n));mo2.observe(PE[n],{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:undefined});
+  PE[n].addEventListener('scroll',()=>plater(n),true);PE[n].addEventListener('input',()=>plater(n),true)}
+function pall(reset){for(const n of PN){const P=PS[n];if(P&&reset){P.open=false;P.last='';PE[n].removeAttribute('data-rsh')}plater(n)}}
 const PD={};
 function setRange(inp,X){const r=inp.getBoundingClientRect(),tw=6,mn=+inp.min||0,mx=+(inp.max||100),st=+inp.step||1;
   const f=Math.min(1,Math.max(0,(X-r.left-tw/2)/((r.width-tw)||1)));const v=Math.round((mn+f*(mx-mn))/st)*st;if(+inp.value!==v){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
-H.onRsh(e=>{if(!e||e.t!=='pev'||!PN.includes(e.p))return;const el=pops[e.p];if(!el.classList.contains('open'))return;
+H.onRsh(e=>{if(!e||e.t!=='pev'||!PN.includes(e.p))return;const el=PE[e.p];if(!el.classList.contains('open'))return;
   const r=el.getBoundingClientRect(),X=r.left+e.x,Y=r.top+e.y,t=document.elementFromPoint(X,Y),o={clientX:X,clientY:Y,screenX:X,screenY:Y,button:0};
   if(e.e==='wheel'){let s=t;while(s&&s!==el.parentElement){if(s.scrollHeight>s.clientHeight+1&&/auto|scroll/.test(getComputedStyle(s).overflowY)){s.scrollTop+=e.dy;break}s=s.parentElement}return}
   if(e.e==='down'){PD.t=t&&el.contains(t)?t:null;PD.range=PD.t&&PD.t.tagName==='INPUT'&&PD.t.type==='range'?PD.t:null;
     if(PD.range){fire(PD.range,'pointerdown',{...o,buttons:1});setRange(PD.range,X);return}
     if(PD.t){fire(PD.t,'pointerdown',{...o,buttons:1});fire(PD.t,'mousedown',{...o,buttons:1})}return}
-  if(e.e==='move'){if(PD.range)setRange(PD.range,X);return}
+  if(e.e==='move'){if(PD.range)setRange(PD.range,X);else if(PD.t){fire(PD.t,'pointermove',{...o,buttons:1});fire(PD.t,'mousemove',{...o,buttons:1})}return}
   if(e.e==='up'){const d=PD.t;PD.t=null;if(PD.range){const g=PD.range;PD.range=null;fire(g,'pointerup',o);g.dispatchEvent(new Event('change',{bubbles:true}));return}
     if(!d)return;const u=t&&el.contains(t)?t:d;fire(u,'pointerup',o);fire(u,'mouseup',o);if(u===d||u.contains(d)||d.contains(u))fire(d,'click',o)}});
 SHELLAPI.rustShellOk=true;

@@ -26,6 +26,13 @@ struct Node {
     k: Kind,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Dir {
+    Up,
+    Down,
+    Right,
+}
+
 #[derive(Debug)]
 pub struct Panel {
     pub open: bool,
@@ -33,6 +40,8 @@ pub struct Panel {
     pub b: i32,
     pub w: u32,
     pub h: u32,
+    /// Açılışta nereden kayarak gelir
+    pub dir: Dir,
     nodes: Vec<Node>,
     hits: Vec<(Rectangle, f32)>,
     hover: Color,
@@ -47,6 +56,7 @@ impl Default for Panel {
             b: 0,
             w: 1,
             h: 1,
+            dir: Dir::Up,
             nodes: vec![],
             hits: vec![],
             hover: crate::theme::HOVER,
@@ -89,6 +99,11 @@ impl Panel {
         self.b = n("b").clamp(0.0, 10000.0) as i32;
         self.w = n("w").clamp(1.0, 4000.0) as u32;
         self.h = n("h").clamp(1.0, 4000.0) as u32;
+        self.dir = match v.get("dir").and_then(|d| d.as_str()) {
+            Some("down") => Dir::Down,
+            Some("right") => Dir::Right,
+            _ => Dir::Up,
+        };
         if let Some(c) = v.get("hv").and_then(color) {
             self.hover = c;
         }
