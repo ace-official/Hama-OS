@@ -1483,7 +1483,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
+const SKEY='hama:v1',KEEP=['rustShell','desks','widgets','icoMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
@@ -1639,7 +1639,7 @@ function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel
 const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
   glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire',
-  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false};
+  icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false,rustShell:false};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
   // Raf üste alınınca açık pencerelerin başlığı rafın altında kalmasın
   if(b.classList.contains('bar-top')){const T=barTop();document.querySelectorAll('#desk>.win').forEach(w=>{if(!/\b(max|full|snapL|snapR)\b/.test(w.className)&&w.offsetTop<T)w.style.top=(T+10)+'px'})}
@@ -2091,10 +2091,11 @@ const NATIVE=[
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 // Oh my Shell'in kabuğa erişimi: ayarları okur, değiştirir, varsayılana döndürür
+let RSH=()=>{};
 const SHELLAPI={get:k=>st[k],ACC,CLK,BARS,FONTS,DEF:LOOKDEF,customAcc:h=>customAcc(h),
   preview(p){Object.assign(st,p);applyTheme()},
-  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings()},
-  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings()}};
+  set(p){Object.assign(st,p);saveNow();applyTheme();tick();syncSettings();if('rustShell' in p)RSH(!!p.rustShell)},
+  reset(){Object.assign(st,JSON.parse(JSON.stringify(LOOKDEF)));saveNow();applyTheme();tick();syncSettings();RSH(false)}};
 let appLibs={};
 const loadScript=src=>appLibs[src]||(appLibs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete appLibs[src];no()};document.head.appendChild(sc)}));
 const GAMEAPPS=['sudoku','solitaire','chess','mines'];
@@ -3806,6 +3807,90 @@ const mo=new MutationObserver(later);
 mo.observe($('#desk'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
 mo.observe(lock,{attributes:true,attributeFilter:['class']});
 setInterval(later,3000);
+})();
+/* ---------- Rust kabuk (hama-shell) ----------
+   Rafı ayrı bir program (os/src/hama-shell) kendisi çizer: kabuk kasarken bile raf akıcı kalır.
+   Buradan yalnız veri gider (uygulamalar, ikonlar, renkler, saat); düzen ve çizim programda.
+   Tıklamalar geri gelir ve HTML raftaki düğmeye iletilir, yani davranış aynı kalır.
+   Program yoksa ya da kapanırsa HTML raf görünür. */
+(()=>{
+if(!H||!H.rsh||!H.onRsh)return;
+const R={on:false,ready:false,show:null,tries:0,t:0,iv:0,sent:new Map(),last:''};
+const bar=$('.bar');
+const cc=document.createElement('canvas');cc.width=cc.height=1;const cx=cc.getContext('2d',{willReadFrequently:true});
+// Her renk biçimini (color-mix, oklch...) #rrggbbaa'ya çevir: 1 piksel çizip oku
+function hex(c){if(!c||c==='none'||c==='transparent')return null;cx.clearRect(0,0,1,1);cx.fillStyle='#000';cx.fillStyle=c;cx.fillRect(0,0,1,1);
+  const d=cx.getImageData(0,0,1,1).data;return d[3]?'#'+[d[0],d[1],d[2],d[3]].map(x=>x.toString(16).padStart(2,'0')).join(''):null}
+const P=['fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','fill-rule','opacity','fill-opacity','stroke-opacity'];
+// Düğmenin ikonu: bağımsız bir svg (hesaplanmış renkler yazılır, başka yerde tanımlı renk geçişleri içine alınır)
+function icon(b){const el=b.querySelector('svg');
+  if(!el){const im=b.querySelector('img');return im?imgSvg(im):''}
+  const c=el.cloneNode(true),src=[el,...el.querySelectorAll('*')],dst=[c,...c.querySelectorAll('*')];
+  src.forEach((x,i)=>{if(!(x instanceof SVGElement)||/^(defs|linearGradient|radialGradient|stop|clipPath|mask|title)$/.test(x.tagName))return;
+    const cs=getComputedStyle(x),d=dst[i];d.removeAttribute('class');d.removeAttribute('style');
+    for(const p of P){let v=cs.getPropertyValue(p);if(!v)continue;
+      if(p==='fill'||p==='stroke'){if(v.startsWith('url('))continue;const h=hex(v);d.setAttribute(p,h||'none');continue}
+      if(p==='opacity'&&x===el)continue;if(p.endsWith('opacity')&&v==='1')continue;if(p==='stroke-width')v=parseFloat(v);d.setAttribute(p,v)}});
+  // Göreli resim yolları (assets/...) programda çözülemez: tam dosya yoluna çevrilir
+  c.querySelectorAll('image').forEach(im=>{const h=im.getAttribute('href')||im.getAttribute('xlink:href')||'';if(!h||/^data:/.test(h))return;
+    try{const u=new URL(h,location.href);if(u.protocol==='file:')im.setAttribute('href',decodeURIComponent(u.pathname))}catch{}});
+  c.removeAttribute('width');c.removeAttribute('height');c.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  if(!c.getAttribute('viewBox')){const r=el.getBoundingClientRect();c.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`)}
+  const need=new Set(),scan=h=>{for(const m of h.matchAll(/url\(["']?#([^"')]+)["']?\)|href="#([^"]+)"/g))need.add(m[1]||m[2])};scan(c.outerHTML);
+  if(need.size){const df=document.createElementNS('http://www.w3.org/2000/svg','defs');
+    for(const id of need){if(c.querySelector('#'+CSS.escape(id)))continue;const e=document.getElementById(id);if(e)df.appendChild(e.cloneNode(true))}
+    if(df.firstChild)c.insertBefore(df,c.firstChild)}
+  const o=+getComputedStyle(el).opacity;let s=c.outerHTML;if(o<1)s=s.replace('<svg ',`<svg opacity="${o}" `);return s}
+// Rivo uygulamalarının resim ikonları: png olarak svg'nin içine gömülür
+const imgMemo=new Map();
+function imgSvg(im){const k=im.currentSrc||im.src;if(imgMemo.has(k))return imgMemo.get(k);if(!im.complete||!im.naturalWidth)return '';
+  const c=document.createElement('canvas'),n=Math.min(128,Math.max(im.naturalWidth,im.naturalHeight));c.width=c.height=n;
+  try{c.getContext('2d').drawImage(im,0,0,n,n);const v=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}"><image href="${c.toDataURL('image/png')}" width="${n}" height="${n}"/></svg>`;imgMemo.set(k,v);return v}catch{return ''}}
+const keyOf=b=>b.id?'id:'+b.id:b.dataset.app?'app:'+b.dataset.app:b.dataset.rv?'rv:'+b.dataset.rv:'';
+function item(b){const k=keyOf(b),svg=icon(b),same=R.sent.get(k)===svg;R.sent.set(k,svg);
+  const run=b.classList.contains('elsewhere')?3:b.classList.contains('run')?(b.classList.contains('front')?2:1):0;
+  const bd=b.querySelector('.badge'),ic=b.querySelector('svg,img'),br=b.getBoundingClientRect(),ir=ic?ic.getBoundingClientRect():br;
+  return {k,n:b.getAttribute('aria-label')||'',svg:same?'':svg,run,badge:!!bd&&getComputedStyle(bd).display!=='none',w:Math.round(br.width),s:Math.round(Math.max(ir.width,ir.height))}}
+// Program çizmez (HTML raf görünür): kilit ekranı, üstte raf, tam ekran pencere ya da rafın üstüne binen bir şey varken
+function visible(){if(document.hidden||locked()||document.body.classList.contains('bar-top'))return false;const bb=bar.getBoundingClientRect();
+  if(bb.height<4||bb.top>=innerHeight||getComputedStyle(bar).visibility==='hidden'||+getComputedStyle(bar).opacity<.99)return false;
+  const ys=bb.top+bb.height/2;return [bb.left+30,bb.left+bb.width/2,bb.right-30].every(x=>{const e=document.elementFromPoint(x,ys);return e&&e.closest('.bar')===bar})}
+function push(){R.t=0;if(!R.on||!R.ready)return;const show=visible();
+  const m={t:'bar',show};
+  if(show){const cs=getComputedStyle(bar),bs=getComputedStyle(document.body);
+    m.h=bar.getBoundingClientRect().height;m.center=bar.classList.contains('center')||document.body.classList.contains('bar-center');
+    m.ti=parseFloat(bs.getPropertyValue('--ti'))||44;m.tis=parseFloat(bs.getPropertyValue('--tis'))||28;
+    m.theme={bg:hex(cs.backgroundColor),fg:hex(cs.color),fg2:hex(bs.getPropertyValue('--ink-2')),sep:hex(bs.getPropertyValue('--bar-sep')),hover:hex(bs.getPropertyValue('--bar-hover'))};
+    const ck=$('#bClock');m.clock=ck?ck.innerText.trim():'';m.clockPx=ck?parseFloat(getComputedStyle(ck).fontSize):19;m.gap=parseFloat(getComputedStyle($('.tray')).columnGap)||6;
+    m.launch=item($('#bLaunch'));
+    m.pins=[...bar.querySelectorAll('#pins>.ti:not(.tout)')].filter(b=>b.offsetWidth&&keyOf(b)&&!b.classList.contains('tfold')).map(item);
+    m.tray=[...bar.querySelectorAll('.tray>.ti:not(.clock)')].filter(b=>b.offsetWidth).map(item)}
+  const s=JSON.stringify(m);
+  // İkonlar boş gelmiş olsa da (değişmedi) aynı model: göndermeye gerek yok
+  if(s===R.last&&show===R.show)return;R.last=s;
+  H.rsh('send',m).catch(()=>{});
+  if(show!==R.show){R.show=show;
+    // Program yeni modeli çizene kadar HTML raf görünsün; bir sonraki karede gizlenir
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.toggle('rsh',!!R.show&&R.on)))}}
+const later=()=>{if(!R.t)R.t=setTimeout(push,40)};
+const mo=new MutationObserver(later);
+function start(){if(R.on||!st.rustShell)return;R.ready=false;R.last='';R.sent.clear();R.show=null;
+  H.rsh('start').then(ok=>{if(!ok)return;R.on=true;
+    mo.observe(bar,{subtree:true,childList:true,attributes:true,characterData:true});mo.observe(document.body,{attributes:true,attributeFilter:['class','data-bar','data-size','data-theme','style']});
+    R.iv=setInterval(()=>{if(R.on&&visible()!==R.show)later()},500);addEventListener('resize',later)}).catch(()=>{})}
+function stop(){R.on=false;R.ready=false;mo.disconnect();clearInterval(R.iv);removeEventListener('resize',later);document.body.classList.remove('rsh');H.rsh('stop')}
+function fire(b,type,o){const C=type.startsWith('pointer')?PointerEvent:MouseEvent;b.dispatchEvent(new C(type,{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,...o}))}
+H.onRsh(e=>{if(!e)return;
+  if(e.t==='ready'){R.ready=true;R.tries=0;R.last='';R.sent.clear();push();return}
+  if(e.t==='exit'){const was=R.on;R.on=false;R.ready=false;mo.disconnect();clearInterval(R.iv);document.body.classList.remove('rsh');
+    if(was&&st.rustShell&&++R.tries<=3)setTimeout(start,1500*R.tries);return}
+  if(e.t==='click'){const b=[...bar.querySelectorAll('#bLaunch,#pins>.ti,.tray>.ti')].find(x=>keyOf(x)===e.k);if(!b)return;
+    const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,btn=e.b==='r'?2:e.b==='m'?1:0,o={clientX:x,clientY:y,screenX:x,screenY:y,button:btn};
+    fire(b,'pointerdown',{...o,buttons:1<<(btn===1?2:btn===2?1:0)});fire(b,'mousedown',{...o,buttons:1});fire(b,'pointerup',o);fire(b,'mouseup',o);
+    if(btn===0)fire(b,'click',o);else if(btn===2)fire(b,'contextmenu',o);else fire(b,'auxclick',o)}});
+SHELLAPI.rustShellOk=true;
+RSH=v=>{if(v)start();else if(R.on)stop()};
+setTimeout(start,300);
 })();
 })();
 </script>

@@ -986,7 +986,37 @@ function watchInput() {
     p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
-app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
+// Rust kabuk (os/src/hama-shell): şimdilik rafı çizer. Kabuk modeli gönderir (JSON satırı),
+// tıklamalar geri gelir. Oh my Shell > "Rust kabuk (deneysel)" ile açılır.
+let rsh = null, rshBuf = '';
+const RSH_BIN = process.env.HAMA_SHELL_BIN || '/usr/local/bin/hama-shell';
+const rshEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:rshev', ev); };
+function rshStop() { const p = rsh; rsh = null; if (p) { try { p.stdin.end(); } catch {} setTimeout(() => { try { p.kill(); } catch {} }, 500); } }
+function rshStart() {
+  if (rsh) return true;
+  if (!process.env.WAYLAND_DISPLAY || !fs.existsSync(RSH_BIN)) return false;
+  let p; try { p = spawn(RSH_BIN, [], { stdio: ['pipe', 'pipe', 'ignore'] }); } catch { return false; }
+  rsh = p; rshBuf = '';
+  p.stdin.on('error', () => {});
+  p.stdout.setEncoding('utf8');
+  p.stdout.on('data', (d) => {
+    rshBuf += d; if (rshBuf.length > 65536) rshBuf = '';
+    for (let i; (i = rshBuf.indexOf('\n')) >= 0;) {
+      const l = rshBuf.slice(0, i); rshBuf = rshBuf.slice(i + 1);
+      try { const ev = JSON.parse(l); if (ev && typeof ev.t === 'string') rshEv(ev); } catch {}
+    }
+  });
+  const gone = () => { if (rsh === p) { rsh = null; rshEv({ t: 'exit' }); } };
+  p.on('exit', gone); p.on('error', gone);
+  return true;
+}
+handle('hama:rsh', (op, a) => {
+  if (op === 'start') return rshStart();
+  if (op === 'stop') { rshStop(); return true; }
+  if (op === 'send' && rsh && a && typeof a === 'object') { try { rsh.stdin.write(JSON.stringify(a) + '\n'); } catch { return false; } return true; }
+  return false;
+});
+app.on('will-quit', () => { rshStop(); for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
 // Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
 // Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
 function tabletState() {

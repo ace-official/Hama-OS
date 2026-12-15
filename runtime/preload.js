@@ -86,6 +86,8 @@ contextBridge.exposeInMainWorld('hama', {
   onMagnet: (cb) => sub('hama:magnet', (_e, u) => cb(String(u))),
   captureWin: (r) => ipcRenderer.invoke('hama:captureWin', r),
   comp: (c) => ipcRenderer.invoke('hama:comp', String(c)),
+  rsh: (op, a) => ipcRenderer.invoke('hama:rsh', String(op), a),
+  onRsh: (cb) => sub('hama:rshev', (_e, d) => cb(d)),
   onComp: (cb) => sub('hama:compev', (_e, d) => cb(d)),
   rivo: (op, a) => ipcRenderer.invoke('hama:rivo', String(op), a == null ? null : a),
   onRivo: (cb) => sub('hama:rivoEvent', (_e, d) => cb(d)),
