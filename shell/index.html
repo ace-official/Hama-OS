@@ -3958,10 +3958,12 @@ let wgHot=0;
 function wgScan(){if(!R.on||!R.ready)return;const h=$('#wgs');if(h&&h!==wgHost){wgHost=h;wgMo.observe(h,{childList:true,subtree:true,characterData:true,attributes:true})}const names=new Set([...document.querySelectorAll('#wgs .wg')].map(e=>'wg:'+e.dataset.wg));
   for(const n of Object.keys(PS))if(isWg(n)&&!names.has(n)&&PS[n].open){PS[n].open=false;PS[n].last='';H.rsh('send',{t:'panel',p:n,open:false}).catch(()=>{})}
   for(const n of names){const P=PS[n];if(!P||P.open!==pOpen(n))plater(n)}}
-(function wgLoop(){wgScan();if(performance.now()<wgHot)requestAnimationFrame(wgLoop);else setTimeout(wgLoop,300)})();
+// Bileşen yoksa ya da program kabuğu kapalıyken hiçbir şey yapılmaz
+(function wgLoop(){const any=R.on&&R.ready&&!!document.querySelector('#wgs .wg');if(any)wgScan();if(any&&performance.now()<wgHot)requestAnimationFrame(wgLoop);else setTimeout(wgLoop,any?300:1000)})();
 const wgKick=()=>{wgHot=performance.now()+700};
 ['pointerdown','pointermove','keydown','wheel'].forEach(t=>addEventListener(t,e=>{if(t!=='pointermove'||e.buttons)wgKick()},true));
-new MutationObserver(wgKick).observe($('#desk'),{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+// Yalnız pencerenin kendisi değişince (açıldı, taşındı, küçüldü); pencere içindeki değişiklikler sayılmaz
+new MutationObserver(ms=>{for(const m of ms)if(m.type==='childList'?m.target.id==='desk':m.target.classList&&m.target.classList.contains('win')){wgKick();return}}).observe($('#desk'),{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
 // Bileşenin içeriği ya da yeri değişince (saat, sürükleme) yeniden gönder
 const wgMo=new MutationObserver(()=>{for(const e of document.querySelectorAll('#wgs .wg'))plater('wg:'+e.dataset.wg)});let wgHost=null;
 // Arka plan resimleri (duvar kağıdı): CSS filtresiyle (bulanıklık, karartma) tuvale çizilip JPEG olarak bir kez gider
