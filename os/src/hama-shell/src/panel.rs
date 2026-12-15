@@ -1,0 +1,314 @@
+//! Açılır paneller (hızlı ayarlar, bildirimler, takvim, güç): genel ayna.
+//! Kabuk panelin kutularını, yazılarını, ikonlarını ve kaydırıcılarını konumlarıyla yollar; burada canvas'a
+//! çizilir. Basma/sürükleme/bırakma/tekerlek konumla geri gider, kabuk aynı noktadaki öğeye iletir.
+//! Böylece her panelin davranışı kabukta kalır; çizim ve akıcılık burada.
+use crate::bridge::color;
+use iced::mouse;
+use iced::widget::canvas::{self, path::Path, Cache, Frame, Geometry, Stroke, Text};
+use iced::widget::svg;
+use iced::{alignment, border, Color, Font, Point, Rectangle, Renderer, Size, Theme};
+use serde_json::Value;
+use std::collections::HashMap;
+
+#[derive(Debug, Clone)]
+enum Kind {
+    Box { bg: Option<Color>, rad: f32, bc: Option<Color>, bw: f32 },
+    Svg(u32),
+    Text { t: String, c: Color, fs: f32, fw: u16 },
+    Range { v: f32, fill: Color, track: Color, th: Color, ring: Color, rad: f32, tw: f32, thh: f32 },
+}
+
+#[derive(Debug, Clone)]
+struct Node {
+    r: Rectangle,
+    o: f32,
+    clip: Option<Rectangle>,
+    k: Kind,
+}
+
+#[derive(Debug)]
+pub struct Panel {
+    pub open: bool,
+    pub x: i32,
+    pub b: i32,
+    pub w: u32,
+    pub h: u32,
+    nodes: Vec<Node>,
+    hits: Vec<(Rectangle, f32)>,
+    hover: Color,
+    cache: Cache,
+}
+
+impl Default for Panel {
+    fn default() -> Self {
+        Panel {
+            open: false,
+            x: 0,
+            b: 0,
+            w: 1,
+            h: 1,
+            nodes: vec![],
+            hits: vec![],
+            hover: crate::theme::HOVER,
+            cache: Cache::new(),
+        }
+    }
+}
+
+/// Paylaşılan ikon deposu: kabuk her svg'yi bir kez yollar, sonra numarasıyla anar
+pub type Svgs = HashMap<u32, svg::Handle>;
+
+fn rect(v: Option<&Value>) -> Option<Rectangle> {
+    let a = v?.as_array()?;
+    let f = |i: usize| a.get(i).and_then(|x| x.as_f64()).map(|x| x as f32);
+    Some(Rectangle::new(Point::new(f(0)?, f(1)?), Size::new(f(2)?.max(0.0), f(3)?.max(0.0))))
+}
+
+pub fn defs(svgs: &mut Svgs, v: &Value) {
+    if let Some(d) = v.get("defs").and_then(|d| d.as_object()) {
+        for (k, s) in d {
+            if let (Ok(i), Some(s)) = (k.parse::<u32>(), s.as_str()) {
+                if s.len() < 600_000 {
+                    svgs.insert(i, svg::Handle::from_memory(s.as_bytes().to_vec()));
+                }
+            }
+        }
+    }
+}
+
+impl Panel {
+    /// Dönüş: (açıldı mı, ölçü/konum değişti mi)
+    pub fn apply(&mut self, v: &Value) -> (bool, bool) {
+        let was = (self.open, self.x, self.b, self.w, self.h);
+        self.open = v.get("open").and_then(|o| o.as_bool()).unwrap_or(false);
+        if !self.open {
+            return (false, false);
+        }
+        let n = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
+        self.x = n("x").clamp(0.0, 10000.0) as i32;
+        self.b = n("b").clamp(0.0, 10000.0) as i32;
+        self.w = n("w").clamp(1.0, 4000.0) as u32;
+        self.h = n("h").clamp(1.0, 4000.0) as u32;
+        if let Some(c) = v.get("hv").and_then(color) {
+            self.hover = c;
+        }
+        let c = |o: &Value, k: &str| o.get(k).and_then(color);
+        let f = |o: &Value, k: &str, d: f32| o.get(k).and_then(|x| x.as_f64()).map(|x| x as f32).unwrap_or(d);
+        self.nodes = v
+            .get("n")
+            .and_then(|a| a.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|o| {
+                        let r = rect(o.get("r"))?;
+                        let k = if let Some(t) = o.get("t").and_then(|t| t.as_str()) {
+                            Kind::Text {
+                                t: t.to_string(),
+                                c: c(o, "c").unwrap_or(Color::BLACK),
+                                fs: f(o, "fs", 14.0).clamp(4.0, 200.0),
+                                fw: f(o, "fw", 400.0) as u16,
+                            }
+                        } else if let Some(s) = o.get("s").and_then(|s| s.as_i64()) {
+                            if s < 0 {
+                                return None;
+                            }
+                            Kind::Svg(s as u32)
+                        } else if o.get("g").and_then(|g| g.as_str()) == Some("range") {
+                            Kind::Range {
+                                v: f(o, "v", 0.5).clamp(0.0, 1.0),
+                                fill: c(o, "fill").unwrap_or(crate::theme::INK),
+                                track: c(o, "track").unwrap_or(crate::theme::SEP),
+                                th: c(o, "th").unwrap_or(Color::WHITE),
+                                ring: c(o, "ring").unwrap_or(crate::theme::INK),
+                                rad: f(o, "rad", 3.0),
+                                tw: f(o, "tw", 6.0),
+                                thh: f(o, "thh", 26.0),
+                            }
+                        } else {
+                            Kind::Box { bg: c(o, "b"), rad: f(o, "rad", 0.0), bc: c(o, "bc"), bw: f(o, "bw", 0.0) }
+                        };
+                        Some(Node { r, o: f(o, "o", 1.0).clamp(0.0, 1.0), clip: rect(o.get("k")), k })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.hits = v
+            .get("hit")
+            .and_then(|a| a.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|h| Some((rect(Some(h))?, h.get(4).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        self.cache.clear();
+        (!was.0, (self.x, self.b, self.w, self.h) != (was.1, was.2, was.3, was.4))
+    }
+
+    fn hit_at(&self, p: Point) -> Option<usize> {
+        // En içteki (son eklenen) öğe
+        self.hits.iter().rposition(|(r, _)| r.contains(p))
+    }
+
+    fn paint(&self, f: &mut Frame, svgs: &Svgs) {
+        for n in &self.nodes {
+            let Some(c) = n.clip else {
+                draw(f, n, svgs);
+                continue;
+            };
+            // Kaydırılan alan: kutular kesilir; yazı ve ikon yarıdan fazlası görünüyorsa çizilir
+            let Some(i) = n.r.intersection(&c) else { continue };
+            match n.k {
+                Kind::Box { .. } => draw(f, &Node { r: i, ..n.clone() }, svgs),
+                _ if i.height >= n.r.height * 0.5 => draw(f, n, svgs),
+                _ => {}
+            }
+        }
+    }
+}
+
+fn alpha(c: Color, o: f32) -> Color {
+    Color { a: c.a * o, ..c }
+}
+
+fn rrect(r: Rectangle, rad: f32) -> Path {
+    Path::rounded_rectangle(r.position(), r.size(), border::Radius::from(rad.min(r.width / 2.0).min(r.height / 2.0)))
+}
+
+fn draw(f: &mut Frame, n: &Node, svgs: &Svgs) {
+    let r = n.r;
+    match &n.k {
+        Kind::Box { bg, rad, bc, bw } => {
+            if let Some(bg) = bg {
+                f.fill(&rrect(r, *rad), alpha(*bg, n.o));
+            }
+            if let (Some(bc), true) = (bc, *bw > 0.0) {
+                let h = bw / 2.0;
+                let ir = Rectangle::new(Point::new(r.x + h, r.y + h), Size::new(r.width - bw, r.height - bw));
+                f.stroke(&rrect(ir, (rad - h).max(0.0)), Stroke::default().with_color(alpha(*bc, n.o)).with_width(*bw));
+            }
+        }
+        Kind::Svg(i) => {
+            if let Some(h) = svgs.get(i) {
+                f.draw_svg(r, iced::advanced::svg::Svg { opacity: n.o, ..iced::advanced::svg::Svg::new(h.clone()) });
+            }
+        }
+        Kind::Text { t, c, fs, fw } => {
+            let weight = match fw {
+                0..=349 => iced::font::Weight::Light,
+                350..=449 => iced::font::Weight::Normal,
+                450..=549 => iced::font::Weight::Medium,
+                550..=649 => iced::font::Weight::Semibold,
+                _ => iced::font::Weight::Bold,
+            };
+            f.fill_text(Text {
+                content: t.clone(),
+                position: Point::new(r.x, r.y + r.height / 2.0),
+                color: alpha(*c, n.o),
+                size: (*fs).into(),
+                font: Font { weight, ..Font::with_name("Ubuntu") },
+                align_y: alignment::Vertical::Center,
+                ..Text::default()
+            });
+        }
+        Kind::Range { v, fill, track, th, ring, rad, tw, thh } => {
+            let p = rrect(r, *rad);
+            f.fill(&p, alpha(*track, n.o));
+            let fx = r.width * v;
+            if fx > 0.5 {
+                f.fill(&rrect(Rectangle::new(r.position(), Size::new(fx, r.height)), *rad), alpha(*fill, n.o));
+            }
+            // Tutamaç: Chromium'daki gibi ize sığar (sol kenar 0, sağ kenar w-tw)
+            let cx = r.x + tw / 2.0 + (r.width - tw) * v;
+            let tr = Rectangle::new(Point::new(cx - tw / 2.0, r.y + r.height / 2.0 - thh / 2.0), Size::new(*tw, *thh));
+            let ringr = Rectangle::new(Point::new(tr.x - 2.0, tr.y - 2.0), Size::new(tr.width + 4.0, tr.height + 4.0));
+            f.fill(&rrect(ringr, 4.0), alpha(*ring, n.o));
+            f.fill(&rrect(tr, 2.0), alpha(*th, n.o));
+        }
+    }
+}
+
+/// Canvas'tan çıkan olaylar
+#[derive(Debug, Clone)]
+pub enum PEv {
+    Down(f32, f32),
+    Move(f32, f32),
+    Up(f32, f32),
+    Wheel(f32, f32, f32),
+}
+
+pub struct View<'a> {
+    pub p: &'a Panel,
+    pub svgs: &'a Svgs,
+}
+
+#[derive(Default)]
+pub struct State {
+    down: bool,
+    hover: Option<usize>,
+}
+
+impl canvas::Program<PEv> for View<'_> {
+    type State = State;
+
+    fn update(&self, st: &mut State, ev: &iced::Event, b: Rectangle, cur: mouse::Cursor) -> Option<canvas::Action<PEv>> {
+        let iced::Event::Mouse(m) = ev else { return None };
+        let pos = cur.position_in(b);
+        match m {
+            mouse::Event::CursorMoved { .. } => {
+                let h = pos.and_then(|p| self.p.hit_at(p));
+                let mv = match (st.down, pos) {
+                    (true, Some(p)) => Some(canvas::Action::publish(PEv::Move(p.x, p.y))),
+                    _ => None,
+                };
+                if h != st.hover {
+                    st.hover = h;
+                    return Some(mv.unwrap_or_else(canvas::Action::request_redraw));
+                }
+                mv
+            }
+            mouse::Event::CursorLeft => {
+                st.hover = None;
+                Some(canvas::Action::request_redraw())
+            }
+            mouse::Event::ButtonPressed(mouse::Button::Left) => {
+                let p = pos?;
+                st.down = true;
+                Some(canvas::Action::publish(PEv::Down(p.x, p.y)).and_capture())
+            }
+            mouse::Event::ButtonReleased(mouse::Button::Left) if st.down => {
+                st.down = false;
+                let p = cur.position().map(|q| Point::new(q.x - b.x, q.y - b.y))?;
+                Some(canvas::Action::publish(PEv::Up(p.x, p.y)))
+            }
+            mouse::Event::WheelScrolled { delta } => {
+                let p = pos?;
+                let dy = match delta {
+                    mouse::ScrollDelta::Lines { y, .. } => -y * 48.0,
+                    mouse::ScrollDelta::Pixels { y, .. } => -y,
+                };
+                Some(canvas::Action::publish(PEv::Wheel(p.x, p.y, dy)).and_capture())
+            }
+            _ => None,
+        }
+    }
+
+    fn draw(&self, st: &State, r: &Renderer, _: &Theme, b: Rectangle, _: mouse::Cursor) -> Vec<Geometry> {
+        let base = self.p.cache.draw(r, b.size(), |f| self.p.paint(f, self.svgs));
+        let mut out = vec![base];
+        if let Some((hr, rad)) = st.hover.and_then(|i| self.p.hits.get(i)) {
+            let mut f = Frame::new(r, b.size());
+            f.fill(&rrect(*hr, *rad), self.p.hover);
+            out.push(f.into_geometry());
+        }
+        out
+    }
+
+    fn mouse_interaction(&self, st: &State, _: Rectangle, _: mouse::Cursor) -> mouse::Interaction {
+        if st.hover.is_some() {
+            mouse::Interaction::Pointer
+        } else {
+            mouse::Interaction::default()
+        }
+    }
+}

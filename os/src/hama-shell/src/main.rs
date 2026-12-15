@@ -4,10 +4,12 @@
 
 mod bridge;
 mod launcher;
+mod panel;
 mod theme;
 
 use bridge::{Item, Model};
 use launcher::{LMsg, Launcher};
+use std::collections::HashMap;
 use std::time::Instant;
 use iced::widget::{button, container, mouse_area, row, stack, svg, text, Space, Svg};
 use iced::window::Id;
@@ -26,6 +28,10 @@ struct Shell {
     l_id: Option<Id>,
     /// Başlatıcı açılış animasyonunun başladığı an
     l_t0: Option<Instant>,
+    /// Açılır paneller: ad → (panel, yüzey); ikonlar ortak
+    panels: HashMap<String, (panel::Panel, Option<Id>)>,
+    svgs: panel::Svgs,
+    p_t0: HashMap<Id, Instant>,
 }
 
 #[to_layer_message(multi)]
@@ -37,6 +43,7 @@ enum Msg {
     L(LMsg),
     Tick,
     Esc,
+    P(String, panel::PEv),
 }
 
 fn main() -> Result<(), iced_layershell::Error> {
@@ -57,7 +64,7 @@ fn main() -> Result<(), iced_layershell::Error> {
                     }) => Some(Msg::Esc),
                     _ => None,
                 }),
-                if s.l_t0.is_some() { iced::window::frames().map(|_| Msg::Tick) } else { iced::Subscription::none() },
+                if s.l_t0.is_some() || !s.p_t0.is_empty() { iced::window::frames().map(|_| Msg::Tick) } else { iced::Subscription::none() },
             ])
         })
         .style(|_, _| iced::theme::Style { background_color: Color::TRANSPARENT, text_color: theme::INK })
@@ -83,7 +90,7 @@ fn main() -> Result<(), iced_layershell::Error> {
 impl Shell {
     fn boot() -> (Self, Task<Msg>) {
         bridge::send(&json!({"t":"ready"}));
-        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None }, Task::none())
+        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None, panels: HashMap::new(), svgs: HashMap::new(), p_t0: HashMap::new() }, Task::none())
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
@@ -92,6 +99,9 @@ impl Shell {
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(&l) else { return Task::none() };
                 if v.get("t").and_then(|t| t.as_str()) == Some("launcher") {
                     return self.launcher(&v);
+                }
+                if v.get("t").and_then(|t| t.as_str()) == Some("panel") {
+                    return self.panel(&v);
                 }
                 if !bridge::apply(&mut self.m, &v) {
                     return Task::none();
@@ -102,6 +112,21 @@ impl Shell {
                     self.bar_h = h;
                     return Task::done(Msg::SizeChange { id, size: (0, h) });
                 }
+                Task::none()
+            }
+            Msg::Opened(id) if self.panels.values().any(|(_, i)| *i == Some(id)) => {
+                self.p_t0.insert(id, Instant::now());
+                Task::none()
+            }
+            Msg::P(p, e) => {
+                use panel::PEv::*;
+                let j = match e {
+                    Down(x, y) => json!({"t":"pev","p":p,"e":"down","x":x,"y":y}),
+                    Move(x, y) => json!({"t":"pev","p":p,"e":"move","x":x,"y":y}),
+                    Up(x, y) => json!({"t":"pev","p":p,"e":"up","x":x,"y":y}),
+                    Wheel(x, y, dy) => json!({"t":"pev","p":p,"e":"wheel","x":x,"y":y,"dy":dy}),
+                };
+                bridge::send(&j);
                 Task::none()
             }
             Msg::Opened(id) => {
@@ -116,6 +141,7 @@ impl Shell {
                 if self.slide() >= 1.0 {
                     self.l_t0 = None;
                 }
+                self.p_t0.retain(|_, t| t.elapsed().as_secs_f32() < 0.25);
                 Task::none()
             }
             Msg::Esc => {
@@ -187,9 +213,56 @@ impl Shell {
         }
     }
 
+    fn panel(&mut self, v: &serde_json::Value) -> Task<Msg> {
+        panel::defs(&mut self.svgs, v);
+        let Some(name) = v.get("p").and_then(|p| p.as_str()) else { return Task::none() };
+        let (p, wid) = self.panels.entry(name.to_string()).or_insert_with(|| (panel::Panel::default(), None));
+        let (opened, moved) = p.apply(v);
+        let st = NewLayerShellSettings {
+            size: Some((p.w, p.h + launcher::SLIDE as u32)),
+            layer: Layer::Top,
+            anchor: Anchor::Bottom | Anchor::Left,
+            exclusive_zone: Some(-1),
+            margin: Some((0, 0, (p.b - launcher::SLIDE as i32).max(0), p.x)),
+            keyboard_interactivity: KeyboardInteractivity::None,
+            namespace: Some(format!("hama-{name}")),
+            ..Default::default()
+        };
+        match (p.open, *wid) {
+            (true, None) => {
+                let (id, t) = Msg::layershell_open(st);
+                *wid = Some(id);
+                t
+            }
+            (false, Some(id)) => {
+                *wid = None;
+                self.p_t0.remove(&id);
+                Task::done(Msg::RemoveWindow(id))
+            }
+            (true, Some(id)) if moved || opened => Task::batch([
+                Task::done(Msg::SizeChange { id, size: st.size.unwrap() }),
+                Task::done(Msg::MarginChange { id, margin: st.margin.unwrap() }),
+            ]),
+            _ => Task::none(),
+        }
+    }
+
     fn view(&self, id: Id) -> Element<'_, Msg> {
         if Some(id) == self.l_id {
             return self.l.view(self.slide()).map(Msg::L);
+        }
+        if let Some((name, (p, _))) = self.panels.iter().find(|(_, (_, i))| *i == Some(id)) {
+            let x = self.p_t0.get(&id).map(|t| (t.elapsed().as_secs_f32() / 0.22).min(1.0)).unwrap_or(1.0);
+            let e = 1.0 - (1.0 - x).powi(3);
+            let name = name.clone();
+            let c: Element<'_, panel::PEv> = iced::widget::canvas(panel::View { p, svgs: &self.svgs })
+                .width(Length::Fill)
+                .height(p.h as f32)
+                .into();
+            let c: Element<'_, panel::PEv> = container(c)
+                .padding(Padding { top: (1.0 - e) * launcher::SLIDE, bottom: e * launcher::SLIDE, ..Padding::ZERO })
+                .into();
+            return c.map(move |ev| Msg::P(name.clone(), ev));
         }
         if !self.m.show {
             return Space::new().into();
