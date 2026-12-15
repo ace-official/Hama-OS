@@ -6,8 +6,11 @@ description = "Hama OS kabuğu (Orbit), Rust ile: raf, başlatıcı, hızlı aya
 license = "GPL-3.0-or-later"
 
 [dependencies]
-iced = { version = "0.14", default-features = false, features = ["tiny-skia", "wgpu", "wayland", "crisp", "web-colors", "svg", "canvas", "tokio", "advanced"] }
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "wgpu", "wayland", "crisp", "web-colors", "svg", "image-without-codecs", "canvas", "tokio", "advanced"] }
 iced_layershell = "0.19.1"
+# Kilit ekranı duvar kağıdı: kabuk JPEG olarak (base64) yollar
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
 iced_runtime = "0.14"
 serde_json = "1"
 tokio = { version = "1", features = ["io-std", "io-util"] }

@@ -90,7 +90,7 @@ fn main() -> Result<(), iced_layershell::Error> {
 impl Shell {
     fn boot() -> (Self, Task<Msg>) {
         bridge::send(&json!({"t":"ready"}));
-        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None, panels: HashMap::new(), svgs: HashMap::new(), p_t0: HashMap::new() }, Task::none())
+        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None, panels: HashMap::new(), svgs: panel::Svgs::default(), p_t0: HashMap::new() }, Task::none())
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
@@ -116,6 +116,9 @@ impl Shell {
             }
             Msg::Opened(id) if self.panels.values().any(|(_, i)| *i == Some(id)) => {
                 self.p_t0.insert(id, Instant::now());
+                if let Some(n) = self.panels.iter().find(|(_, (_, i))| *i == Some(id)).map(|(n, _)| n) {
+                    bridge::send(&json!({"t":"pshown","p":n}));
+                }
                 Task::none()
             }
             Msg::P(p, e) => {
@@ -125,6 +128,7 @@ impl Shell {
                     Move(x, y) => json!({"t":"pev","p":p,"e":"move","x":x,"y":y}),
                     Up(x, y) => json!({"t":"pev","p":p,"e":"up","x":x,"y":y}),
                     Wheel(x, y, dy) => json!({"t":"pev","p":p,"e":"wheel","x":x,"y":y,"dy":dy}),
+                    Key(k, t) => json!({"t":"pev","p":p,"e":"key","k":k,"txt":t}),
                 };
                 bridge::send(&j);
                 Task::none()
@@ -224,14 +228,15 @@ impl Shell {
             panel::Dir::Up => ((p.w, p.h + sl), (p.b - sl as i32).max(0)),
             panel::Dir::Down => ((p.w, p.h + sl), p.b),
             panel::Dir::Right => ((p.w + sl, p.h), p.b),
+            panel::Dir::None => ((p.w, p.h), p.b),
         };
         let st = NewLayerShellSettings {
             size: Some(size),
-            layer: Layer::Top,
+            layer: if p.kb { Layer::Overlay } else { Layer::Top },
             anchor: Anchor::Bottom | Anchor::Left,
             exclusive_zone: Some(-1),
             margin: Some((0, 0, bottom, p.x)),
-            keyboard_interactivity: KeyboardInteractivity::None,
+            keyboard_interactivity: if p.kb { KeyboardInteractivity::Exclusive } else { KeyboardInteractivity::None },
             namespace: Some(format!("hama-{name}")),
             ..Default::default()
         };
@@ -262,10 +267,12 @@ impl Shell {
             let x = self.p_t0.get(&id).map(|t| (t.elapsed().as_secs_f32() / 0.22).min(1.0)).unwrap_or(1.0);
             let e = 1.0 - (1.0 - x).powi(3);
             let name = name.clone();
-            let c: Element<'_, panel::PEv> = iced::widget::canvas(panel::View { p, svgs: &self.svgs })
-                .width(p.w as f32)
-                .height(p.h as f32)
-                .into();
+            let cv = |layer| iced::widget::canvas(panel::View { p, svgs: &self.svgs, layer }).width(p.w as f32).height(p.h as f32);
+            let c: Element<'_, panel::PEv> = if p.has_img() {
+                iced::widget::stack![cv(Some(true)), cv(Some(false))].into()
+            } else {
+                cv(None).into()
+            };
             let c: Element<'_, panel::PEv> = container(c)
                 .padding({
                     let (a, b) = ((1.0 - e) * launcher::SLIDE, e * launcher::SLIDE);
@@ -273,6 +280,7 @@ impl Shell {
                         panel::Dir::Up => Padding { top: a, bottom: b, ..Padding::ZERO },
                         panel::Dir::Down => Padding { top: b, bottom: a, ..Padding::ZERO },
                         panel::Dir::Right => Padding { left: a, right: b, ..Padding::ZERO },
+                        panel::Dir::None => Padding::ZERO,
                     }
                 })
                 .into();

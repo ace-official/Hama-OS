@@ -14,6 +14,8 @@ use std::collections::HashMap;
 enum Kind {
     Box { bg: Option<Color>, rad: f32, bc: Option<Color>, bw: f32 },
     Svg(u32),
+    Img(u32),
+    Input { v: String, ph: String, c: Color, pc: Color, fs: f32, foc: bool },
     Text { t: String, c: Color, fs: f32, fw: u16 },
     Range { v: f32, fill: Color, track: Color, th: Color, ring: Color, rad: f32, tw: f32, thh: f32 },
 }
@@ -31,6 +33,7 @@ pub enum Dir {
     Up,
     Down,
     Right,
+    None,
 }
 
 #[derive(Debug)]
@@ -42,6 +45,8 @@ pub struct Panel {
     pub h: u32,
     /// Açılışta nereden kayarak gelir
     pub dir: Dir,
+    /// Klavyeyi alır (kilit ekranı): üst katman, klavye özel
+    pub kb: bool,
     nodes: Vec<Node>,
     hits: Vec<(Rectangle, f32)>,
     hover: Color,
@@ -57,6 +62,7 @@ impl Default for Panel {
             w: 1,
             h: 1,
             dir: Dir::Up,
+            kb: false,
             nodes: vec![],
             hits: vec![],
             hover: crate::theme::HOVER,
@@ -66,7 +72,11 @@ impl Default for Panel {
 }
 
 /// Paylaşılan ikon deposu: kabuk her svg'yi bir kez yollar, sonra numarasıyla anar
-pub type Svgs = HashMap<u32, svg::Handle>;
+#[derive(Default)]
+pub struct Svgs {
+    pub svg: HashMap<u32, svg::Handle>,
+    pub img: HashMap<u32, iced::advanced::image::Handle>,
+}
 
 fn rect(v: Option<&Value>) -> Option<Rectangle> {
     let a = v?.as_array()?;
@@ -75,11 +85,28 @@ fn rect(v: Option<&Value>) -> Option<Rectangle> {
 }
 
 pub fn defs(svgs: &mut Svgs, v: &Value) {
+    // Resimler (duvar kağıdı): base64 JPEG, burada çözülüp ham piksele çevrilir
+    if let Some(d) = v.get("imgs").and_then(|d| d.as_object()) {
+        use base64::Engine;
+        for (k, s) in d {
+            let (Ok(i), Some(s)) = (k.parse::<u32>(), s.as_str()) else { continue };
+            let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(s) else { continue };
+            if let Ok(im) = image::load_from_memory_with_format(&bytes, image::ImageFormat::Jpeg) {
+                let im = im.to_rgba8();
+                let (w, h) = im.dimensions();
+                svgs.img.insert(i, iced::advanced::image::Handle::from_rgba(w, h, im.into_raw()));
+            }
+        }
+        if svgs.img.len() > 8 {
+            let keep: Vec<u32> = d.keys().filter_map(|k| k.parse().ok()).collect();
+            svgs.img.retain(|k, _| keep.contains(k));
+        }
+    }
     if let Some(d) = v.get("defs").and_then(|d| d.as_object()) {
         for (k, s) in d {
             if let (Ok(i), Some(s)) = (k.parse::<u32>(), s.as_str()) {
                 if s.len() < 600_000 {
-                    svgs.insert(i, svg::Handle::from_memory(s.as_bytes().to_vec()));
+                    svgs.svg.insert(i, svg::Handle::from_memory(s.as_bytes().to_vec()));
                 }
             }
         }
@@ -87,6 +114,10 @@ pub fn defs(svgs: &mut Svgs, v: &Value) {
 }
 
 impl Panel {
+    pub fn has_img(&self) -> bool {
+        self.nodes.iter().any(|n| matches!(n.k, Kind::Img(_)))
+    }
+
     /// Dönüş: (açıldı mı, ölçü/konum değişti mi)
     pub fn apply(&mut self, v: &Value) -> (bool, bool) {
         let was = (self.open, self.x, self.b, self.w, self.h);
@@ -102,8 +133,10 @@ impl Panel {
         self.dir = match v.get("dir").and_then(|d| d.as_str()) {
             Some("down") => Dir::Down,
             Some("right") => Dir::Right,
+            Some("none") => Dir::None,
             _ => Dir::Up,
         };
+        self.kb = v.get("kb").and_then(|x| x.as_bool()).unwrap_or(false);
         if let Some(c) = v.get("hv").and_then(color) {
             self.hover = c;
         }
@@ -122,6 +155,18 @@ impl Panel {
                                 c: c(o, "c").unwrap_or(Color::BLACK),
                                 fs: f(o, "fs", 14.0).clamp(4.0, 200.0),
                                 fw: f(o, "fw", 400.0) as u16,
+                            }
+                        } else if let Some(i) = o.get("img").and_then(|s| s.as_u64()) {
+                            Kind::Img(i as u32)
+                        } else if o.get("g").and_then(|g| g.as_str()) == Some("input") {
+                            let st = |k: &str| o.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+                            Kind::Input {
+                                v: st("v"),
+                                ph: st("ph"),
+                                c: c(o, "c").unwrap_or(Color::BLACK),
+                                pc: c(o, "pc").unwrap_or(Color::BLACK),
+                                fs: f(o, "fs", 15.0).clamp(4.0, 100.0),
+                                foc: o.get("foc").and_then(|x| x.as_bool()).unwrap_or(false),
                             }
                         } else if let Some(s) = o.get("s").and_then(|s| s.as_i64()) {
                             if s < 0 {
@@ -165,8 +210,8 @@ impl Panel {
         self.hits.iter().rposition(|(r, _)| r.contains(p))
     }
 
-    fn paint(&self, f: &mut Frame, svgs: &Svgs) {
-        for n in &self.nodes {
+    fn paint(&self, f: &mut Frame, svgs: &Svgs, ns: &[Node]) {
+        for n in ns {
             let Some(c) = n.clip else {
                 draw(f, n, svgs);
                 continue;
@@ -204,8 +249,30 @@ fn draw(f: &mut Frame, n: &Node, svgs: &Svgs) {
             }
         }
         Kind::Svg(i) => {
-            if let Some(h) = svgs.get(i) {
+            if let Some(h) = svgs.svg.get(i) {
                 f.draw_svg(r, iced::advanced::svg::Svg { opacity: n.o, ..iced::advanced::svg::Svg::new(h.clone()) });
+            }
+        }
+        Kind::Img(i) => {
+            if let Some(h) = svgs.img.get(i) {
+                f.draw_image(r, iced::advanced::image::Image { opacity: n.o, ..iced::advanced::image::Image::new(h.clone()) });
+            }
+        }
+        Kind::Input { v, ph, c, pc, fs, foc } => {
+            let (t, col) = if v.is_empty() { (ph, pc) } else { (v, c) };
+            f.fill_text(Text {
+                content: t.clone(),
+                position: Point::new(r.x, r.y + r.height / 2.0),
+                color: alpha(*col, n.o),
+                size: (*fs).into(),
+                font: Font::with_name("Ubuntu"),
+                align_y: alignment::Vertical::Center,
+                ..Text::default()
+            });
+            if *foc {
+                // İmleç: yazının sonunda (genişlik yaklaşık: noktalı şifre karakteri ~0.62em)
+                let x = r.x + if v.is_empty() { 0.0 } else { v.chars().count() as f32 * (fs * 0.62 + 1.0) };
+                f.fill_rectangle(Point::new(x.min(r.x + r.width - 2.0), r.y + r.height / 2.0 - fs * 0.6), Size::new(1.5, fs * 1.2), alpha(*c, n.o));
             }
         }
         Kind::Text { t, c, fs, fw } => {
@@ -250,11 +317,15 @@ pub enum PEv {
     Move(f32, f32),
     Up(f32, f32),
     Wheel(f32, f32, f32),
+    /// Klavye (yalnız kilit ekranı gibi klavye alan panellerde): DOM tuş adı + yazılan metin
+    Key(String, String),
 }
 
 pub struct View<'a> {
     pub p: &'a Panel,
     pub svgs: &'a Svgs,
+    /// None: hepsi, Some(true): yalnız resimler, Some(false): resimler hariç
+    pub layer: Option<bool>,
 }
 
 #[derive(Default)]
@@ -267,6 +338,26 @@ impl canvas::Program<PEv> for View<'_> {
     type State = State;
 
     fn update(&self, st: &mut State, ev: &iced::Event, b: Rectangle, cur: mouse::Cursor) -> Option<canvas::Action<PEv>> {
+        if self.layer == Some(true) {
+            return None;
+        }
+        if let iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, text, modifiers, .. }) = ev {
+            if !self.p.kb {
+                return None;
+            }
+            use iced::keyboard::Key;
+            let k = match key {
+                Key::Named(n) => format!("{n:?}"),
+                Key::Character(c) => c.to_string(),
+                _ => return None,
+            };
+            let t = if modifiers.control() || modifiers.alt() || modifiers.logo() {
+                String::new()
+            } else {
+                text.as_ref().map(|t| t.to_string()).filter(|t| !t.chars().any(|c| c.is_control())).unwrap_or_default()
+            };
+            return Some(canvas::Action::publish(PEv::Key(k, t)).and_capture());
+        }
         let iced::Event::Mouse(m) = ev else { return None };
         let pos = cur.position_in(b);
         match m {
@@ -309,8 +400,18 @@ impl canvas::Program<PEv> for View<'_> {
     }
 
     fn draw(&self, st: &State, r: &Renderer, _: &Theme, b: Rectangle, _: mouse::Cursor) -> Vec<Geometry> {
-        let base = self.p.cache.draw(r, b.size(), |f| self.p.paint(f, self.svgs));
-        let mut out = vec![base];
+        let ns = &self.p.nodes;
+        let cut = ns.iter().rposition(|n| matches!(n.k, Kind::Img(_))).map_or(0, |i| i + 1);
+        let mut out = match self.layer {
+            // Resim aynı karede sonraki kutuların üstüne çıkıyor: son resme kadar alt katmanda
+            Some(true) => {
+                let mut f = Frame::new(r, b.size());
+                self.p.paint(&mut f, self.svgs, &ns[..cut]);
+                return vec![f.into_geometry()];
+            }
+            Some(false) => vec![self.p.cache.draw(r, b.size(), |f| self.p.paint(f, self.svgs, &ns[cut..]))],
+            None => vec![self.p.cache.draw(r, b.size(), |f| self.p.paint(f, self.svgs, ns))],
+        };
         if let Some((hr, rad)) = st.hover.and_then(|i| self.p.hits.get(i)) {
             let mut f = Frame::new(r, b.size());
             f.fill(&rrect(*hr, *rad), self.p.hover);
