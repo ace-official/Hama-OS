@@ -15,7 +15,9 @@
 #include "hama_layer.h"
 #include "hama_wm.h"
 #include "output.h"
+#include "seat.h"
 #include "server.h"
+#include "view.h"
 
 #define LAYER_SHELL_VERSION 4
 
@@ -71,6 +73,50 @@ first_output(struct cg_server *server)
 	return NULL;
 }
 
+/* Klavye isteyen panel (ör. başlatıcının arama kutusu) açıkken klavye ona gider; kapanınca odaktaki pencereye döner */
+static struct wlr_surface *kb_layer;
+
+static void
+update_kb_focus(struct cg_server *server)
+{
+	struct wlr_seat *seat = server->seat->seat;
+	struct wlr_surface *want = NULL;
+	for (int l = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY; l >= 0 && !want; l--) {
+		struct hama_layer *h;
+		wl_list_for_each (h, &layers, link) {
+			struct wlr_layer_surface_v1 *ls = h->ls;
+			if (ls->initialized && ls->surface->mapped && (int)ls->current.layer == l &&
+			    ls->current.keyboard_interactive != ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE) {
+				want = ls->surface;
+				break;
+			}
+		}
+	}
+	if (want == kb_layer) {
+		return;
+	}
+	kb_layer = want;
+	struct wlr_keyboard *kb = wlr_seat_get_keyboard(seat);
+	struct wlr_surface *s = want;
+	if (!s) {
+		struct cg_view *v = seat_get_focus(server->seat);
+		s = v ? v->wlr_surface : NULL;
+	}
+	if (!s) {
+		wlr_seat_keyboard_clear_focus(seat);
+	} else if (kb) {
+		wlr_seat_keyboard_notify_enter(seat, s, kb->keycodes, kb->num_keycodes, &kb->modifiers);
+	} else {
+		wlr_seat_keyboard_notify_enter(seat, s, NULL, 0, NULL);
+	}
+}
+
+bool
+hama_layer_has_kb(void)
+{
+	return kb_layer != NULL;
+}
+
 void
 hama_layer_arrange(struct cg_server *server)
 {
@@ -100,6 +146,7 @@ hama_layer_arrange(struct cg_server *server)
 			}
 		}
 	}
+	update_kb_focus(server);
 }
 
 static void

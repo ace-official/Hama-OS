@@ -114,7 +114,10 @@ press_cursor_button(struct cg_seat *seat, struct wlr_input_device *device, uint3
 		struct cg_view *current = seat_get_focus(seat);
 		/* Panele (raf) tıklamak odağı kabuğa verir: raf kabuğun parçası */
 		if (view == hama_layer_view_marker()) {
-			hama_wm_focus_shell(seat->server);
+			/* Klavye isteyen panel açıkken odak onda kalır */
+			if (!hama_layer_has_kb()) {
+				hama_wm_focus_shell(seat->server);
+			}
 			return;
 		}
 		if (view == current) {

@@ -1435,3 +1435,4 @@ body.noanim #ckRing .ckr-ic svg{animation:none}
 
 /* Rust kabuk rafı çizerken HTML raf düğmeleri gizli (yer ve davranış aynı kalır) */
 body.rsh .bar>*{visibility:hidden}
+body.rshl #launcher{visibility:hidden!important}

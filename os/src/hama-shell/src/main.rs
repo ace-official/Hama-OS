@@ -3,14 +3,17 @@
 //! gelir (bridge.rs), tıklamalar ona geri gider.
 
 mod bridge;
+mod launcher;
 mod theme;
 
 use bridge::{Item, Model};
+use launcher::{LMsg, Launcher};
+use std::time::Instant;
 use iced::widget::{button, container, mouse_area, row, stack, svg, text, Space, Svg};
 use iced::window::Id;
 use iced::{border, Alignment, Background, Color, Element, Length, Padding, Task};
 use iced_layershell::build_pattern::daemon;
-use iced_layershell::reexport::{Anchor, KeyboardInteractivity, Layer};
+use iced_layershell::reexport::{Anchor, KeyboardInteractivity, Layer, NewLayerShellSettings};
 use iced_layershell::settings::{LayerShellSettings, Settings, StartMode};
 use iced_layershell::to_layer_message;
 use serde_json::json;
@@ -19,6 +22,10 @@ struct Shell {
     m: Model,
     bar_h: u32,
     bar_id: Option<Id>,
+    l: Launcher,
+    l_id: Option<Id>,
+    /// Başlatıcı açılış animasyonunun başladığı an
+    l_t0: Option<Instant>,
 }
 
 #[to_layer_message(multi)]
@@ -27,14 +34,30 @@ enum Msg {
     Line(String),
     Press(String, &'static str),
     Opened(Id),
+    L(LMsg),
+    Tick,
+    Esc,
 }
 
 fn main() -> Result<(), iced_layershell::Error> {
     daemon(Shell::boot, || "hama-shell".to_string(), Shell::update, Shell::view)
-        .subscription(|_| {
+        .subscription(|s: &Shell| {
             iced::Subscription::batch([
                 iced::Subscription::run(bridge::input).map(Msg::Line),
                 iced::window::open_events().map(Msg::Opened),
+                iced::event::listen_with(|e, _, _| match e {
+                    iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                        key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+                        ..
+                    }) => Some(Msg::Esc),
+                    // Klavye başlatıcıdayken Super kabuğa ulaşmaz: bırakınca başlatıcı kapansın
+                    iced::Event::Keyboard(iced::keyboard::Event::KeyReleased {
+                        key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Super | iced::keyboard::key::Named::Meta),
+                        ..
+                    }) => Some(Msg::Esc),
+                    _ => None,
+                }),
+                if s.l_t0.is_some() { iced::window::frames().map(|_| Msg::Tick) } else { iced::Subscription::none() },
             ])
         })
         .style(|_, _| iced::theme::Style { background_color: Color::TRANSPARENT, text_color: theme::INK })
@@ -60,13 +83,17 @@ fn main() -> Result<(), iced_layershell::Error> {
 impl Shell {
     fn boot() -> (Self, Task<Msg>) {
         bridge::send(&json!({"t":"ready"}));
-        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None }, Task::none())
+        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None }, Task::none())
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
             Msg::Line(l) => {
-                if !bridge::apply(&mut self.m, &l) {
+                let Ok(v) = serde_json::from_str::<serde_json::Value>(&l) else { return Task::none() };
+                if v.get("t").and_then(|t| t.as_str()) == Some("launcher") {
+                    return self.launcher(&v);
+                }
+                if !bridge::apply(&mut self.m, &v) {
                     return Task::none();
                 }
                 // Gizliyken yüzey 1 piksele iner ve tıklamaları alttaki HTML rafa bırakır
@@ -78,7 +105,34 @@ impl Shell {
                 Task::none()
             }
             Msg::Opened(id) => {
+                if Some(id) == self.l_id {
+                    self.l_t0 = Some(Instant::now());
+                    return iced::widget::operation::focus(launcher::QID);
+                }
                 self.bar_id.get_or_insert(id);
+                Task::none()
+            }
+            Msg::Tick => {
+                if self.slide() >= 1.0 {
+                    self.l_t0 = None;
+                }
+                Task::none()
+            }
+            Msg::Esc => {
+                if self.l_id.is_some() {
+                    bridge::send(&json!({"t":"lkey","k":"Escape"}));
+                }
+                Task::none()
+            }
+            Msg::L(m) => {
+                match m {
+                    LMsg::Query(q) => {
+                        self.l.q = q.clone();
+                        bridge::send(&json!({"t":"lq","v":q}));
+                    }
+                    LMsg::Submit => bridge::send(&json!({"t":"lkey","k":"Enter"})),
+                    LMsg::Click(i) => bridge::send(&json!({"t":"lclick","i":i})),
+                }
                 Task::none()
             }
             Msg::Press(k, b) => {
@@ -89,7 +143,54 @@ impl Shell {
         }
     }
 
-    fn view(&self, _id: Id) -> Element<'_, Msg> {
+    /// Başlatıcı açılış animasyonu: 0..1, yavaşlayarak biter
+    fn slide(&self) -> f32 {
+        let Some(t0) = self.l_t0 else { return 1.0 };
+        let x = (t0.elapsed().as_secs_f32() / 0.22).min(1.0);
+        1.0 - (1.0 - x).powi(3)
+    }
+
+    fn l_settings(&self) -> NewLayerShellSettings {
+        NewLayerShellSettings {
+            size: Some((self.l.w, self.l.h + launcher::SLIDE as u32)),
+            layer: Layer::Top,
+            anchor: Anchor::Bottom | Anchor::Left,
+            exclusive_zone: Some(-1),
+            margin: Some((0, 0, (self.l.b - launcher::SLIDE as i32).max(0), self.l.x)),
+            keyboard_interactivity: KeyboardInteractivity::OnDemand,
+            namespace: Some("hama-launcher".into()),
+            ..Default::default()
+        }
+    }
+
+    fn launcher(&mut self, v: &serde_json::Value) -> Task<Msg> {
+        let (opened, moved) = self.l.apply(v);
+        match (self.l.open, self.l_id) {
+            (true, None) => {
+                let (id, t) = Msg::layershell_open(self.l_settings());
+                self.l_id = Some(id);
+                t
+            }
+            (false, Some(id)) => {
+                self.l_id = None;
+                self.l_t0 = None;
+                Task::done(Msg::RemoveWindow(id))
+            }
+            (true, Some(id)) if moved || opened => {
+                let st = self.l_settings();
+                Task::batch([
+                    Task::done(Msg::SizeChange { id, size: st.size.unwrap() }),
+                    Task::done(Msg::MarginChange { id, margin: st.margin.unwrap() }),
+                ])
+            }
+            _ => Task::none(),
+        }
+    }
+
+    fn view(&self, id: Id) -> Element<'_, Msg> {
+        if Some(id) == self.l_id {
+            return self.l.view(self.slide()).map(Msg::L);
+        }
         if !self.m.show {
             return Space::new().into();
         }

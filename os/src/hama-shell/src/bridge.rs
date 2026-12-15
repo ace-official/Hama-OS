@@ -91,8 +91,7 @@ fn items(v: Option<&Value>) -> Vec<Item> {
 }
 
 /// Gelen satırı modele uygula; ikonlar yalnız değiştiğinde yeniden çözülür (kabuk değişmeyeni boş gönderir)
-pub fn apply(m: &mut Model, line: &str) -> bool {
-    let Ok(v) = serde_json::from_str::<Value>(line) else { return false };
+pub fn apply(m: &mut Model, v: &Value) -> bool {
     if v.get("t").and_then(|t| t.as_str()) != Some("bar") {
         return false;
     }
