@@ -669,7 +669,7 @@ function setPMode(m){if(m==='saver')return setSaver(true);st.pmode=m;save();
   hint(m==='perf'?'Performans modu':'Dengeli mod')}
 function cyclePMode(){const o=PMODES.map(x=>x[0]);setPMode(o[(o.indexOf(pmode())+1)%o.length])}
 var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:pmode()==='perf'?3000:5000)}
-function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
+function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);if(H&&H.rsh)H.rsh('send',{t:'anim',on:st.anim!==false}).catch(()=>{});
   if(H&&H.profile){const m=pmode();H.profile(m).then(r=>{if(!r||r.ok||r.missing||m!=='perf'||pmode()!=='perf')return;
     st.pmode='balanced';save();applySaver();if(openPop==='quick')renderQuick();errBox('Performans modu yok','Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.',{info:1})}).catch(()=>{})}
   if(pullT)restartPull()}
@@ -3883,7 +3883,7 @@ function start(){if(R.on||!st.rustShell)return;R.ready=false;R.last='';R.sent.cl
 function stop(){pall(true);L.open=false;L.last='';document.body.classList.remove('rshl');R.on=false;R.ready=false;mo.disconnect();clearInterval(R.iv);removeEventListener('resize',later);document.body.classList.remove('rsh');H.rsh('stop')}
 function fire(b,type,o){const C=type.startsWith('pointer')?PointerEvent:MouseEvent;b.dispatchEvent(new C(type,{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,...o}))}
 H.onRsh(e=>{if(!e)return;
-  if(e.t==='ready'){R.ready=true;R.tries=0;R.last='';R.sent.clear();L.sent.clear();L.last='';L.open=false;SV.clear();pall(true);push();llater();return}
+  if(e.t==='ready'){R.ready=true;R.tries=0;R.last='';R.sent.clear();L.sent.clear();L.last='';L.open=false;SV.clear();pall(true);H.rsh('send',{t:'anim',on:st.anim!==false}).catch(()=>{});push();llater();return}
   if(e.t==='exit'){pall(true);L.open=false;L.last='';document.body.classList.remove('rshl');const was=R.on;R.on=false;R.ready=false;mo.disconnect();clearInterval(R.iv);document.body.classList.remove('rsh');
     if(was&&st.rustShell&&++R.tries<=3)setTimeout(start,1500*R.tries);return}
   if(e.t==='click'){const b=[...bar.querySelectorAll('#bLaunch,#pins>.ti,.tray>.ti')].find(x=>keyOf(x)===e.k);if(!b)return;
@@ -3919,7 +3919,7 @@ function lent(){const body=$('#lbody'),bs=[...body.querySelectorAll('button')],E
     else if(e.tagName!=='BUTTON')walk(e)}};
   walk(body);return E}
 function lpush(){L.f=0;if(!R.on||!R.ready)return;const open=LP.classList.contains('open')&&!locked();
-  if(!open){document.body.classList.remove('rshl');if(L.open){L.open=false;L.last='';H.rsh('send',{t:'launcher',open:false}).catch(()=>{})}return}
+  if(!open){if(L.open)setTimeout(()=>{if(!L.open)document.body.classList.remove('rshl')},200);else document.body.classList.remove('rshl');if(L.open){L.open=false;L.last='';H.rsh('send',{t:'launcher',open:false}).catch(()=>{})}return}
   const r=LP.getBoundingClientRect(),cs=getComputedStyle(LP),bs=getComputedStyle(document.body),sr=$('#launcher .search'),ap=$('#lbody .app'),ai=ap&&ap.querySelector('.ico'),al=ap&&ap.querySelector('.lbl');
   const m={t:'launcher',open:true,x:Math.round(r.left),b:Math.round(innerHeight-r.bottom),w:Math.round(r.width),h:Math.round(r.height),r:parseFloat(cs.borderTopLeftRadius)||10,
     cols:(getComputedStyle($('#lbody .grid')||LP).gridTemplateColumns||'').split(' ').filter(Boolean).length||4,
@@ -4018,7 +4018,8 @@ function mirror(root){const R0=root.getBoundingClientRect(),N=[],HT=[],defs={},i
   walk(root,1,null);return {n:N,hit:HT,defs,imgs}}
 function ppush(name){const el=pel(name),P=PS[name]||(PS[name]={open:false,last:'',f:0});P.f=0;
   const open=R.on&&R.ready&&pOpen(name)&&(name==='lock'||!locked());
-  if(!open){if(el)el.removeAttribute('data-rsh');if(P.open){P.open=false;P.last='';H.rsh('send',{t:'panel',p:name,open:false}).catch(()=>{})}return}
+  // Program paneli kayarak kapatırken HTML hali görünmesin: bileşenler hemen, paneller animasyondan sonra
+  if(!open){if(el){if(isWg(name)||!P.open)el.removeAttribute('data-rsh');else setTimeout(()=>{if(!PS[name].open)el.removeAttribute('data-rsh')},200)}if(P.open){P.open=false;P.last='';H.rsh('send',{t:'panel',p:name,open:false}).catch(()=>{})}return}
   const r=el.getBoundingClientRect(),m=mirror(el),bs=getComputedStyle(document.body),tm=new DOMMatrix(getComputedStyle(el).transform);
   // Kayma animasyonu sürerken bile son konum: dönüşüm (translate) düşülür
   const msg={t:'panel',p:name,open:true,kb:!!PKB[name],desk:isWg(name),dir:isWg(name)?'none':PDIR[name]||'up',x:Math.round(r.left-tm.m41),b:Math.round(innerHeight-r.bottom+tm.m42),w:Math.ceil(r.width),h:Math.ceil(r.height),hv:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.09)`),n:m.n,hit:m.hit};

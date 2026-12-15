@@ -9,6 +9,7 @@ use iced::widget::svg;
 use iced::{alignment, border, Color, Font, Point, Rectangle, Renderer, Size, Theme};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::time::Instant;
 
 #[derive(Debug, Clone)]
 enum Kind {
@@ -360,12 +361,55 @@ pub struct View<'a> {
     pub svgs: &'a Svgs,
     /// None: hepsi, Some(true): yalnız resimler, Some(false): resimler hariç
     pub layer: Option<bool>,
+    /// Açılış/kapanış saydamlığı (0..1)
+    pub alpha: f32,
+}
+
+// Süreler (sn): üzerine gelme belirir/söner, basınca dalga büyür, bırakınca söner
+const HOV_IN: f32 = 0.10;
+const HOV_OUT: f32 = 0.18;
+const RIPPLE: f32 = 0.40;
+const RIP_OUT: f32 = 0.30;
+
+fn since(t: Instant) -> f32 {
+    t.elapsed().as_secs_f32()
+}
+
+fn ease_out(x: f32) -> f32 {
+    1.0 - (1.0 - x.clamp(0.0, 1.0)).powi(3)
 }
 
 #[derive(Default)]
 pub struct State {
     down: bool,
     hover: Option<usize>,
+    /// Üzerine gelinen ve az önce bırakılan öğe (yumuşak geçiş için)
+    hov_t: Option<Instant>,
+    hov_out: Option<(usize, Instant)>,
+    /// Basma dalgası: öğe, basılan nokta, başlangıç, bırakma anı
+    press: Option<(usize, Point, Instant, Option<Instant>)>,
+}
+
+impl State {
+    fn set_hover(&mut self, h: Option<usize>) {
+        if let Some(o) = self.hover {
+            self.hov_out = Some((o, Instant::now()));
+        }
+        self.hover = h;
+        self.hov_t = h.map(|_| Instant::now());
+    }
+
+    fn animating(&mut self) -> bool {
+        if self.hov_out.is_some_and(|(_, t)| since(t) >= HOV_OUT) {
+            self.hov_out = None;
+        }
+        if self.press.is_some_and(|(_, _, _, r)| r.is_some_and(|r| since(r) >= RIP_OUT)) {
+            self.press = None;
+        }
+        self.hov_t.is_some_and(|t| since(t) < HOV_IN)
+            || self.hov_out.is_some()
+            || self.press.is_some_and(|(_, _, t, r)| r.is_some() || since(t) < RIPPLE)
+    }
 }
 
 impl canvas::Program<PEv> for View<'_> {
@@ -392,6 +436,9 @@ impl canvas::Program<PEv> for View<'_> {
             };
             return Some(canvas::Action::publish(PEv::Key(k, t)).and_capture());
         }
+        if let iced::Event::Window(iced::window::Event::RedrawRequested(_)) = ev {
+            return st.animating().then(canvas::Action::request_redraw);
+        }
         let iced::Event::Mouse(m) = ev else { return None };
         let pos = cur.position_in(b);
         match m {
@@ -403,18 +450,19 @@ impl canvas::Program<PEv> for View<'_> {
                     _ => None,
                 };
                 if h != st.hover {
-                    st.hover = h;
+                    st.set_hover(h);
                     return Some(mv.unwrap_or_else(canvas::Action::request_redraw));
                 }
                 mv
             }
             mouse::Event::CursorLeft => {
-                st.hover = None;
+                st.set_hover(None);
                 Some(canvas::Action::request_redraw())
             }
             mouse::Event::ButtonPressed(mouse::Button::Left) => {
                 let p = pos?;
                 st.down = true;
+                st.press = self.p.hit_at(p).map(|i| (i, p, Instant::now(), None));
                 Some(canvas::Action::publish(PEv::Down(p.x, p.y)).and_capture())
             }
             mouse::Event::ButtonPressed(mouse::Button::Right) => {
@@ -423,6 +471,9 @@ impl canvas::Program<PEv> for View<'_> {
             }
             mouse::Event::ButtonReleased(mouse::Button::Left) if st.down => {
                 st.down = false;
+                if let Some((_, _, _, r)) = st.press.as_mut() {
+                    r.get_or_insert_with(Instant::now);
+                }
                 let p = cur.position().map(|q| Point::new(q.x - b.x, q.y - b.y))?;
                 Some(canvas::Action::publish(PEv::Up(p.x, p.y)))
             }
@@ -445,15 +496,55 @@ impl canvas::Program<PEv> for View<'_> {
             // Resim aynı karede sonraki kutuların üstüne çıkıyor: son resme kadar alt katmanda
             Some(true) => {
                 let mut f = Frame::new(r, b.size());
-                self.p.paint(&mut f, self.svgs, &ns[..cut]);
+                let faded: Vec<Node> = ns[..cut].iter().map(|n| Node { o: n.o * self.alpha, ..n.clone() }).collect();
+                self.p.paint(&mut f, self.svgs, &faded);
                 return vec![f.into_geometry()];
+            }
+            // Açılıp kapanırken saydamlık değiştiği için önbellek kullanılmaz
+            _ if self.alpha < 0.999 => {
+                let mut f = Frame::new(r, b.size());
+                let ns = if self.layer == Some(false) { &ns[cut..] } else { &ns[..] };
+                let faded: Vec<Node> = ns.iter().map(|n| Node { o: n.o * self.alpha, ..n.clone() }).collect();
+                self.p.paint(&mut f, self.svgs, &faded);
+                vec![f.into_geometry()]
             }
             Some(false) => vec![self.p.cache.draw(r, b.size(), |f| self.p.paint(f, self.svgs, &ns[cut..]))],
             None => vec![self.p.cache.draw(r, b.size(), |f| self.p.paint(f, self.svgs, ns))],
         };
-        if let Some((hr, rad)) = st.hover.and_then(|i| self.p.hits.get(i)) {
-            let mut f = Frame::new(r, b.size());
-            f.fill(&rrect(*hr, *rad), self.p.hover);
+        let hv = self.p.hover;
+        let col = |k: f32| Color { a: hv.a * k * self.alpha, ..hv };
+        let mut f = Frame::new(r, b.size());
+        let mut any = false;
+        let mut hl = |f: &mut Frame, i: usize, k: f32| {
+            if let (Some((hr, rad)), true) = (self.p.hits.get(i), k > 0.01) {
+                f.fill(&rrect(*hr, *rad), col(k));
+                any = true;
+            }
+        };
+        if let Some((i, t)) = st.hov_out.filter(|(i, _)| Some(*i) != st.hover) {
+            hl(&mut f, i, 1.0 - since(t) / HOV_OUT);
+        }
+        if let Some(i) = st.hover {
+            hl(&mut f, i, st.hov_t.map_or(1.0, |t| (since(t) / HOV_IN).min(1.0)));
+        }
+        // Basma dalgası: basılan noktadan öğeyi dolduracak kadar büyüyen, öğenin içinde kalan yuvarlak
+        if let Some((i, pt, t0, rel)) = st.press {
+            if let Some((hr, rad)) = self.p.hits.get(i) {
+                let far = [hr.x, hr.x + hr.width]
+                    .iter()
+                    .flat_map(|x| [hr.y, hr.y + hr.height].map(|y| ((x - pt.x).powi(2) + (y - pt.y).powi(2)).sqrt()))
+                    .fold(0.0f32, f32::max);
+                let rr = (far * ease_out(since(t0) / RIPPLE)).max(6.0);
+                let sq = Rectangle::new(Point::new(pt.x - rr, pt.y - rr), Size::new(2.0 * rr, 2.0 * rr));
+                if let Some(q) = sq.intersection(hr) {
+                    let inside = q == sq;
+                    let k = 1.6 * rel.map_or(1.0, |t| (1.0 - since(t) / RIP_OUT).max(0.0));
+                    f.fill(&rrect(q, if inside { rr } else { *rad }), col(k));
+                    any = true;
+                }
+            }
+        }
+        if any {
             out.push(f.into_geometry());
         }
         out

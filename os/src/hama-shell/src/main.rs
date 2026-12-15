@@ -31,7 +31,37 @@ struct Shell {
     /// Açılır paneller: ad → (panel, yüzey); ikonlar ortak
     panels: HashMap<String, (panel::Panel, Option<Id>)>,
     svgs: panel::Svgs,
-    p_t0: HashMap<Id, Instant>,
+    /// Panel açılış/kapanış animasyonu: yüzey → (başlangıç, kapanıyor mu)
+    pa: HashMap<Id, (Instant, bool)>,
+    /// Başlatıcı kapanış animasyonu
+    l_close: Option<Instant>,
+}
+
+/// Açılış ve kapanış süreleri (sn); HAMA_ANIM_SCALE ile ölçeklenir (0: animasyon yok)
+const OPEN_S: f32 = 0.22;
+const CLOSE_S: f32 = 0.15;
+
+static ANIM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
+
+fn anim_scale() -> f32 {
+    use std::sync::atomic::Ordering::Relaxed;
+    let b = ANIM.load(Relaxed);
+    if b != u32::MAX {
+        return f32::from_bits(b);
+    }
+    let s = std::env::var("HAMA_ANIM_SCALE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0f32).clamp(0.0, 20.0);
+    ANIM.store(s.to_bits(), Relaxed);
+    s
+}
+
+/// Geçen sürenin animasyon süresine oranı (0..1)
+fn frac(t: Instant, d: f32) -> f32 {
+    let d = d * anim_scale();
+    if d <= 0.0 {
+        1.0
+    } else {
+        (t.elapsed().as_secs_f32() / d).min(1.0)
+    }
 }
 
 #[to_layer_message(multi)]
@@ -64,7 +94,7 @@ fn main() -> Result<(), iced_layershell::Error> {
                     }) => Some(Msg::Esc),
                     _ => None,
                 }),
-                if s.l_t0.is_some() || !s.p_t0.is_empty() { iced::window::frames().map(|_| Msg::Tick) } else { iced::Subscription::none() },
+                if s.l_t0.is_some() || s.l_close.is_some() || !s.pa.is_empty() { iced::window::frames().map(|_| Msg::Tick) } else { iced::Subscription::none() },
             ])
         })
         .style(|_, _| iced::theme::Style { background_color: Color::TRANSPARENT, text_color: theme::INK })
@@ -90,7 +120,7 @@ fn main() -> Result<(), iced_layershell::Error> {
 impl Shell {
     fn boot() -> (Self, Task<Msg>) {
         bridge::send(&json!({"t":"ready"}));
-        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None, panels: HashMap::new(), svgs: panel::Svgs::default(), p_t0: HashMap::new() }, Task::none())
+        (Shell { m: Model::default(), bar_h: theme::BAR_H, bar_id: None, l: Launcher::default(), l_id: None, l_t0: None, panels: HashMap::new(), svgs: panel::Svgs::default(), pa: HashMap::new(), l_close: None }, Task::none())
     }
 
     fn update(&mut self, msg: Msg) -> Task<Msg> {
@@ -99,6 +129,14 @@ impl Shell {
                 let Ok(v) = serde_json::from_str::<serde_json::Value>(&l) else { return Task::none() };
                 if v.get("t").and_then(|t| t.as_str()) == Some("launcher") {
                     return self.launcher(&v);
+                }
+                // Ayarlardaki "Animasyonları azalt": {"t":"anim","on":false}
+                if v.get("t").and_then(|t| t.as_str()) == Some("anim") {
+                    let on = v.get("on").and_then(|o| o.as_bool()).unwrap_or(true);
+                    if std::env::var("HAMA_ANIM_SCALE").is_err() {
+                        ANIM.store(if on { 1.0f32 } else { 0.0 }.to_bits(), std::sync::atomic::Ordering::Relaxed);
+                    }
+                    return Task::none();
                 }
                 if v.get("t").and_then(|t| t.as_str()) == Some("panel") {
                     return self.panel(&v);
@@ -115,13 +153,20 @@ impl Shell {
                 Task::none()
             }
             Msg::Opened(id) if self.panels.values().any(|(_, i)| *i == Some(id)) => {
-                self.p_t0.insert(id, Instant::now());
+                // Masaüstü bileşenleri HTML haliyle yer değiştirdiği için animasyonsuz
+                if !self.panels.values().any(|(p, i)| *i == Some(id) && p.desk) {
+                    self.pa.insert(id, (Instant::now(), false));
+                }
                 if let Some(n) = self.panels.iter().find(|(_, (_, i))| *i == Some(id)).map(|(n, _)| n) {
                     bridge::send(&json!({"t":"pshown","p":n}));
                 }
                 Task::none()
             }
             Msg::P(p, e) => {
+                // Kapanmakta olan panel tıklama almaz
+                if self.panels.get(&p).and_then(|(_, i)| *i).is_some_and(|i| self.pa.get(&i).is_some_and(|a| a.1)) {
+                    return Task::none();
+                }
                 use panel::PEv::*;
                 let mut j = match e {
                     Down(x, y) => json!({"t":"pev","p":p,"e":"down","x":x,"y":y}),
@@ -150,14 +195,31 @@ impl Shell {
                 Task::none()
             }
             Msg::Tick => {
-                if self.slide() >= 1.0 {
+                let mut out = Vec::new();
+                if self.l_close.is_some_and(|t| frac(t, CLOSE_S) >= 1.0) {
+                    self.l_close = None;
+                    self.l_t0 = None;
+                    if let Some(id) = self.l_id.take() {
+                        out.push(Task::done(Msg::RemoveWindow(id)));
+                    }
+                } else if self.l_close.is_none() && self.slide() >= 1.0 {
                     self.l_t0 = None;
                 }
-                self.p_t0.retain(|_, t| t.elapsed().as_secs_f32() < 0.25);
-                Task::none()
+                let done: Vec<Id> = self.pa.iter().filter(|(_, (t, c))| *c && frac(*t, CLOSE_S) >= 1.0).map(|(i, _)| *i).collect();
+                for id in done {
+                    self.pa.remove(&id);
+                    for (_, w) in self.panels.values_mut() {
+                        if *w == Some(id) {
+                            *w = None;
+                        }
+                    }
+                    out.push(Task::done(Msg::RemoveWindow(id)));
+                }
+                self.pa.retain(|_, (t, c)| *c || frac(*t, OPEN_S + 0.03) < 1.0);
+                Task::batch(out)
             }
             Msg::Esc => {
-                if self.l_id.is_some() {
+                if self.l_id.is_some() && self.l_close.is_none() {
                     bridge::send(&json!({"t":"lkey","k":"Escape"}));
                 }
                 Task::none()
@@ -183,9 +245,21 @@ impl Shell {
 
     /// Başlatıcı açılış animasyonu: 0..1, yavaşlayarak biter
     fn slide(&self) -> f32 {
+        if let Some(t) = self.l_close {
+            return 1.0 - frac(t, CLOSE_S).powi(2);
+        }
         let Some(t0) = self.l_t0 else { return 1.0 };
-        let x = (t0.elapsed().as_secs_f32() / 0.22).min(1.0);
+        let x = frac(t0, OPEN_S);
         1.0 - (1.0 - x).powi(3)
+    }
+
+    /// Panel animasyonu: 0 kapalı .. 1 açık
+    fn prog(&self, id: Id) -> f32 {
+        match self.pa.get(&id) {
+            Some((t, false)) => 1.0 - (1.0 - frac(*t, OPEN_S)).powi(3),
+            Some((t, true)) => 1.0 - frac(*t, CLOSE_S).powi(2),
+            None => 1.0,
+        }
     }
 
     fn l_settings(&self) -> NewLayerShellSettings {
@@ -209,12 +283,15 @@ impl Shell {
                 self.l_id = Some(id);
                 t
             }
-            (false, Some(id)) => {
-                self.l_id = None;
-                self.l_t0 = None;
-                Task::done(Msg::RemoveWindow(id))
+            (false, Some(_)) => {
+                // Kayarak kapanır; yüzey Tick'te kaldırılır
+                self.l_close.get_or_insert_with(Instant::now);
+                Task::none()
             }
-            (true, Some(id)) if moved || opened => {
+            (true, Some(id)) if moved || opened || self.l_close.is_some() => {
+                if self.l_close.take().is_some() {
+                    self.l_t0 = Some(Instant::now());
+                }
                 let st = self.l_settings();
                 Task::batch([
                     Task::done(Msg::SizeChange { id, size: st.size.unwrap() }),
@@ -263,15 +340,32 @@ impl Shell {
                 *wid = Some(id);
                 t
             }
-            (false, Some(id)) => {
+            (false, Some(id)) if p.desk => {
                 *wid = None;
-                self.p_t0.remove(&id);
+                self.pa.remove(&id);
                 Task::done(Msg::RemoveWindow(id))
             }
-            (true, Some(id)) if moved || opened => Task::batch([
-                Task::done(Msg::SizeChange { id, size: st.size.unwrap() }),
-                Task::done(Msg::MarginChange { id, margin: st.margin.unwrap() }),
-            ]),
+            (false, Some(id)) => {
+                // Kayıp solarak kapanır; yüzey Tick'te kaldırılır
+                if !self.pa.get(&id).is_some_and(|a| a.1) {
+                    let left = self.pa.get(&id).map_or(1.0, |(t, _)| frac(*t, OPEN_S));
+                    let back = std::time::Duration::from_secs_f32(CLOSE_S * anim_scale() * (1.0 - left));
+                    self.pa.insert(id, (Instant::now() - back, true));
+                }
+                Task::none()
+            }
+            (true, Some(id)) if moved || opened || self.pa.get(&id).is_some_and(|a| a.1) => {
+                // Kapanırken yeniden açıldı: kaldığı yerden geri açılır
+                if let Some((t, true)) = self.pa.get(&id).copied() {
+                    let done = frac(t, CLOSE_S);
+                    let back = std::time::Duration::from_secs_f32(OPEN_S * anim_scale() * (1.0 - done) * 0.6);
+                    self.pa.insert(id, (Instant::now() - back, false));
+                }
+                Task::batch([
+                    Task::done(Msg::SizeChange { id, size: st.size.unwrap() }),
+                    Task::done(Msg::MarginChange { id, margin: st.margin.unwrap() }),
+                ])
+            }
             _ => Task::none(),
         }
     }
@@ -281,10 +375,9 @@ impl Shell {
             return self.l.view(self.slide()).map(Msg::L);
         }
         if let Some((name, (p, _))) = self.panels.iter().find(|(_, (_, i))| *i == Some(id)) {
-            let x = self.p_t0.get(&id).map(|t| (t.elapsed().as_secs_f32() / 0.22).min(1.0)).unwrap_or(1.0);
-            let e = 1.0 - (1.0 - x).powi(3);
+            let e = self.prog(id);
             let name = name.clone();
-            let cv = |layer| iced::widget::canvas(panel::View { p, svgs: &self.svgs, layer }).width(p.w as f32).height(p.h as f32);
+            let cv = |layer| iced::widget::canvas(panel::View { p, svgs: &self.svgs, layer, alpha: e }).width(p.w as f32).height(p.h as f32);
             let c: Element<'_, panel::PEv> = if p.has_img() {
                 iced::widget::stack![cv(Some(true)), cv(Some(false))].into()
             } else {
