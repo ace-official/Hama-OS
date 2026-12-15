@@ -3940,7 +3940,30 @@ H.onRsh(e=>{if(!e||!L.open)return;const q=$('#q');
    çizer. Panel yerinde görünmez durur (opacity 0); programdan gelen basma/bırakma o noktadaki öğeye iletilir. */
 const PN=['quick','center','cal','power','osd','toast','lock'],PE={...pops,osd:$('#osd'),toast:$('#toast'),lock:$('#lock')},PS={},SV=new Map();let svN=0;
 // Kilit ekranı: tam ekran, klavyeyi alır, kaymaz; açık olması 'show' sınıfı
-const PKB={lock:1},pOpen=n=>n==='lock'?PE.lock.classList.contains('show'):PE[n].classList.contains('open');
+const PKB={lock:1},isWg=n=>n.startsWith('wg:'),pel=n=>isWg(n)?document.querySelector(`#wgs [data-wg="${CSS.escape(n.slice(3))}"]`):PE[n];
+const pOpen=n=>n==='lock'?PE.lock.classList.contains('show'):isWg(n)?wgShow(n):PE[n].classList.contains('open');
+/* Masaüstü bileşenleri: her biri ayrı masaüstü yüzeyi (kabuğun üstünde, Rivo pencerelerinin altında).
+   Üstüne pencere ya da menü gelince, düzenleme kipinde ve yazı alanına tıklanınca o bileşen HTML haline bırakılır;
+   ikisi aynı göründüğü için geçiş fark edilmez. */
+const WHO=new Set();
+function wgCovered(el){const r=el.getBoundingClientRect();if(r.width<2)return true;
+  for(const w of document.querySelectorAll('#desk .win')){const q=w.getBoundingClientRect();if(q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom)continue;
+    const cs=getComputedStyle(w);if(cs.display!=='none'&&cs.visibility!=='hidden'&&+cs.opacity>.01)return true}
+  for(let i=0;i<5;i++)for(let j=0;j<5;j++){const t=document.elementFromPoint(r.left+6+(r.width-12)*i/4,r.top+6+(r.height-12)*j/4);
+    if(!t||el.contains(t)||t===document.body||t.id==='desk'||t.id==='wgs'||t.closest('.wall,[data-rsh],#wgs .wg'))continue;return true}
+  return false}
+function wgShow(n){const el=pel(n);return !!el&&!WHO.has(n)&&!wgEdit&&!document.body.classList.contains('wg-edit')&&!locked()&&!wgCovered(el)}
+// Açık/kapalı durumu değişen bileşenleri yolla; pencere hareket ederken her karede, sakinken seyrek bakılır
+let wgHot=0;
+function wgScan(){if(!R.on||!R.ready)return;const h=$('#wgs');if(h&&h!==wgHost){wgHost=h;wgMo.observe(h,{childList:true,subtree:true,characterData:true,attributes:true})}const names=new Set([...document.querySelectorAll('#wgs .wg')].map(e=>'wg:'+e.dataset.wg));
+  for(const n of Object.keys(PS))if(isWg(n)&&!names.has(n)&&PS[n].open){PS[n].open=false;PS[n].last='';H.rsh('send',{t:'panel',p:n,open:false}).catch(()=>{})}
+  for(const n of names){const P=PS[n];if(!P||P.open!==pOpen(n))plater(n)}}
+(function wgLoop(){wgScan();if(performance.now()<wgHot)requestAnimationFrame(wgLoop);else setTimeout(wgLoop,300)})();
+const wgKick=()=>{wgHot=performance.now()+700};
+['pointerdown','pointermove','keydown','wheel'].forEach(t=>addEventListener(t,e=>{if(t!=='pointermove'||e.buttons)wgKick()},true));
+new MutationObserver(wgKick).observe($('#desk'),{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+// Bileşenin içeriği ya da yeri değişince (saat, sürükleme) yeniden gönder
+const wgMo=new MutationObserver(()=>{for(const e of document.querySelectorAll('#wgs .wg'))plater('wg:'+e.dataset.wg)});let wgHost=null;
 // Arka plan resimleri (duvar kağıdı): CSS filtresiyle (bulanıklık, karartma) tuvale çizilip JPEG olarak bir kez gider
 const IMC=new Map();let imN=0;
 function bgImg(e,cs,r,imgs){const m=/url\(["']?(.*?)["']?\)/.exec(cs.backgroundImage);if(!m||!r.width)return -1;
@@ -3970,6 +3993,13 @@ function mirror(root){const R0=root.getBoundingClientRect(),N=[],HT=[],defs={},i
     const bg=hex(cs.backgroundColor),bw=parseFloat(cs.borderTopWidth)||0,bc=bw&&cs.borderTopStyle!=='none'?hex(cs.borderTopColor):null,rad=radOf(cs,r);
     if(r.width&&(bg||bc)){const o={r:rr};if(bg)o.b=bg;if(rad)o.rad=+rad.toFixed(1);if(bc){o.bc=bc;o.bw=bw}add(o)}
     if(cs.backgroundImage!=='none'){const i=bgImg(e,cs,r,imgs);if(i>0)add({img:i,r:rr})}
+    // Çok satırlı yazı alanı (not bileşeni): aynı biçimde geçici bir kutuya yazılıp satırları oradan okunur
+    if(e.tagName==='TEXTAREA'){const d=document.createElement('div'),ph=!e.value;
+      for(const k of ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','textAlign','overflowWrap','wordBreak'])d.style[k]=cs[k];
+      d.style.cssText+=`;position:fixed;left:${r.left}px;top:${r.top-e.scrollTop}px;width:${e.clientWidth+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.borderRightWidth)||0)}px;box-sizing:border-box;border-style:solid;border-color:transparent;white-space:pre-wrap;background:none;opacity:1;pointer-events:none;color:${ph?getComputedStyle(e,'::placeholder').color:cs.color}`;
+      d.textContent=ph?e.placeholder:e.value;document.body.appendChild(d);
+      const c2=clip?[Math.max(clip[0],r.left),Math.max(clip[1],r.top),Math.min(clip[2],r.right),Math.min(clip[3],r.bottom)]:[r.left,r.top,r.right,r.bottom];
+      try{walk(d,op,c2)}finally{d.remove()}return}
     if(e!==root&&cs.cursor==='pointer'&&!e.disabled&&r.width&&!(e.parentElement&&getComputedStyle(e.parentElement).cursor==='pointer'&&e.parentElement!==root))HT.push(rr.concat(+rad.toFixed(1)));
     let nc=clip;if(e!==root&&(cs.overflowX!=='visible'||cs.overflowY!=='visible')){nc=[r.left,r.top,r.right,r.bottom];if(clip)nc=[Math.max(nc[0],clip[0]),Math.max(nc[1],clip[1]),Math.min(nc[2],clip[2]),Math.min(nc[3],clip[3])]}
     // Ölçeklenmiş öğe (ör. AOD'de küçülen saat): yazı boyutu da ölçeklenir
@@ -3986,14 +4016,16 @@ function mirror(root){const R0=root.getBoundingClientRect(),N=[],HT=[],defs={},i
         cur+=s[i];bx.width=q.right-bx.left}
       if(cur.trim())put(cur.trim(),bx)}};
   walk(root,1,null);return {n:N,hit:HT,defs,imgs}}
-function ppush(name){const el=PE[name],P=PS[name]||(PS[name]={open:false,last:'',f:0});P.f=0;
+function ppush(name){const el=pel(name),P=PS[name]||(PS[name]={open:false,last:'',f:0});P.f=0;
   const open=R.on&&R.ready&&pOpen(name)&&(name==='lock'||!locked());
-  if(!open){el.removeAttribute('data-rsh');if(P.open){P.open=false;P.last='';H.rsh('send',{t:'panel',p:name,open:false}).catch(()=>{})}return}
+  if(!open){if(el)el.removeAttribute('data-rsh');if(P.open){P.open=false;P.last='';H.rsh('send',{t:'panel',p:name,open:false}).catch(()=>{})}return}
   const r=el.getBoundingClientRect(),m=mirror(el),bs=getComputedStyle(document.body),tm=new DOMMatrix(getComputedStyle(el).transform);
   // Kayma animasyonu sürerken bile son konum: dönüşüm (translate) düşülür
-  const msg={t:'panel',p:name,open:true,kb:!!PKB[name],dir:PDIR[name]||'up',x:Math.round(r.left-tm.m41),b:Math.round(innerHeight-r.bottom+tm.m42),w:Math.ceil(r.width),h:Math.ceil(r.height),hv:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.09)`),n:m.n,hit:m.hit};
+  const msg={t:'panel',p:name,open:true,kb:!!PKB[name],desk:isWg(name),dir:isWg(name)?'none':PDIR[name]||'up',x:Math.round(r.left-tm.m41),b:Math.round(innerHeight-r.bottom+tm.m42),w:Math.ceil(r.width),h:Math.ceil(r.height),hv:hex(`rgba(${bs.getPropertyValue('--acc-rgb')},.09)`),n:m.n,hit:m.hit};
   const s=JSON.stringify(msg);if(s===P.last)return;P.last=s;msg.defs=m.defs;if(Object.keys(m.imgs).length)msg.imgs=m.imgs;
   // Kilit ekranı: HTML hali ancak program yüzeyini açtığını bildirince gizlenir (arada masaüstü görünmesin)
+  // Yeniden oluşturulan öğe (bileşen yenilenince): yüzey zaten açık, HTML hemen gizlenir
+  if(P.open&&!el.hasAttribute('data-rsh')&&!PKB[name])el.setAttribute('data-rsh','');
   if(!P.open){P.open=true;if(!PKB[name])requestAnimationFrame(()=>requestAnimationFrame(()=>{if(P.open)el.setAttribute('data-rsh','')}))}
   H.rsh('send',msg).catch(()=>{})}
 const plater=n=>{const P=PS[n]||(PS[n]={open:false,last:'',f:0});if(!P.f)P.f=requestAnimationFrame(()=>ppush(n))};
@@ -4006,14 +4038,20 @@ const PD={};
 function setRange(inp,X){const r=inp.getBoundingClientRect(),tw=6,mn=+inp.min||0,mx=+(inp.max||100),st=+inp.step||1;
   const f=Math.min(1,Math.max(0,(X-r.left-tw/2)/((r.width-tw)||1)));const v=Math.round((mn+f*(mx-mn))/st)*st;if(+inp.value!==v){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
 H.onRsh(e=>{if(e&&e.t==='pshown'&&PKB[e.p]){const P=PS[e.p];setTimeout(()=>{if(P&&P.open)PE[e.p].setAttribute('data-rsh','')},120);return}
-  if(!e||e.t!=='pev'||!PN.includes(e.p))return;const el=PE[e.p];if(!pOpen(e.p))return;
+  if(!e||e.t!=='pev'||!(PN.includes(e.p)||isWg(e.p)))return;const el=pel(e.p);if(!el||!(isWg(e.p)?PS[e.p]&&PS[e.p].open:pOpen(e.p)))return;
   if(e.e==='key'){const a=document.activeElement,inp=a&&a.tagName==='INPUT'&&el.contains(a)?a:null;
     if(!(inp||el).dispatchEvent(new KeyboardEvent('keydown',{key:e.k||e.txt||'',bubbles:true,cancelable:true})))return;
     if(inp){if(e.k==='Backspace'){inp.value=inp.value.slice(0,-1);inp.dispatchEvent(new Event('input',{bubbles:true}))}
       else if(e.k==='Enter'){if(inp.form)inp.form.requestSubmit()}
       else if(e.txt){inp.value+=e.txt;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
     plater(e.p);return}
-  const r=el.getBoundingClientRect(),X=r.left+e.x,Y=r.top+e.y,t=document.elementFromPoint(X,Y),o={clientX:X,clientY:Y,screenX:X,screenY:Y,button:0};
+  // Bileşen sürüklenirken yüzey de kayar: program ekrana göre konumu da yollar
+  const r=el.getBoundingClientRect(),X=e.ax!=null?e.ax:r.left+e.x,Y=e.ab!=null?innerHeight-e.ab:r.top+e.y,t=document.elementFromPoint(X,Y),o={clientX:X,clientY:Y,screenX:X,screenY:Y,button:0};
+  if(e.e==='ctx'){if(t&&el.contains(t))fire(t,'contextmenu',{...o,button:2});return}
+  // Bileşende yazı alanı: HTML hali devralır, yazı orada yazılır; odak gidince program geri alır
+  if(e.e==='down'&&isWg(e.p)&&t&&el.contains(t)&&t.closest('textarea,input')){const f=t.closest('textarea,input');WHO.add(e.p);el.removeAttribute('data-rsh');plater(e.p);
+    f.focus();if(f.tagName==='TEXTAREA')f.setSelectionRange(f.value.length,f.value.length);
+    f.addEventListener('blur',()=>{WHO.delete(e.p);plater(e.p)},{once:true});return}
   if(e.e==='wheel'){let s=t;while(s&&s!==el.parentElement){if(s.scrollHeight>s.clientHeight+1&&/auto|scroll/.test(getComputedStyle(s).overflowY)){s.scrollTop+=e.dy;break}s=s.parentElement}return}
   if(e.e==='down'){PD.t=t&&el.contains(t)?t:null;PD.range=PD.t&&PD.t.tagName==='INPUT'&&PD.t.type==='range'?PD.t:null;
     if(PD.range){fire(PD.range,'pointerdown',{...o,buttons:1});setRange(PD.range,X);return}

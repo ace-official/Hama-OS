@@ -123,13 +123,21 @@ impl Shell {
             }
             Msg::P(p, e) => {
                 use panel::PEv::*;
-                let j = match e {
+                let mut j = match e {
                     Down(x, y) => json!({"t":"pev","p":p,"e":"down","x":x,"y":y}),
                     Move(x, y) => json!({"t":"pev","p":p,"e":"move","x":x,"y":y}),
                     Up(x, y) => json!({"t":"pev","p":p,"e":"up","x":x,"y":y}),
                     Wheel(x, y, dy) => json!({"t":"pev","p":p,"e":"wheel","x":x,"y":y,"dy":dy}),
+                    Ctx(x, y) => json!({"t":"pev","p":p,"e":"ctx","x":x,"y":y}),
                     Key(k, t) => json!({"t":"pev","p":p,"e":"key","k":k,"txt":t}),
                 };
+                // Masaüstü bileşeni sürüklenirken yüzey de kayar: ekrana göre konum da gider (x soldan, ab alttan)
+                if let (Some((pp, _)), Some(x), Some(y)) = (self.panels.get(&p), j.get("x").and_then(|v| v.as_f64()), j.get("y").and_then(|v| v.as_f64())) {
+                    if pp.dir == panel::Dir::None {
+                        j["ax"] = json!(pp.x as f64 + x);
+                        j["ab"] = json!((pp.b + pp.h as i32) as f64 - y);
+                    }
+                }
                 bridge::send(&j);
                 Task::none()
             }
@@ -230,14 +238,23 @@ impl Shell {
             panel::Dir::Right => ((p.w + sl, p.h), p.b),
             panel::Dir::None => ((p.w, p.h), p.b),
         };
+        // Masaüstü bileşeni: gölge için her yandan pay
+        let sp = if p.desk { panel::SHADOW } else { 0 };
+        let (size, bottom, left) = ((size.0 + 2 * sp as u32, size.1 + 2 * sp as u32), bottom - sp, p.x - sp);
         let st = NewLayerShellSettings {
             size: Some(size),
-            layer: if p.kb { Layer::Overlay } else { Layer::Top },
+            layer: if p.kb {
+                Layer::Overlay
+            } else if p.desk {
+                Layer::Bottom
+            } else {
+                Layer::Top
+            },
             anchor: Anchor::Bottom | Anchor::Left,
             exclusive_zone: Some(-1),
-            margin: Some((0, 0, bottom, p.x)),
+            margin: Some((0, 0, bottom, left)),
             keyboard_interactivity: if p.kb { KeyboardInteractivity::Exclusive } else { KeyboardInteractivity::None },
-            namespace: Some(format!("hama-{name}")),
+            namespace: Some(if p.desk { "hama-desk".into() } else { format!("hama-{name}") }),
             ..Default::default()
         };
         match (p.open, *wid) {
@@ -284,6 +301,12 @@ impl Shell {
                     }
                 })
                 .into();
+            let c: Element<'_, panel::PEv> = if p.desk {
+                let w = iced::widget::canvas(panel::Shadow(p)).width(iced::Fill).height(iced::Fill);
+                iced::widget::stack![w, container(c).padding(panel::SHADOW as f32)].into()
+            } else {
+                c
+            };
             return c.map(move |ev| Msg::P(name.clone(), ev));
         }
         if !self.m.show {

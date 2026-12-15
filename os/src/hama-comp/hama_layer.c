@@ -5,6 +5,7 @@
  * Kabuk (Electron) tüm ekranı kaplamaya devam eder; raf onun ve Rivo pencerelerinin üstünde,
  * animasyon katmanlarının altında durur. Öndeki Rivo penceresi tam ekransa (oyun) üst katman gizlenir.
  */
+#include <string.h>
 #include <stdlib.h>
 
 #include <wlr/types/wlr_layer_shell_v1.h>
@@ -32,6 +33,7 @@ struct hama_layer {
 static struct wlr_layer_shell_v1 *layer_shell;
 static struct wlr_scene_tree *below_tree; /* arka plan + alt katman: kabuğun altında */
 static struct wlr_scene_tree *above_tree; /* üst + kaplama katmanı: Rivo pencerelerinin üstünde */
+static struct wlr_scene_tree *desk_tree; /* masaüstü bileşenleri ("hama-desk"): kabuğun üstünde, Rivo'nun altında */
 static struct wl_list layers;
 static struct wl_listener new_surface;
 static struct cg_view marker;
@@ -44,8 +46,11 @@ hama_layer_view_marker(void)
 }
 
 static struct wlr_scene_tree *
-tree_for(enum zwlr_layer_shell_v1_layer l)
+tree_for(struct wlr_layer_surface_v1 *ls, enum zwlr_layer_shell_v1_layer l)
 {
+	if (l == ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM && ls->namespace && strcmp(ls->namespace, "hama-desk") == 0) {
+		return desk_tree;
+	}
 	return l >= ZWLR_LAYER_SHELL_V1_LAYER_TOP ? above_tree : below_tree;
 }
 
@@ -54,7 +59,7 @@ hama_layer_owns_node(struct cg_server *server, struct wlr_scene_node *node)
 {
 	(void)server;
 	for (; node; node = node->parent ? &node->parent->node : NULL) {
-		if (node == &above_tree->node || node == &below_tree->node) {
+		if (node == &above_tree->node || node == &below_tree->node || node == &desk_tree->node) {
 			return true;
 		}
 	}
@@ -175,7 +180,7 @@ handle_commit(struct wl_listener *listener, void *data)
 		return;
 	}
 	/* Katman değiştiyse doğru ağaca taşı */
-	struct wlr_scene_tree *want = tree_for(ls->current.layer);
+	struct wlr_scene_tree *want = tree_for(ls, ls->current.layer);
 	if (h->scene->tree->node.parent != want) {
 		wlr_scene_node_reparent(&h->scene->tree->node, want);
 	}
@@ -231,7 +236,7 @@ handle_new_surface(struct wl_listener *listener, void *data)
 	}
 	h->server = server;
 	h->ls = ls;
-	h->scene = wlr_scene_layer_surface_v1_create(tree_for(ls->pending.layer), ls);
+	h->scene = wlr_scene_layer_surface_v1_create(tree_for(ls, ls->pending.layer), ls);
 	if (!h->scene) {
 		free(h);
 		wlr_layer_surface_v1_destroy(ls);
@@ -265,14 +270,16 @@ hama_layer_init(struct cg_server *server)
 {
 	wl_list_init(&layers);
 	marker.server = server;
-	/* Ağaç sırası: [alt paneller] kabuk  Rivo  [üst paneller]  animasyonlar */
+	/* Ağaç sırası: [alt paneller] kabuk  [masaüstü bileşenleri]  Rivo  [üst paneller]  animasyonlar */
 	below_tree = wlr_scene_tree_create(&server->scene->tree);
 	above_tree = wlr_scene_tree_create(&server->scene->tree);
-	if (!below_tree || !above_tree) {
+	desk_tree = wlr_scene_tree_create(&server->scene->tree);
+	if (!below_tree || !above_tree || !desk_tree) {
 		return false;
 	}
 	wlr_scene_node_lower_to_bottom(&below_tree->node);
 	wlr_scene_node_place_above(&above_tree->node, &server->rivo_tree->node);
+	wlr_scene_node_place_below(&desk_tree->node, &server->rivo_tree->node);
 	layer_shell = wlr_layer_shell_v1_create(server->wl_display, LAYER_SHELL_VERSION);
 	if (!layer_shell) {
 		return false;

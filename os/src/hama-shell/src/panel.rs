@@ -47,6 +47,8 @@ pub struct Panel {
     pub dir: Dir,
     /// Klavyeyi alır (kilit ekranı): üst katman, klavye özel
     pub kb: bool,
+    /// Masaüstü bileşeni: kabuğun üstünde, Rivo pencerelerinin altında durur
+    pub desk: bool,
     nodes: Vec<Node>,
     hits: Vec<(Rectangle, f32)>,
     hover: Color,
@@ -63,6 +65,7 @@ impl Default for Panel {
             h: 1,
             dir: Dir::Up,
             kb: false,
+            desk: false,
             nodes: vec![],
             hits: vec![],
             hover: crate::theme::HOVER,
@@ -137,6 +140,7 @@ impl Panel {
             _ => Dir::Up,
         };
         self.kb = v.get("kb").and_then(|x| x.as_bool()).unwrap_or(false);
+        self.desk = v.get("desk").and_then(|x| x.as_bool()).unwrap_or(false);
         if let Some(c) = v.get("hv").and_then(color) {
             self.hover = c;
         }
@@ -311,12 +315,42 @@ fn draw(f: &mut Frame, n: &Node, svgs: &Svgs) {
 }
 
 /// Canvas'tan çıkan olaylar
+/// Masaüstü bileşeni gölgesinin payı (px)
+pub const SHADOW: i32 = 22;
+
+/// Bileşen gölgesi (CSS: 0 1px 3px rgba(0,0,0,.12), 0 6px 18px rgba(0,0,0,.14)): katmanlı yarı saydam köşeli kutular
+pub struct Shadow<'a>(pub &'a Panel);
+
+impl canvas::Program<PEv> for Shadow<'_> {
+    type State = ();
+    fn draw(&self, _: &(), r: &Renderer, _: &Theme, b: Rectangle, _: mouse::Cursor) -> Vec<Geometry> {
+        let p = self.0;
+        let rad = p.nodes.first().and_then(|n| if let Kind::Box { rad, .. } = n.k { Some(rad) } else { None }).unwrap_or(0.0);
+        let s = SHADOW as f32;
+        let base = Rectangle::new(Point::new(s, s), Size::new(p.w as f32, p.h as f32));
+        let mut f = Frame::new(r, b.size());
+        let lay = |f: &mut Frame, dy: f32, blur: f32, a: f32| {
+            let n = 8;
+            for i in 0..n {
+                let g = blur * (i as f32 + 0.5) / n as f32 - blur / 2.0;
+                let q = Rectangle::new(Point::new(base.x - g, base.y + dy - g), Size::new(base.width + 2.0 * g, base.height + 2.0 * g));
+                f.fill(&rrect(q, rad + g.max(0.0)), Color::from_rgba(0.0, 0.0, 0.0, a / n as f32 * 1.6));
+            }
+        };
+        lay(&mut f, 6.0, 18.0, 0.14);
+        lay(&mut f, 1.0, 3.0, 0.12);
+        vec![f.into_geometry()]
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum PEv {
     Down(f32, f32),
     Move(f32, f32),
     Up(f32, f32),
     Wheel(f32, f32, f32),
+    /// Sağ tık (bağlam menüsü)
+    Ctx(f32, f32),
     /// Klavye (yalnız kilit ekranı gibi klavye alan panellerde): DOM tuş adı + yazılan metin
     Key(String, String),
 }
@@ -363,8 +397,9 @@ impl canvas::Program<PEv> for View<'_> {
         match m {
             mouse::Event::CursorMoved { .. } => {
                 let h = pos.and_then(|p| self.p.hit_at(p));
-                let mv = match (st.down, pos) {
-                    (true, Some(p)) => Some(canvas::Action::publish(PEv::Move(p.x, p.y))),
+                // Basılıyken yüzeyin dışına taşsa da (sürükleme) hareket gider
+                let mv = match (st.down, cur.position()) {
+                    (true, Some(q)) => Some(canvas::Action::publish(PEv::Move(q.x - b.x, q.y - b.y))),
                     _ => None,
                 };
                 if h != st.hover {
@@ -381,6 +416,10 @@ impl canvas::Program<PEv> for View<'_> {
                 let p = pos?;
                 st.down = true;
                 Some(canvas::Action::publish(PEv::Down(p.x, p.y)).and_capture())
+            }
+            mouse::Event::ButtonPressed(mouse::Button::Right) => {
+                let p = pos?;
+                Some(canvas::Action::publish(PEv::Ctx(p.x, p.y)).and_capture())
             }
             mouse::Event::ButtonReleased(mouse::Button::Left) if st.down => {
                 st.down = false;
