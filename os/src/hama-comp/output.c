@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
@@ -136,6 +137,64 @@ output_disable(struct cg_output *output)
 	output_layout_remove(output);
 }
 
+/* Hama: tanılama. Çizicinin türü (cage.c) ve son 5 sn'deki kare süreleri ~/.cache/hama-comp.txt'ye
+ * yazılır; Sistem raporu bu dosyayı gösterir (kasma ekran sunucusunda mı, anlaşılsın). */
+const char *hama_renderer_name = "?";
+static struct {
+	struct timespec t0;
+	unsigned frames, slow;
+	double max_ms, sum_ms;
+} hstat;
+
+static double
+ts_ms(const struct timespec *a, const struct timespec *b)
+{
+	return (b->tv_sec - a->tv_sec) * 1000.0 + (b->tv_nsec - a->tv_nsec) / 1e6;
+}
+
+static void
+frame_stat(struct wlr_output *o, const struct timespec *s, const struct timespec *e)
+{
+	double ms = ts_ms(s, e);
+	hstat.frames++;
+	hstat.sum_ms += ms;
+	if (ms > hstat.max_ms) {
+		hstat.max_ms = ms;
+	}
+	if (ms > 12.0) {
+		hstat.slow++;
+	}
+	static int wrote;
+	if (hstat.t0.tv_sec == 0) {
+		hstat.t0 = *e;
+		if (wrote) {
+			return;
+		}
+	}
+	double span = ts_ms(&hstat.t0, e);
+	if (span < 5000.0 && wrote) {
+		return;
+	}
+	wrote = 1;
+	if (span < 1.0) {
+		span = 1.0;
+	}
+	const char *home = getenv("HOME");
+	char path[512];
+	snprintf(path, sizeof(path), "%s/.cache/hama-comp.txt", home ? home : "/tmp");
+	FILE *f = fopen(path, "w");
+	if (f) {
+		fprintf(f, "çizici=%s çıkış=%s %dx%d@%.0fHz ölçek=%.2f\n", hama_renderer_name, o->name, o->width,
+			o->height, o->refresh / 1000.0, o->scale);
+		fprintf(f, "son %.0f sn: %u kare (%.0f/sn), ortalama çizim %.1f ms, en uzun %.1f ms, 12 ms'yi aşan %u\n",
+			span / 1000.0, hstat.frames, hstat.frames * 1000.0 / span, hstat.frames ? hstat.sum_ms / hstat.frames : 0.0,
+			hstat.max_ms, hstat.slow);
+		fclose(f);
+	}
+	memset(&hstat, 0, sizeof(hstat));
+	hstat.t0 = *e;
+}
+
 static void
 handle_output_frame(struct wl_listener *listener, void *data)
 {
@@ -145,12 +204,15 @@ handle_output_frame(struct wl_listener *listener, void *data)
 		return;
 	}
 
+	struct timespec start = {0};
+	clock_gettime(CLOCK_MONOTONIC, &start);
 	hama_anim_tick(output->server);
 	hama_layer_frame_check(output->server);
 	wlr_scene_output_commit(output->scene_output, NULL);
 
 	struct timespec now = {0};
 	clock_gettime(CLOCK_MONOTONIC, &now);
+	frame_stat(output->wlr_output, &start, &now);
 	wlr_scene_output_send_frame_done(output->scene_output, &now);
 	hama_anim_frame_done(output->server, &now);
 }

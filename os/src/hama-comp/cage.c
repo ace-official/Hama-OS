@@ -24,6 +24,8 @@
 #include <wlr/backend.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/wlr_renderer.h>
+#include <wlr/render/pixman.h>
+#include <wlr/render/gles2.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_export_dmabuf_v1.h>
@@ -445,6 +447,13 @@ main(int argc, char *argv[])
 		goto end;
 	}
 
+	{
+		extern const char *hama_renderer_name;
+		hama_renderer_name = wlr_renderer_is_gles2(server.renderer)	 ? "GLES2 (ekran kartı)"
+				     : wlr_renderer_is_pixman(server.renderer) ? "pixman (YAZILIM, ekran kartı yok)"
+									       : "Vulkan/diğer (ekran kartı)";
+		fprintf(stderr, "hama-comp: çizici %s\n", hama_renderer_name);
+	}
 	server.allocator = wlr_allocator_autocreate(server.backend, server.renderer);
 	if (!server.allocator) {
 		wlr_log(WLR_ERROR, "Unable to create the wlroots allocator");
