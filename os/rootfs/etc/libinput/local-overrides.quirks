@@ -1,0 +1,12 @@
+# Hama OS: Lenovo dönüştürülebilir dizüstülerde kapak ve tablet modu anahtarları uykudan sonra
+# ya da kendiliğinden yanlış duruma geçebiliyor. libinput bu durumda dahili touchpad'i ve klavyeyi
+# kapatıyor (harici fare çalışmaya devam ediyor). Anahtarlar güvenilmez sayılır.
+[Hama Lenovo kapak anahtarı]
+MatchName=*Lid Switch*
+MatchDMIModalias=dmi:*:svnLENOVO:*
+AttrLidSwitchReliability=write_open
+
+[Hama Lenovo tablet modu anahtarı]
+MatchName=*Tablet Mode Control*
+MatchDMIModalias=dmi:*:svnLENOVO:*
+ModelTabletModeSwitchUnreliable=1
