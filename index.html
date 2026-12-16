@@ -4,208 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hama OS</title>
-<meta name="description" content="Hama OS: HTML ile yazılmış masaüstü, kendi ekran sunucusu ve kendi uygulamalarıyla hafif bir işletim sistemi.">
+<meta name="description" content="Hama OS: masaüstü HTML ile yazılmış, kendi ekran sunucusu olan, Ubuntu 26.04 tabanlı hafif bir işletim sistemi.">
 <link rel="icon" href="img/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono&display=swap">
 <style>
-:root{
-  --bg:#17122A;--bg2:#1E1830;--card:#241C3B;--line:rgba(255,255,255,.09);
-  --ink:#F4F0FA;--mute:rgba(244,240,250,.66);--dim:rgba(244,240,250,.42);
-  --acc:#B79CE8;--acc2:#7A5BB8;--deep:#4F3869;
-  --r:16px;--font:"Ubuntu",system-ui,"Segoe UI",sans-serif;--mono:"Ubuntu Mono",ui-monospace,monospace;
-  color-scheme:dark}
-:root[data-theme=light]{--bg:#F3F1F6;--bg2:#E9E5F0;--card:#fff;--line:rgba(46,36,64,.12);--ink:#2E2440;--mute:rgba(46,36,64,.7);--dim:rgba(46,36,64,.46);--acc:#4F3869;--acc2:#6E4FA0;color-scheme:light}
+:root{--bg:#F3F1F6;--paper:#fff;--ink:#2E2440;--mute:#6A6076;--line:#DCD6E4;--acc:#4F3869;--code:#E9E5F0;--font:"Ubuntu",system-ui,"Segoe UI",sans-serif;--mono:"Ubuntu Mono",ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#1A1528;--paper:#221B35;--ink:#EEE9F5;--mute:#A79DB8;--line:#352C4C;--acc:#C3A9F0;--code:#2A2240}}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:inherit;text-decoration:none}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.65 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-underline-offset:3px}
 img{display:block;max-width:100%}
-.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
-/* üst çubuk */
-header{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s,box-shadow .3s}
-header.sc{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
-.nav{display:flex;align-items:center;gap:28px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.2px}
-.brand img{width:28px;height:28px;filter:drop-shadow(0 1px 6px rgba(183,156,232,.5))}
-:root[data-theme=light] .brand img{filter:invert(1) hue-rotate(200deg) brightness(.5)}
-.nav nav{display:flex;gap:22px;margin-left:auto;font-size:15px;color:var(--mute)}
-.nav nav a:hover{color:var(--ink)}
-.tbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center}
-.tbtn:hover{background:var(--line)}
-@media(max-width:720px){.nav nav a:not(.cta){display:none}}
-.cta{background:var(--acc);color:#1E1830!important;padding:8px 18px;border-radius:999px;font-weight:500}
-:root[data-theme=light] .cta{color:#fff!important}
-.cta:hover{filter:brightness(1.08)}
-/* giriş */
-.hero{position:relative;padding:150px 0 0;text-align:center;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-20% -10% auto;height:90%;background:radial-gradient(60% 60% at 50% 0%,rgba(122,91,184,.5),transparent 70%);pointer-events:none}
-.tag{display:inline-block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);border:1px solid var(--line);padding:5px 14px;border-radius:999px;margin-bottom:26px}
-h1{font-size:clamp(40px,7vw,76px);line-height:1.04;font-weight:700;letter-spacing:-.025em;max-width:15ch;margin-inline:auto}
-h1 em{font-style:normal;color:var(--acc)}
-.lead{max-width:56ch;margin:26px auto 0;color:var(--mute);font-size:clamp(17px,2vw,20px)}
-.acts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
-.btn{padding:13px 26px;border-radius:999px;font-weight:500;border:1px solid var(--line);transition:transform .2s,background .2s}
-.btn:hover{transform:translateY(-2px);background:var(--line)}
-.btn.main{background:var(--acc);border-color:transparent;color:#1E1830}
-:root[data-theme=light] .btn.main{color:#fff}
-.btn.main:hover{background:var(--acc);filter:brightness(1.08)}
-.ver{margin-top:18px;font-size:14px;color:var(--dim)}
-.shot{margin:64px auto 0;width:min(1000px,100%);border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 -8px 80px rgba(122,91,184,.35),0 0 0 1px var(--line);transform:translateY(0)}
-.shot img{width:100%}
-/* bölümler */
-section{padding:112px 0}
-.k{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:14px}
-h2{font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spacing:-.02em;font-weight:700;max-width:20ch}
-.sub{color:var(--mute);max-width:58ch;margin-top:18px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
-@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
-.f{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;transition:transform .25s,border-color .25s}
-.f:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
-.f b{display:block;font-size:19px;margin-bottom:8px}
-.f p{color:var(--mute);font-size:15.5px}
-.f i{display:block;font:500 13px var(--mono);color:var(--acc);margin-bottom:18px;letter-spacing:.04em}
-.f.big{grid-column:span 2}
-@media(max-width:600px){.f.big{grid-column:auto}}
-/* galeri */
-.gal{background:var(--bg2)}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:36px 0 22px}
-.tabs button{font:inherit;font-size:15px;color:var(--mute);background:none;border:1px solid var(--line);padding:8px 18px;border-radius:999px;cursor:pointer}
-.tabs button:hover{color:var(--ink)}
-.tabs button[aria-selected=true]{background:var(--acc);border-color:transparent;color:#1E1830}
-:root[data-theme=light] .tabs button[aria-selected=true]{color:#fff}
-.stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35),0 0 0 1px var(--line);aspect-ratio:1800/1125;background:var(--card)}
-.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.015);transition:opacity .45s,transform .6s}
-.stage img.on{opacity:1;transform:none}
-.cap{margin-top:16px;color:var(--mute);min-height:3.2em}
-/* nasıl çalışır */
-.flow{display:flex;gap:0;margin-top:56px;flex-wrap:wrap}
-.step{flex:1 1 200px;padding:24px 26px;border-left:1px solid var(--line);position:relative}
-.step:first-child{border-left:0;padding-left:0}
-.step small{font:500 13px var(--mono);color:var(--acc)}
-.step b{display:block;font-size:20px;margin:6px 0}
-.step p{font-size:15px;color:var(--mute)}
-@media(max-width:700px){.step{border-left:0;border-top:1px solid var(--line);padding-left:0}.step:first-child{border-top:0}}
-/* kurulum */
-.dl{background:var(--bg2)}
-.cols>*{min-width:0}.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:48px}
-@media(max-width:800px){.cols{grid-template-columns:1fr}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px}
-.box h3{font-size:19px;margin-bottom:10px}
-.box p{color:var(--mute);font-size:15.5px;margin-bottom:14px}
-pre{font:15px/1.55 var(--mono);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;color:#E6DDF6;position:relative}
-:root[data-theme=light] pre{background:#EFEAF6;color:#2E2440}
-pre+pre{margin-top:10px}
-.note{font-size:14px;color:var(--dim);margin-top:14px}
-.note code{font-family:var(--mono);color:var(--mute)}
-footer{padding:44px 0;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-footer a:hover{color:var(--ink)}
-/* belirme */
-.rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
-.rv.in{opacity:1;transform:none}
-.grid .rv:nth-child(3n+2){transition-delay:.08s}.grid .rv:nth-child(3n+3){transition-delay:.16s}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+.w{width:min(1040px,100% - 40px);margin-inline:auto}
+.top{display:flex;align-items:center;gap:26px;padding:22px 0;font-size:15px}
+.top .b{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;margin-right:auto}
+.top .b img{width:26px;height:26px;filter:invert(1) sepia(1) hue-rotate(235deg) saturate(2) brightness(.38)}
+@media(prefers-color-scheme:dark){.top .b img{filter:none}}
+.top a:not(.b){color:var(--mute);text-decoration:none}.top a:not(.b):hover{color:var(--ink)}
+@media(max-width:600px){.top a.o{display:none}}
+.intro{padding:56px 0 48px;max-width:720px}
+h1{font-size:clamp(38px,6vw,60px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.intro p{margin-top:22px;font-size:19px;color:var(--mute)}
+.intro p b{color:var(--ink);font-weight:500}
+.links{margin-top:26px;display:flex;gap:22px;flex-wrap:wrap}
+.links a{font-weight:500}
+.hero{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.hero img{width:100%}
+.cap{font-size:14px;color:var(--mute);margin-top:10px}
+section{padding:84px 0 0}
+h2{font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+.sub{color:var(--mute);max-width:60ch}
+dl{margin-top:34px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:500}
+dd{color:var(--mute)}
+@media(max-width:640px){.row{grid-template-columns:1fr;gap:2px}}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:34px 24px;margin-top:34px}
+@media(max-width:760px){.shots{grid-template-columns:1fr}}
+.shots figure{margin:0}
+.shots img{aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line);width:100%;background:var(--paper)}
+.shots figcaption{font-size:14.5px;color:var(--mute);margin-top:9px}
+.shots figcaption b{color:var(--ink);font-weight:500}
+.chain{font:17px var(--mono);background:var(--code);border-radius:8px;padding:16px 20px;margin-top:26px;overflow-x:auto;white-space:nowrap}
+p.t{margin-top:18px;max-width:64ch}
+h3{font-size:18px;margin:34px 0 8px}
+pre{font:15px/1.55 var(--mono);background:var(--code);border-radius:8px;padding:14px 18px;overflow-x:auto;margin-top:10px}
+.small{font-size:14.5px;color:var(--mute);margin-top:12px}
+code{font-family:var(--mono);background:var(--code);padding:1px 6px;border-radius:4px;font-size:.92em}
+footer{margin-top:96px;padding:26px 0 44px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .w{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header id="hd"><div class="wrap nav">
-  <a class="brand" href="#top"><img src="img/logo.png" alt="">Hama OS</a>
-  <nav><a href="#ozellikler">Özellikler</a><a href="#ekran">Ekran görüntüleri</a><a href="#nasil">Nasıl çalışır</a><a class="cta" href="#kurulum">Kur</a></nav>
-  <button class="tbtn" id="th" aria-label="Açık / koyu tema"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.5-.05-1-.14-1.47A5.5 5.5 0 0 1 13.47 3.14 9 9 0 0 0 12 3z"/></svg></button>
-</div></header>
+<div class="w">
+<div class="top"><a class="b" href="#"><img src="img/logo.png" alt="">Hama OS</a><a class="o" href="#neler">Neler var</a><a class="o" href="#ekran">Ekran görüntüleri</a><a href="#kurulum">Kurulum</a><a href="https://github.com/ace-official/Hama-OS">GitHub</a></div>
 
-<main id="top">
-<div class="hero"><div class="wrap">
-  <span class="tag">Ivy Isle · Orbit</span>
-  <h1>Hafif bir masaüstü, <em>kendi</em> elimizden.</h1>
-  <p class="lead">Hama OS, masaüstü HTML ile yazılmış, kendi ekran sunucusu ve kendi uygulamalarıyla gelen, Ubuntu 26.04 tabanlı hafif bir işletim sistemi.</p>
-  <div class="acts"><a class="btn main" href="#kurulum">Kurulum</a><a class="btn" href="https://github.com/ace-official/Hama-OS">GitHub'da kod</a></div>
-  <p class="ver">Kararlı sürüm 1.0 · Test kanalında 1.3</p>
-  <div class="shot rv"><img src="img/hero.jpg" alt="Hama OS masaüstü: mağaza, ayarlar ve hızlı ayarlar" fetchpriority="high"></div>
-</div></div>
+<div class="intro">
+  <h1>Hama OS</h1>
+  <p>Masaüstü baştan sona HTML, CSS ve JS ile yazılmış. Altında Ubuntu 26.04 var, pencereleri çizen ekran sunucusu da bu projenin kendisi. <b>Yoğun ekranlı dizüstüne göre</b> yapıldı, ağır değil.</p>
+  <div class="links"><a href="#kurulum">Nasıl kurulur</a><a href="https://github.com/ace-official/Hama-OS">Kodu oku</a></div>
+</div>
 
-<section id="ozellikler"><div class="wrap">
-  <p class="k">Neler var</p>
-  <h2>İhtiyacın olan her şey, fazlası yok.</h2>
-  <p class="sub">Her uygulama Hama'nın kendi işi. Başkasının programlarına ihtiyaç olursa Rivo üzerinden gelir, sistemin içinde ayrı bir dünya olarak kalmaz.</p>
-  <div class="grid">
-    <div class="f big rv"><i>ORBIT</i><b>Akıcı, sade bir arayüz</b><p>Raf, başlatıcı, hızlı ayarlar, bildirimler, takvim ve sanal masaüstleri. Açılır kapanır pencereler, tablet modu, yuvarlak köşeler ve vurgu rengine uyan paneller. Her şey tek bir tutarlı çizgide.</p></div>
-    <div class="f rv"><i>HAMA-COMP</i><b>Kendi ekran sunucusu</b><p>Pencere animasyonları ve küsuratlı ekran ölçeği ekran kartıyla, doğrudan sunucuda çizilir. 2880x1800 gibi yoğun ekranlarda da keskin.</p></div>
-    <div class="f rv"><i>RIVO</i><b>Dışarıdan programlar</b><p>Flathub programları ve oyunlar Rivo ile gelir. Pencereleri Hama'nın başlık çubuğu ve animasyonlarıyla açılır.</p></div>
-    <div class="f rv"><i>OFİS</i><b>Hama Ofis</b><p>Belge, Tablo ve Sunum. Office dosyalarını açar, kaydeder, yazdırır. Ekstra kurulum gerekmez.</p></div>
-    <div class="f rv"><i>GEAR</i><b>Hama Gear</b><p>Çizim, fotoğraf düzenleme ve 3B araçları tek uygulamada: Skizze, Fotografine, Maksimumi, Schnell.</p></div>
-    <div class="f rv"><i>GÜVENLİK</i><b>Hama Security</b><p>Virüs taraması, karantina ve güvenlik duvarı. Tehlikeli işlemler şifre ister, kilit ekranı geliştirici araçlarına karşı korumalı.</p></div>
-    <div class="f rv"><i>DONANIM</i><b>Dizüstü için hazır</b><p>Fn tuşları, parlaklık ve klavye ışığı, çizim tableti, parmak izi, şarj sınırı, Bluetooth, Wi-Fi ve yazıcı desteği.</p></div>
-    <div class="f rv"><i>MAĞAZA</i><b>Uygulama mağazası</b><p>Web uygulamalarını tek tıkla yükle, rafa ve başlatıcıya sabitle. Kendi sitenden de uygulama yapabilirsin.</p></div>
+<div class="hero"><img src="img/hero.jpg" alt="Hama OS masaüstü: mağaza, ayarlar ve hızlı ayarlar paneli açık"></div>
+<p class="cap">Arayüzün adı Orbit, sistemin kod adı Ivy Isle. Kararlı sürüm 1.0, yeni şeyler önce test kanalına (şu an 1.3) geliyor.</p>
+
+<section id="neler">
+  <h2>Neler var</h2>
+  <p class="sub">Uygulamaların çoğu Hama'nın kendi yazdığı. Dışarıdan bir program lazım olursa Rivo ile Flathub'dan gelir.</p>
+  <dl>
+    <div class="row"><dt>Orbit</dt><dd>Raf, başlatıcı, hızlı ayarlar, bildirimler, takvim, sanal masaüstleri, tablet modu. Pencereler kenarlardan boyutlanır, yarıya yaslanır.</dd></div>
+    <div class="row"><dt>hama-comp</dt><dd>Wayland ekran sunucusu. Pencere animasyonlarını ve küsuratlı ölçeği (1.75 gibi) ekran kartıyla kendisi çizer.</dd></div>
+    <div class="row"><dt>Rivo</dt><dd>Flathub programlarını ve oyunları getirir. Pencereleri Hama'nın başlık çubuğuyla açılır.</dd></div>
+    <div class="row"><dt>Hama Ofis</dt><dd>Belge, Tablo, Sunum. Office dosyalarını açar, kaydeder, yazdırır.</dd></div>
+    <div class="row"><dt>Hama Gear</dt><dd>Çizim (Skizze), fotoğraf düzenleme (Fotografine), 3B (Maksimumi) ve Schnell tek uygulamada.</dd></div>
+    <div class="row"><dt>Hama Security</dt><dd>Virüs taraması, karantina, güvenlik duvarı. Tehlikeli işlemler şifre sorar.</dd></div>
+    <div class="row"><dt>Dizüstü desteği</dt><dd>Fn tuşları, parlaklık ve klavye ışığı, çizim tableti, parmak izi, şarj sınırı, Bluetooth, Wi-Fi, yazıcılar.</dd></div>
+    <div class="row"><dt>Mağaza</dt><dd>Web uygulamalarını yükler, rafa sabitler. Kendi sitenden de uygulama yapabilirsin.</dd></div>
+    <div class="row"><dt>Tarayıcı</dt><dd>Sekmeler, reklam engelleyici, indirilenler. Ana sayfada kendi bloklarını eklersin.</dd></div>
+  </dl>
+</section>
+
+<section id="ekran">
+  <h2>Ekran görüntüleri</h2>
+  <p class="sub">Tarayıcıdaki önizleme modundan alındı, o yüzden Wi-Fi adı ve pil gibi değerler örnek.</p>
+  <div class="shots">
+    <figure><img loading="lazy" src="img/baslatici.jpg" alt=""><figcaption><b>Başlatıcı.</b> Uygulamalar, klasörler, her şeyi arayan arama kutusu.</figcaption></figure>
+    <figure><img loading="lazy" src="img/hizli-ayarlar.jpg" alt=""><figcaption><b>Hızlı ayarlar.</b> Wi-Fi, Bluetooth, ses, parlaklık, performans modu.</figcaption></figure>
+    <figure><img loading="lazy" src="img/magaza.jpg" alt=""><figcaption><b>Mağaza.</b> Web uygulamaları, Hama uygulamaları, oyunlar.</figcaption></figure>
+    <figure><img loading="lazy" src="img/tarayici.jpg" alt=""><figcaption><b>Tarayıcı.</b> Ana sayfadaki bloklar kendi sitelerin.</figcaption></figure>
+    <figure><img loading="lazy" src="img/ayarlar.jpg" alt=""><figcaption><b>Ayarlar.</b> Dil, ağ, ekran, pil, ses, depolama, erişilebilirlik, güncellemeler.</figcaption></figure>
+    <figure><img loading="lazy" src="img/saatler.jpg" alt=""><figcaption><b>Saatler.</b> Alarm, dünya saati, zamanlayıcı, kronometre.</figcaption></figure>
   </div>
-</div></section>
+</section>
 
-<section class="gal" id="ekran"><div class="wrap">
-  <p class="k">Ekran görüntüleri</p>
-  <h2>Önce bir göz at.</h2>
-  <div class="tabs" role="tablist" id="tabs"></div>
-  <div class="stage" id="stage"></div>
-  <p class="cap" id="cap"></p>
-</div></section>
+<section id="nasil">
+  <h2>Nasıl çalışıyor</h2>
+  <div class="chain">hama-comp → Electron → Orbit</div>
+  <p class="t">hama-comp tek bir tam ekran Electron penceresi açar. Masaüstü ve uygulamalar o pencerenin içindeki web sayfalarıdır. Sistemle konuşan (ses, parlaklık, ağ, kapatma) köprü Electron tarafında durur, siteler ona erişemez.</p>
+  <p class="t">Yeni sürüm sonrası masaüstü 30 saniye içinde açılmazsa sistem kendiliğinden bir önceki sürüme döner.</p>
+</section>
 
-<section id="nasil"><div class="wrap">
-  <p class="k">Nasıl çalışır</p>
-  <h2>Üç katman, hepsi sade.</h2>
-  <p class="sub">Masaüstü bir web sayfası. Altındaki her şey onu çalıştırmak için var, başka bir şey değil.</p>
-  <div class="flow">
-    <div class="step rv"><small>01</small><b>hama-comp</b><p>Wayland ekran sunucusu. Pencereleri, animasyonları, ölçeği ve girişi yönetir.</p></div>
-    <div class="step rv"><small>02</small><b>Electron kabuğu</b><p>Tek tam ekran pencere. Sistemle konuşan köprü burada, siteler izole kalır.</p></div>
-    <div class="step rv"><small>03</small><b>Orbit</b><p>HTML, CSS ve JS ile yazılmış masaüstü ve yerleşik uygulamalar.</p></div>
-  </div>
-</div></section>
-
-<section class="dl" id="kurulum"><div class="wrap">
-  <p class="k">Kurulum</p>
-  <h2>Denemek için USB yeter.</h2>
-  <p class="sub">Canlı USB ile açıp denersin. Beğenirsen başlatıcıdaki <b>Diske Kur</b> ile boş alana, bir bölüme ya da tüm diske kurarsın. Windows yanına kurulum mevcut açılışa dokunmaz.</p>
-  <div class="cols">
-    <div class="box"><h3>ISO'yu derle</h3><p>Ubuntu 24.04 ya da 26.04 üzerinde:</p>
+<section id="kurulum">
+  <h2>Kurulum</h2>
+  <p class="sub">Hazır ISO yok, şimdilik kendin derliyorsun. Canlı USB'den açıp denersin; beğenirsen başlatıcıdaki <b>Diske Kur</b> boş alana, bir bölüme ya da tüm diske kurar. Windows'un yanına kurunca mevcut açılışa dokunmaz.</p>
+  <h3>ISO derlemek</h3>
+  <p class="small" style="margin-top:0">Ubuntu 24.04 ya da 26.04 üzerinde:</p>
 <pre>git clone https://github.com/ace-official/Hama-OS
 cd Hama-OS
 sudo ./os/build-iso.sh</pre>
-<p style="margin-top:14px">Çıkan dosyayı USB'ye yaz:</p>
 <pre>sudo dd if=build/hama-os-*-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync</pre>
-<p class="note">BIOS ve UEFI desteklenir. Canlı sistemde kullanıcı <code>hama</code>, şifre <code>hama</code>.</p></div>
-    <div class="box"><h3>Var olan sisteme kur</h3><p>Ubuntu 24.04 ya da Debian 12 üzerine masaüstü olarak:</p>
+  <p class="small">BIOS ve UEFI çalışır. Canlı sistemde kullanıcı <code>hama</code>, şifre <code>hama</code>.</p>
+  <h3>Var olan sisteme</h3>
+  <p class="small" style="margin-top:0">Ubuntu 24.04 ya da Debian 12 üzerine masaüstü olarak:</p>
 <pre>sudo ./install.sh</pre>
-<p style="margin-top:14px">Güncellemeler <b>Ayarlar › Güncellemeler</b> içinden gelir. Yeni sürüm sonrası masaüstü açılmazsa sistem kendiliğinden bir önceki sürüme döner.</p>
-<p class="note">İki kanal var: <b>Kararlı</b> ve <b>Test</b>. Yeni özellikler önce Test'e gelir.</p></div>
-  </div>
-</div></section>
-</main>
+  <p class="small">Güncellemeler Ayarlar › Güncellemeler'den gelir. Kararlı ve Test diye iki kanal var.</p>
+</section>
+</div>
 
-<footer><div class="wrap"><span>Hama OS · Ivy Isle · Orbit</span><span><a href="https://github.com/ace-official/Hama-OS">GitHub</a></span></div></footer>
-
-<script>
-const shots=[
- ['hero','Masaüstü','Raf, saat ve tepsi; pencereler ve paneller vurgu rengine uyar.'],
- ['pencereler','Pencereler','Yuvarlak köşeli, hafif gölgeli, boyutlandırılabilir ve yaslanabilir pencereler.'],
- ['baslatici','Başlatıcı','Uygulamalar, klasörler ve her şeyi arayan tek bir arama kutusu.'],
- ['hizli-ayarlar','Hızlı ayarlar','Wi-Fi, Bluetooth, ses, parlaklık, performans modu ve daha fazlası.'],
- ['ayarlar','Ayarlar','Dil, ağ, ekran, pil, ses, depolama, erişilebilirlik ve güncellemeler.'],
- ['magaza','Uygulama mağazası',"Web uygulamaları, Hama'nın kendi uygulamaları, oyunlar."],
- ['saatler','Saatler','Alarm, dünya saati, zamanlayıcı ve kronometre.'],
- ['tarayici','Tarayıcı','Sekmeler, reklam engelleyici, indirilenler ve ana sayfada kendi blokların.']];
-const tabs=document.getElementById('tabs'),stage=document.getElementById('stage'),cap=document.getElementById('cap');
-shots.forEach(([f,n,c],i)=>{
-  const im=new Image();im.src='img/'+f+'.jpg';im.alt=n;im.loading=i?'lazy':'eager';stage.appendChild(im);
-  const b=document.createElement('button');b.textContent=n;b.role='tab';b.onclick=()=>pick(i,true);tabs.appendChild(b)});
-let cur=-1,tm;
-function pick(i,user){cur=i;[...stage.children].forEach((e,k)=>e.classList.toggle('on',k===i));[...tabs.children].forEach((e,k)=>e.setAttribute('aria-selected',k===i));cap.textContent=shots[i][2];
-  clearInterval(tm);if(!user&&!matchMedia('(prefers-reduced-motion:reduce)').matches)tm=setInterval(()=>pick((cur+1)%shots.length),5200)}
-pick(0);
-// üst çubuk, belirme, tema
-const hd=document.getElementById('hd');addEventListener('scroll',()=>hd.classList.toggle('sc',scrollY>20),{passive:true});
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
-document.querySelectorAll('.rv').forEach(e=>io.observe(e));
-const R=document.documentElement;try{const t=localStorage.getItem('hama-theme');if(t)R.dataset.theme=t}catch{}
-document.getElementById('th').onclick=()=>{const t=R.dataset.theme==='light'?'dark':'light';R.dataset.theme=t;try{localStorage.setItem('hama-theme',t)}catch{}};
-</script>
+<footer><div class="w"><span>Hama OS · Ivy Isle · Orbit</span><a href="https://github.com/ace-official/Hama-OS">github.com/ace-official/Hama-OS</a></div></footer>
 </body>
 </html>
