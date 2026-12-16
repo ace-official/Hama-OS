@@ -2613,8 +2613,10 @@ async function morph(el,apply,pre){
     el.classList.remove('snapping');el.classList.add('ghosting','noanim');apply();
     const r1=el.getBoundingClientRect();g.style.transformOrigin='0 0';
     await g.animate([{transform:'none'},{transform:`translate(${r1.left-r0.left}px,${r1.top-r0.top}px) scale(${r1.width/r0.width},${r1.height/r0.height})`,borderRadius:getComputedStyle(el).borderRadius}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).finished.catch(()=>{});
-    el.classList.remove('ghosting');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));kickPaint();
-    setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},60)}
+    // Görüntü gerçek pencereye yavaşça karışınca (eski ve yeni düzen üst üste) pencere bir an çift görünüyordu:
+    // gerçek pencere ekrana gelince görüntü bir anda kalkar
+    el.classList.remove('ghosting');kickPaint();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.remove('noanim');g.remove()})))}
   finally{el._morph=false}}
 const takePre=el=>{const p=el._pre&&Date.now()-el._pre.t<4000?el._pre.p:null;el._pre=null;return p};
 function toggleMax(id){const el=wins[id];if(!el)return;
