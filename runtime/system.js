@@ -628,6 +628,8 @@ async function setTimezone(tz) {
 async function report() {
   const sh = async (title, cmd, args, n = 12) => { const o = await run(cmd, args, 6000); return `## ${title}\n${o === null ? '(çalıştırılamadı)' : o.trim().split('\n').slice(0, n).join('\n')}\n`; };
   const rd = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return '-'; } };
+  // Büyüyebilen kayıt dosyalarının yalnızca sonu okunur (tamamı belleğe alınırsa sistem kilitlenir)
+  const tail = (f, n) => { let fd; try { fd = fs.openSync(f, 'r'); const sz = fs.fstatSync(fd).size; const len = Math.min(sz, n); const b = Buffer.alloc(len); fs.readSync(fd, b, 0, len, sz - len); return b.toString('utf8').trim(); } catch { return '-'; } finally { if (fd !== undefined) try { fs.closeSync(fd); } catch { /* */ } } };
   const leds = (cls) => listDir(`/sys/class/${cls}`).map((n) => {
     const i = ledInfo(cls, n); let w = 'yazılamaz'; try { fs.accessSync(`/sys/class/${cls}/${n}/brightness`, fs.constants.W_OK); w = 'yazılabilir'; } catch { /* */ }
     return i ? `${n}: ${i.cur}/${i.max} (%${i.pct}) ${w}` : `${n}: okunamadı`; }).join('\n') || '(yok)';
@@ -658,7 +660,7 @@ async function report() {
     `## Performans (dakikada bir, son 45)\n${(() => { try { return fs.readFileSync(global.hamaPerfFile, 'utf8').trim().split('\n').slice(-45).join('\n'); } catch { return '(henüz yok)'; } })()}\n`,
     `## Ekran sunucusu (çizici ve kare süreleri)\n${rd(path.join(HOME, '.cache', 'hama-comp.txt'))}\n`,
     await sh('Ekran sunucusu süreci', 'ps', ['-o', 'pid,etime,args', '-C', 'hama-comp,cage,hama-cage'], 5),
-    `## Masaüstü kaydı (son satırlar)\n${rd(path.join(HOME, '.cache', 'hama-session.log')).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-30).join('\n')}\n`,
+    `## Masaüstü kaydı (boyut ${(() => { try { return (fs.statSync(path.join(HOME, '.cache', 'hama-session.log')).size / 1048576).toFixed(1) + ' MB'; } catch { return '-'; } })()}, son satırlar)\n${tail(path.join(HOME, '.cache', 'hama-session.log'), 65536).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-30).join('\n')}\n`,
   ];
   const text = parts.join('\n');
   const file = path.join(HOME, 'hama-rapor.txt');

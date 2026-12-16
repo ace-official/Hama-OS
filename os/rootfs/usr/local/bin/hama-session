@@ -53,6 +53,10 @@ STATE="$HAMA_DIR/state"
 LOG="$HOME/.cache/hama-session.log"
 CRASH="$HOME/.cache/hama-crash-count"
 mkdir -p "$(dirname "$LOG")"
+# Kayıt sınırsız büyümesin: 2 MB'ı geçince son 512 KB'ı kalır
+if [ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 2097152 ]; then
+  tail -c 524288 "$LOG" > "$LOG.tmp" 2>/dev/null && mv -f "$LOG.tmp" "$LOG"
+fi
 VER=$(cat "$HAMA_DIR/VERSION" 2>/dev/null)
 
 # Güncelleme sonrası ilk açılış başarılıysa "bekleyen" işaretini kaldır.
