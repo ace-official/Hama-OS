@@ -10,12 +10,35 @@ have_pad() { grep -qi 'touchpad' /proc/bus/input/devices; }
 # Sistemde bir i2c / ACPI dokunmatik yüzey aygıtı var mı (Goodix, Elan, Synaptics, Alps, Microsoft HID)
 have_dev() { ls /sys/bus/i2c/devices /sys/bus/acpi/devices 2>/dev/null | grep -qiE 'GXTP|ELAN[0-9]|SYNA[0-9]|ALPS[0-9]|MSFT0001|PNP0C50|DLL[0-9]|LEN[0-9]{4}:'; }
 
+# Touchpad'in (ve bağlı olduğu i2c denetleyicisinin) çalışma zamanı uykusunu kapat:
+# uzun oturumda uyuyup uyanamayan touchpad'in en olası sebeplerinden biri
+nosleep() {
+  local d p
+  for d in /sys/bus/i2c/devices/i2c-*; do
+    case "$(basename "$d")" in i2c-[A-Z]*) ;; *) continue ;; esac
+    p=$(readlink -f "$d")
+    while [ "$p" != /sys ] && [ "$p" != / ] && [ -n "$p" ]; do
+      [ -w "$p/power/control" ] && echo on >"$p/power/control" 2>/dev/null
+      p=$(dirname "$p"); case "$p" in /sys/devices|/sys/devices/pci*) [ "$p" = /sys/devices ] && break ;; esac
+    done
+  done
+}
+nosleep
+
 # Aygıt geç gelebilir: açılışta en fazla 20 sn bekle
 WAIT=${1:-20}
 WHY=${2:-açılış}
 for ((i = 0; i < WAIT; i++)); do
   if have_pad; then
     # Uyanışta her seferinde not düş: sorun olunca touchpad'in o anki durumu raporda görünür
+    # Açılışta sıfırlama onaylanmadıysa (did not ack reset) aygıt bozuk başlamıştır: oturum oturunca bir kez temiz yükle
+    if [ "$WHY" = açılış ] && [ ! -e /run/hama-input-reloaded ] && dmesg 2>/dev/null | grep -qE 'i2c_hid.*did not ack reset'; then
+      : >/run/hama-input-reloaded
+      log "açılışta sıfırlama onaylanmadı: i2c_hid bir kez yeniden yükleniyor"
+      sleep 3; modprobe -r i2c_hid_acpi i2c_hid 2>>"$LOG"; sleep 1
+      modprobe i2c_hid_acpi 2>>"$LOG"; sleep 2; nosleep
+      log "yeniden yüklendi (touchpad kaydı: $(grep -ci 'touchpad' /proc/bus/input/devices))"
+    fi
     [ "$WHY" = uyanış ] && log "uyanış: touchpad var ($(grep -ci 'touchpad' /proc/bus/input/devices) kayıt)"
     exit 0
   fi
