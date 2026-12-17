@@ -1,4 +1,0 @@
-# Hama Rivo: GTK programları (Flatpak) başlıklarında küçült, büyüt ve kapat tuşunu gösterir.
-# Ayar programlara xdg-desktop-portal-gtk üzerinden ulaşır.
-[org.gnome.desktop.wm.preferences]
-button-layout='appmenu:minimize,maximize,close'

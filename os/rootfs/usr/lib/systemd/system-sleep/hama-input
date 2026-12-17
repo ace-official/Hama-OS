@@ -1,4 +1,0 @@
-#!/bin/sh
-# Uykudan dönünce touchpad kaybolduysa geri getir (arka planda, uyanışı bekletmez)
-case "$1" in post) /usr/local/sbin/hama-input-fix 6 uyanış >/dev/null 2>&1 & ;; esac
-exit 0

@@ -16,12 +16,10 @@ delete process.env.HAMA_AUTHED;
 const sys = require('./system');
 const audio = require('./audio');
 const sec = require('./security');
-const rivo = require('./rivo');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
 const adblock = optional('./adblock', { blocks: () => false, pageExtras: () => null, get: () => ({ on: false }), set: () => null });
-const devices = optional('./devices', { start: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
@@ -44,16 +42,6 @@ if (!gpuSafe) {
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
   app.commandLine.appendSwitch('enable-gpu-rasterization');
   app.commandLine.appendSwitch('enable-zero-copy');
-  // Video: kareler ekran kartının video birimiyle çözülür (VA-API). Yoksa YouTube'daki VP9/AV1 videolar
-  // işlemcide çözülüyor, 1080p60 ve üstünde kare atlıyordu. Sürücü yoksa Chromium kendisi yazılıma döner.
-  // Kabuk zaten --enable-features ile açılıyor; aynı anahtar iki kez verilirse biri kaybolur, birleştirilir.
-  const hwVideo = !require('fs').existsSync(path.join(require('os').homedir(), '.config', 'hama', 'hwvideo-off'));
-  const feats = new Set((app.commandLine.getSwitchValue('enable-features') || '').split(',').filter(Boolean));
-  if (hwVideo) {
-    ['AcceleratedVideoDecodeLinuxGL', 'AcceleratedVideoDecodeLinuxZeroCopyGL', 'VaapiVideoDecoder', 'VaapiVideoDecodeLinuxGL',
-      'VaapiIgnoreDriverChecks', 'AcceleratedVideoEncoder'].forEach((f) => feats.add(f));
-    app.commandLine.appendSwitch('enable-features', [...feats].join(','));
-  } else app.commandLine.appendSwitch('disable-accelerated-video-decode');
 }
 let gpuCrashes = 0;
 app.on('child-process-gone', (_e, d) => {
@@ -62,13 +50,10 @@ app.on('child-process-gone', (_e, d) => {
 });
 global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
 
-// Ekran ölçeği (HiDPI). hama-comp ile (HAMA_NATIVE_SCALE=1) ölçeği ekran sunucusu verir: Chromium her şeyi
-// ekranın gerçek pikselinde ve doğru ölçekte (1,75 gibi küsuratlıda da) vektörel çizer, yakınlaştırma yok.
-// Eski ekran sunucularında (cage) küsuratlı ölçek yok; orada sayfa yakınlaştırmasıyla uygulanır.
+// Ekran ölçeği (HiDPI): sayfa yakınlaştırmasıyla uygulanır. --force-device-scale-factor Wayland'de
+// (cage) pencereyi ekranın bir köşesine sıkıştırıyordu.
 const SCALE = Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
-const NATIVE_SCALE = process.env.HAMA_NATIVE_SCALE === '1';
-const ZOOM = NATIVE_SCALE ? 1 : SCALE;
-const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - ZOOM) > 0.01) c.setZoomFactor(ZOOM); }; c.on('did-finish-load', z); c.on('did-navigate', z); c.on('did-navigate-in-page', z); };
+const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - SCALE) > 0.01) c.setZoomFactor(SCALE); }; c.on('did-finish-load', z); c.on('did-navigate', z); c.on('did-navigate-in-page', z); };
 
 // Web uygulamaları (webview) da aynı ölçekte kalsın; site değişince Chromium yakınlaştırmayı sıfırlayabiliyor
 app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZoom(c); });
@@ -99,9 +84,7 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webviewTag: true,
-      zoomFactor: ZOOM,
-      // Kabuk, ekran sunucusuna koordinat gönderirken bunu bilmeli (yerel ölçekte çarpan 1)
-      additionalArguments: NATIVE_SCALE ? ['--hama-native-scale'] : [],
+      zoomFactor: SCALE,
       // Güvenlik: geliştirici araçları kapalı. Açık olsaydı kilit ekranında Ctrl+Shift+I ile kabuğun
       // konsolu açılıp kilit atlanabilir ve sistem köprüsü kullanılabilirdi.
       devTools: DEV,
@@ -132,7 +115,7 @@ app.on('web-contents-created', (_e, wc) => {
     prefs.nodeIntegration = false;
     prefs.contextIsolation = true;
     prefs.sandbox = true;
-    prefs.zoomFactor = ZOOM;
+    prefs.zoomFactor = SCALE;
     // PDF görüntüleyici: sadece ev klasöründeki .pdf dosyaları, Chromium'un PDF eklentisiyle
     let local = null;
     try { local = /^file:\/\//.test(params.src || '') ? decodeURI(new URL(params.src).pathname) : null; } catch { local = null; }
@@ -191,7 +174,7 @@ app.on('web-contents-created', (_e, wc) => {
     // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
     wc.on('context-menu', (_e, p) => {
       if (!win) return;
-      // p.x/p.y pencereye göre DIP; kabuk CSS pikseline çevir (eski yöntemde kabuk yakınlaştırılmış)
+      // p.x/p.y pencereye göre DIP; kabuk CSS pikseline çevir (kabuk SCALE ile yakınlaştırılmış)
       const zf = win.webContents.getZoomFactor() || 1;
       win.webContents.send('hama:guest-ctx', wc.id, { x: p.x / zf, y: p.y / zf, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
         edit: p.isEditable, canCut: p.editFlags.canCut, canCopy: p.editFlags.canCopy, canPaste: p.editFlags.canPaste,
@@ -310,40 +293,40 @@ handle('hama:mag', (on, level) => {
 });
 ipcMain.on('hama:magPos', (e, x, y) => {
   if (!mag || !win || e.sender !== win.webContents || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  mag.shell = { x: x * ZOOM, y: y * ZOOM, t: Date.now() };
+  mag.shell = { x: x * SCALE, y: y * SCALE, t: Date.now() };
 });
 
 // ---------------- Pano geçmişi (Super+V) ----------------
-// Kopyalanan metinler sadece bellekte tutulur; oturum kapanınca silinir. Resim tutulmaz.
-// Electron 45'te ana süreçteki pano asenkron (Promise döner); eski sürümde senkron. İkisi de desteklenir.
-const { clipboard } = require('electron');
+// Kopyalanan metinler (ve resimler) sadece bellekte tutulur; oturum kapanınca silinir.
+const { clipboard, nativeImage } = require('electron');
 const clipHist = [];
-let clipSeq = 0, clipText = null, clipBusy = false;
-const CLIP_MAX = 30;
-const clipRead = async () => { const v = clipboard.readText(); return String((v && typeof v.then === 'function' ? await v : v) || ''); };
-const clipWrite = async (t) => { const v = clipboard.writeText(t); if (v && typeof v.then === 'function') await v; };
-function clipPush(text) {
-  const i = clipHist.findIndex((x) => x.text === text); if (i >= 0) clipHist.splice(i, 1);
-  clipHist.unshift({ id: ++clipSeq, at: Date.now(), type: 'text', text });
+let clipSeq = 0, clipText = null, clipFmt = '', clipTimer = null;
+const CLIP_MAX = 30, CLIP_IMG_MAX = 6;
+function clipPush(it) {
+  if (it.type === 'text') { const i = clipHist.findIndex((x) => x.type === 'text' && x.text === it.text); if (i >= 0) clipHist.splice(i, 1); }
+  it.id = ++clipSeq; it.at = Date.now(); clipHist.unshift(it);
+  let imgs = 0;
+  for (let i = 0; i < clipHist.length; i++) if (clipHist[i].type === 'image' && ++imgs > CLIP_IMG_MAX) clipHist.splice(i--, 1);
   if (clipHist.length > CLIP_MAX) clipHist.length = CLIP_MAX;
 }
-// Pano okuması ana süreci bekletir (Wayland'de panonun sahibi olan program yanıt verene kadar). Yavaş kalırsa
-// daha seyrek bakılır: yanıt vermeyen bir program yüzünden bütün masaüstü takılmasın.
-let clipSlow = 0; global.hamaClipMs = 0;
-async function clipTick() {
-  if (clipBusy) return; clipBusy = true;
-  const t0 = Date.now();
+function clipTick() {
   try {
-    const t = await clipRead();
-    if (t !== clipText) { clipText = t; if (t.trim() && t.length <= 200000) clipPush(t); }
-  } catch { /* pano okunamadı */ } finally {
-    clipBusy = false; const ms = Date.now() - t0;
-    global.hamaClipMs = Math.max(global.hamaClipMs, ms);
-    clipSlow = ms > 40 ? Math.min(clipSlow + 1, 6) : Math.max(clipSlow - 1, 0);
-  }
+    const fmt = clipboard.availableFormats().join(',');
+    const t = clipboard.readText();
+    if (t !== clipText) { clipText = t; if (t && t.trim() && t.length <= 200000) clipPush({ type: 'text', text: t }); }
+    if (fmt !== clipFmt) {
+      clipFmt = fmt;
+      if (!t && /image\//.test(fmt)) {
+        const img = clipboard.readImage();
+        if (!img.isEmpty()) {
+          const s = img.getSize(), th = s.width > s.height * 1.5 ? img.resize({ width: 300 }) : img.resize({ height: 160 });
+          clipPush({ type: 'image', png: img.toPNG(), thumb: th.toDataURL(), w: s.width, h: s.height });
+        }
+      }
+    }
+  } catch { /* pano okunamadı */ }
 }
-const clipLoop = () => clipTick().finally(() => setTimeout(clipLoop, clipSlow ? 900 * 2 ** clipSlow : 900));
-app.whenReady().then(() => setTimeout(clipLoop, 900));
+app.whenReady().then(() => { clipTimer = setInterval(clipTick, 900); });
 // Hedef: kabuğun kendisi ya da kabuktaki bir <webview>
 function typeTarget(id) {
   if (!win) return null;
@@ -351,12 +334,13 @@ function typeTarget(id) {
   const wc = webContents.fromId(id);
   return wc && wc.getType() === 'webview' && wc.hostWebContents === win.webContents ? wc : null;
 }
-handle('hama:clipList', () => clipHist.map((x) => ({ ...x })));
+handle('hama:clipList', () => clipHist.map(({ png, ...x }) => x));
 handle('hama:clipDel', (id) => { const i = clipHist.findIndex((x) => x.id === id); if (i >= 0) clipHist.splice(i, 1); return true; });
 handle('hama:clipClear', () => { clipHist.length = 0; return true; });
-handle('hama:clipUse', async (id, target, paste) => {
+handle('hama:clipUse', (id, target, paste) => {
   const it = clipHist.find((x) => x.id === id); if (!it) return false;
-  await clipWrite(it.text); clipText = it.text; clipPush(it.text);
+  if (it.type === 'text') { clipboard.writeText(it.text); clipText = it.text; clipPush({ type: 'text', text: it.text }); }
+  else { clipboard.writeImage(nativeImage.createFromBuffer(it.png)); clipFmt = clipboard.availableFormats().join(','); clipText = clipboard.readText(); const i = clipHist.indexOf(it); clipHist.splice(i, 1); clipHist.unshift(it); }
   const wc = paste ? typeTarget(target) : null;
   if (wc) wc.paste();
   return true;
@@ -393,7 +377,7 @@ handle('hama:typeKey', (target, key) => {
 });
 handle('hama:popupBounds', (id, r) => {
   const v = popups.get(id); if (!v || !r) return false;
-  const k = ZOOM, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
+  const k = SCALE, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
   v.setBounds(b); if (r.focus) v.webContents.focus(); return true;
 });
 // Sistem izleyici: genel kaynaklar + her uygulamanın (sayfa süreci) işlemci ve bellek kullanımı
@@ -412,51 +396,6 @@ handle('hama:resources', () => {
     return { pid: m.pid, type: m.type, cpu: (m.cpu && m.cpu.percentUsage) || 0, mem: ((m.memory && m.memory.workingSetSize) || 0) * 1024, kind: w ? w.kind : null, wcids: w ? w.wcids : [] };
   });
   return r;
-});
-// Performans günlüğü (~/.cache/hama/perf.log, dakikada bir satır; Sistem raporuna eklenir).
-// Uzun kullanımda kasma olursa neyin büyüdüğü (bellek, işlemci, ekran kartı, takılmalar) buradan görülür.
-const PERF = { lag: 0, shellLong: 0, shellLongN: 0, file: path.join(require('os').homedir(), '.cache', 'hama', 'perf.log') };
-global.hamaPerfFile = PERF.file;
-{ let last = Date.now(); setInterval(() => { const n = Date.now(); PERF.lag = Math.max(PERF.lag, n - last - 500); last = n; }, 500).unref(); }
-ipcMain.on('hama:perf-shell', (e, ms, n) => { if (!win || e.sender !== win.webContents) return; PERF.shellLong += +ms || 0; PERF.shellLongN += +n || 0; });
-PERF.guest = new Map();
-ipcMain.on('hama:perf-guest', (e, ms, n) => {
-  let h = 'site'; try { h = new URL(e.sender.getURL()).hostname.replace(/^www\./, '') || 'site'; } catch { /* */ }
-  const o = PERF.guest.get(h) || { ms: 0, n: 0 }; o.ms += +ms || 0; o.n += +n || 0; PERF.guest.set(h, o);
-});
-function perfLine() {
-  const pfs2 = require('fs'), os2 = require('os');
-  const mi = (() => { try { return pfs2.readFileSync('/proc/meminfo', 'utf8'); } catch { return ''; } })();
-  const kb = (k) => +((mi.match(new RegExp('^' + k + ':\\s+(\\d+)', 'm')) || [])[1] || 0);
-  const G = (v) => (v / 1048576).toFixed(1) + 'G', M = (b) => Math.round(b / 1048576) + 'M';
-  const byPid = new Map();
-  for (const wc of webContents.getAllWebContents()) {
-    try {
-      if (wc.isDestroyed()) continue; const pid = wc.getOSProcessId(); if (!pid) continue;
-      let n = wc === (win && win.webContents) ? 'kabuk' : wc.getType();
-      if (n === 'webview') { try { n = new URL(wc.getURL()).hostname.replace(/^www\./, '') || 'boş'; } catch { n = 'site'; } }
-      byPid.set(pid, byPid.has(pid) ? byPid.get(pid) + '+' + n : n);
-    } catch { /* kapanıyor */ }
-  }
-  const procs = app.getAppMetrics().map((m) => ({ n: byPid.get(m.pid) || (m.type === 'Browser' ? 'ana' : m.type === 'GPU' ? 'gpu' : m.type.toLowerCase()), cpu: (m.cpu && m.cpu.percentCPUUsage) || 0, mem: ((m.memory && m.memory.workingSetSize) || 0) * 1024 }));
-  const sum = procs.reduce((a, p) => a + p.mem, 0);
-  procs.sort((a, b) => b.mem - a.mem);
-  const top = procs.slice(0, 8).map((p) => `${p.n} ${p.cpu.toFixed(0)}% ${M(p.mem)}`).join(' | ');
-  const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  const l = `${hh} açık ${Math.round(process.uptime() / 60)}dk yük ${os2.loadavg()[0].toFixed(1)} boş ${G(kb('MemAvailable'))} swap ${G(kb('SwapTotal') - kb('SwapFree'))} hama ${M(sum)} süreç ${procs.length} takılma ${PERF.lag}ms kabuk-uzun ${Math.round(PERF.shellLong)}ms/${PERF.shellLongN} pano ${global.hamaClipMs}ms || ${top}`;
-  const g = [...PERF.guest].sort((a, b) => b[1].ms - a[1].ms).slice(0, 5).map(([h, o]) => `${h} ${o.ms}ms/${o.n}`).join(', ');
-  PERF.lag = 0; PERF.shellLong = 0; PERF.shellLongN = 0; global.hamaClipMs = 0; PERF.guest.clear();
-  return g ? `${l} || site-uzun: ${g}` : l;
-}
-app.whenReady().then(() => {
-  try { require('fs').mkdirSync(path.dirname(PERF.file), { recursive: true }); } catch { /* */ }
-  setInterval(() => {
-    const fs3 = require('fs');
-    try {
-      const st = fs3.statSync(PERF.file); if (st.size > 512 * 1024) fs3.renameSync(PERF.file, PERF.file + '.1');
-    } catch { /* yok */ }
-    try { fs3.appendFileSync(PERF.file, perfLine() + '\n'); } catch { /* yazılamadı */ }
-  }, 60000).unref();
 });
 handle('hama:display', () => {
   const { screen } = require('electron'); const d = screen.getPrimaryDisplay();
@@ -598,78 +537,6 @@ handle('hama:printerAdd', (o) => sys.printerAdd(o));
 handle('hama:printerOp', (op, n) => sys.printerOp(op, n));
 handle('hama:printCancel', (id) => sys.printCancel(id));
 // Schnell (torrent): aria2 yönetimi runtime/torrent.js'te
-// Ekran sunucusu animasyonları (hama-comp, os/src/hama-comp/hama_anim.c): kabuk pencere animasyonlarını
-// ekran sunucusuna yaptırır; pencerenin görüntüsü ekran kartında taşınır, Chromium bu sırada çizmez.
-// hama-cage altında soket yoktur, kabuk eski yolu (anlık görüntü + sayfa içi animasyon) kullanır.
-// Rivo pencereleri de buradan yönetilir (hama_wm.c): "!" ile başlayan satırlar ekran sunucusunun olaylarıdır
-// (yeni pencere, başlık, odak, Super tuşu); kabuğa "hama:compev" ile iletilir.
-let comp = null, compReq = 0, compBuf = '';
-const compWait = new Map();
-const compEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:compev', ev); };
-function compParse(l) {
-  const m = l.match(/^! (\w+) ?(.*)$/); if (!m) return;
-  const [t, rest] = [m[1], m[2]];
-  // deco: başlık çubuğunu kabuk çizsin mi (program kendi çerçevesini çizmiyor)
-  if (t === 'view') { const [id, app, title, shown, deco] = rest.split('\t'); compEv({ t, id: +id, app: app || '', title: title || '', shown: shown !== '0', deco: deco === '1' }); }
-  else if (t === 'title') { const [id, title] = rest.split('\t'); compEv({ t, id: +id, title: title || '' }); }
-  else if (t === 'gone' || t === 'focus' || t === 'minreq') compEv({ t, id: +rest || 0 });
-  else if (t === 'key') compEv({ t, key: rest });
-}
-function compSend(cmds, ms = 3000) {
-  return new Promise((res) => {
-    if (!comp) return res({ st: 'off', msg: '' });
-    const id = 'r' + (++compReq); compWait.set(id, res);
-    comp.write(`${id} ${String(cmds).replace(/[\r\n]/g, ' ')}\n`);
-    setTimeout(() => { if (compWait.has(id)) { compWait.delete(id); res({ st: 'timeout', msg: '' }); } }, ms);
-  });
-}
-// Rivo açıksa ekran sunucusuna bildirilir: Flatpak programları bağlanabilir, X11 (oyunlar) hazırlanır
-async function compRivo() {
-  if (!rivo.enabled()) return;
-  const r = await compSend('rivo 1');
-  if (r.st === 'ok') rivo.setDisplay(r.msg.trim());
-}
-function compConnect() {
-  const p = process.env.HAMA_COMP_SOCK; if (!p) return;
-  const s = require('net').createConnection(p);
-  s.setNoDelay(true);
-  s.on('connect', () => { comp = s; compRivo(); compEv({ t: 'connect' }); });
-  s.on('data', (d) => {
-    compBuf += d;
-    for (let i; (i = compBuf.indexOf('\n')) >= 0;) {
-      const l = compBuf.slice(0, i); compBuf = compBuf.slice(i + 1);
-      if (l[0] === '!') { compParse(l); continue; }
-      const [id, st, ...m] = l.split(' '); const r = compWait.get(id);
-      if (r) { compWait.delete(id); r({ st, msg: m.join(' ') }); }
-    }
-  });
-  s.on('error', () => {});
-  s.on('close', () => { comp = null; for (const r of compWait.values()) r({ st: 'off', msg: '' }); compWait.clear(); setTimeout(compConnect, 2000); });
-}
-compConnect();
-handle('hama:comp', async (cmds) => { const r = await compSend(cmds); return r.st === 'ok' ? true : r.st === 'err' ? (r.msg || 'hata') : false; });
-// Hama Rivo (runtime/rivo.js)
-rivo.init((ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:rivoEvent', ev); });
-handle('hama:rivo', async (op, a) => {
-  const id = typeof a === 'string' ? a : (a && typeof a.id === 'string' ? a.id : '');
-  switch (op) {
-    case 'status': return rivo.status();
-    case 'enable': { const r = rivo.enable(!!a); if (a) await compRivo(); return r; }
-    case 'setup': return sys.rivoInstall();
-    case 'remote': return rivo.setupRemote();
-    case 'catalog': return rivo.catalog(a === 'en' ? 'en' : 'tr');
-    case 'installed': return rivo.installed();
-    case 'updates': return rivo.updates();
-    case 'install': return rivo.install(id);
-    case 'uninstall': return rivo.uninstall(id);
-    case 'update': return rivo.update(id || '');
-    case 'cancel': return rivo.cancel(id);
-    case 'run': { await compRivo(); return rivo.run(id); }
-    case 'scale': return rivo.setScale(a && a.id ? a.id : null, a ? a.v : null);
-    case 'removeAll': return rivo.removeAll();
-    default: return { error: 'bad' };
-  }
-});
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir
@@ -701,8 +568,7 @@ handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
 handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
 handle('hama:setLocale', (l) => sys.setLocale(l));
 // Ekran görüntüsü: grim (wlroots ekran kopyalama; tam ekran uygulamalar da görünür), yoksa kabuğun kendi görüntüsü.
-// rect CSS pikseli. Yerel ölçekte grim de CSS pikseli (mantıksal birim) alır ve görüntüyü tam çözünürlükte
-// kaydeder; eski yöntemde ekran ölçeğiyle gerçek piksele çevrilir.
+// rect CSS pikseli; ekran ölçeğiyle gerçek piksele çevrilir.
 handle('hama:screenshot', async (rect) => {
   const dirs = await sys.userDirs();
   const dir = path.join(dirs.pictures, 'Ekran görüntüleri');
@@ -711,7 +577,7 @@ handle('hama:screenshot', async (rect) => {
   const name = `Ekran görüntüsü ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.png`;
   const file = path.join(dir, name);
   const r = rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w >= 2 && rect.h >= 2
-    ? { x: Math.round(rect.x * ZOOM), y: Math.round(rect.y * ZOOM), w: Math.round(rect.w * ZOOM), h: Math.round(rect.h * ZOOM) } : null;
+    ? { x: Math.round(rect.x * SCALE), y: Math.round(rect.y * SCALE), w: Math.round(rect.w * SCALE), h: Math.round(rect.h * SCALE) } : null;
   const grim = await new Promise((res) => {
     const p = spawn('grim', r ? ['-g', `${r.x},${r.y} ${r.w}x${r.h}`, file] : [file], { stdio: 'ignore' });
     p.on('error', () => res(false)); p.on('exit', (c) => res(c === 0));
@@ -808,34 +674,6 @@ handle('hama:adblockGet', (id) => {
 });
 handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? req : {}));
 
-// Aygıt kartının fotoğrafı: Wikipedia araması ve küçük resim. Kabuk değil buradan istenir; Wikimedia, tarayıcı kimliğiyle
-// gelen otomatik istekleri engelliyor; kimliğinde iletişim adresi (proje sayfası) olan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
-const WIKI_UA = 'HamaOS/1 (https://github.com/ace-official/Hama-OS)';
-ipcMain.handle('hama:wiki', async (e, kind, arg) => {
-  if (!win || win.isDestroyed() || e.sender !== win.webContents) return null;
-  const { net } = require('electron');
-  const get = (u) => net.fetch(u, { headers: { 'User-Agent': WIKI_UA, 'Api-User-Agent': WIKI_UA }, credentials: 'omit', signal: AbortSignal.timeout(8000) });
-  try {
-    if (kind === 'search') {
-      const q = String(arg || '').slice(0, 60).trim(); if (!q) return null;
-      const r = await get('https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=320&gsrsearch=' + encodeURIComponent(q));
-      if (!r.ok) return { status: r.status };
-      const j = await r.json();
-      return { pages: Object.values((j.query && j.query.pages) || {}).map((p) => ({ index: p.index, title: String(p.title || ''), thumbnail: p.thumbnail ? { source: String(p.thumbnail.source) } : null })) };
-    }
-    if (kind === 'img') {
-      const u = new URL(String(arg || ''));
-      if (u.protocol !== 'https:' || !/^(upload|thumb)\.wikimedia\.org$/.test(u.hostname)) return null;
-      const r = await get(u.href);
-      if (!r.ok) return { status: r.status };
-      const type = String(r.headers.get('content-type') || '').split(';')[0];
-      if (!/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
-      const buf = Buffer.from(await r.arrayBuffer());
-      return buf.length < 400000 ? { img: `data:${type};base64,${buf.toString('base64')}` } : null;
-    }
-  } catch { /* çevrimdışı ya da zaman aşımı */ }
-  return null;
-});
 // Sayfanın Notification API'si (webview-preload) izni buradan sorar
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;
@@ -880,7 +718,7 @@ function endShell(ms) {
   setTimeout(() => {
     flushStore();
     for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }
-    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim().match(/^(hama-)?cage$|^hama-comp$/)) process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
+    try { if (fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim().match(/^(hama-)?cage$/)) process.kill(process.ppid, 'SIGTERM'); } catch { /* cage altında değil (geliştirme) */ }
     app.exit(0);
   }, ms);
 }
@@ -1142,7 +980,5 @@ app.whenReady().then(() => {
   sec.init(sys, (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:sec', ev); }).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
   audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); });
-  // Kulaklık, fare, klavye, oyun kolu... bağlanınca kabuk resimli bir kart gösterir
-  devices.start((d) => { if (win && !win.isDestroyed()) win.webContents.send('hama:device', d); });
 });
 app.on('window-all-closed', () => app.quit());

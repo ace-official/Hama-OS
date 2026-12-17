@@ -4,17 +4,10 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 let last = 0;
-// Bildirim izni: web uygulamalarında her zaman var, tarayıcı sekmelerinde site sorulur.
-// Cevap sayfada saklanır: her soruda ana süreci senkron beklemek (WhatsApp gibi sık soran sitelerde) sayfayı takıyordu.
-let permV = null, permAt = 0;
-const notifPerm = () => {
-  const n = Date.now();
-  if (permV && n - permAt < 15000) return permV;
-  try { permV = ipcRenderer.sendSync('hama:notif-perm'); } catch { permV = 'denied'; }
-  permAt = n; return permV;
-};
+// Bildirim izni: web uygulamalarında her zaman var, tarayıcı sekmelerinde site sorulur
+const notifPerm = () => { try { return ipcRenderer.sendSync('hama:notif-perm'); } catch { return 'denied'; } };
 contextBridge.exposeInMainWorld('__hamaNotifPerm', () => notifPerm());
-contextBridge.exposeInMainWorld('__hamaNotifReq', () => ipcRenderer.invoke('hama:notif-req').then((v) => { permV = v; permAt = Date.now(); return v; }).catch(() => 'denied'));
+contextBridge.exposeInMainWorld('__hamaNotifReq', () => ipcRenderer.invoke('hama:notif-req').catch(() => 'denied'));
 contextBridge.exposeInMainWorld('__hamaNotify', (title, body) => {
   if (notifPerm() !== 'granted') return;
   const now = Date.now();
@@ -113,42 +106,3 @@ window.addEventListener('focusout', () => { clearTimeout(kbT); kbT = setTimeout(
 window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && kbEditable(kbPath(e))) { kbOn = true; kbSend('tap'); } }, true);
 // Klavye açılınca pencere küçülür; yazılan alan görünür kalsın
 ipcRenderer.on('hama:kbshown', () => { const a = kbDeep(); if (a && a.scrollIntoView) try { a.scrollIntoView({ block: 'nearest' }); } catch {} });
-
-// Gizli site (küçültülmüş pencere, başka masaüstü, arka sekme, kilit ekranı) arka planda tam hızla çizmeye devam ediyordu:
-// Electron'da <webview>'i gizlemek sayfaya "gizlisin" demiyor. Kabuk haber verir; sayfa kendini arka planda sanar
-// (visibilitychange: siteler işini azaltır), animasyon kareleri ve CSS animasyonları durur, görününce kaldığı yerden devam eder.
-// Zamanlayıcılar ve bağlantılar çalışmaya devam eder: bildirimler gelir, müzik çalar.
-const visPatch = `(() => {
-  if (window.__hamaVis) return;
-  let hidden = false, seq = 0, css = null;
-  const q = new Map(), raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
-  const D = Document.prototype, vs = Object.getOwnPropertyDescriptor(D, 'visibilityState'), hd = Object.getOwnPropertyDescriptor(D, 'hidden');
-  try {
-    Object.defineProperty(D, 'visibilityState', { configurable: true, enumerable: true, get() { return hidden ? 'hidden' : vs.get.call(this); } });
-    Object.defineProperty(D, 'hidden', { configurable: true, enumerable: true, get() { return hidden || hd.get.call(this); } });
-  } catch {}
-  window.requestAnimationFrame = function requestAnimationFrame(cb) { if (!hidden) return raf(cb); const id = -(++seq); q.set(id, cb); return id; };
-  window.cancelAnimationFrame = function cancelAnimationFrame(id) { if (id < 0) q.delete(id); else caf(id); };
-  window.__hamaVis = (h) => {
-    h = !!h; if (h === hidden) return; hidden = h;
-    if (h) { css = document.createElement('style'); css.textContent = '*,*::before,*::after{animation-play-state:paused!important}'; (document.head || document.documentElement).appendChild(css); }
-    else if (css) { css.remove(); css = null; }
-    try { document.dispatchEvent(new Event('visibilitychange')); } catch {}
-    if (!h) { const cbs = [...q.values()]; q.clear(); for (const cb of cbs) raf(cb); }
-  };
-})();`;
-if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(visPatch) });
-else webFrame.executeJavaScript(visPatch);
-const setVis = (h) => {
-  const f = new Function('h', 'if (window.__hamaVis) window.__hamaVis(h);');
-  if (contextBridge.executeInMainWorld) { try { contextBridge.executeInMainWorld({ func: f, args: [!!h] }); return; } catch { /* eski sürüm */ } }
-  webFrame.executeJavaScript(`window.__hamaVis && window.__hamaVis(${h ? 'true' : 'false'})`).catch(() => {});
-};
-ipcRenderer.on('hama:vis', (_e, h) => setVis(h));
-
-// Performans günlüğü: sitenin kendi kodunun ekranı ne kadar takdığı (50 ms'den uzun işler), yarım dakikada bir
-if (window.PerformanceObserver) {
-  let ms = 0, n = 0;
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { ms += e.duration; n++; } }).observe({ type: 'longtask', buffered: false }); } catch { /* yok */ }
-  setInterval(() => { if (n) { ipcRenderer.send('hama:perf-guest', Math.round(ms), n); ms = 0; n = 0; } }, 30000);
-}
