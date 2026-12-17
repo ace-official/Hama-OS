@@ -98,6 +98,7 @@ rm -f /etc/systemd/logind.conf.d/hama.conf
 # Rust kabuk (hama-shell) ve Rust raf (hama-bar) kaldırıldı
 rm -f /usr/local/bin/hama-shell /usr/local/bin/hama-bar
 systemctl daemon-reload
+/usr/local/sbin/hama-input-fix 2 güncelleme >/dev/null 2>&1 || true  # touchpad uykusunu hemen kapat (yeniden başlatmayı beklemeden)
 # Yeni sürümün istediği sistem paketleri (yazdırma vb.). İnternet sorunu güncellemeyi durdurmaz;
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
 [ -f "$W/x/os/packages-extra.txt" ] && install -m 644 "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt"
