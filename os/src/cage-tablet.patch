@@ -1,4 +1,5 @@
 Hama OS: cage 0.2.1 için çizim tableti (Wacom vb.) yaması -> /usr/local/bin/hama-cage
+(Artık kullanılmıyor: bu yama os/src/hama-comp içinde. hama-cage yedek olarak duruyor.)
 Stok cage tablet girişini hiç işlemez. Bu yama:
   - zwp_tablet_v2 protokolünü açar (Chromium kalem basıncı/eğimi alır, pointerType "pen")
   - protokolü desteklemeyen yüzeylerde kalemi fare gibi taklit eder (uç = sol, yan tuşlar = sağ/orta)

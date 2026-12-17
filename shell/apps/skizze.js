@@ -1,5 +1,6 @@
-/* Skizze: çizim uygulaması. Kalem basıncı ve eğimiyle çalışan fırçalar, katmanlar, simetri,
-   sınırsıza yakın geri alma. Katmanlar .skizze dosyasında saklanır, resim olarak dışa aktarılır. */
+/* Skizze: çizim uygulaması. Kalem basıncı ve eğimiyle çalışan fırçalar, çizgi ve şekiller, katmanlar,
+   simetri, kare kare animasyon (her katman bir kare), sınırsıza yakın geri alma. Katmanlar .skizze
+   dosyasında saklanır; resim, GIF, WebM ya da PNG kareler olarak dışa aktarılır. */
 (function () {
   'use strict';
   const CSS = `
@@ -57,7 +58,24 @@
 @container (max-width:620px){.sk-body{grid-template-columns:54px 1fr}.sk-panel{display:none}.sk-panel.show{display:flex;position:absolute;right:0;top:0;bottom:0;width:250px;z-index:5;box-shadow:var(--shadow)}.sk-body{position:relative}}
 .sk-ptog{display:none}@container (max-width:620px){.sk-ptog{display:inline-flex}}
 body.tablet .sk-ib{height:44px;min-width:44px}body.tablet .sk-tools .sk-ib{width:46px;height:48px}body.tablet .sk-body{grid-template-columns:60px 1fr 290px}
-body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
+body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}
+.sk-seg{display:inline-flex;gap:2px;background:var(--w-field);border-radius:9px;padding:2px}
+.sk-seg button{height:30px;min-width:36px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--w-fg)}
+.sk-seg button svg{width:18px;height:18px}.sk-seg button:hover:not(.on){background:color-mix(in srgb,var(--w-fg) 8%,transparent)}.sk-seg button.on{background:var(--btn);color:var(--btn-fg)}
+.sk-opts .hint{opacity:.6;font-size:12.5px}
+.sk-anim[hidden]{display:none}
+.sk-sec h4 .x{margin-left:auto;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--w-fg)}.sk-sec h4 .x:hover{background:var(--w-field)}.sk-sec h4 .x svg{width:15px;height:15px}
+.sk-frs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-height:236px;overflow-y:auto;margin:0 -4px;padding:2px 4px}
+.sk-fr{position:relative;border-radius:9px;padding:4px;cursor:pointer}
+.sk-fr canvas{width:100%;height:auto;display:block;border-radius:5px;box-shadow:inset 0 0 0 1px var(--w-line);background:#fff}
+.sk-fr span{position:absolute;left:8px;top:8px;font-size:11px;line-height:16px;background:rgba(0,0,0,.55);color:#fff;border-radius:5px;padding:0 5px;font-variant-numeric:tabular-nums}
+.sk-fr:hover{background:var(--w-field)}.sk-fr.on{background:color-mix(in srgb,var(--btn) 20%,transparent);box-shadow:inset 0 0 0 2px var(--btn)}
+.sk-fr.hid canvas{opacity:.35}.sk-fr.bg span{background:var(--btn);color:var(--btn-fg)}
+.sk-abtn{display:flex;justify-content:space-between;margin-top:8px}.sk-abtn .sk-ib{height:32px;min-width:28px;padding:0 4px}
+.sk-aplay{display:flex;align-items:center;gap:4px;margin-top:8px}.sk-aplay .sk-ib{height:34px}
+.sk-aplay .pl{min-width:46px;background:var(--btn);color:var(--btn-fg)}.sk-aplay .pl:hover:not(:disabled){background:var(--btn);filter:brightness(1.08)}
+.sk-aplay .v{margin-left:auto;opacity:.75;font-variant-numeric:tabular-nums;font-size:12.5px}
+.sk-anim .sbtn{margin-top:4px;width:100%}`;
   let styled = false;
 
   const ic = (d, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -92,6 +110,15 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     lock: ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
     img: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>'),
     panel: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>'),
+    shape: ic('<path d="M3.5 20.5 10 14"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/><circle cx="7.5" cy="7.5" r="4"/><path d="m17 3.5 3.8 6.5h-7.6z"/>'),
+    sline: ic('<path d="M5 19 19 5"/>'), sarrow: ic('<path d="M5 19 19 5M10.5 5H19v8.5"/>'),
+    srect: ic('<rect x="4" y="6" width="16" height="12" rx="1.5"/>'), sell: ic('<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>'),
+    film: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/>'),
+    play: ic('<path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/>', true),
+    pause: ic('<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>', true),
+    fprev: ic('<path d="m15 6-6 6 6 6"/>'), fnext: ic('<path d="m9 6 6 6-6 6"/>'),
+    fleft: ic('<path d="M19 12H6M11 7l-5 5 5 5"/>'), fright: ic('<path d="M5 12h13M13 7l5 5-5 5"/>'),
+    xs: ic('<path d="M6 6l12 12M18 6 6 18"/>'),
   };
   // Fırçalar. size: px, op: fırça darbesinin opaklığı, flow: her damganın yoğunluğu, spacing: damga aralığı (boyuta oranla),
   // pSize/pOp: basıncın boyuta/yoğunluğa etkisi, min: en düşük boyut oranı
@@ -146,6 +173,64 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
   function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return [h, mx ? d / mx : 0, mx]; }
 
+  // ---------- GIF ----------
+  // Tüm kareler için ortak 256 renklik palet (median cut) ve LZW sıkıştırma
+  function medianCut(px, n) {
+    const cnt = px.length / 3, idx = new Uint32Array(cnt); for (let i = 0; i < cnt; i++) idx[i] = i;
+    const range = (bx) => {
+      const mn = [255, 255, 255], mx = [0, 0, 0];
+      for (let k = bx.a; k < bx.b; k++) { const o = idx[k] * 3; for (let c = 0; c < 3; c++) { const v = px[o + c]; if (v < mn[c]) mn[c] = v; if (v > mx[c]) mx[c] = v; } }
+      bx.c = 0; for (let c = 1; c < 3; c++) if (mx[c] - mn[c] > mx[bx.c] - mn[bx.c]) bx.c = c;
+      bx.r = mx[bx.c] - mn[bx.c]; return bx;
+    };
+    const boxes = cnt ? [range({ a: 0, b: cnt })] : [];
+    while (boxes.length && boxes.length < n) {
+      let bi = -1, best = 0;
+      boxes.forEach((bx, i) => { const sc = bx.r * Math.sqrt(bx.b - bx.a); if (bx.b - bx.a > 1 && sc > best) { best = sc; bi = i; } });
+      if (bi < 0) break;
+      const bx = boxes[bi], c = bx.c, sub = Array.from(idx.subarray(bx.a, bx.b)).sort((p, q) => px[p * 3 + c] - px[q * 3 + c]);
+      idx.set(sub, bx.a); const m = bx.a + (sub.length >> 1);
+      boxes.splice(bi, 1, range({ a: bx.a, b: m }), range({ a: m, b: bx.b }));
+    }
+    const pal = boxes.map((bx) => { let r = 0, g = 0, b = 0; for (let k = bx.a; k < bx.b; k++) { const o = idx[k] * 3; r += px[o]; g += px[o + 1]; b += px[o + 2]; } const q = bx.b - bx.a; return [Math.round(r / q), Math.round(g / q), Math.round(b / q)]; });
+    return pal.length ? pal : [[0, 0, 0]];
+  }
+  let lzwG = null, lzwC = null, lzwGen = 0;
+  function lzw(ix, mcs) {
+    if (!lzwG) { lzwG = new Uint32Array(1 << 20); lzwC = new Uint16Array(1 << 20); }
+    const out = new Uint8Array(Math.ceil(ix.length * 1.6) + 64), clr = 1 << mcs, eoi = clr + 1, G = lzwG, C = lzwC;
+    let op = 0, cur = 0, bits = 0, cs = mcs + 1, next = eoi + 1, gen = ++lzwGen;
+    const emit = (c) => { cur |= c << bits; bits += cs; while (bits >= 8) { out[op++] = cur & 255; cur >>>= 8; bits -= 8; } };
+    emit(clr); let pre = ix[0];
+    for (let i = 1; i < ix.length; i++) {
+      const k = ix[i], key = (pre << 8) | k;
+      if (G[key] === gen) { pre = C[key]; continue; }
+      emit(pre);
+      if (next === 4096) { emit(clr); next = eoi + 1; cs = mcs + 1; gen = ++lzwGen; }
+      else { if (next >= (1 << cs)) cs++; G[key] = gen; C[key] = next++; }
+      pre = k;
+    }
+    emit(pre); emit(eoi); if (bits > 0) out[op++] = cur & 255;
+    return out.subarray(0, op);
+  }
+  function gifWriter(w, h, pal) {
+    const parts = [], u8 = (a) => parts.push(Uint8Array.from(a)), le = (v) => [v & 255, (v >> 8) & 255], str = (x) => [...x].map((c) => c.charCodeAt(0));
+    u8([...str('GIF89a'), ...le(w), ...le(h), 0xF7, 0, 0]);
+    const gct = new Uint8Array(768); pal.forEach((c, i) => gct.set(c, i * 3)); parts.push(gct);
+    u8([0x21, 0xFF, 0x0B, ...str('NETSCAPE2.0'), 3, 1, 0, 0, 0]); // sonsuz döngü
+    return {
+      frame(ix, delay, tIdx) {
+        // Saydam karede önceki kare silinir (2), opakta üstüne yazılır (1)
+        u8([0x21, 0xF9, 4, tIdx >= 0 ? (2 << 2) | 1 : 1 << 2, ...le(delay), tIdx >= 0 ? tIdx : 0, 0]);
+        u8([0x2C, 0, 0, 0, 0, ...le(w), ...le(h), 0, 8]);
+        const d = lzw(ix, 8);
+        for (let i = 0; i < d.length; i += 255) { const n = Math.min(255, d.length - i), blk = new Uint8Array(n + 1); blk[0] = n; blk.set(d.subarray(i, i + n), 1); parts.push(blk); }
+        u8([0]);
+      },
+      end() { u8([0x3B]); const out = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of parts) { out.set(x, o); o += x.length; } return out; },
+    };
+  }
+
   window.HamaApps = window.HamaApps || {};
   window.HamaApps.skizze = function (host, UI, file) {
     if (!styled) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); styled = true; }
@@ -156,7 +241,9 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     let color = /^#[0-9A-F]{6}$/i.test(P.color || '') ? P.color.toUpperCase() : '#111111', recent = Array.isArray(P.recent) ? P.recent.filter((c) => /^#[0-9A-F]{6}$/i.test(c)).slice(0, 7) : [];
     let stab = clamp(+P.stab || 0.3, 0, 1), tol = clamp(P.tol == null ? 24 : +P.tol, 0, 255), fillAll = P.fillAll !== false;
     let savePrefsT = 0;
-    const savePrefs = () => { clearTimeout(savePrefsT); savePrefsT = setTimeout(() => { try { localStorage.setItem('hama:skizze', JSON.stringify({ b: bset, color, recent, stab, tol, fillAll })); } catch { /* yok */ } }, 400); };
+    const SHAPES = [['line', 'Çizgi', 'sline'], ['arrow', 'Ok', 'sarrow'], ['rect', 'Dikdörtgen', 'srect'], ['ellipse', 'Elips', 'sell']];
+    const P0 = P.shp || {}, shp = { kind: SHAPES.some((x) => x[0] === P0.kind) ? P0.kind : 'line', size: clamp(+P0.size || 6, 1, 500), op: clamp(+P0.op || 1, 0.01, 1), fill: !!P0.fill };
+    const savePrefs = () => { clearTimeout(savePrefsT); savePrefsT = setTimeout(() => { try { localStorage.setItem('hama:skizze', JSON.stringify({ b: bset, color, recent, stab, tol, fillAll, shp, tool: P.tool })); } catch { /* yok */ } }, 400); };
 
     host.innerHTML = `<div class="sk" tabindex="0">
       <div class="sk-top">
@@ -176,6 +263,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
         <button class="sk-ib" data-a="flip" title="${t('Görünümü aynala')}" aria-label="${t('Görünümü aynala')}">${IC.flip}</button>
         <span class="sep"></span>
         <button class="sk-ib" data-a="sym" title="${t('Simetri')}">${IC.sym}<span class="lbl">${t('Simetri')}</span></button>
+        <button class="sk-ib" data-a="anim" title="${t('Animasyon')}">${IC.film}<span class="lbl">${t('Animasyon')}</span></button>
         <span class="sp"></span>
         <button class="sk-ib sk-ptog" data-a="panel" title="${t('Renk ve katmanlar')}" aria-label="${t('Renk ve katmanlar')}">${IC.panel}</button>
         <button class="sbtn" data-a="export" style="display:flex;align-items:center;gap:7px">${IC.exp.replace('<svg', '<svg width="16" height="16"')}${t('Dışa aktar')}</button>
@@ -184,6 +272,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       <div class="sk-body">
         <div class="sk-tools" role="toolbar" aria-label="${t('Araçlar')}">
           ${BRUSH_IDS.map((k) => `<button class="sk-ib" data-tool="${k}" title="${t(BR[k].n)} (${BR[k].k})" aria-label="${t(BR[k].n)}">${IC[k]}</button>`).join('')}
+          <button class="sk-ib" data-tool="shape" title="${t('Çizgi ve şekiller')} (L)" aria-label="${t('Çizgi ve şekiller')}">${IC.shape}</button>
           <hr>
           <button class="sk-ib" data-tool="eraser" title="${t('Silgi')} (E)" aria-label="${t('Silgi')}">${IC.eraser}</button>
           <button class="sk-ib" data-tool="fill" title="${t('Doldur')} (G)" aria-label="${t('Doldur')}">${IC.fill}</button>
@@ -198,6 +287,28 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
             <div class="sk-crow"><span class="sk-cur"></span><input class="tin notr" maxlength="7" spellcheck="false" aria-label="${t('Renk kodu')}"></div>
             <div class="sk-sw">${SWATCH.map((c) => `<button data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
             <div class="sk-sw rec"></div>
+          </div>
+          <div class="sk-sec sk-anim" hidden><h4>${t('Animasyon')}<button class="x" data-an="close" title="${t('Animasyonu kapat')}" aria-label="${t('Animasyonu kapat')}">${IC.xs}</button></h4>
+            <div class="sk-frs"></div>
+            <div class="sk-abtn">
+              <button class="sk-ib" data-an="add" title="${t('Yeni kare')}" aria-label="${t('Yeni kare')}">${IC.ladd}</button>
+              <button class="sk-ib" data-an="dup" title="${t('Kareyi çoğalt')}" aria-label="${t('Kareyi çoğalt')}">${IC.ldup}</button>
+              <button class="sk-ib" data-an="left" title="${t('Öne al')}" aria-label="${t('Öne al')}">${IC.fleft}</button>
+              <button class="sk-ib" data-an="right" title="${t('Sona al')}" aria-label="${t('Sona al')}">${IC.fright}</button>
+              <button class="sk-ib" data-an="del" title="${t('Kareyi sil')}" aria-label="${t('Kareyi sil')}">${IC.ldel}</button>
+            </div>
+            <div class="sk-aplay">
+              <button class="sk-ib" data-an="prev" title="${t('Önceki kare')} (←)" aria-label="${t('Önceki kare')}">${IC.fprev}</button>
+              <button class="sk-ib pl" data-an="play" title="${t('Oynat')} (Enter)" aria-label="${t('Oynat')}">${IC.play}</button>
+              <button class="sk-ib" data-an="next" title="${t('Sonraki kare')} (→)" aria-label="${t('Sonraki kare')}">${IC.fnext}</button>
+              <span class="v notr"></span>
+            </div>
+            <div class="sk-lprop">
+              <label>${t('Hız')}<input type="range" min="1" max="30" data-ap="fps"><span class="v notr"></span></label>
+              <label title="${t('Önceki kareler kırmızı, sonrakiler yeşil görünür')}">${t('Soğan kabuğu')}<input type="range" min="0" max="3" data-ap="onion"><span class="v notr"></span></label>
+              <label>${t('İlk katman arka plan')}<button class="sw" data-ap="bg" aria-label="${t('İlk katman arka plan')}"></button></label>
+              <button class="sbtn" data-an="export">${t('Animasyonu dışa aktar')}</button>
+            </div>
           </div>
           <div class="sk-sec"><h4>${t('Katmanlar')}</h4><div class="sk-lays"></div>
             <div class="sk-lbtn">
@@ -234,13 +345,14 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     function mkLayer(nm, src) {
       const c = canvas(doc.w, doc.h), x = c.getContext('2d', { willReadFrequently: false });
       if (src) x.drawImage(src, 0, 0);
-      return { id: ++lid, name: nm || `${t('Katman')} ${lid}`, canvas: c, ctx: x, visible: true, opacity: 1, blend: 'source-over', lock: false };
+      return { id: ++lid, name: nm || `${t(anim.on ? 'Kare' : 'Katman')} ${lid}`, canvas: c, ctx: x, visible: true, opacity: 1, blend: 'source-over', lock: false };
     }
     function newDoc(w, h, bg, nm) {
+      stopPlay(); anim.on = false; onionC.clear();
       doc = { w, h, bg }; lid = 0; layers = [mkLayer()]; cur = 0; name = nm || t('Adsız çizim'); path = '';
-      past = []; future = []; histBytes = 0; dirty = false; stroke = null;
+      past = []; future = []; histBytes = 0; dirty = false; stroke = null; shape = null;
       buf = canvas(w, h); bx = buf.getContext('2d'); work = canvas(w, h); wx = work.getContext('2d');
-      fit(); title(); drawLayers(); syncBtns(); invalidate();
+      fit(); title(); syncAnim(); drawLayers(); syncBtns(); invalidate();
     }
 
     // ---------- Görünüm ----------
@@ -292,10 +404,12 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       vx.restore();
       vx.imageSmoothingEnabled = view.z < 2; vx.imageSmoothingQuality = 'high';
       vx.save(); vx.beginPath(); vx.rect(0, 0, doc.w, doc.h); vx.clip();
-      for (let i = 0; i < layers.length; i++) {
-        const l = layers[i]; if (!l.visible) continue;
+      const show = shownIdx(), fi = anim.on ? show[show.length - 1] : -1;
+      for (const i of show) {
+        const l = layers[i];
+        if (i === fi && !play && anim.onion) drawOnion(fi);
         vx.globalAlpha = l.opacity; vx.globalCompositeOperation = l.blend;
-        vx.drawImage(i === cur && stroke && stroke.started ? composeActive() : l.canvas, 0, 0);
+        vx.drawImage(i === cur ? (stroke && stroke.started ? composeActive() : shape ? composeShape() : l.canvas) : l.canvas, 0, 0);
       }
       vx.restore(); vx.globalAlpha = 1; vx.globalCompositeOperation = 'source-over';
       // Simetri ekseni
@@ -314,12 +428,12 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     }
 
     // ---------- Araçlar ----------
-    let tool = BRUSH_IDS.includes(P.tool) || ['eraser', 'fill'].includes(P.tool) ? P.tool : 'pen', tmpTool = null, sym = 0, spaceDown = false, panning = null;
+    let tool = BRUSH_IDS.includes(P.tool) || ['eraser', 'fill', 'shape'].includes(P.tool) ? P.tool : 'pen', tmpTool = null, sym = 0, spaceDown = false, panning = null;
     const isPaint = (k) => !!BR[k];
     const effTool = () => tmpTool || tool;
     function setTool(k) { tool = k; tmpTool = null; P.tool = k; try { const o = JSON.parse(localStorage.getItem('hama:skizze') || '{}'); o.tool = k; localStorage.setItem('hama:skizze', JSON.stringify(o)); } catch { /* yok */ } host.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === k)); drawOpts(); cursorCls(); invalidate(); }
     function cursorCls() {
-      const k = effTool(); stage.classList.toggle('nocur', isPaint(k) && !spaceDown && !panning); stage.classList.toggle('cross', k === 'fill' || k === 'pick');
+      const k = effTool(); stage.classList.toggle('nocur', isPaint(k) && !spaceDown && !panning); stage.classList.toggle('cross', k === 'fill' || k === 'pick' || k === 'shape');
       stage.classList.toggle('grab', (k === 'hand' || spaceDown) && !panning); stage.classList.toggle('grabbing', !!panning);
     }
     const sizeVal = (v) => Math.round(Math.pow(v / 100, 2.2) * 499 + 1); // kaydırıcı (0-100) → 1-500 px
@@ -336,6 +450,13 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
         optsEl.innerHTML = `<b>${t('Doldur')}</b>
           <label>${t('Tolerans')}<input type="range" min="0" max="128" value="${tol}" data-o="tol"><span class="v notr">${tol}</span></label>
           <label>${t('Tüm katmanlara bak')}<button class="sw" data-o="all" aria-pressed="${fillAll}" aria-label="${t('Tüm katmanlara bak')}"></button></label>`;
+      } else if (k === 'shape') {
+        const closed = shp.kind === 'rect' || shp.kind === 'ellipse';
+        optsEl.innerHTML = `<b>${t('Şekil')}</b><span class="sk-seg" role="group">${SHAPES.map(([id, n, icn]) => `<button data-sk="${id}" class="${shp.kind === id ? 'on' : ''}" title="${t(n)}" aria-label="${t(n)}">${IC[icn]}</button>`).join('')}</span>
+          <label>${t('Kalınlık')}<input type="range" min="0" max="100" value="${sizePos(shp.size)}" data-o="ssize"><span class="v notr">${shp.size} px</span></label>
+          <label>${t('Opaklık')}<input type="range" min="1" max="100" value="${Math.round(shp.op * 100)}" data-o="sop"><span class="v notr">%${Math.round(shp.op * 100)}</span></label>
+          ${closed ? `<label>${t('İçi dolu')}<button class="sw" data-o="sfill" aria-pressed="${shp.fill}" aria-label="${t('İçi dolu')}"></button></label>` : ''}
+          <span class="hint">${closed ? t('Shift: kare ya da daire') : t('Shift: 15° adımlarla')} · ${t('Ctrl: ortadan')}</span>`;
       } else if (k === 'pick') optsEl.innerHTML = `<b>${t('Renk seçici')}</b><span style="opacity:.7">${t('Tuvalde bir renge dokun. Çizerken Alt tuşunu basılı tutarak da seçebilirsin.')}</span>`;
       else optsEl.innerHTML = `<b>${t('Kaydır')}</b><span style="opacity:.7">${t('Sürükleyerek tuvali kaydır. Ctrl + tekerlek ya da iki parmakla yakınlaştır.')}</span>`;
       optsEl.querySelectorAll('input[type=range]').forEach(fillR);
@@ -346,9 +467,15 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       else if (o === 'op') { bset[tool].op = v / 100; lab.textContent = '%' + v; }
       else if (o === 'stab') { stab = v / 100; lab.textContent = '%' + v; }
       else if (o === 'tol') { tol = v; lab.textContent = v; }
+      else if (o === 'ssize') { shp.size = sizeVal(v); lab.textContent = shp.size + ' px'; }
+      else if (o === 'sop') { shp.op = v / 100; lab.textContent = '%' + v; }
       savePrefs(); invalidate();
     });
-    optsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-o="all"]'); if (b) { fillAll = !fillAll; b.setAttribute('aria-pressed', fillAll); savePrefs(); } });
+    optsEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-o="all"]'); if (b) { fillAll = !fillAll; b.setAttribute('aria-pressed', fillAll); savePrefs(); return; }
+      const f = e.target.closest('[data-o="sfill"]'); if (f) { shp.fill = !shp.fill; f.setAttribute('aria-pressed', shp.fill); savePrefs(); return; }
+      const k = e.target.closest('[data-sk]'); if (k) { shp.kind = k.dataset.sk; drawOpts(); savePrefs(); }
+    });
 
     // ---------- Renk ----------
     let hsv = rgb2hsv(...hex2rgb(color));
@@ -459,10 +586,60 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     }
     function cancelStroke() { stroke = null; invalidate(); }
 
+    // ---------- Çizgi ve şekiller ----------
+    // Önizleme darbe tamponuna (buf) tam opak çizilir, katmana opaklıkla tek seferde işlenir:
+    // simetri kopyaları ve dolu şeklin kenarı üst üste binse de koyulaşmaz.
+    let shape = null; // { id, a, b, shift, ctrl, box }
+    function shapeGeo(s) {
+      let [ax, ay] = s.a, [ex, ey] = s.b; const k = shp.kind, p = new Path2D(), pts = [];
+      if (k === 'line' || k === 'arrow') {
+        if (s.shift) { const st = Math.PI / 12, a = Math.round(Math.atan2(ey - ay, ex - ax) / st) * st, d = Math.hypot(ex - ax, ey - ay); ex = ax + Math.cos(a) * d; ey = ay + Math.sin(a) * d; }
+        if (s.ctrl) { ax = 2 * s.a[0] - ex; ay = 2 * s.a[1] - ey; }
+        p.moveTo(ax, ay); p.lineTo(ex, ey); pts.push([ax, ay], [ex, ey]);
+        if (k === 'arrow' && (ex !== ax || ey !== ay)) {
+          const a = Math.atan2(ey - ay, ex - ax), hl = Math.min(Math.max(10, shp.size * 3.2), Math.hypot(ex - ax, ey - ay) * 0.6 + shp.size), sp = 0.5;
+          const h1 = [ex - Math.cos(a - sp) * hl, ey - Math.sin(a - sp) * hl], h2 = [ex - Math.cos(a + sp) * hl, ey - Math.sin(a + sp) * hl];
+          p.moveTo(...h1); p.lineTo(ex, ey); p.lineTo(...h2); pts.push(h1, h2);
+        }
+      } else {
+        let w = ex - ax, h = ey - ay;
+        if (s.shift) { const m = Math.max(Math.abs(w), Math.abs(h)); w = (w < 0 ? -1 : 1) * m; h = (h < 0 ? -1 : 1) * m; }
+        let x0 = ax, y0 = ay; if (s.ctrl) { x0 = ax - w; y0 = ay - h; w *= 2; h *= 2; }
+        if (k === 'rect') p.rect(x0, y0, w, h); else p.ellipse(x0 + w / 2, y0 + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
+        pts.push([x0, y0], [x0 + w, y0 + h]);
+      }
+      const all = new Path2D(); all.addPath(p);
+      const mir = (m, f) => { all.addPath(p, new DOMMatrix(m)); pts.slice(0, n0).forEach(([x, y]) => pts.push(f(x, y))); }, n0 = pts.length;
+      if (sym) { mir([-1, 0, 0, 1, doc.w, 0], (x, y) => [doc.w - x, y]); if (sym === 2) { mir([1, 0, 0, -1, 0, doc.h], (x, y) => [x, doc.h - y]); mir([-1, 0, 0, -1, doc.w, doc.h], (x, y) => [doc.w - x, doc.h - y]); } }
+      const e = shp.size / 2 + 3; let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      for (const [x, y] of pts) { bx0 = Math.min(bx0, x - e); by0 = Math.min(by0, y - e); bx1 = Math.max(bx1, x + e); by1 = Math.max(by1, y + e); }
+      return { path: all, box: [bx0, by0, bx1, by1] };
+    }
+    function shapeDraw() {
+      if (!shape) return; const g = shapeGeo(shape); shape.box = g.box;
+      bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, doc.w, doc.h);
+      bx.strokeStyle = bx.fillStyle = color; bx.lineWidth = shp.size; bx.lineCap = 'round'; bx.lineJoin = 'round';
+      if (shp.fill && (shp.kind === 'rect' || shp.kind === 'ellipse')) bx.fill(g.path);
+      bx.stroke(g.path); invalidate();
+    }
+    function shapeApply(x, l) { x.globalAlpha = shp.op; x.globalCompositeOperation = l.lock ? 'source-atop' : 'source-over'; x.drawImage(buf, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
+    function composeShape() { const l = L(); wx.globalAlpha = 1; wx.globalCompositeOperation = 'copy'; wx.drawImage(l.canvas, 0, 0); wx.globalCompositeOperation = 'source-over'; shapeApply(wx, l); return work; }
+    function endShape() {
+      const s = shape; shape = null; if (!s) return;
+      if (Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) * view.z < 2) { invalidate(); return; }
+      const l = L(), [fx0, fy0, fx1, fy1] = s.box, x0 = Math.max(0, Math.floor(fx0)), y0 = Math.max(0, Math.floor(fy0)), x1 = Math.min(doc.w, Math.ceil(fx1)), y1 = Math.min(doc.h, Math.ceil(fy1));
+      if (x1 > x0 && y1 > y0) {
+        const before = l.ctx.getImageData(x0, y0, x1 - x0, y1 - y0);
+        l.ctx.save(); l.ctx.beginPath(); l.ctx.rect(x0, y0, x1 - x0, y1 - y0); l.ctx.clip(); shapeApply(l.ctx, l); l.ctx.restore();
+        push({ k: 'px', l, x: x0, y: y0, b: before, a: l.ctx.getImageData(x0, y0, x1 - x0, y1 - y0) }); pushRecent();
+      }
+      thumbSoon(); invalidate();
+    }
+
     // ---------- Geçmiş ----------
     const bytesOf = (e) => e.k === 'px' ? e.b.data.length + e.a.data.length : e.k === 'multi' ? e.items.reduce((n, x) => n + bytesOf(x), 0) : 0;
     function push(e) {
-      past.push(e); histBytes += bytesOf(e);
+      pxVer++; past.push(e); histBytes += bytesOf(e);
       for (const x of future) histBytes -= bytesOf(x); future = [];
       while (past.length > 1 && (histBytes > 400e6 || past.length > 120)) histBytes -= bytesOf(past.shift());
       dirty = true; title(); syncBtns();
@@ -474,8 +651,8 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       else if (e.k === 'st') setState(undo ? e.b : e.a);
       else if (e.k === 'multi') (undo ? e.items.slice().reverse() : e.items).forEach((x) => apply(x, undo));
     }
-    function undo() { if (stroke || !past.length) return; const e = past.pop(); apply(e, true); future.push(e); dirty = true; after(); }
-    function redo() { if (stroke || !future.length) return; const e = future.pop(); apply(e, false); past.push(e); dirty = true; after(); }
+    function undo() { if (stroke || shape || !past.length) return; stopPlay(); const e = past.pop(); apply(e, true); future.push(e); pxVer++; dirty = true; after(); }
+    function redo() { if (stroke || shape || !future.length) return; stopPlay(); const e = future.pop(); apply(e, false); past.push(e); pxVer++; dirty = true; after(); }
     const after = () => { title(); syncBtns(); drawLayers(); invalidate(); };
     // Katman yapısı değişikliği: önce/sonra durumları kaydedilir
     function structural(fn, extra) { const b = layerState(); fn(); const st = { k: 'st', b, a: layerState() }; push(extra ? { k: 'multi', items: [...extra(), st] } : st); after(); }
@@ -486,7 +663,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       if (!doc) { laysEl.innerHTML = ''; return; }
       laysEl.innerHTML = layers.map((l, i) => ({ l, i })).reverse().map(({ l, i }) => `<div class="sk-ly ${i === cur ? 'on' : ''} ${l.visible ? '' : 'hid'}" data-i="${i}" title="${t('Adını değiştirmek için çift tıkla')}">
         <button class="eye" data-eye="${i}" aria-label="${t('Göster/gizle')}">${l.visible ? IC.eye : IC.eyeoff}</button><canvas width="88" height="64"></canvas><span class="notr">${esc(l.name)}</span>${l.lock ? `<i class="lk">${IC.lock}</i>` : ''}</div>`).join('');
-      drawThumbs(); drawLProps();
+      drawThumbs(); drawLProps(); drawFrames();
     }
     function drawThumbs() {
       laysEl.querySelectorAll('.sk-ly').forEach((row) => {
@@ -494,6 +671,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
         x.clearRect(0, 0, c.width, c.height); const s = Math.min(c.width / doc.w, c.height / doc.h);
         x.imageSmoothingQuality = 'high'; x.drawImage(l.canvas, (c.width - doc.w * s) / 2, (c.height - doc.h * s) / 2, doc.w * s, doc.h * s);
       });
+      drawFrameThumbs();
     }
     function drawLProps() {
       const l = L(); if (!l) return; const r = host.querySelector('[data-lp="op"]');
@@ -502,17 +680,17 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       const hb = (k, d) => { const b = host.querySelector(`[data-l="${k}"]`); if (b) b.disabled = d; };
       hb('up', cur >= layers.length - 1); hb('down', cur <= 0); hb('merge', cur <= 0); hb('del', layers.length <= 1); hb('add', layers.length >= maxLayers()); hb('dup', layers.length >= maxLayers());
     }
-    const maxLayers = () => clamp(Math.floor(900e6 / (doc.w * doc.h * 4)) - 3, 2, 40);
+    const maxLayers = () => clamp(Math.floor(900e6 / (doc.w * doc.h * 4)) - 3, 2, anim.on ? 300 : 40);
     laysEl.addEventListener('click', (e) => {
       const eye = e.target.closest('[data-eye]');
       if (eye) { const i = +eye.dataset.eye; structural(() => { layers[i].visible = !layers[i].visible; }); return; }
-      const row = e.target.closest('.sk-ly'); if (row) { cur = +row.dataset.i; drawLayers(); }
+      const row = e.target.closest('.sk-ly'); if (row) { stopPlay(); cur = +row.dataset.i; drawLayers(); invalidate(); }
     });
     laysEl.addEventListener('dblclick', (e) => { const row = e.target.closest('.sk-ly'); if (!row || e.target.closest('[data-eye]')) return; const l = layers[+row.dataset.i];
       UI.ask(t('Katmanın adı'), t('Ad'), l.name, (v) => structural(() => { l.name = v.slice(0, 40); })); });
     host.querySelector('.sk-lbtn').addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (b && !b.disabled) layerOp(b.dataset.l); });
     function layerOp(op) {
-      if (!doc || stroke) return; const l = L();
+      if (!doc || stroke || shape) return; stopPlay(); const l = L();
       if (op === 'add' && layers.length < maxLayers()) structural(() => { layers.splice(cur + 1, 0, mkLayer()); cur++; });
       else if (op === 'dup' && layers.length < maxLayers()) structural(() => { const n = mkLayer(l.name + ' ' + t('kopya'), l.canvas); Object.assign(n, { opacity: l.opacity, blend: l.blend, lock: l.lock, visible: l.visible }); layers.splice(cur + 1, 0, n); cur++; });
       else if (op === 'up' && cur < layers.length - 1) structural(() => { [layers[cur], layers[cur + 1]] = [layers[cur + 1], layers[cur]]; cur++; });
@@ -541,14 +719,14 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     function flatten(withBg) {
       const c = canvas(doc.w, doc.h), x = c.getContext('2d');
       if (withBg && doc.bg) { x.fillStyle = doc.bg; x.fillRect(0, 0, doc.w, doc.h); }
-      for (const l of layers) { if (!l.visible) continue; x.globalAlpha = l.opacity; x.globalCompositeOperation = l.blend; x.drawImage(l.canvas, 0, 0); }
+      for (const i of shownIdx()) { const l = layers[i]; x.globalAlpha = l.opacity; x.globalCompositeOperation = l.blend; x.drawImage(l.canvas, 0, 0); }
       return c;
     }
     function pickAt(x, y) {
       x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= doc.w || y >= doc.h) return;
       const c = canvas(1, 1), cx = c.getContext('2d', { willReadFrequently: true });
       if (doc.bg) { cx.fillStyle = doc.bg; cx.fillRect(0, 0, 1, 1); }
-      for (const l of layers) { if (!l.visible) continue; cx.globalAlpha = l.opacity; cx.globalCompositeOperation = l.blend; cx.drawImage(l.canvas, -x, -y); }
+      for (const i of shownIdx()) { const l = layers[i]; cx.globalAlpha = l.opacity; cx.globalCompositeOperation = l.blend; cx.drawImage(l.canvas, -x, -y); }
       const d = cx.getImageData(0, 0, 1, 1).data; if (d[3] < 8) return;
       setColor(rgb2hex(d[0], d[1], d[2]));
     }
@@ -597,12 +775,12 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     const pressOf = (e) => e.pointerType === 'pen' ? (e.pressure > 0 ? e.pressure : null) : 1;
     const tiltOf = (e, k) => { if (e.pointerType !== 'pen' || !BR[k] || !BR[k].tilt) return 1; const tl = Math.min(80, Math.hypot(e.tiltX || 0, e.tiltY || 0)); return 1 + (tl / 80) * 2.2; };
     function startGesture() {
-      const [a, b] = [...ptrs.values()]; if (stroke) cancelStroke();
+      const [a, b] = [...ptrs.values()]; if (stroke) cancelStroke(); if (shape) { shape = null; invalidate(); }
       gesture = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, z: view.z, vx: view.x, vy: view.y };
       const [dx, dy] = toDoc(gesture.cx, gesture.cy); gesture.dx = dx; gesture.dy = dy;
     }
     cv.addEventListener('pointerdown', (e) => {
-      if (!doc) return; root.focus({ preventScroll: true });
+      if (!doc) return; root.focus({ preventScroll: true }); stopPlay();
       const [sx, sy] = pos(e);
       if (e.pointerType === 'pen') penSeen = true;
       if (e.pointerType === 'touch') {
@@ -617,6 +795,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       const [x, y] = toDoc(sx, sy);
       if (k === 'pick') { pickAt(x, y); cv.setPointerCapture(e.pointerId); stroke = null; panning = null; picking = e.pointerId; return; }
       if (k === 'fill') { floodFill(x, y); return; }
+      if (k === 'shape') { cv.setPointerCapture(e.pointerId); e.preventDefault(); shape = { id: e.pointerId, a: [x, y], b: [x, y], shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey }; shapeDraw(); return; }
       if (!isPaint(k)) return;
       const bk = e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32)) ? 'eraser' : k;
       cv.setPointerCapture(e.pointerId); e.preventDefault();
@@ -636,6 +815,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       if (panning && panning.id === e.pointerId) { view.x = panning.vx + sx - panning.sx; view.y = panning.vy + sy - panning.sy; invalidate(); return; }
       if (picking === e.pointerId) { const [x, y] = toDoc(sx, sy); pickAt(x, y); return; }
       hover = e.pointerType === 'touch' ? null : [sx, sy];
+      if (shape && shape.id === e.pointerId) { shape.b = toDoc(sx, sy); shape.shift = e.shiftKey; shape.ctrl = e.ctrlKey || e.metaKey; shapeDraw(); return; }
       if (stroke && stroke.id === e.pointerId) {
         const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
         for (const ev of evs.length ? evs : [e]) { const [qx, qy] = pos(ev), [x, y] = toDoc(qx, qy); moveStroke(x, y, pressOf(ev), ev.timeStamp, tiltOf(ev, stroke.k)); }
@@ -646,6 +826,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       if (panning && panning.id === e.pointerId) { panning = null; cursorCls(); invalidate(); }
       if (picking === e.pointerId) picking = null;
       if (stroke && stroke.id === e.pointerId) { if (e.type === 'pointercancel') cancelStroke(); else endStroke(); }
+      if (shape && shape.id === e.pointerId) { if (e.type === 'pointercancel') { shape = null; invalidate(); } else endShape(); }
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hover = null; invalidate(); } });
@@ -655,6 +836,181 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0022)), sx, sy);
       else { const m = e.deltaMode ? 30 : 1; view.x -= (e.shiftKey ? e.deltaY : e.deltaX) * m; view.y -= (e.shiftKey ? 0 : e.deltaY) * m; invalidate(); }
     }, { passive: false });
+
+    // ---------- Animasyon ----------
+    // Her katman bir kare. "İlk katman arka plan" açıksa en alttaki katman her karenin arkasında durur.
+    // Gizli katmanlar oynatmada atlanır. Ayarlar .skizze dosyasında saklanır.
+    let anim = { on: false, fps: 8, onion: 1, bg: false }, play = null, pxVer = 0;
+    const onionC = new Map();
+    const animSec = host.querySelector('.sk-anim'), frsEl = host.querySelector('.sk-frs');
+    const hasBg = () => anim.on && anim.bg && layers.length > 1;
+    const frameIdx = () => layers.map((_, i) => i).filter((i) => !(hasBg() && i === 0));
+    // Tuvalde ve dışa aktarmada birleştirilen katmanlar (alttan üste)
+    function shownIdx() {
+      if (!anim.on) return layers.map((_, i) => i).filter((i) => layers[i].visible);
+      const fi = play ? play.list[play.i] : cur;
+      return hasBg() && fi !== 0 && layers[0].visible ? [0, fi] : [fi];
+    }
+    function onionOf(l, tint) {
+      const key = l.id + tint, o = onionC.get(key);
+      if (o && o.v === pxVer) return o.c;
+      const c = o ? o.c : canvas(doc.w, doc.h), x = c.getContext('2d');
+      x.globalCompositeOperation = 'copy'; x.drawImage(l.canvas, 0, 0);
+      x.globalCompositeOperation = 'source-atop'; x.fillStyle = tint; x.globalAlpha = 0.8; x.fillRect(0, 0, doc.w, doc.h);
+      x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+      onionC.set(key, { c, v: pxVer }); return c;
+    }
+    function drawOnion(fi) {
+      const fr = frameIdx(), p = fr.indexOf(fi); if (p < 0) return;
+      const used = new Set();
+      for (let k = anim.onion; k >= 1; k--) {
+        const a = [0.38, 0.22, 0.13][k - 1];
+        for (const [j, tint] of [[fr[p - k], '#E5484D'], [fr[p + k], '#2F9E44']]) {
+          if (j == null || !layers[j].visible) continue; used.add(layers[j].id + tint);
+          vx.globalAlpha = a; vx.globalCompositeOperation = 'source-over'; vx.drawImage(onionOf(layers[j], tint), 0, 0);
+        }
+      }
+      for (const key of onionC.keys()) if (!used.has(key)) onionC.delete(key);
+    }
+    function syncAnim() {
+      animSec.hidden = !anim.on; host.querySelector('[data-a="anim"]').classList.toggle('on', anim.on);
+      const fr = host.querySelector('[data-ap="fps"]'), on = host.querySelector('[data-ap="onion"]');
+      fr.value = anim.fps; fillR(fr); fr.nextElementSibling.textContent = anim.fps + ' ' + t('kare/sn');
+      on.value = anim.onion; fillR(on); on.nextElementSibling.textContent = anim.onion ? anim.onion : t('Kapalı');
+      host.querySelector('[data-ap="bg"]').setAttribute('aria-pressed', anim.bg);
+    }
+    function setAnim(on) {
+      if (!doc) return; stopPlay(); anim.on = on; if (!on) onionC.clear();
+      if (on) panel.classList.add('show');
+      syncAnim(); drawLayers(); invalidate();
+    }
+    function drawFrames() {
+      if (!anim.on || !doc) return;
+      const fr = frameIdx(), th = clamp(Math.round(120 * doc.h / doc.w), 30, 200), fi = play ? play.list[play.i] : cur;
+      const cell = (i, lab, cls) => `<div class="sk-fr ${cls} ${i === fi ? 'on' : ''} ${layers[i].visible ? '' : 'hid'}" data-i="${i}" title="${esc(layers[i].name)}"><canvas width="120" height="${th}"></canvas><span class="notr">${lab}</span></div>`;
+      frsEl.innerHTML = (hasBg() ? cell(0, t('Arka'), 'bg') : '') + fr.map((i, n) => cell(i, n + 1, '')).join('');
+      drawFrameThumbs(); markFrame();
+      const hb = (k, d) => { animSec.querySelector(`[data-an="${k}"]`).disabled = d; };
+      const p = fr.indexOf(cur), full = layers.length >= maxLayers();
+      hb('add', full); hb('dup', full || p < 0); hb('left', p <= 0); hb('right', p < 0 || p >= fr.length - 1); hb('del', layers.length <= 1);
+      animSec.querySelector('[data-an="play"]').disabled = fr.filter((i) => layers[i].visible).length < 2 && !play;
+    }
+    function drawFrameThumbs() {
+      if (!anim.on || !doc) return;
+      frsEl.querySelectorAll('.sk-fr').forEach((el) => {
+        const i = +el.dataset.i, c = el.querySelector('canvas'), x = c.getContext('2d'); if (!layers[i]) return;
+        x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = doc.bg || '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
+        for (const j of hasBg() && i !== 0 && layers[0].visible ? [0, i] : [i]) { x.globalAlpha = layers[j].opacity; x.globalCompositeOperation = layers[j].blend; x.drawImage(layers[j].canvas, 0, 0, c.width, c.height); }
+      });
+    }
+    function markFrame() {
+      const fi = play ? play.list[play.i] : cur, fr = frameIdx();
+      let on = null; frsEl.querySelectorAll('.sk-fr').forEach((el) => { const m = +el.dataset.i === fi; el.classList.toggle('on', m); if (m) on = el; });
+      if (on) { const r = on.getBoundingClientRect(), pr = frsEl.getBoundingClientRect(); if (r.top < pr.top || r.bottom > pr.bottom) frsEl.scrollTop += r.top < pr.top ? r.top - pr.top - 4 : r.bottom - pr.bottom + 4; }
+      const p = fr.indexOf(fi); animSec.querySelector('.sk-aplay .v').textContent = p < 0 ? t('Arka plan') : `${p + 1} / ${fr.length}`;
+    }
+    function syncPlay() { const b = animSec.querySelector('[data-an="play"]'); b.innerHTML = play ? IC.pause : IC.play; b.title = t(play ? 'Durdur' : 'Oynat') + ' (Enter)'; b.setAttribute('aria-label', t(play ? 'Durdur' : 'Oynat')); }
+    function playToggle() {
+      if (play) { stopPlay(); return; }
+      if (!anim.on || stroke || shape) return;
+      const list = frameIdx().filter((i) => layers[i].visible); if (list.length < 2) return;
+      play = { list, i: Math.max(0, list.indexOf(cur)), t: 0, at: performance.now() };
+      const tick = () => { if (!play) return; play.i = (play.i + 1) % play.list.length; markFrame(); invalidate(); play.at += 1000 / anim.fps; play.t = setTimeout(tick, Math.max(0, play.at + 1000 / anim.fps - performance.now())); };
+      play.t = setTimeout(tick, 1000 / anim.fps); syncPlay(); invalidate();
+    }
+    function stopPlay() { if (!play) return; clearTimeout(play.t); play = null; syncPlay(); markFrame(); invalidate(); }
+    function stepFrame(d) {
+      if (!anim.on) return; stopPlay(); const fr = frameIdx(); if (!fr.length) return;
+      const p = fr.indexOf(cur); cur = p < 0 ? (d > 0 ? fr[0] : fr[fr.length - 1]) : fr[(p + d + fr.length) % fr.length];
+      drawLayers(); invalidate();
+    }
+    animSec.addEventListener('click', (e) => {
+      const f = e.target.closest('.sk-fr'); if (f) { stopPlay(); cur = +f.dataset.i; drawLayers(); invalidate(); return; }
+      const b = e.target.closest('[data-an],[data-ap="bg"]'); if (!b || b.disabled) return;
+      if (b.dataset.ap === 'bg') { anim.bg = !anim.bg; stopPlay(); syncAnim(); drawFrames(); invalidate(); return; }
+      const a = b.dataset.an;
+      if (a === 'close') setAnim(false); else if (a === 'play') playToggle(); else if (a === 'prev') stepFrame(-1); else if (a === 'next') stepFrame(1);
+      else if (a === 'export') exportAnim();
+      else layerOp({ add: 'add', dup: 'dup', left: 'down', right: 'up', del: 'del' }[a]);
+    });
+    animSec.addEventListener('input', (e) => {
+      const k = e.target.dataset.ap; if (!k) return;
+      if (k === 'fps') anim.fps = clamp(+e.target.value, 1, 30); else if (k === 'onion') anim.onion = clamp(+e.target.value, 0, 3);
+      syncAnim(); invalidate();
+    });
+    // Dışa aktarma: GIF (her yerde açılır), WebM video, PNG kareler
+    async function exportAnim() {
+      if (!doc) return; stopPlay();
+      const list = frameIdx().filter((i) => layers[i].visible); if (!list.length) return;
+      const sizes = [1, 0.75, 0.5, 0.25], def = sizes.find((s) => Math.max(doc.w, doc.h) * s <= 1280) || 0.25;
+      dialog(`<h3>${t('Animasyonu dışa aktar')}</h3>
+        <label>${t('Boyut')}<select class="tin" name="s">${sizes.map((s) => `<option value="${s}" ${s === def ? 'selected' : ''}>%${s * 100} · ${Math.round(doc.w * s)}×${Math.round(doc.h * s)}</option>`).join('')}</select></label>
+        <small>${list.length} ${t('kare')}, ${anim.fps} ${t('kare/sn')}. ${t('Biçimi bir sonraki adımda seçersin: GIF her yerde açılır, video renkleri tam korur ve daha küçüktür.')}</small>`, (f) => { const s = +f.s.value; setTimeout(() => exportAnimGo(list, s)); });
+    }
+    async function exportAnimGo(list, s) {
+      const r = await UI.pickSave({ name, kind: 'pictures', formats: [['gif', 'GIF'], ['webm', t('WebM video')], ['png', t('PNG kareler')]] }); if (!r) return;
+      const fmt = r.format, even = fmt === 'webm' ? 2 : 1;
+      const w = Math.max(even, Math.round(doc.w * s / even) * even), h = Math.max(even, Math.round(doc.h * s / even) * even);
+      const fc = canvas(w, h), fx = fc.getContext('2d', { willReadFrequently: fmt === 'gif' });
+      const draw = (i, bg) => {
+        fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; fx.clearRect(0, 0, w, h);
+        if (bg) { fx.fillStyle = bg; fx.fillRect(0, 0, w, h); }
+        fx.imageSmoothingEnabled = true; fx.imageSmoothingQuality = 'high';
+        for (const j of hasBg() && layers[0].visible ? [0, i] : [i]) { fx.globalAlpha = layers[j].opacity; fx.globalCompositeOperation = layers[j].blend; fx.drawImage(layers[j].canvas, 0, 0, w, h); }
+        fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
+      };
+      const yieldUI = () => new Promise((res) => setTimeout(res, 0));
+      const prog = (k, n) => busy(`${t('Dışa aktarılıyor…')} %${Math.round((k / n) * 100)}`);
+      try {
+        let ok = true;
+        if (fmt === 'png') {
+          const base = r.path.replace(/\.png$/i, '');
+          for (let k = 0; k < list.length && ok; k++) { prog(k, list.length); await yieldUI(); draw(list[k], doc.bg); ok = await H.fsWrite(`${base}-${String(k + 1).padStart(3, '0')}.png`, await toPng(fc)); }
+        } else if (fmt === 'webm') {
+          const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+          if (!mime) throw 0;
+          draw(list[0], doc.bg || '#FFFFFF');
+          const st = fc.captureStream(0), tr = st.getVideoTracks()[0], chunks = [];
+          const rec = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: Math.min(16e6, w * h * anim.fps * 0.25) + 1e6 });
+          rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+          const done = new Promise((res) => { rec.onstop = res; });
+          rec.start(); const dt = 1000 / anim.fps; let at = performance.now();
+          for (let k = 0; k <= list.length; k++) {
+            prog(k, list.length + 1);
+            if (k < list.length) { draw(list[k], doc.bg || '#FFFFFF'); tr.requestFrame(); }
+            at += dt; await new Promise((res) => setTimeout(res, Math.max(0, at - performance.now())));
+          }
+          rec.stop(); await done; tr.stop();
+          ok = await H.fsWrite(r.path, new Uint8Array(await new Blob(chunks, { type: 'video/webm' }).arrayBuffer()));
+        } else {
+          // GIF: önce tüm karelerden örnek renkler, sonra ortak palet ve kodlama
+          const trans = !doc.bg, n = w * h, per = Math.max(1, Math.ceil((n * list.length) / 150000));
+          const smp = [];
+          for (let k = 0; k < list.length; k++) {
+            draw(list[k], doc.bg); const d = fx.getImageData(0, 0, w, h).data;
+            for (let q = (k * 7) % per; q < n; q += per) { const o = q * 4; if (d[o + 3] >= 128) smp.push(d[o], d[o + 1], d[o + 2]); }
+            prog(k, list.length * 3); await yieldUI();
+          }
+          const pal = medianCut(Uint8Array.from(smp), trans ? 255 : 256), T = trans ? pal.length : -1;
+          const cache = new Int16Array(1 << 18).fill(-1);
+          const near = (r0, g0, b0) => {
+            const key = ((r0 >> 2) << 12) | ((g0 >> 2) << 6) | (b0 >> 2); let v = cache[key]; if (v >= 0) return v;
+            let bd = Infinity; for (let i = 0; i < pal.length; i++) { const c = pal[i], dr = c[0] - r0, dg = c[1] - g0, db = c[2] - b0, dd = dr * dr * 3 + dg * dg * 4 + db * db * 2; if (dd < bd) { bd = dd; v = i; } }
+            return (cache[key] = v);
+          };
+          const gw = gifWriter(w, h, pal), delay = Math.max(2, Math.round(100 / anim.fps)), ix = new Uint8Array(n);
+          for (let k = 0; k < list.length; k++) {
+            draw(list[k], doc.bg); const d = fx.getImageData(0, 0, w, h).data;
+            for (let q = 0, o = 0; q < n; q++, o += 4) ix[q] = trans && d[o + 3] < 128 ? T : near(d[o], d[o + 1], d[o + 2]);
+            gw.frame(ix, delay, T); prog(list.length + 2 * (k + 1), list.length * 3); await yieldUI();
+          }
+          ok = await H.fsWrite(r.path, gw.end());
+        }
+        busy('');
+        if (!ok) { UI.errBox(t('Kaydedilemedi'), t('Bu klasöre yazılamadı ya da dosya çok büyük. Daha küçük bir boyut dene.')); return; }
+        UI.hint(`${r.path.split('/').pop()} ${t('kaydedildi')}`);
+      } catch { busy(''); UI.errBox(t('Dışa aktarılamadı'), t('Animasyon çok büyük olabilir. Daha küçük bir boyut dene.')); }
+    }
 
     // ---------- Dosya ----------
     const title = () => UI.setTitle(doc ? (dirty ? '• ' : '') + name : '');
@@ -701,6 +1057,8 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
           lid = 0; layers = hd.layers.map((l, i) => { const n = mkLayer(String(l.name || '').slice(0, 40), imgs[i]); Object.assign(n, { visible: l.visible !== false, opacity: clamp(+l.opacity, 0, 1), blend: BLENDS.some((b) => b[0] === l.blend) ? l.blend : 'source-over', lock: !!l.lock }); return n; });
           if (!layers.length) layers = [mkLayer()];
           cur = clamp(hd.cur | 0, 0, layers.length - 1); path = p;
+          if (hd.anim) anim = { on: !!hd.anim.on, fps: clamp(+hd.anim.fps || 8, 1, 30), onion: clamp(hd.anim.onion | 0, 0, 3), bg: !!hd.anim.bg };
+          if (anim.on) panel.classList.add('show');
         } else {
           const data = await H.fsRead(p, 'image'); if (!data) throw 0;
           const img = await loadImg(data); let w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, MAXSIDE / Math.max(w, h)); if (w * h * s * s > MAXPX) s = Math.sqrt(MAXPX / (w * h));
@@ -708,7 +1066,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
           newDoc(w, h, '#FFFFFF', p.split('/').pop().replace(/\.[^.]+$/, ''));
           const l0 = mkLayer(t('Resim')); l0.ctx.imageSmoothingQuality = 'high'; l0.ctx.drawImage(img, 0, 0, w, h); layers = [l0, mkLayer()]; cur = 1;
         }
-        dirty = false; title(); drawLayers(); syncBtns(); fit(); busy('');
+        dirty = false; title(); syncAnim(); drawLayers(); syncBtns(); fit(); busy('');
       } catch { busy(''); UI.errBox(t('Açılamadı'), t('Dosya okunamadı ya da bozuk.')); }
     }
     async function doOpen() { if (!(await guard())) return; const ps = await UI.pickFiles({ accept: 'image/*,.skizze' }); if (ps && ps[0]) openPath(ps[0]); }
@@ -728,7 +1086,7 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       busy(t('Kaydediliyor…'));
       try {
         const blobs = await Promise.all(layers.map((l) => toPng(l.canvas))); if (blobs.some((b) => !b)) throw 0;
-        let off = 0; const hd = { app: 'skizze', v: 1, w: doc.w, h: doc.h, bg: doc.bg, cur, layers: layers.map((l, i) => { const o = { name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, lock: l.lock, off, len: blobs[i].length }; off += blobs[i].length; return o; }) };
+        let off = 0; const hd = { app: 'skizze', v: 1, w: doc.w, h: doc.h, bg: doc.bg, cur, anim, layers: layers.map((l, i) => { const o = { name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, lock: l.lock, off, len: blobs[i].length }; off += blobs[i].length; return o; }) };
         const hb = new TextEncoder().encode(JSON.stringify(hd)), out = new Uint8Array(8 + hb.length + off);
         out.set([83, 75, 90, 49]); new DataView(out.buffer).setUint32(4, hb.length); out.set(hb, 8);
         let at = 8 + hb.length; for (const b of blobs) { out.set(b, at); at += b.length; }
@@ -757,11 +1115,19 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
     host.querySelector('.sk-top').addEventListener('click', (e) => {
       const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
       ({ new: doNew, open: doOpen, save: () => doSave(false), export: doExport, undo, redo, zin: () => setZoom(view.z * 1.25), zout: () => setZoom(view.z / 1.25), z100: () => setZoom(1), fit,
-        rotl: () => rotate(-15), rotr: () => rotate(15), flip: flipView, sym: () => { sym = (sym + 1) % 3; syncBtns(); invalidate(); }, panel: () => panel.classList.toggle('show') })[b.dataset.a]();
+        rotl: () => rotate(-15), rotr: () => rotate(15), flip: flipView, sym: () => { sym = (sym + 1) % 3; syncBtns(); invalidate(); }, panel: () => panel.classList.toggle('show'), anim: () => setAnim(!anim.on) })[b.dataset.a]();
     });
     host.querySelector('.sk-tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
     root.addEventListener('keydown', (e) => {
       if (e.target.closest('input,select,textarea')) return;
+      if (shape && (e.key === 'Shift' || e.key === 'Control' || e.key === 'Meta')) { shape.shift = e.shiftKey; shape.ctrl = e.ctrlKey || e.metaKey; shapeDraw(); return; }
+      if (shape && e.key === 'Escape') { shape = null; invalidate(); return; }
+      if (play && e.key === 'Escape') { stopPlay(); return; }
+      if (anim.on && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('button')) {
+        if (e.key === 'ArrowLeft' || e.key === ',') { e.preventDefault(); stepFrame(-1); return; }
+        if (e.key === 'ArrowRight' || e.key === '.') { e.preventDefault(); stepFrame(1); return; }
+        if (e.key === 'Enter') { e.preventDefault(); playToggle(); return; }
+      }
       const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey;
       if (c && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
       if (c && k === 'y') { e.preventDefault(); redo(); return; }
@@ -776,19 +1142,19 @@ body.tablet .sk-ly{padding:8px 6px}body.tablet .sk-sw{gap:8px}`;
       if (c || e.altKey && k !== 'alt') return;
       if (k === ' ') { e.preventDefault(); if (!spaceDown) { spaceDown = true; cursorCls(); invalidate(); } return; }
       if (k === 'alt') { e.preventDefault(); if (!tmpTool && isPaint(tool)) { tmpTool = 'pick'; cursorCls(); invalidate(); } return; }
-      const map = { p: 'pen', n: 'ink', k: 'pencil', b: 'brush', m: 'marker', a: 'air', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
+      const map = { p: 'pen', n: 'ink', k: 'pencil', b: 'brush', m: 'marker', a: 'air', l: 'shape', e: 'eraser', g: 'fill', i: 'pick', h: 'hand' };
       if (map[k]) { setTool(map[k]); return; }
-      if ((k === '[' || k === ']') && isPaint(tool)) { const b = bset[tool]; b.size = clamp(Math.round(b.size * (k === ']' ? 1.2 : 1 / 1.2) + (k === ']' ? 1 : -1) * (b.size < 6 ? 1 : 0)), 1, 500); drawOpts(); savePrefs(); invalidate(); return; }
+      if ((k === '[' || k === ']') && (isPaint(tool) || tool === 'shape')) { const b = tool === 'shape' ? shp : bset[tool]; b.size = clamp(Math.round(b.size * (k === ']' ? 1.2 : 1 / 1.2) + (k === ']' ? 1 : -1) * (b.size < 6 ? 1 : 0)), 1, 500); drawOpts(); savePrefs(); invalidate(); return; }
       if (k === 'r') { rotate(e.shiftKey ? -15 : 15); return; }
       if (k === 'delete' || k === 'backspace') { layerOp('clear'); return; }
     });
-    root.addEventListener('keyup', (e) => { if (e.key === ' ') { spaceDown = false; cursorCls(); invalidate(); } if (e.key === 'Alt' && tmpTool) { tmpTool = null; cursorCls(); invalidate(); } });
+    root.addEventListener('keyup', (e) => { if (shape && (e.key === 'Shift' || e.key === 'Control' || e.key === 'Meta')) { shape.shift = e.shiftKey; shape.ctrl = e.ctrlKey || e.metaKey; shapeDraw(); } if (e.key === ' ') { spaceDown = false; cursorCls(); invalidate(); } if (e.key === 'Alt' && tmpTool) { tmpTool = null; cursorCls(); invalidate(); } });
     root.addEventListener('blur', () => { spaceDown = false; if (tmpTool) { tmpTool = null; cursorCls(); } });
 
     const ro = new ResizeObserver(() => layout()); ro.observe(stage);
     const mq = matchMedia('(prefers-color-scheme: dark)'), onTheme = () => invalidate(); mq.addEventListener('change', onTheme);
     const mo = new MutationObserver(() => invalidate()); mo.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-    const gone = setInterval(() => { if (!host.isConnected) { ro.disconnect(); mo.disconnect(); mq.removeEventListener('change', onTheme); clearInterval(gone); } }, 2000);
+    const gone = setInterval(() => { if (!host.isConnected) { stopPlay(); ro.disconnect(); mo.disconnect(); mq.removeEventListener('change', onTheme); clearInterval(gone); } }, 2000);
     UI.beforeClose(async () => {
       if (!dirty) return true;
       const c = await UI.choice(t('Çizim kaydedilmedi'), t('Kapatmadan önce çizimini kaydetmek ister misin?'), [['cancel', t('Vazgeç'), 'ghost'], ['discard', t('Kaydetme'), 'ghost'], ['save', t('Kaydet'), '']]);

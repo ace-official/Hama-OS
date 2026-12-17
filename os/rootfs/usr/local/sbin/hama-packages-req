@@ -1,13 +1,16 @@
 #!/bin/bash
 # Kullanıcının istediği sistem paketi kurulumu (Yazıcılar > "Yazdırmayı kur"). hama-packages@<kullanıcı>.service.
+# İkinci argüman "rivo" ise Rivo'nun paketleri (hama-rivo@<kullanıcı>.service).
 # Yönetici olmalı ve son 5 dakikada şifresini doğrulamış olmalı. Çıkış 10: şifre gerekli.
 set -uo pipefail
 export LC_ALL=C
 . /usr/local/lib/hama/auth.sh
 REQ=${1:-}
+LIST=
+[ "${2:-}" = rivo ] && LIST=/opt/hama/packages-rivo.txt
 hama_is_admin "$REQ" || exit 3
 if ! hama_auth_ok "$REQ"; then
   mkdir -p /run/hama-packages; printf '{"state":"error","msg":"Şifre gerekli","time":%s}\n' "$(date +%s)" > /run/hama-packages/status.json
   exit 10
 fi
-exec /usr/local/sbin/hama-packages
+exec /usr/local/sbin/hama-packages $LIST

@@ -206,10 +206,10 @@ function charge() {
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), admin: isAdmin(), guest: isGuest(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
-    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel() };
+    eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel(), hwvideo: !fs.existsSync(path.join(CONF, 'hwvideo-off')) };
   if (vol !== null) o.vol = vol;
   if (bri !== null) o.bri = bri;
   if (w.wifi !== null) Object.assign(o, w);
@@ -229,6 +229,13 @@ async function set(key, value) {
     }
     case 'bri':
       return setLed(screenDevice(), Math.max(5, Math.min(100, Number(value) | 0)), 1);
+    case 'hwvideo': {
+      // Donanımla video çözme (VA-API). Bazı sürücülerde görüntü bozulursa kapatılır; yeniden başlatınca geçerli.
+      const f = path.join(CONF, 'hwvideo-off');
+      fs.mkdirSync(CONF, { recursive: true });
+      if (value) { try { fs.unlinkSync(f); } catch { /* yok */ } } else fs.writeFileSync(f, 'off\n');
+      return true;
+    }
     case 'cursor': {
       const v = value || {};
       const t = { koyu: 'Bibata-Modern-Classic', acik: 'Bibata-Modern-Ice', klasik: 'Adwaita' }[v.theme];
@@ -621,6 +628,8 @@ async function setTimezone(tz) {
 async function report() {
   const sh = async (title, cmd, args, n = 12) => { const o = await run(cmd, args, 6000); return `## ${title}\n${o === null ? '(çalıştırılamadı)' : o.trim().split('\n').slice(0, n).join('\n')}\n`; };
   const rd = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return '-'; } };
+  // Büyüyebilen kayıt dosyalarının yalnızca sonu okunur (tamamı belleğe alınırsa sistem kilitlenir)
+  const tail = (f, n) => { let fd; try { fd = fs.openSync(f, 'r'); const sz = fs.fstatSync(fd).size; const len = Math.min(sz, n); const b = Buffer.alloc(len); fs.readSync(fd, b, 0, len, sz - len); return b.toString('utf8').trim(); } catch { return '-'; } finally { if (fd !== undefined) try { fs.closeSync(fd); } catch { /* */ } } };
   const leds = (cls) => listDir(`/sys/class/${cls}`).map((n) => {
     const i = ledInfo(cls, n); let w = 'yazılamaz'; try { fs.accessSync(`/sys/class/${cls}/${n}/brightness`, fs.constants.W_OK); w = 'yazılabilir'; } catch { /* */ }
     return i ? `${n}: ${i.cur}/${i.max} (%${i.pct}) ${w}` : `${n}: okunamadı`; }).join('\n') || '(yok)';
@@ -629,6 +638,7 @@ async function report() {
     `Hama OS ${version()}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
     `Bilgisayar: ${rd('/sys/class/dmi/id/sys_vendor')} ${rd('/sys/class/dmi/id/product_name')}  Çekirdek: ${os.release()}`,
     `Kullanıcı: ${os.userInfo().username}  XDG_RUNTIME_DIR=${process.env.XDG_RUNTIME_DIR || '-'}  oturum=${sid}`,
+    `Ekran sunucusu: ${(() => { try { return fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); } catch { return '-'; } })()}`,
     `Dil: ${process.env.LANG || '-'}  Klavye: ${keyboard()}  Saat dilimi: ${timezone()}\n`,
     await sh('Gruplar', 'id', []),
     await sh('Oturum (logind)', 'loginctl', ['show-session', sid, '-p', 'Active', '-p', 'Seat', '-p', 'Type', '-p', 'Remote']),
@@ -646,8 +656,14 @@ async function report() {
     `## Ekran kartı${global.hamaGpu && global.hamaGpu().safe ? ' (güvenli mod: hızlandırma bayrakları kapalı)' : ''}\n${(() => { try { return Object.entries(global.hamaGpu().status).map(([k, v]) => `${k}: ${v}`).join('\n'); } catch { return '(okunamadı)'; } })()}\n`,
     `## Fn tuşları\nokunan aygıtlar: ${((global.hamaInput || {}).watching || []).join(', ') || '(yok)'}\nson tuşlar: ${((global.hamaInput || {}).last || []).join(' ') || '(yok)'}\n`,
     `## Giriş aygıtları\n${(rd('/proc/bus/input/devices').match(/^N: Name=.*$/gm) || []).map((x) => x.slice(8)).join('\n')}\n`,
+    `## Giriş denetimi\ntouchpad görünüyor mu: ${/touchpad/i.test(rd('/proc/bus/input/devices')) ? 'evet' : 'HAYIR'}\ni2c/ACPI aygıtları: ${[...listDir('/sys/bus/i2c/devices'), ...listDir('/sys/bus/acpi/devices').filter((n) => /GXTP|ELAN|SYNA|ALPS|MSFT0001|PNP0C50|DLL\d|^LEN\d{4}:/i.test(n))].join(' ') || '(yok)'}\ntouchpad sürücüsü: ${listDir('/sys/bus/hid/devices').filter((n) => /27C6|GXTP/i.test(n)).map((n) => { let d = '-'; try { d = path.basename(fs.readlinkSync(`/sys/bus/hid/devices/${n}/driver`)); } catch { /* */ } return `${n}=${d}`; }).join(' ') || '-'}\nonarım kaydı:\n${tail('/var/log/hama-input-fix.log', 2048) || '(yok)'}\n`,
+    `## Giriş: kesmeler ve libinput uyarıları\nkesmeler (i2c/touchpad):\n${rd('/proc/interrupts').split('\n').filter((l) => /i2c|GXTP|designware|ELAN|idma64/i.test(l)).map((l) => l.replace(/\s+/g, ' ').trim()).slice(0, 8).join('\n') || '(yok)'}\nlibinput uyarıları (masaüstü kaydından):\n${tail(path.join(HOME, '.cache', 'hama-session.log'), 524288).split('\n').filter((l) => /libinput|lagging|jump|palm|kernel bug|firmware/i.test(l)).slice(-15).join('\n') || '(yok)'}\n`,
+    await (async () => { const o = await run('journalctl', ['-k', '-b', '--no-pager', '-o', 'short-monotonic'], 8000); return `## Giriş ile ilgili çekirdek kayıtları\n${o === null ? '(okunamadı)' : (o.split('\n').filter((l) => /i2c_hid|hid-multitouch|GXTP|psmouse|synaptics|elan|libinput|input:.*(touchpad|mouse)|usb .*(reset|disconnect|error)/i.test(l)).slice(-25).join('\n') || '(yok)')}\n`; })(),
     await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
-    `## Masaüstü kaydı (son satırlar)\n${rd(path.join(HOME, '.cache', 'hama-session.log')).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-30).join('\n')}\n`,
+    `## Performans (dakikada bir, son 45)\n${(() => { try { return fs.readFileSync(global.hamaPerfFile, 'utf8').trim().split('\n').slice(-45).join('\n'); } catch { return '(henüz yok)'; } })()}\n`,
+    `## Ekran sunucusu (çizici ve kare süreleri)\n${rd(path.join(HOME, '.cache', 'hama-comp.txt'))}\n`,
+    await sh('Ekran sunucusu süreci', 'ps', ['-o', 'pid,etime,args', '-C', 'hama-comp,cage,hama-cage'], 5),
+    `## Masaüstü kaydı (boyut ${(() => { try { return (fs.statSync(path.join(HOME, '.cache', 'hama-session.log')).size / 1048576).toFixed(1) + ' MB'; } catch { return '-'; } })()}, son satırlar)\n${tail(path.join(HOME, '.cache', 'hama-session.log'), 65536).split('\n').filter((l) => !/Could not resolve keysym|xkbcomp|dbus|Fontconfig/i.test(l)).slice(-30).join('\n')}\n`,
   ];
   const text = parts.join('\n');
   const file = path.join(HOME, 'hama-rapor.txt');
@@ -692,7 +708,7 @@ function inputSet(o) {
 }
 
 // ---------------- Çizim tableti ----------------
-// hama-cage (os/src/cage-tablet.patch) bu dosyayı kalem yaklaştıkça yeniden okur; yeniden başlatma gerekmez.
+// hama-comp / hama-cage bu dosyayı kalem yaklaştıkça yeniden okur; yeniden başlatma gerekmez.
 const TABLET_DEF = { mode: 'pen', left: 0, ratio: 0, curve: 1, output: '' };
 function keyBit(hex, bit) {
   const w = (hex || '').trim().split(/\s+/).reverse(), i = Math.floor(bit / 64);
@@ -727,7 +743,7 @@ function tabletGet() {
       c[m[1]] = typeof TABLET_DEF[m[1]] === 'number' ? (parseFloat(m[2]) || 0) : m[2].trim();
     }
   } catch { /* henüz ayar yok */ }
-  let shim = false; try { shim = /^hama-cage$/.test(fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim()); } catch { /* yok */ }
+  let shim = false; try { shim = /^hama-(cage|comp)$/.test(fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim()); } catch { /* yok */ }
   return { cfg: c, devices: tabletDevices(), outputs: drmOutputs(), active: shim };
 }
 function tabletSet(o) {
@@ -1505,6 +1521,29 @@ async function printCancel(id) {
   if (!/^[A-Za-z0-9][\w.@-]*-\d+$/.test(String(id || ''))) return false;
   return (await runE('cancel', [id])).ok;
 }
+// Renk: istenen her iki durumda da açıkça söylenir. Söylenmezse yazıcının varsayılanı geçer ve birçok
+// sürücüde o "gri"dir (renkli seçilse bile siyah beyaz basılıyordu). Sürücülerin renk seçeneği adı ve
+// değerleri farklı (ColorModel=RGB/CMYK, ColorMode=Color, HPColorMode=..., CNIJColorMode=...):
+// yazıcının kendi seçeneklerinden (lpoptions -l) uygun olan bulunur.
+// Yalnız hem gri hem renkli seçeneği olan ayarlara dokunulur (ör. Brother BRMonoColor=Mono/FullColor)
+const COLOR_KEY = /colou?r|mono|outputmode/i;
+const IS_GRAY = /gray|grey|mono|black|kgray|bw\b|^b$|grayscale/i;
+const IS_COLOR = /^(rgb|cmyk|kcmy|cmy|rgbw|rgbk|color|colour|colou?rprint|fullcolou?r|auto(color)?|on|true)$|colou?r/i;
+async function colorOpts(name, color) {
+  const out = ['-o', 'print-color-mode=' + (color ? 'color' : 'monochrome')];
+  const r = await runE('lpoptions', ['-p', name, '-l'], 8000);
+  if (!r.ok) { out.push('-o', 'ColorModel=' + (color ? 'RGB' : 'Gray')); return out; }
+  for (const line of r.out.split('\n')) {
+    const m = line.match(/^([^/:\s]+)(?:\/[^:]*)?:\s*(.*)$/);
+    if (!m || !COLOR_KEY.test(m[1])) continue;
+    const vals = m[2].split(/\s+/).filter(Boolean).map((v) => v.replace(/^\*/, ''));
+    const col = vals.find((v) => IS_COLOR.test(v) && !IS_GRAY.test(v)), gray = vals.find((v) => IS_GRAY.test(v));
+    if (!col || !gray) continue;
+    const pick = color ? col : gray;
+    if (pick && /^[\w.+-]{1,64}$/.test(pick)) out.push('-o', `${m[1]}=${pick}`);
+  }
+  return out;
+}
 // Hazır PDF dosyasını yazıcıya gönder
 async function printFile(file, name, o = {}) {
   if (!hasCups()) return { ok: false, err: 'cups' };
@@ -1515,7 +1554,7 @@ async function printFile(file, name, o = {}) {
   if (o.pages && /^\s*\d+(\s*-\s*\d*)?(\s*,\s*\d+(\s*-\s*\d*)?)*\s*$/.test(o.pages)) a.push('-o', 'page-ranges=' + o.pages.replace(/\s+/g, ''));
   const sides = { long: 'two-sided-long-edge', short: 'two-sided-short-edge', one: 'one-sided' }[o.duplex];
   if (sides) a.push('-o', 'sides=' + sides);
-  if (o.color === false) a.push('-o', 'print-color-mode=monochrome', '-o', 'ColorModel=Gray');
+  a.push(...await colorOpts(name, o.color !== false));
   if (o.paper === 'A4' || o.paper === 'Letter' || o.paper === 'A5' || o.paper === 'Legal') a.push('-o', 'media=' + o.paper);
   a.push('--', file);
   const r = await runE('lp', a, 30000);
@@ -1537,6 +1576,13 @@ async function relUpStart() {
   const b = battery(); if (b.bat != null && !b.charging && b.bat < 50) return { error: 'battery' };
   return (await run('systemctl', ['start', '--no-block', `hama-release-upgrade@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
 }
+// Hama Rivo: Flatpak ve yardımcıları (hama-rivo@<kullanıcı>), yönetici + son 5 dakikadaki şifre onayı
+const rivoInstall = async () => {
+  if (isLive()) return { error: 'live' };
+  if (!isAdmin()) return { error: 'denied' };
+  if (!authOk()) return { error: 'auth' };
+  return (await run('systemctl', ['start', '--no-block', `hama-rivo@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
+};
 const printingInstall = async () => {
   if (!authOk()) return { error: 'auth' };
   return (await run('systemctl', ['start', '--no-block', `hama-packages@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
@@ -1552,5 +1598,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };
