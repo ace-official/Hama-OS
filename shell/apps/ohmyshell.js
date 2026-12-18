@@ -26,9 +26,6 @@
 .oms-fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;width:100%;padding-bottom:6px}
 .oms-fonts button{border:1px solid var(--w-line);border-radius:var(--r-s,8px);padding:9px 10px;text-align:left;color:var(--w-fg);background:var(--w-field)}
 .oms-fonts button b{display:block;font-size:20px;font-weight:500;line-height:1.1}.oms-fonts button small{font-size:11.5px;opacity:.75}
-.oms-jelly{grid-column:1/-1}.oms-jelly.on{border-color:var(--btn);box-shadow:inset 0 0 0 1px var(--btn)}
-.oms-jelly.on h3 svg{animation:omsJ 1.6s linear(0,0.039,0.142,0.286,0.453,0.624,0.786,0.93,1.047,1.135,1.194,1.226,1.233,1.222,1.197,1.162,1.123,1.083,1.045,1.013,0.986,0.966,0.953,0.947,0.946,0.949,0.955,0.963,0.973,0.982,0.991,0.998,1.004,1.008,1.011,1.013,1.013,1.012,1.01,1.008,1.006,1.004,1.002,1,0.999,0.998,0.997,0.997,1) infinite}
-@keyframes omsJ{0%{scale:1.25 .75}60%,100%{scale:1}}
 .oms-fonts button.on{border-color:var(--btn);box-shadow:inset 0 0 0 1px var(--btn);background:color-mix(in srgb,var(--btn) 12%,var(--w-card))}
 `;
   let styled = false;
@@ -41,7 +38,6 @@
     masa: SV('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M3 13l5-4 4 3 3-2 6 4"/>'),
     yazi: SV('<path d="M5 19l5.5-14h1L17 19M7.2 13.5h8.6"/><path d="M19 9v10"/>'),
     bas: SV('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>'),
-    jole: SV('<path d="M5 15c0-4.4 3.1-9 7-9s7 4.6 7 9c0 2.2-1.6 3-3.5 3-1.3 0-2.1-.8-3.5-.8s-2.2.8-3.5.8C6.6 18 5 17.2 5 15z"/><path d="M9.5 10.5c.4-1 1.2-1.6 2-1.8"/>'),
     geri: SV('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>'),
   };
 
@@ -71,8 +67,6 @@
       return `<div class="oms"><div class="oms-top"><span><b>Oh my Shell</b><small>${esc(t('Her şey anında uygulanır.'))}</small></span><span class="sp"></span>
         <button class="sbtn ghost" id="omsReset"><span style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;margin-right:6px">${IC.geri}</span>${esc(t('Varsayılana döndür'))}</button></div>
         <div class="oms-body">
-        <section class="oms-card oms-jelly${g('jelly') ? ' on' : ''}"><h3>${IC.jole}${esc(t('Jöle modu'))}</h3>
-          ${row('Her şey yay gibi', 'Pencereler zıplayarak açılır, sürüklerken sallanır, kapanırken ezilir. Menüler, raf ve başlatıcı da esner. Biraz garip, çok akıcı.', tog('jelly'), g('anim') === false)}</section>
         ${card('renk', 'Renkler', [
           row('Tema', '', seg('theme', [['acik', 'Açık'], ['koyu', 'Koyu']])),
           row('Vurgu rengi', 'Butonlar, seçili öğeler ve ikonlar. Gökkuşağı düğmesiyle istediğin rengi seç.', `<span class="oms-sw">${accents}</span>`),
