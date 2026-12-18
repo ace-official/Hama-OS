@@ -5,6 +5,12 @@ set -u
 export LC_ALL=C
 MARK=/var/lib/hama/security-setup
 command -v ufw >/dev/null || exit 0
+# Hone (1.4.0): yalnızca yerel ağlardan; keşif 47160/udp, bağlantı 47161/tcp. Her çalışmada eklenir
+# (var olan kural yeniden eklenmez), güvenlik duvarının açık/kapalı durumunu değiştirmez.
+for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do
+  ufw allow from "$net" to any port 47160 proto udp comment 'Hone: kesif' >/dev/null 2>&1
+  ufw allow from "$net" to any port 47161 proto tcp comment 'Hone' >/dev/null 2>&1
+done
 [ "${1:-}" = fw ] || [ ! -e "$MARK" ] || exit 0
 ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null

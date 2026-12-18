@@ -18,6 +18,7 @@ const audio = require('./audio');
 const sec = require('./security');
 const rivo = require('./rivo');
 const hone = require('./hone');
+const modem = require('./modem');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
@@ -675,6 +676,9 @@ torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev);
 // Hone: yerel ağdaki Hama bilgisayarlarıyla eşleşme ve gönderim (runtime/hone.js)
 hone.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:honeEvent', ev); }, dirs: () => sys.userDirs() });
 handle('hama:hone', async (op, a) => hone.call(String(op), a && typeof a === 'object' ? a : {}));
+// Mobil modem (SIM): ModemManager (runtime/modem.js)
+modem.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:modemEvent', ev); } });
+handle('hama:modem', async (op, a) => modem.call(String(op), a && typeof a === 'object' ? a : {}));
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir
 require('fs').promises.rm(path.join(require('os').homedir(), '.local', 'share', 'hama', 'ai'), { recursive: true, force: true }).catch(() => {});

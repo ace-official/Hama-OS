@@ -19,6 +19,9 @@ console-setup
 keyboard-configuration
 # Ağ, Bluetooth, güç
 network-manager
+# Mobil modem (SIM, 1.4.1): ModemManager ve operatör APN listesi
+modemmanager
+mobile-broadband-provider-info
 systemd-resolved
 wpasupplicant
 bluez

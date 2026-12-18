@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const CSS = `
-.hn{height:100%;display:flex;flex-direction:column;background:var(--w-bg);color:var(--w-fg);font-size:14px;overflow:auto;scrollbar-width:thin;container-type:inline-size}
+.hn{height:100%;width:100%;min-width:0;display:flex;flex-direction:column;background:var(--w-bg);color:var(--w-fg);font-size:14px;overflow:auto;scrollbar-width:thin;container-type:inline-size}
 .hn-in{padding:20px 24px 24px;display:flex;flex-direction:column;gap:22px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
 .hn-me{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;background:var(--w-card)}
 .hn-me .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--fill);color:var(--fill-fg);flex:none}

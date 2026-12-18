@@ -158,6 +158,7 @@ const I={
   photos:S('<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',F),
   calc:S('<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-5.97 4.06L14.09 6l1.41 1.41L16.91 6l1.06 1.06-1.41 1.41 1.41 1.41-1.06 1.06-1.41-1.4-1.41 1.41-1.06-1.06 1.41-1.41-1.41-1.42zM6.25 7.72h5v1.5h-5v-1.5zM11.5 16h-2v2H8v-2H6v-1.5h2v-2h1.5v2h2V16zm6.5 1.25h-5v-1.5h5v1.5zm0-2.5h-5v-1.5h5v1.5z"/>',F),
   saatler:S('<path d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39 6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 0 0 0-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>',F),
+  phone:S('<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>',F),
   hone:S('<path d="M4 4h12a1 1 0 0 1 1 1v3h-2V6H5v8h6v2H1.5a.5.5 0 0 1-.5-.5V15h2V5a1 1 0 0 1 1-1z"/><path d="M14 10h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm1 2v6h5v-6h-5z"/>',F),
   notes:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>',F),
   term:S('<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z"/>',F),
@@ -243,7 +244,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',phone:'#2E9D5B',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const WEBHOST={};
 const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
@@ -283,6 +284,7 @@ const APPS={
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
   saatler:{n:'Saatler',w:760,h:600,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('saatler',el.querySelector('.ahost'))}},
+  phone:{n:'Telefon',w:560,h:680,minW:360,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('phone',el.querySelector('.ahost'))}},
   hone:{n:'Hone',w:760,h:600,minW:380,minH:420,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('hone',el.querySelector('.ahost'))}},
   notes:{n:'Notlar',w:820,h:540,minW:360,minH:360,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('notes',el.querySelector('.ahost'))}},
 };
@@ -505,6 +507,16 @@ function honeRecv(ev){const n=ev.from.name;
   else if(ev.kind==='link')notify('hone',n,ev.text.slice(0,160),{acts:[['Kapat'],['Aç',()=>openInBrowser(ev.text)]]});
   else if(ev.kind==='clip')notify('hone',n,trUI('panosunu gönderdi; yapıştırabilirsin'),{acts:[['Tamam']]});
   else if(ev.kind==='file')notify('hone',n,ev.name,{acts:[['Klasörü göster',()=>showFolder(pdir(ev.path))],['Aç',()=>openFile(ev.path)]]})}
+/* Mobil modem (SIM): Telefon uygulaması yalnızca modem varken görünür; gelen SMS ve arama bildirimleri */
+var MODEM=null;
+function phoneApi(){const w=wins.phone;return w&&w._api}
+async function phoneOpen(o){openApp('phone');for(let i=0;i<20&&!phoneApi();i++)await new Promise(r=>setTimeout(r,100));const a=phoneApi();if(a&&a.open)a.open(o)}
+function modemSet(s){const was=!!(MODEM&&MODEM.present);MODEM=s;if(was!==!!(s&&s.present)){try{renderLauncher();renderPins()}catch{}}}
+if(H&&H.modem){H.modem('status').then(modemSet,()=>{});
+  H.onModem(ev=>{const a=phoneApi();if(a&&a.modem)try{a.modem(ev)}catch{}
+    if(ev.type==='status')modemSet(ev.status);
+    else if(ev.type==='sms')notify('phone',ev.sms.number,ev.sms.text.slice(0,160),{acts:[['Kapat'],['Yanıtla',()=>phoneOpen({thread:ev.sms.number})]]});
+    else if(ev.type==='ring')notify('phone',ev.call.number||trUI('Bilinmeyen numara'),trUI('Gelen arama'),{force:true,auto:30000,acts:[['Reddet',()=>H.modem('hangup',{id:ev.call.id})],['Cevapla',()=>{H.modem('accept',{id:ev.call.id});phoneOpen({tab:'call'})}]]})})}
 if(H&&H.onHone)H.onHone(ev=>{const w=wins.hone;if(w&&w._api&&w._api.hone)try{w._api.hone(ev)}catch{}
   if(ev.type==='pair')honePair(ev);
   else if(ev.type==='pairDone')hint(`${ev.name} ${trUI('ile eşleşildi')}`);
@@ -524,7 +536,7 @@ const PINS0=['acetalk','linkedin','x','instagram','discord'];
 const pins=()=>(st.pins||PINS0).filter(id=>/^f_/.test(id)?!!layoutGet().find(x=>typeof x!=='string'&&x.id===id):APPS[id]&&avail(id));
 // Hama Gear'ın içindeki araçlar (başlatıcıda ayrı görünmez)
 const GEAR=['fotografine','skizze','maksimumi','schnell'];
-const avail=id=>!GEAR.includes(id)&&(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
+const avail=id=>!GEAR.includes(id)&&(id!=='phone'||!!(MODEM&&MODEM.present))&&(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
 Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('writer')}<b>Belge</b><p>Belge, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.writer._p;APPS.writer._p=null;officeOpen('docs','writer',el.querySelector('.ohost'),f)}}},lcalc:{n:'Tablo',max:1,w:H?1060:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('lcalc')}<b>Tablo</b><p>Tablo, Hama OS kurulu bilgisayarda açılır.</p></div>`,
@@ -1483,7 +1495,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','hone','sysmon','security','printers','install'];
+const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','hone','phone','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
