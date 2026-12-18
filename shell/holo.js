@@ -67,232 +67,286 @@ float stars(vec2 g,float dens,float t){vec2 id=floor(g),f=fract(g)-.5;float sr=h
 
   /* =========================== Sahneler =========================== */
   const SCENES = [];
+  // Yumuşak hale (kristallerin arkasındaki ışık, flu ışık lekeleri)
+  const HALOF = `uniform vec3 uC;uniform float uA;varying vec2 vUv;void main(){float d=length(vUv-.5)*2.;float a=exp(-d*d*3.5)*(1.-smoothstep(.85,1.,d));gl_FragColor=vec4(uC*a*uA,1.);}`;
+  const HALOV = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+  // Flu ışık lekesi: kenarı hafif parlak disk (objektifte odak dışı ışık gibi)
+  const BOKF = `uniform vec3 uC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;if(r>1.)discard;float a=smoothstep(1.,.86,r)*(.55+.45*smoothstep(.5,.95,r));gl_FragColor=vec4(uC*a*vA,1.);}`;
 
-  // ---- Kristal: havada dönen, ışığa göre renk değiştiren kristaller ----
+  // ---- Kristal: cam gibi, içi ışıklı kuvars kristalleri ----
   SCENES.push({
-    id: 'kristal', n: 'Kristal', bg: '#141233',
-    pal: { a: '#6A5CFF', deep: '#0B0B22', mid: '#2A1F5C', glow: '#00C2D1', warm: '#FF6FAE' },
+    id: 'kristal', n: 'Kristal', bg: '#120F2E',
+    pal: { a: '#7B6CFF', deep: '#090818', mid: '#1E1A4A', glow: '#59E0F0', warm: '#FF7FB8' },
     make(T, ctx) {
-      const P = ctx.pal, scene = new T.Scene(), cam = new T.PerspectiveCamera(42, ctx.aspect, .1, 100);
-      cam.position.set(0, 0, 13);
+      const P = ctx.pal, scene = new T.Scene(), cam = new T.PerspectiveCamera(36, ctx.aspect, .1, 100);
+      cam.position.set(0, 0, 13.5);
       const U = { uT: { value: 0 }, uDay: { value: ctx.day }, uDeep: { value: v3(T, P.deep) }, uMid: { value: v3(T, P.mid) }, uGlow: { value: v3(T, P.glow) }, uWarm: { value: v3(T, P.warm) }, uA: { value: v3(T, P.a) }, uP: { value: new T.Vector2() } };
-      scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT,uDay;uniform vec3 uDeep,uMid,uGlow,uWarm;uniform vec2 uP;${NOISE}
+      scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT,uDay;uniform vec3 uDeep,uMid,uGlow,uWarm,uA;uniform vec2 uP;${NOISE}
         void main(){vec2 p=vUv-.5;p.x*=1.7;
-          vec3 c=mix(uDeep,uMid,smoothstep(-.1,1.1,vUv.y+.15*fbm3(vUv*2.+uT*.02)));
-          float g=exp(-dot(p-vec2(.25+uP.x*.03,.1-uP.y*.03),p-vec2(.25+uP.x*.03,.1-uP.y*.03))*3.);
-          float w=exp(-dot(p+vec2(.45,.25),p+vec2(.45,.25))*4.);
-          c+=uGlow*g*.35+uWarm*w*.22;
-          c=mix(c,c*1.6+vec3(.05),uDay*.35);
+          vec3 c=mix(uDeep,uMid,smoothstep(-.2,1.,vUv.y+.12*fbm3(vUv*1.6+uT*.015)));
+          vec2 g1=p-vec2(.38+uP.x*.02,.12-uP.y*.02),g2=p+vec2(.5,.3);
+          c+=uA*exp(-dot(g1,g1)*2.6)*.2+uWarm*exp(-dot(g2,g2)*3.)*.1+uGlow*exp(-dot(p,p)*1.2)*.03;
+          c=mix(c,c*1.45+vec3(.04),uDay*.35);
+          c*=1.-.35*dot(p*.8,p*.8);
           c+=(h21(vUv*vec2(1733.,977.)+fract(uT))-.5)/255.;
           gl_FragColor=vec4(c,1.);}`, U));
+      // Kuvars biçimi: altıgen gövde, iki ucu sivri
+      const quartz = (h, r, tip) => { const pts = [new T.Vector2(0, -h / 2 - tip * .6), new T.Vector2(r * .92, -h / 2), new T.Vector2(r, h * .1), new T.Vector2(r * .96, h / 2), new T.Vector2(0, h / 2 + tip)]; return new T.LatheGeometry(pts, 6); };
+      const geos = [quartz(2.2, .5, 1.1), quartz(1.4, .55, .9), quartz(3, .42, 1.2)];
       const mat = new T.ShaderMaterial({
         uniforms: U,
-        vertexShader: `varying vec3 vV;varying vec3 vW;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vV=mv.xyz;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*mv;}`,
-        fragmentShader: `precision highp float;varying vec3 vV;varying vec3 vW;uniform float uT,uDay;uniform vec3 uDeep,uGlow,uWarm,uA;
-          void main(){vec3 n=normalize(cross(dFdx(vV),dFdy(vV)));vec3 v=normalize(-vV);
-            float f=pow(1.-abs(dot(n,v)),2.);
-            vec3 ir=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+f*1.1+n.x*.35+n.y*.22+dot(vV,vec3(.07,.11,.04))+uT*.025));
-            ir=mix(ir,uA*1.2+.1,.3);
-            float l=.55+.45*max(dot(n,normalize(vec3(.4,.8,.5))),0.);
-            vec3 c=ir*l*(.75+.25*smoothstep(-3.,3.,vW.y))+uGlow*pow(f,2.)*.7+uWarm*pow(max(dot(reflect(-v,n),normalize(vec3(-.6,.3,.7))),0.),18.)*.9;
-            c=mix(c,uDeep*2.,.12);
-            gl_FragColor=vec4(c,1.);}`,
+        vertexShader: `varying vec3 vV;varying vec3 vL;void main(){vL=position;vec4 mv=modelViewMatrix*vec4(position,1.);vV=mv.xyz;gl_Position=projectionMatrix*mv;}`,
+        fragmentShader: `precision highp float;varying vec3 vV;varying vec3 vL;uniform float uT,uDay;uniform vec3 uDeep,uMid,uGlow,uWarm,uA;
+          vec3 env(vec3 r){vec3 c=mix(uDeep*1.4,uMid*2.2,smoothstep(-.6,.9,r.y));
+            c+=uA*1.6*smoothstep(.75,.98,dot(r,normalize(vec3(.6,.5,.6))));
+            c+=uWarm*1.2*smoothstep(.85,.99,dot(r,normalize(vec3(-.7,.15,.7))));
+            c+=vec3(1.)*smoothstep(.965,.99,dot(r,normalize(vec3(.2,.9,.4))));return c;}
+          void main(){vec3 n=normalize(cross(dFdx(vV),dFdy(vV)));vec3 v=normalize(-vV);float nv=abs(dot(n,v));
+            float f=pow(1.-nv,2.5);vec3 r=reflect(-v,n);
+            float core=exp(-dot(vL.xz,vL.xz)*3.)*(.6+.4*smoothstep(-2.,2.,vL.y));
+            vec3 body=mix(uA*.55,uGlow*.8,smoothstep(-1.5,1.8,vL.y))*(.55+1.1*core)+uDeep*.4;
+            vec3 ir=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+f*1.4+vL.y*.12+uT*.02));
+            vec3 c=body*(.45+.55*nv)+env(r)*(.18+.9*f)+ir*f*.35;
+            float fog=smoothstep(10.,26.,-vV.z);c=mix(c,mix(uDeep,uMid,.5)*1.1,fog*.75);
+            gl_FragColor=vec4(c*(1.+uDay*.15),1.);}`,
       });
-      const R = rng(7), shapes = [], geos = [new T.OctahedronGeometry(1, 0), new T.IcosahedronGeometry(1, 0), new T.OctahedronGeometry(1, 0)];
-      const spots = [[-4.6, 1.7, -1, 1.15], [3.9, 2.3, -2.5, .95], [5.2, -1.6, 0, 1.3], [-2.8, -2.4, 1, .8], [.6, .4, -4, 1.6], [-6.6, -.6, -5, 1.05], [7.6, .9, -6, 1], [-.9, 3.4, -6.5, .7], [1.9, -3.2, -3, .6]];
-      for (const [x, y, z, s] of spots) {
-        const g = geos[Math.floor(R() * 3)], m = new T.Mesh(g, mat);
-        m.position.set(x, y, z); m.scale.set(s, s * (g.type === 'OctahedronGeometry' ? 1.6 : 1), s);
-        m.rotation.set(R() * 3, R() * 3, R() * 3);
-        m.userData = { y, ph: R() * 6.28, rs: (R() - .5) * .25, bob: .25 + R() * .3 };
+      const R = rng(19), shapes = [], halos = [];
+      const halo = new T.PlaneGeometry(1, 1);
+      // [x, y, z, ölçek, biçim, eğim]
+      const spots = [[2.6, -.2, 0, 1.25, 2, .35], [4.2, .9, -1.5, .9, 0, -.4], [1.2, 1.4, -2.2, .75, 1, .8], [3.4, -2.1, 1.2, .6, 1, -.9],
+        [-4.8, 1.6, -3, .7, 0, .5], [-3.2, -2.2, -1, .55, 2, -.3], [-7.5, -.4, -7, .9, 2, .2], [7.8, 2.6, -8, .8, 0, -.6], [-1.2, 3.2, -9, .7, 1, .4], [.2, -3.6, -6, .6, 0, 1.1]];
+      for (const [x, y, z, s, gi, tilt] of spots) {
+        const m = new T.Mesh(geos[gi], mat);
+        m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.set(R() * .6, R() * 6, tilt);
+        m.userData = { y, ph: R() * 6.28, rs: (R() - .5) * .18 + .05, bob: .15 + R() * .25 };
         scene.add(m); shapes.push(m);
+        const hm = new T.Mesh(halo, new T.ShaderMaterial({ uniforms: { uC: { value: v3(T, R() > .5 ? P.a : P.glow) }, uA: { value: .22 * Math.min(1, s) } }, vertexShader: HALOV, fragmentShader: HALOF, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+        hm.position.set(x, y, z - 1.2); hm.scale.setScalar(s * 5); scene.add(hm); halos.push(hm);
       }
-      // Yükselen ışık tozları
-      const N = 260, pos = new Float32Array(N * 3), seed = new Float32Array(N);
-      for (let i = 0; i < N; i++) { pos[i * 3] = (R() - .5) * 26; pos[i * 3 + 1] = (R() - .5) * 14; pos[i * 3 + 2] = -8 + R() * 14; seed[i] = R(); }
+      // Yükselen ışık tozları ve flu ışık lekeleri
+      const N = 220, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+      for (let i = 0; i < N; i++) { pos[i * 3] = (R() - .5) * 30; pos[i * 3 + 1] = (R() - .5) * 16; pos[i * 3 + 2] = -10 + R() * 16; seed[i] = R(); }
       const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(pos, 3)); pg.setAttribute('seed', new T.BufferAttribute(seed, 1));
       const pts = new T.Points(pg, new T.ShaderMaterial({
         uniforms: { uT: U.uT, uC: { value: v3(T, P.glow) }, uS: { value: ctx.ps } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-        vertexShader: `uniform float uT,uS;attribute float seed;varying float vA;void main(){vec3 p=position;p.y=mod(p.y+7.+uT*(.12+seed*.2),14.)-7.;p.x+=sin(uT*.3+seed*20.)*.3;
-          vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(4.+seed*7.)/-mv.z*6.;vA=(.25+.75*seed)*smoothstep(7.,5.,abs(p.y))*(.6+.4*sin(uT*1.5+seed*40.));gl_Position=projectionMatrix*mv;}`,
+        vertexShader: `uniform float uT,uS;attribute float seed;varying float vA;void main(){vec3 p=position;p.y=mod(p.y+8.+uT*(.08+seed*.15),16.)-8.;p.x+=sin(uT*.25+seed*20.)*.3;
+          vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uS*(3.+seed*5.)/-mv.z*7.;vA=(.2+.8*seed)*smoothstep(8.,6.,abs(p.y))*(.6+.4*sin(uT*1.3+seed*40.));gl_Position=projectionMatrix*mv;}`,
         fragmentShader: DOTF,
       }));
       pts.frustumCulled = false; scene.add(pts);
+      const BN = 26, bp = new Float32Array(BN * 3), bs = new Float32Array(BN);
+      for (let i = 0; i < BN; i++) { bp[i * 3] = (R() - .5) * 20; bp[i * 3 + 1] = (R() - .5) * 11; bp[i * 3 + 2] = R() > .5 ? 9 + R() * 3 : -14 - R() * 6; bs[i] = R(); }
+      const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.BufferAttribute(bp, 3)); bg.setAttribute('seed', new T.BufferAttribute(bs, 1));
+      const bok = new T.Points(bg, new T.ShaderMaterial({
+        uniforms: { uT: U.uT, uC: { value: v3(T, P.a) }, uS: { value: ctx.ps } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: `uniform float uT,uS;attribute float seed;varying float vA;void main(){vec3 p=position;p.x+=sin(uT*.05+seed*9.)*.8;vec4 mv=modelViewMatrix*vec4(p,1.);
+          gl_PointSize=uS*(30.+seed*60.)*(p.z>0.?1.4:.6);vA=(p.z>0.?.035:.06)*(.6+.4*sin(uT*.2+seed*30.));gl_Position=projectionMatrix*mv;}`,
+        fragmentShader: BOKF,
+      }));
+      bok.frustumCulled = false; scene.add(bok);
       return {
         scene, cam,
         update(t, p) {
           U.uT.value = t; U.uP.value.set(p.x, p.y);
-          for (const m of shapes) { const d = m.userData; m.rotation.y += d.rs * .016; m.rotation.x += d.rs * .008; m.position.y = d.y + Math.sin(t * .35 + d.ph) * d.bob; }
-          cam.position.x = p.x * .9; cam.position.y = -p.y * .6; cam.lookAt(0, 0, -2);
+          for (const m of shapes) { const d = m.userData; m.rotation.y = d.ph + t * d.rs; m.position.y = d.y + Math.sin(t * .3 + d.ph) * d.bob; }
+          halos.forEach((h, i) => { h.position.y = shapes[i].position.y; h.lookAt(cam.position); });
+          cam.position.x = p.x * 1.1; cam.position.y = -p.y * .7; cam.lookAt(.8, 0, -2);
         },
-        dispose() { geos.forEach((g) => g.dispose()); mat.dispose(); pg.dispose(); pts.material.dispose(); },
+        dispose() { geos.forEach((g) => g.dispose()); mat.dispose(); halo.dispose(); halos.forEach((h) => h.material.dispose()); pg.dispose(); pts.material.dispose(); bg.dispose(); bok.material.dispose(); },
       };
     },
   });
 
-  // ---- Dalga: üzerinden süzülerek geçilen ışık ızgaralı tepeler ----
+  // ---- Dalga: ışıkla renk değiştiren, ipek gibi akan yüzey ----
   SCENES.push({
-    id: 'dalga', n: 'Dalga', bg: '#160F2E',
-    pal: { a: '#8A5CFF', deep: '#07061A', sky: '#1A1240', haze: '#C2457E', line: '#4FD6FF', sun: '#FFB36B' },
+    id: 'dalga', n: 'Dalga', bg: '#120C2C',
+    pal: { a: '#6E56F0', deep: '#07051A', mid: '#2A1D6E', glow: '#53D8F5', warm: '#FF79B0' },
     make(T, ctx) {
-      const P = ctx.pal, scene = new T.Scene(), cam = new T.PerspectiveCamera(55, ctx.aspect, .1, 120);
-      cam.position.set(0, 2.4, 9);
-      const U = { uT: { value: 0 }, uDay: { value: ctx.day }, uDeep: { value: v3(T, P.deep) }, uSky: { value: v3(T, P.sky) }, uHaze: { value: v3(T, P.haze) }, uLine: { value: v3(T, P.line) }, uSun: { value: v3(T, P.sun) }, uP: { value: new T.Vector2() }, uHor: { value: .5 } };
-      scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT,uDay,uHor;uniform vec3 uDeep,uSky,uHaze,uSun;uniform vec2 uP;${NOISE}
-        void main(){float y=vUv.y-uHor;
-          vec3 c=mix(uHaze*.9,uSky,smoothstep(0.,.35,y));c=mix(c,uDeep,smoothstep(.3,.6,y));
-          vec2 s=vec2((vUv.x-.5-uP.x*.02)*1.8,y-.1);float d=length(s);
-          float disk=smoothstep(.115,.108,d);
-          c=mix(c,uSun*.85+vec3(.08),disk*.92*(.75+.25*smoothstep(-.1,.1,s.y+.05)));c+=uSun*exp(-d*6.5)*.38;
-          c+=vec3(.9,.92,1.)*stars(vUv*vec2(260.,146.),.012,uT)*smoothstep(.05,.35,y)*.9;
-          c=mix(c,c*1.5+vec3(.06,.05,.08),uDay*.4);
-          c+=(h21(vUv*vec2(1733.,977.)+fract(uT))-.5)/255.;
-          gl_FragColor=vec4(c,1.);}`, U));
-      const g = new T.PlaneGeometry(80, 60, 200, 150); g.rotateX(-Math.PI / 2); g.translate(0, 0, -22);
+      const P = ctx.pal, scene = new T.Scene(), cam = new T.PerspectiveCamera(40, ctx.aspect, .1, 100);
+      const U = { uT: { value: 0 }, uDay: { value: ctx.day }, uDeep: { value: v3(T, P.deep) }, uMid: { value: v3(T, P.mid) }, uGlow: { value: v3(T, P.glow) }, uWarm: { value: v3(T, P.warm) }, uA: { value: v3(T, P.a) } };
+      scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT,uDay;uniform vec3 uDeep,uMid,uA;${NOISE}
+        void main(){vec3 c=mix(uDeep,uMid*.8,smoothstep(1.1,.2,vUv.y));c+=uA*.15*exp(-pow((vUv.y-.75)*3.,2.));
+          c=mix(c,c*1.4+vec3(.03),uDay*.3);c+=(h21(vUv*vec2(1733.,977.)+fract(uT))-.5)/255.;gl_FragColor=vec4(c,1.);}`, U));
+      const g = new T.PlaneGeometry(34, 22, 280, 180);
+      const HF = `float hgt(vec2 q,float t){float a=sin(q.x*.32+t*.22+1.6*sin(q.y*.21+t*.13));
+          float b=sin(q.y*.55-t*.18+q.x*.12+1.2*sin(q.x*.17-t*.1));
+          float c=sin((q.x+q.y)*.85+t*.35)*.18;return a*1.15+b*.6+c;}`;
       const mat = new T.ShaderMaterial({
-        uniforms: U, extensions: { derivatives: true },
-        vertexShader: `uniform float uT;varying vec2 vG;varying float vH;varying float vD;${NOISE}
-          void main(){vec3 p=position;vec2 q=vec2(p.x,p.z-uT*1.6);
-            float val=smoothstep(1.2,9.,abs(p.x));float h=(fbm(q*.09)*4.6-1.2)*val+fbm3(q*.4)*.35*val;
-            p.y=h;vG=q*.9;vH=h;vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-        fragmentShader: `precision highp float;varying vec2 vG;varying float vH;varying float vD;uniform vec3 uDeep,uHaze,uLine,uSky;uniform float uDay;
-          void main(){vec2 w=fwidth(vG);vec2 g=abs(fract(vG-.5)-.5)/max(w,1e-4);float l=1.-min(min(g.x,g.y),1.);
-            float fade=1.-smoothstep(10.,55.,vD);
-            vec3 lc=mix(uLine,uHaze*1.3,smoothstep(.5,3.5,vH));
-            vec3 c=uDeep*1.2+lc*l*(.35+.65*fade)+lc*.05*smoothstep(0.,3.,vH);
-            c=mix(c,mix(uHaze*.9,uSky,.3),smoothstep(18.,58.,vD));
-            gl_FragColor=vec4(c*(1.+uDay*.25),1.);}`,
+        uniforms: U,
+        vertexShader: `uniform float uT;varying vec3 vN;varying vec3 vV;varying vec2 vQ;${HF}
+          void main(){vec2 q=position.xy;float e=.08;float h=hgt(q,uT);
+            vec3 dx=vec3(e,0.,hgt(q+vec2(e,0.),uT)-h),dy=vec3(0.,e,hgt(q+vec2(0.,e),uT)-h);
+            vec3 n=normalize(cross(dx,dy));vec3 p=vec3(q,h);vQ=q;
+            vN=normalize(normalMatrix*n);vec4 mv=modelViewMatrix*vec4(p,1.);vV=mv.xyz;gl_Position=projectionMatrix*mv;}`,
+        fragmentShader: `precision highp float;varying vec3 vN;varying vec3 vV;varying vec2 vQ;uniform float uT,uDay;uniform vec3 uDeep,uMid,uGlow,uWarm,uA;
+          void main(){vec3 n=normalize(vN);vec3 v=normalize(-vV);if(dot(n,v)<0.)n=-n;float nv=max(dot(n,v),0.);
+            float f=pow(1.-nv,3.);
+            vec3 L1=normalize(vec3(-.4,.8,.5)),L2=normalize(vec3(.7,.2,.4));
+            float d1=max(dot(n,L1),0.),d2=max(dot(n,L2),0.);
+            vec3 h1=normalize(L1+v),h2=normalize(L2+v);
+            float s1=pow(max(dot(n,h1),0.),60.),s2=pow(max(dot(n,h2),0.),24.);
+            vec3 base=mix(uDeep*.8,uMid*1.25,d1*d1)+uA*.28*d2*d2;
+            vec3 ir=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+nv*1.3+vQ.x*.03+uT*.015));
+            ir=mix(ir,mix(uGlow,uWarm,.5+.5*sin(vQ.y*.2+uT*.1)),.45);
+            vec3 c=base+ir*(.04+.3*f)+vec3(.9,.95,1.)*s1*.32+uGlow*s2*.18;c=c/(1.+.3*max(c.r,max(c.g,c.b)));
+            float fog=smoothstep(8.,24.,-vV.z);c=mix(c,uMid*.75+uA*.12,fog*.9);
+            gl_FragColor=vec4(c*(1.+uDay*.15),1.);}`,
+        side: T.DoubleSide,
       });
-      const m = new T.Mesh(g, mat); m.frustumCulled = false; scene.add(m);
-      const look = new T.Vector3(), hor = new T.Vector3();
+      const m = new T.Mesh(g, mat); m.rotation.x = -Math.PI / 2.35; m.position.set(0, -2.2, -4); m.frustumCulled = false; scene.add(m);
       return {
         scene, cam,
-        update(t, p) {
-          U.uT.value = t; U.uP.value.set(p.x, p.y);
-          cam.position.x = p.x * 1.2; cam.position.y = 2.4 - p.y * .5; look.set(p.x * .4, 1.3, -20); cam.lookAt(look);
-          // Gök çizgisi ufukla hizalı olsun: uzak bir noktanın ekrandaki yüksekliği
-          hor.set(0, 0, -78).project(cam); U.uHor.value = Math.min(.9, Math.max(.1, hor.y * .5 + .5));
-        },
+        update(t, p) { U.uT.value = t; cam.position.set(p.x * .8, 1.6 - p.y * .4, 9); cam.lookAt(p.x * .2, -.6, -4); },
         dispose() { g.dispose(); mat.dispose(); },
       };
     },
   });
 
-  // ---- Yörünge: halkalı gezegen, halkadaki taneler gerçek yörünge hızlarıyla döner ----
+  // ---- Yörünge: halkalı gezegen, ince bantlı halka, küçük uydu ----
   SCENES.push({
     id: 'yorunge', n: 'Yörünge', bg: '#05060F',
-    pal: { a: '#D98A4E', p1: '#E2B07A', p2: '#9C5B3B', p3: '#F3DEC0', air: '#7FB2FF', ring: '#E9D3B0' },
+    pal: { a: '#D98A4E', p1: '#DDA56E', p2: '#8E4E2F', p3: '#F2DDBE', air: '#8DB8FF', ring: '#E6CFA6', neb: '#5B3FA8' },
     make(T, ctx) {
-      const P = ctx.pal, scene = new T.Scene(), cam = new T.PerspectiveCamera(38, ctx.aspect, .1, 400);
-      const U = { uT: { value: 0 }, uP1: { value: v3(T, P.p1) }, uP2: { value: v3(T, P.p2) }, uP3: { value: v3(T, P.p3) }, uAir: { value: v3(T, P.air) }, uL: { value: new T.Vector3(-.75, .35, .55).normalize() } };
-      scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT;${NOISE}
-        void main(){vec3 c=vec3(.006,.008,.02)+vec3(.03,.02,.06)*fbm3(vUv*3.+3.)*smoothstep(.9,.2,abs(vUv.y-.55-.2*vUv.x));gl_FragColor=vec4(c,1.);}`, {}));
+      const P = ctx.pal, scene = new T.Scene(), cam = new T.PerspectiveCamera(36, ctx.aspect, .1, 400);
+      const world = new T.Group(); world.rotation.set(.1, 0, .36); world.updateMatrixWorld();
+      const Lw = new T.Vector3(-.8, .3, .52).normalize();
+      const Lg = Lw.clone().applyQuaternion(world.quaternion.clone().invert());
+      const U = { uT: { value: 0 }, uP1: { value: v3(T, P.p1) }, uP2: { value: v3(T, P.p2) }, uP3: { value: v3(T, P.p3) }, uAir: { value: v3(T, P.air) }, uRing: { value: v3(T, P.ring) }, uNeb: { value: v3(T, P.neb) }, uL: { value: Lg }, uCam: { value: new T.Vector3() }, uP: { value: new T.Vector2() } };
+      scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT;uniform vec3 uNeb,uAir;uniform vec2 uP;${NOISE}
+        void main(){vec2 u=vUv+uP*.004;vec3 c=vec3(.005,.007,.016);
+          float n=fbm(u*vec2(2.2,1.4)+vec2(3.,uT*.004));float band=exp(-pow((u.y-.62+.25*(u.x-.5))*3.2,2.));
+          c+=uNeb*pow(n,2.2)*band*.55+uAir*pow(fbm3(u*5.+7.),3.)*band*.12;
+          c+=vec3(1.,.85,.7)*exp(-length((u-vec2(-.05,.75))*vec2(1.7,1.))*3.)*.18;
+          c+=(h21(u*vec2(1733.,977.)+fract(uT))-.5)/255.;gl_FragColor=vec4(c,1.);}`, U));
       const R = rng(11);
-      // Yıldızlar
-      const SN = 1600, sp = new Float32Array(SN * 3), ss = new Float32Array(SN);
+      const SN = 2200, sp = new Float32Array(SN * 3), ss = new Float32Array(SN);
       for (let i = 0; i < SN; i++) { const u = R() * 2 - 1, a = R() * 6.283, r = 150; sp[i * 3] = r * Math.sqrt(1 - u * u) * Math.cos(a); sp[i * 3 + 1] = r * u; sp[i * 3 + 2] = r * Math.sqrt(1 - u * u) * Math.sin(a); ss[i] = R(); }
       const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('seed', new T.BufferAttribute(ss, 1));
       const stars = new T.Points(sg, new T.ShaderMaterial({
-        uniforms: { uT: U.uT, uC: { value: new T.Vector3(.85, .9, 1) }, uS: { value: ctx.ps } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-        vertexShader: `uniform float uT,uS;attribute float seed;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=uS*(1.+pow(seed,6.)*3.5);vA=(.25+.75*pow(seed,3.))*(.75+.25*sin(uT*(1.+seed*2.)+seed*80.));gl_Position=projectionMatrix*mv;}`,
+        uniforms: { uT: U.uT, uC: { value: new T.Vector3(.9, .93, 1) }, uS: { value: ctx.ps } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+        vertexShader: `uniform float uT,uS;attribute float seed;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=uS*(1.+pow(seed,8.)*4.);vA=(.15+.85*pow(seed,4.))*(.8+.2*sin(uT*(1.+seed*2.)+seed*80.));gl_Position=projectionMatrix*mv;}`,
         fragmentShader: DOTF,
       }));
-      stars.frustumCulled = false; scene.add(stars);
-      const world = new T.Group(); world.rotation.z = .38; world.rotation.x = .08; scene.add(world);
-      // Gezegen
-      const pg = new T.SphereGeometry(2.4, 128, 96);
+      stars.frustumCulled = false; scene.add(stars); scene.add(world);
+      const RIN = 3.15, ROUT = 6.1, PR = 2.4;
+      // Gezegen: bantlar ve fırtınalar gölgelendiricide döner; halkanın gölgesi düşer
+      const pg = new T.SphereGeometry(PR, 128, 96);
       const pm = new T.ShaderMaterial({
         uniforms: U,
-        vertexShader: `varying vec3 vN;varying vec3 vP;varying vec3 vV;void main(){vN=normalize(normalMatrix*normal);vP=position;vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
-        fragmentShader: `precision highp float;varying vec3 vN;varying vec3 vP;varying vec3 vV;uniform float uT;uniform vec3 uP1,uP2,uP3,uAir,uL;${NOISE}
-          void main(){vec3 n=normalize(vN);float lat=vP.y/2.4;float lon=atan(vP.z,vP.x);
-            float w=fbm(vec2(lon*2.+uT*.01,lat*6.))*.35;float b=lat*7.+w*3.+fbm3(vec2(lon*6.-uT*.02,lat*30.))*.4;
-            vec3 c=mix(uP1,uP2,.5+.5*sin(b*3.1));c=mix(c,uP3,smoothstep(.55,.95,.5+.5*sin(b*1.7+1.)));
-            float st=exp(-pow((lat+.22)*14.,2.))*exp(-pow(mod(lon+uT*.004,6.283)-2.,2.)*2.);c=mix(c,uP2*1.2,st*.7);
-            float d=dot(n,uL);float li=smoothstep(-.15,.6,d);
-            float f=pow(1.-max(dot(n,normalize(vV)),0.),3.);
-            vec3 col=c*li*1.15+uAir*f*smoothstep(-.3,.4,d)*.6;
+        vertexShader: `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `precision highp float;varying vec3 vP;uniform float uT;uniform vec3 uP1,uP2,uP3,uAir,uL,uCam;${NOISE}
+          float ringA(float r){return smoothstep(${RIN.toFixed(2)},${(RIN + .4).toFixed(2)},r)*smoothstep(${ROUT.toFixed(2)},${(ROUT - .6).toFixed(2)},r)*(1.-.85*exp(-pow((r-4.72)*14.,2.)))*(.5+.5*vn(vec2(r*18.,.5)));}
+          void main(){vec3 n=normalize(vP);float lat=n.y;float lon=atan(n.z,n.x)+uT*.025;
+            float w=fbm(vec2(lon*2.,lat*5.))*.5;float b=lat*8.+w*2.6+fbm3(vec2(lon*7.,lat*34.))*.35;
+            vec3 c=mix(uP1,uP2,.5+.5*sin(b*2.7));c=mix(c,uP3,smoothstep(.45,.95,.5+.5*sin(b*1.5+1.2)));
+            float st=exp(-pow((lat+.25)*12.,2.))*exp(-pow(mod(lon,6.283)-2.2,2.)*3.);c=mix(c,uP2*1.15+.05,st*.8);
+            c*=.9+.2*vn(vec2(lon*40.,lat*90.));
+            vec3 v=normalize(uCam-vP);float d=dot(n,uL);float li=smoothstep(-.12,.5,d)*(.55+.45*max(dot(n,v),0.));
+            float sh=1.;if(abs(uL.y)>.01){float t=-vP.y/uL.y;if(t>0.){vec3 q=vP+uL*t;sh=1.-ringA(length(q.xz))*.75;}}
+            float rim=pow(1.-max(dot(n,v),0.),3.);
+            vec3 col=c*li*sh*1.2+uAir*rim*smoothstep(-.3,.4,d)*.55;
             gl_FragColor=vec4(col,1.);}`,
       });
       const planet = new T.Mesh(pg, pm); world.add(planet);
-      // Atmosfer
-      const ag = new T.SphereGeometry(2.62, 64, 48);
+      const ag = new T.SphereGeometry(PR * 1.08, 64, 48);
       const am = new T.ShaderMaterial({
         uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide,
-        vertexShader: `varying vec3 vN;varying vec3 vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
-        fragmentShader: `precision highp float;varying vec3 vN;varying vec3 vV;uniform vec3 uAir,uL;void main(){float f=pow(max(dot(normalize(vN),normalize(-vV)),0.),3.5);float d=smoothstep(-.4,.5,dot(normalize(vN),uL));gl_FragColor=vec4(uAir*f*d*.9,1.);}`,
+        vertexShader: `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `precision highp float;varying vec3 vP;uniform vec3 uAir,uL,uCam;void main(){vec3 n=normalize(vP);vec3 v=normalize(uCam-vP);float f=pow(max(dot(-n,v),0.),4.);float d=smoothstep(-.35,.5,dot(n,uL));gl_FragColor=vec4(uAir*f*d*.8,1.);}`,
       });
       world.add(new T.Mesh(ag, am));
-      // Halka: her tane kendi yarıçapına göre döner (iç taneler daha hızlı)
-      const RN = 14000, rp = new Float32Array(RN * 3), rs = new Float32Array(RN);
-      for (let i = 0; i < RN; i++) {
-        let r = 3.3 + Math.pow(R(), .8) * 2.6; if (r > 4.55 && r < 4.72) r += .25; // Boşluk
-        rp[i * 3] = r; rp[i * 3 + 1] = R() * 6.283; rp[i * 3 + 2] = (R() - .5) * .05; rs[i] = R();
-      }
-      const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(rp, 3)); rg.setAttribute('seed', new T.BufferAttribute(rs, 1));
+      // Halka: ince bantlar, Cassini boşluğu, gezegenin gölgesi; ışık alan ve almayan yüz farklı
+      const rg = new T.RingGeometry(RIN, ROUT, 256, 1); rg.rotateX(-Math.PI / 2);
       const rm = new T.ShaderMaterial({
+        uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
+        vertexShader: `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `precision highp float;varying vec3 vP;uniform vec3 uRing,uL,uCam;${NOISE}
+          void main(){float r=length(vP.xz);
+            float a=smoothstep(${RIN.toFixed(2)},${(RIN + .4).toFixed(2)},r)*smoothstep(${ROUT.toFixed(2)},${(ROUT - .6).toFixed(2)},r)*(1.-.92*exp(-pow((r-4.72)*14.,2.)));
+            float bands=.45+.55*vn(vec2(r*18.,.5))*(.6+.4*vn(vec2(r*55.,2.)));a*=bands;
+            float t=dot(vP,uL);vec3 cl=vP-uL*t;float sh=(t<0.&&length(cl)<${PR.toFixed(2)})?.1:1.;
+            float lit=(sign(uL.y)==sign(uCam.y))?1.:.45;
+            vec3 c=uRing*(.55+.45*vn(vec2(r*7.,9.)))*sh*lit*1.1;
+            gl_FragColor=vec4(c,a*.85);}`,
+      });
+      const ring = new T.Mesh(rg, rm); ring.renderOrder = 2; world.add(ring);
+      // Halkada parıldayan seyrek taneler
+      const RN = 2600, rp = new Float32Array(RN * 3), rs = new Float32Array(RN);
+      for (let i = 0; i < RN; i++) { let r = RIN + .3 + R() * (ROUT - RIN - .5); if (Math.abs(r - 4.72) < .12) r += .3; rp[i * 3] = r; rp[i * 3 + 1] = R() * 6.283; rp[i * 3 + 2] = (R() - .5) * .04; rs[i] = R(); }
+      const rpg = new T.BufferGeometry(); rpg.setAttribute('position', new T.BufferAttribute(rp, 3)); rpg.setAttribute('seed', new T.BufferAttribute(rs, 1));
+      const rpm = new T.ShaderMaterial({
         uniforms: { uT: U.uT, uC: { value: v3(T, P.ring) }, uS: { value: ctx.ps }, uL: U.uL }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-        vertexShader: `uniform float uT,uS;uniform vec3 uL;attribute float seed;varying float vA;void main(){float r=position.x;float a=position.y+uT*1.1/pow(r,1.5);
+        vertexShader: `uniform float uT,uS;uniform vec3 uL;attribute float seed;varying float vA;void main(){float r=position.x;float a=position.y+uT*.9/pow(r,1.5);
           vec3 p=vec3(cos(a)*r,position.z,sin(a)*r);vec4 mv=modelViewMatrix*vec4(p,1.);
-          vec3 wp=(modelMatrix*vec4(p,1.)).xyz;vec3 wl=normalize(uL);float sh=1.;
-          float t=dot(wp,wl);vec3 cl=wp-wl*t;if(t<0.&&length(cl)<2.4)sh=.12;
-          gl_PointSize=uS*(1.2+seed*1.8)*18./-mv.z;vA=(.35+.65*seed)*sh*(.65+.35*sin(r*9.));gl_Position=projectionMatrix*mv;}`,
+          float t=dot(p,uL);float sh=(t<0.&&length(p-uL*t)<2.4)?.05:1.;
+          gl_PointSize=uS*(1.+seed*1.4)*14./-mv.z;vA=pow(seed,3.)*.7*sh;gl_Position=projectionMatrix*mv;}`,
         fragmentShader: DOTF,
       });
-      const ring = new T.Points(rg, rm); ring.frustumCulled = false; world.add(ring);
-      // Halkanın yarı saydam gövdesi (taneler arasında boşluk kalmasın)
-      const bg2 = new T.RingGeometry(3.25, 6, 192, 1); bg2.rotateX(-Math.PI / 2);
-      const bm = new T.ShaderMaterial({
-        uniforms: { uC: { value: v3(T, P.ring) }, uL: U.uL }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+      const rpts = new T.Points(rpg, rpm); rpts.frustumCulled = false; rpts.renderOrder = 3; world.add(rpts);
+      // Uydu
+      const mg = new T.SphereGeometry(.26, 48, 32);
+      const mm = new T.ShaderMaterial({
+        uniforms: U,
         vertexShader: `varying vec3 vP;varying vec3 vW;void main(){vP=position;vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `precision highp float;varying vec3 vP;varying vec3 vW;uniform vec3 uC,uL;${NOISE}void main(){float r=length(vP.xz);
-          float a=smoothstep(3.25,3.6,r)*smoothstep(6.,5.4,r)*(1.-smoothstep(.0,.08,.09-abs(r-4.68)))*(.45+.55*vn(vec2(r*14.,.5)));
-          vec3 wl=normalize(uL);float t=dot(vW,wl);float sh=(t<0.&&length(vW-wl*t)<2.4)?.15:1.;
-          gl_FragColor=vec4(uC*a*.16*sh,1.);}`,
+        fragmentShader: `precision highp float;varying vec3 vP;uniform vec3 uL;${NOISE}void main(){vec3 n=normalize(vP);float d=smoothstep(-.05,.6,dot(n,uL));
+          float k=.55+.45*fbm3(n.xy*6.+n.z*3.);gl_FragColor=vec4(vec3(.78,.76,.74)*k*d,1.);}`,
       });
-      world.add(new T.Mesh(bg2, bm));
+      const moon = new T.Mesh(mg, mm); world.add(moon);
+      const cl = new T.Vector3();
       return {
         scene, cam,
         update(t, p) {
-          U.uT.value = t; planet.rotation.y = t * .03;
-          cam.position.set(1.2 + p.x * 1.4, 1.6 - p.y * 1, 15.5); cam.lookAt(1.6 + p.x * .3, .1, 0);
-          stars.rotation.y = t * .002;
+          U.uT.value = t; U.uP.value.set(p.x, p.y);
+          const ma = 2.4 + t * .04; moon.position.set(Math.cos(ma) * 8.4, Math.sin(ma) * .5, Math.sin(ma) * 8.4);
+          cam.position.set(1.2 + p.x * 1.4, 1.6 - p.y * 1, 15.5); cam.lookAt(-1.2 + p.x * .3, .4, 0);
+          cl.copy(cam.position); world.worldToLocal(cl); U.uCam.value.copy(cl);
+          stars.rotation.y = t * .0015;
         },
-        dispose() { [sg, pg, ag, rg, bg2].forEach((x) => x.dispose()); [stars.material, pm, am, rm, bm].forEach((x) => x.dispose()); },
+        dispose() { [sg, pg, ag, rg, rpg, mg].forEach((x) => x.dispose()); [stars.material, pm, am, rm, rpm, mm].forEach((x) => x.dispose()); },
       };
     },
   });
 
-  // ---- Kutup: dağların ve gölün üstünde dalgalanan kuzey ışıkları ----
+  // ---- Kutup: sivri dağlar, çam siluetleri ve gölün üstünde kuzey ışıkları ----
   SCENES.push({
     id: 'kutup', n: 'Kutup', bg: '#06101C',
-    pal: { a: '#3FE0A0', sky: '#030812', low: '#123049', aur2: '#2FB4FF', aur3: '#B26BFF' },
+    pal: { a: '#45E6A4', sky: '#02060F', low: '#0E2740', aur2: '#33B9FF', aur3: '#C46BFF' },
     make(T, ctx) {
       const P = ctx.pal, scene = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       const U = { uT: { value: 0 }, uP: { value: new T.Vector2() }, uAsp: { value: ctx.aspect }, uA: { value: v3(T, P.a) }, uSky: { value: v3(T, P.sky) }, uLow: { value: v3(T, P.low) }, uA2: { value: v3(T, P.aur2) }, uA3: { value: v3(T, P.aur3) } };
       scene.add(bgQuad(T, `precision highp float;varying vec2 vUv;uniform float uT,uAsp;uniform vec2 uP;uniform vec3 uA,uSky,uLow,uA2,uA3;${NOISE}
-        float ridge(float x,float o,float a,float s){return o+a*fbm3(vec2(x*s,o*9.))+a*.3*vn(vec2(x*s*6.,o));}
-        vec3 sky(vec2 u){vec3 c=mix(uLow,uSky,smoothstep(.12,.8,u.y));
-          c+=vec3(.9,.95,1.)*stars(u*vec2(170.*uAsp,170.),.03,uT)*smoothstep(.25,.6,u.y);
-          float x=u.x*uAsp;
+        float rdg(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*(1.-abs(2.*vn(p)-1.));p*=2.1;a*=.5;}return v;}
+        vec3 aur(vec2 u,float x){vec3 c=vec3(0.);
           for(int i=0;i<3;i++){float fi=float(i);
-            float base=.44+fi*.07+.1*fbm3(vec2(x*.6+uT*.022+fi*3.1,fi*1.3+uT*.008));
-            float d=u.y-base;float k=d>0.?exp(-d*(4.5+fi*2.5)):exp(-d*d*500.);
-            float w=fbm3(vec2(x*1.4+fi,uT*.07+fi));
-            float rays=pow(fbm3(vec2(x*26.+w*7.+fi*7.,uT*.28)),2.)*2.6;
-            vec3 ac=mix(uA,i==0?uA2:uA3,smoothstep(.0,.3,d)+fi*.15);
-            c+=ac*k*rays*(.95-fi*.28)*(.8+.2*sin(uT*.35+fi*2.));}
+            float warp=fbm3(vec2(x*.8+uT*.02+fi*2.3,fi+uT*.01));
+            float base=.43+fi*.06+.13*(warp-.5)*2.+.04*sin(x*1.3+uT*.05+fi);
+            float d=u.y-base;float k=d>0.?exp(-d*(3.6+fi*1.8)):exp(-d*d*700.);
+            float xr=x+warp*.9;
+            float rays=pow(fbm3(vec2(xr*24.+fi*7.,uT*.22)),1.6)*1.9+.15;
+            vec3 ac=mix(uA,i==0?uA2:uA3,smoothstep(.02,.28,d));ac=mix(ac,uA3,smoothstep(.2,.45,d)*.6);
+            c+=ac*k*rays*(.85-fi*.22)*(.8+.2*sin(uT*.3+fi*2.));}
           return c;}
-        vec3 land(vec2 u,vec3 c,float x){
-          float r1=ridge(x+uP.x*.04,.27,.13,.75),r2=ridge(x+uP.x*.08+4.,.2,.07,1.5);
-          vec3 far=mix(uLow,uSky,.35)*.75+uA*.04;
-          if(u.y<r1)c=mix(far,far*.6,smoothstep(r1,r1-.12,u.y))+uA*exp(-(r1-u.y)*90.)*.12;
-          if(u.y<r2)c=uSky*.5+uA*exp(-(r2-u.y)*120.)*.05;
-          return c;}
-        void main(){vec2 u=vUv;vec2 sp=u+vec2(uP.x*.01,-uP.y*.008);float lake=.165;vec3 c;float x=u.x*uAsp;
-          if(u.y>lake){c=land(u,sky(sp),x);}
-          else{float dy=lake-u.y;vec2 ru=vec2(sp.x+.003*sin(u.y*260.+uT*1.3)*smoothstep(0.,.12,dy),lake+dy*2.4);
-            c=land(ru,sky(ru),ru.x*uAsp)*.5;c*=1.-smoothstep(0.,.17,dy)*.6;c+=uA*.015;}
+        vec3 sky(vec2 u){vec3 c=mix(uLow*1.1,uSky,smoothstep(.1,.85,u.y));
+          float mw=exp(-pow((u.y-.78+(u.x-.5)*.35)*5.,2.))*fbm3(u*vec2(6.,9.));c+=vec3(.06,.07,.1)*mw;
+          vec2 sg=u*vec2(190.*uAsp,190.);c+=vec3(.92,.95,1.)*stars(sg,.03,uT)*smoothstep(.3,.65,u.y);
+          c+=vec3(1.)*stars(u*vec2(60.*uAsp,60.),.025,uT*.7)*smoothstep(.35,.7,u.y)*1.4;
+          return c+aur(u,u.x*uAsp);}
+        // Dağlar: sivri sırtlar; tepeleri gökteki ışığı alır
+        vec4 land(vec2 u,float x,vec3 glow){vec4 o=vec4(0.);
+          float r1=rdg(vec2(x*.5+uP.x*.03,1.)),r2=rdg(vec2(x*1.+uP.x*.06+5.,3.));float h1=.2+.44*pow(r1,1.6);float h2=.17+.2*pow(r2,1.5);
+          float tree=.165+.012*vn(vec2(x*3.,7.));float cx=x*34.+uP.x*3.;float id=floor(cx);float fx=fract(cx)-.5;float th=.02+.035*h21(vec2(id,2.));
+          float tw=(1.-(u.y-tree)/th)*.42;float jag=.06*step(.5,fract((u.y-tree)/th*5.));
+          if(u.y<tree+th&&abs(fx)<tw-jag&&u.y>tree)o=vec4(uSky*.25,1.);
+          if(u.y<h2&&o.a<1.)o=vec4(mix(uLow*.45,uSky*.6,smoothstep(h2,h2-.1,u.y))+glow*exp(-(h2-u.y)*70.)*.25,1.);
+          if(u.y<h1&&o.a<1.)o=vec4(mix(uLow*.85+glow*.08,uLow*.5,smoothstep(h1,h1-.14,u.y))+glow*exp(-(h1-u.y)*45.)*.45,1.);
+          if(u.y<tree&&o.a<1.)o=vec4(uSky*.25,1.);
+          return o;}
+        void main(){vec2 u=vUv;vec2 sp=u+vec2(uP.x*.008,-uP.y*.006);float lake=.14;float x=u.x*uAsp;vec3 c;
+          vec3 glow=uA*.9+uA2*.3;
+          if(u.y>lake){c=sky(sp);vec4 l=land(u,x,glow);c=mix(c,l.rgb,l.a);}
+          else{float dy=lake-u.y;float rip=.006*sin(u.y*300.+uT*1.4+sin(x*40.)*2.)*smoothstep(0.,.1,dy);
+            vec2 ru=vec2(sp.x+rip,lake+dy*2.3);vec3 rc=sky(ru);vec4 l=land(vec2(u.x+rip,ru.y),x,glow);rc=mix(rc,l.rgb,l.a);
+            c=rc*(.42-.18*smoothstep(0.,.14,dy))+uA*.012;c+=uA*.06*pow(max(0.,sin(u.y*600.+x*30.+uT)),12.)*smoothstep(.14,0.,dy);}
           c+=(h21(u*vec2(1733.,977.)+fract(uT))-.5)/255.;
           gl_FragColor=vec4(c,1.);}`, U));
       return {
