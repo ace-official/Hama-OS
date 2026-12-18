@@ -200,7 +200,9 @@ function micCheck() {
 
 function watch() {
   if (sub) return;
-  try { sub = spawn('pactl', ['subscribe'], { env: { ...process.env, LC_ALL: 'C' } }); } catch { sub = null; }
+  // Kabuk kapanınca/çökünce izleyici öksüz kalmasın (setpriv --pdeathsig)
+  const SP = require('fs').existsSync('/usr/bin/setpriv');
+  try { sub = spawn(SP ? 'setpriv' : 'pactl', SP ? ['--pdeathsig', 'KILL', 'pactl', 'subscribe'] : ['subscribe'], { env: { ...process.env, LC_ALL: 'C' } }); } catch { sub = null; }
   if (!sub) return;
   let buf = '';
   sub.stdout.on('data', (d) => {

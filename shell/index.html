@@ -97,7 +97,6 @@ const I={
   pencil:S('<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',F),
   crop:S('<path d="M17 15h2V7a2 2 0 0 0-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10a2 2 0 0 0 2 2h10v4h2v-4h4v-2H7z"/>',F),
   rec:S('<circle cx="12" cy="12" r="5.5" fill="#E5484D"/><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/>',F),
-  lock:S('<path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9V6zm3 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>',F),
   ofText:S('<path d="M5 4v3h5.5v12h3V7H19V4z"/>',F),
   ofRect:S('<path d="M3 5v14h18V5H3zm16 12H5V7h14v10z"/>',F),
   ofEll:S('<path d="M12 4C6.48 4 2 7.58 2 12s4.48 8 10 8 10-3.58 10-8-4.48-8-10-8zm0 14c-4.41 0-8-2.69-8-6s3.59-6 8-6 8 2.69 8 6-3.59 6-8 6z"/>',F),
@@ -140,7 +139,6 @@ const I={
   up:S('<path d="m7.4 15.4 4.6-4.6 4.6 4.6 1.4-1.4-6-6-6 6z"/>',F),
   down2:S('<path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/>',F),
   search:S('<path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>',F),
-  camera:S('<path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/>',F),
   launch:S('<rect x="2" y="2" width="9" height="9" rx="1.6"/><rect x="13" y="2" width="9" height="9" rx="1.6"/><rect x="2" y="13" width="9" height="9" rx="1.6"/><circle cx="17.5" cy="17.5" r="4.6"/>',F),
   linkedin:S('<rect x="1" y="1" width="22" height="22" rx="3" fill="#fff"/><path fill="#0A66C2" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>'),
   x:S('<rect width="24" height="24" rx="5.5" fill="#000"/><path fill="#fff" transform="translate(5.5 5.5) scale(.5417)" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>'),
@@ -284,7 +282,6 @@ const APPS={
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
   saatler:{n:'Saatler',w:760,h:600,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('saatler',el.querySelector('.ahost'))}},
-  phone:{n:'Telefon',w:560,h:680,minW:360,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('phone',el.querySelector('.ahost'))}},
   hone:{n:'Hone',w:760,h:600,minW:380,minH:420,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('hone',el.querySelector('.ahost'))}},
   notes:{n:'Notlar',w:820,h:540,minW:360,minH:360,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('notes',el.querySelector('.ahost'))}},
 };
@@ -515,6 +512,7 @@ function modemSet(s){const was=!!(MODEM&&MODEM.present);MODEM=s;if(was!==!!(s&&s
 if(H&&H.modem){H.modem('status').then(modemSet,()=>{});
   H.onModem(ev=>{const a=phoneApi();if(a&&a.modem)try{a.modem(ev)}catch{}
     if(ev.type==='status')modemSet(ev.status);
+    else if(!isInstalled('phone'))return;
     else if(ev.type==='sms')notify('phone',ev.sms.number,ev.sms.text.slice(0,160),{acts:[['Kapat'],['Yanıtla',()=>phoneOpen({thread:ev.sms.number})]]});
     else if(ev.type==='ring')notify('phone',ev.call.number||trUI('Bilinmeyen numara'),trUI('Gelen arama'),{force:true,auto:30000,acts:[['Reddet',()=>H.modem('hangup',{id:ev.call.id})],['Cevapla',()=>{H.modem('accept',{id:ev.call.id});phoneOpen({tab:'call'})}]]})})}
 if(H&&H.onHone)H.onHone(ev=>{const w=wins.hone;if(w&&w._api&&w._api.hone)try{w._api.hone(ev)}catch{}
@@ -536,7 +534,7 @@ const PINS0=['acetalk','linkedin','x','instagram','discord'];
 const pins=()=>(st.pins||PINS0).filter(id=>/^f_/.test(id)?!!layoutGet().find(x=>typeof x!=='string'&&x.id===id):APPS[id]&&avail(id));
 // Hama Gear'ın içindeki araçlar (başlatıcıda ayrı görünmez)
 const GEAR=['fotografine','skizze','maksimumi','schnell'];
-const avail=id=>!GEAR.includes(id)&&(id!=='phone'||!!(MODEM&&MODEM.present))&&(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
+const avail=id=>!GEAR.includes(id)&&(id!=='install'||!H||!!st.live)&&(!(BUILTIN_WEB[id]||(APPS[id]&&APPS[id].store))||isInstalled(id));
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
 Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('writer')}<b>Belge</b><p>Belge, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.writer._p;APPS.writer._p=null;officeOpen('docs','writer',el.querySelector('.ohost'),f)}}},lcalc:{n:'Tablo',max:1,w:H?1060:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('lcalc')}<b>Tablo</b><p>Tablo, Hama OS kurulu bilgisayarda açılır.</p></div>`,
@@ -1495,7 +1493,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','hone','phone','sysmon','security','printers','install'];
+const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','hone','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -2116,6 +2114,9 @@ const NATIVE=[
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#868E9B"/><rect x="4.5" y="4.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><rect x="9.5" y="4.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><rect x="14.5" y="4.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="14.5" y="4.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><rect x="4.5" y="9.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><rect x="9.5" y="9.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><path d="M11.5 11.1l.6-.5v2.6" stroke="#2F6FB8" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="14.5" y="9.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="14.5" y="9.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><rect x="4.5" y="14.5" width="4.6" height="4.6" rx=".5" fill="#F7F8FA" opacity=".95"/><path d="M6.1 16.1c.4-.5 1.6-.5 1.6.3 0 .6-1.6 1.3-1.6 1.8h1.7" stroke="#1F7A4D" stroke-width=".7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="14.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="9.5" y="14.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><rect x="14.5" y="14.5" width="4.6" height="4.6" rx=".7" fill="#C9CDD4"/><rect x="14.5" y="14.5" width="4.6" height="3.9" rx=".7" fill="#E4E7EC"/><path d="M16.3 18.1v-2.6l1.6.7-1.6.7" stroke="#C2413B" stroke-width=".55" fill="#E0463F" stroke-linejoin="round"/></svg>',
    long:'Mines; mayınlara basmadan tüm kareleri açmaya çalıştığın klasik bulmacadır. İlk tıklama her zaman güvenlidir. Sağ tık ya da uzun basma ile bayrak koyarsın.',
    feats:['Kolay, orta ve zor','İlk tıklama her zaman güvenli','Sağ tık ya da uzun basma ile bayrak','Açık sayıya tıklayarak hızlı açma','En iyi süren saklanır']},
+  {id:'phone',n:'Telefon',c:'Hama',g:'Araçlar',hex:'#2E9D5B',d:'SIM kartla SMS, arama ve mobil veri',w:560,h:680,circle:1,ic:I.phone,
+   long:'Telefon; bilgisayarındaki SIM kartla SMS gönderip almanı, arama yapmanı ve mobil veriyle internete bağlanmanı sağlar. Mesajlar numaraya göre konuşmalar halinde görünür, gelen SMS ve aramalar bildirim olarak gelir.',
+   feats:['SMS gönder ve al, konuşmalar halinde','Tuş takımıyla arama, gelen aramayı cevapla ya da reddet','Mobil veri aç/kapat, APN ayarı','SIM PIN kilidini aç','Operatör, sinyal gücü ve ağ türü (4G/5G)']},
   {id:'rivo',n:'Hama Rivo',c:'Hama',g:'Araçlar',hex:'#0E7C6B',d:'Flathub\'daki programlar ve oyunlar',w:1120,h:760,
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#0E7C6B"/><rect x="4.5" y="4.5" width="8.6" height="8.6" rx="2.2" fill="#7FE3CF"/><rect x="7.7" y="7.7" width="8.6" height="8.6" rx="2.2" fill="#C8F5EA" stroke="#0E7C6B" stroke-width="1"/><rect x="10.9" y="10.9" width="8.6" height="8.6" rx="2.2" fill="#fff" stroke="#0E7C6B" stroke-width="1"/></svg>',
    long:'Hama Rivo; Flathub\'daki programları ve oyunları (Steam dahil) kurmanı sağlar. Programlar kendi kutularında çalışır, sistemine ve dosyalarına izinsiz dokunamaz. Kurduklarını Rivo\'nun Kütüphane bölümünden açarsın, açıkken rafta görünürler. Her programın arayüz büyüklüğünü ayrı ayrı ayarlayabilirsin.',
@@ -2151,6 +2152,8 @@ for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.i
 // Hama Gear: Fotografine, Skizze, Maksimumi ve Schnell tek pencerede. Her araç ilk açıldığında yüklenir, geçişte kaldığı yerden sürer.
 const GEARD={fotografine:'Fotoğraf düzenle',skizze:'Çiz ve boya',maksimumi:'3D model görüntüle',schnell:'Torrent ve bağlantı indir'};
 for(const g of GEAR)APPS[g].open=()=>gearGo(g);
+// Telefon tam ekran açılmaz, küçük pencere
+Object.assign(APPS.phone,{max:0,minW:360,minH:480});
 APPS.gear.body=()=>H?`<div class="gear"><nav class="gnav" role="tablist" aria-label="Araçlar">${GEAR.map(g=>`<button class="gtab" role="tab" data-gt="${g}" title="${APPS[g].n}">${ICO(g)}<span class="notr">${APPS[g].n}</span></button>`).join('')}</nav><div class="gstage"><div class="ghome"><h2>Hama Gear</h2><p>${trUI('Bir araç seç')}</p><div class="gcards">${GEAR.map(g=>`<button class="gcard" data-gt="${g}">${ICO(g)}<b class="notr">${APPS[g].n}</b><small>${trUI(GEARD[g])}</small></button>`).join('')}</div></div></div></div>`:`<div class="splash">${ICO('gear')}<b>Hama Gear</b><p>Hama Gear, Hama OS kurulu bilgisayarda açılır.</p></div>`;
 APPS.gear.init=function(el){if(!H)return;const stage=el.querySelector('.gstage'),T={};let cur=null;const nm=el.querySelector('.wt .n');
   const title=()=>{if(!nm)return;const t=cur&&T[cur];nm.textContent=!t?'Hama Gear':t.t?`${t.t} – ${APPS[cur].n}`:APPS[cur].n};

@@ -100,7 +100,7 @@
 
     function render() {
       if (!S || !S.present) {
-        root.innerHTML = `<div class="ph-scroll"><div class="ph-head"><h2>${esc(t('Telefon'))}</h2></div><div class="ph-empty">${esc(t('Bu bilgisayarda mobil modem bulunamadı. SIM kart yuvası olan bilgisayarlarda modem takılıysa burada görünür.'))}</div></div>`;
+        root.innerHTML = `<div class="ph-scroll"><div class="ph-head"><h2>${esc(t('Telefon'))}</h2></div><div class="ph-empty">${esc(t('Mobil modem bulunamadı. SIM kartlı modem takılınca Telefon kendiliğinden hazır olur.'))}</div></div>`;
         return;
       }
       const tabs = [['msg', t('Mesajlar')], ...(S.voice ? [['call', t('Ara')]] : []), ['net', t('Mobil ağ')]];
@@ -148,16 +148,14 @@
           ${c.state === 'active' ? `<div class="ph-keys" style="margin-top:8px">${'123456789*0#'.split('').map((k) => `<button class="ph-key" data-dtmf="${k}">${k}</button>`).join('')}</div>` : ''}
           <div style="display:flex;gap:28px;margin-top:12px">
             ${c.state === 'ringing-in' ? `<button class="ph-call go" data-a="accept" data-id="${esc(c.id)}" aria-label="${esc(t('Cevapla'))}">${ic.call}</button>` : ''}
-            <button class="ph-call end" data-a="hangup" data-id="${esc(c.id)}" aria-label="${esc(t('Kapat'))}">${ic.end}</button></div>
-          <p class="ph-note">${esc(t('Ses bu bilgisayarın hoparlöründen ve mikrofonundan ancak modem buna bağlıysa gelir; birçok dizüstü modeminde bu bağlantı yoktur.'))}</p></div></div>`;
+            <button class="ph-call end" data-a="hangup" data-id="${esc(c.id)}" aria-label="${esc(t('Kapat'))}">${ic.end}</button></div></div></div>`;
         return;
       }
       const L = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', 0: '+' };
       page.innerHTML = `<div class="ph-scroll"><div class="ph-dial">
         <input class="ph-num notr" data-num inputmode="tel" value="${esc(dialNum)}" placeholder="${esc(t('Numara'))}" aria-label="${esc(t('Numara'))}">
         <div class="ph-keys">${'123456789*0#'.split('').map((k) => `<button class="ph-key" data-k="${k}">${k}<small>${L[k] || ''}</small></button>`).join('')}</div>
-        <button class="ph-call go" data-a="dial" aria-label="${esc(t('Ara'))}">${ic.call}</button>
-        <p class="ph-note">${esc(t('Arama SIM kartın hattından yapılır. Ses ancak modem bilgisayarın ses donanımına bağlıysa gelir; birçok dizüstü modeminde bu bağlantı yoktur.'))}</p></div></div>`;
+        <button class="ph-call go" data-a="dial" aria-label="${esc(t('Ara'))}">${ic.call}</button></div></div>`;
     }
 
     function renderNet(page) {

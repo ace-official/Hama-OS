@@ -172,13 +172,17 @@ const soon = (ms = 600) => { clearTimeout(refreshT); refreshT = setTimeout(refre
 function watch() {
   if (!has('gdbus') || !has('mmcli')) return;
   let p;
-  try { p = spawn('gdbus', ['monitor', '--system', '--dest', MM], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return; }
+  // Kabuk kapanınca/çökünce izleyici öksüz kalmasın (setpriv --pdeathsig)
+  const SP = fs.existsSync('/usr/bin/setpriv'), args = ['monitor', '--system', '--dest', MM];
+  try { p = spawn(SP ? 'setpriv' : 'gdbus', SP ? ['--pdeathsig', 'KILL', 'gdbus', ...args] : args, { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return; }
   watcher = p;
   p.stdout.on('data', () => { watchTries = 0; soon(); });
   p.on('error', () => {});
   p.on('exit', () => { watcher = null; if (++watchTries > 5) return; setTimeout(watch, 5000 * watchTries); });
   soon(1500);
 }
+
+process.on('exit', () => { try { if (watcher) watcher.kill(); } catch { /* */ } });
 
 function init(opts) {
   onEvent = (opts && opts.onEvent) || onEvent;
