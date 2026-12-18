@@ -259,10 +259,10 @@ const APPS={
     <form class="addr"><button type="button" class="bsec" aria-label="Site bilgileri" title="Site bilgileri ve izinler"></button><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><div class="bsug" hidden></div></form><button class="bb" data-b="app" title="Uygulama olarak yükle" aria-label="Uygulama olarak yükle" hidden>${BI.app}</button><button class="bb" data-b="print" title="Yazdır (Ctrl+P)" aria-label="Yazdır">${BI.print}</button><button class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${BI.star}</button><button class="bb bad" data-b="ad" title="Reklam engelleyici" aria-label="Reklam engelleyici">${BI.shield}<span class="bcnt" hidden></span></button><button class="bb bdlb" data-b="dl" title="İndirilenler (Ctrl+J)" aria-label="İndirilenler">${BI.dl}<i class="bring"></i></button></div>
     <div class="bfind" hidden><input aria-label="Sayfada bul" placeholder="Sayfada bul"><span class="fcnt"></span><button class="bb" data-b="fprev" aria-label="Önceki">${BI.up}</button><button class="bb" data-b="fnext" aria-label="Sonraki">${BI.down}</button><button class="bb" data-b="fclose" aria-label="Kapat">${BI.close}</button></div>
     <div class="bview"><div class="bprog"></div></div></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
-    <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="Yandex'te ara" autocomplete="off"><a id="bgo" href="https://yandex.com.tr" target="_blank" rel="noopener">Ara</a></label>
+    <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="${engAra()}" autocomplete="off"><a id="bgo" href="${new URL(engine()[2]).origin}" target="_blank" rel="noopener">Ara</a></label>
     <div class="shortcuts">${[['acetalk','acetalk.app'],['linkedin','linkedin.com'],['x','x.com'],['instagram','instagram.com'],['discord','discord.com']].map(([id,h])=>`<a class="sc" href="https://${h}" target="_blank" rel="noopener">${ICO(id)}${APPS[id].n}</a>`).join('')}</div></div>`,
     init(el){if(H){BROWSER=makeBrowser(el);return}
-      const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?'https://yandex.com.tr/search/?text='+encodeURIComponent(i.value.trim()):'https://yandex.com.tr';el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
+      const i=el.querySelector('#bq'),a=el.querySelector('#bgo');i.addEventListener('input',()=>{a.href=i.value.trim()?toUrl(i.value):new URL(engine()[2]).origin;el.querySelector('.addr span').textContent=i.value.trim()?'yandex.com.tr/search/?text='+i.value.trim():'Ara ya da adres yaz'});i.addEventListener('keydown',e=>{if(e.key==='Enter')a.click()})}},
   settings:{n:'Ayarlar',flush:1,w:820,h:600,body:()=>`<div class="split"><div class="side">${[['acc','user','Hesap'],['lang','globe','Dil ve klavye'],['net','wifi','Ağ'],['bt','bt','Bluetooth'],['disp','monitor','Ekran'],['pwr','battico','Pil ve güç'],['inp','mouse','Touchpad ve fare'],['snd','speaker','Ses'],['stor','hdd','Depolama'],['cust','palette','Özelleştirme'],['a11y','access','Erişilebilirlik'],['keys','keyb','Kısayollar'],['upd','update','Güncellemeler'],['about','info','Hakkında']].map(([k,ic,n],i)=>`<button class="${i?'':'on'}" data-s="${k}">${I[ic]}${n}</button>`).join('')}</div><div class="main" id="sm"></div></div>`,
     init(el){el.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;el.querySelectorAll('.side button').forEach(x=>x.classList.toggle('on',x===b));el.dataset.sec=b.dataset.s;renderSettings(el)});
       el.querySelector('#sm').addEventListener('click',e=>{if(e.target.closest('[data-smicm]')){micMute('toggle');return}const ik=e.target.closest('[data-ik]');if(ik&&INP){const k=ik.dataset.ik,v=INP.cfg[k]>0?0:1;INP.cfg[k]=v;ik.setAttribute('aria-pressed',v>0);inpSave({[k]:v});return}const tb=e.target.closest('[data-tk],[data-tmode],[data-tcurve],[data-tout]');if(tb){if(!TAB)TAB={cfg:{mode:'pen',left:0,ratio:0,curve:1,output:''},devices:[],outputs:[],active:true};const d=tb.dataset;
@@ -348,9 +348,9 @@ function renderSettings(el){
       ${Object.keys(KEYS0).map(a=>`<div class="set"><span>${KEYN[a]}</span><span class="row" style="gap:10px;align-items:center"><span class="kcombo" data-ka="${a}">${keyLabel(m[a])}</span><button class="sbtn ghost" data-kset="${a}">Değiştir</button></span></div>`).join('')}
       <div class="row" style="margin-top:6px"><button class="sbtn ghost" id="kReset">Varsayılana dön</button></div>`},
     cust:()=>{const on=(c)=>c?'on':'';
-      const hon=holoOn(),bgs=Object.entries(BGS).map(([k,[n,v]])=>`<button class="sw2 ${on(!hon&&st.wall==='c:'+k)}" data-bg="${k}" style="background:${v}" title="${n}" aria-label="${n}"></button>`).join('');
+      const bgs=Object.entries(BGS).map(([k,[n,v]])=>`<button class="sw2 ${on(st.wall==='c:'+k)}" data-bg="${k}" style="background:${v}" title="${n}" aria-label="${n}"></button>`).join('');
       const ownOn=st.wall==='custom'||st.wall==='unsplash',ownU=wallBlobURL();
-      const own=st.wallData||st.wallFile?`<button class="sw2 ${on(!hon&&ownOn)}" data-own style="background:${ownU?`url('${ownU}') center/cover`:'var(--w-card)'}" title="Fotoğrafın" aria-label="Fotoğrafın"></button>`:'';
+      const own=st.wallData||st.wallFile?`<button class="sw2 ${on(ownOn)}" data-own style="background:${ownU?`url('${ownU}') center/cover`:'var(--w-card)'}" title="Fotoğrafın" aria-label="Fotoğrafın"></button>`:'';
       const un=st.online?`<div class="ugrid" id="ugrid"><div class="empty">Fotoğraflar yükleniyor...</div></div><div class="row" style="margin-top:8px;gap:8px"><button class="sbtn ghost" id="uMore">Başka fotoğraflar</button></div>`
         :`<div class="dkh na" style="margin-top:8px">${I.wifi}İnternete bağlanınca Unsplash fotoğraflarından seçebilirsin.</div>`;
       return `<div class="mh">Özelleştirme</div>
@@ -360,7 +360,7 @@ function renderSettings(el){
         <div class="row crow"><span>Raf boyutu</span><span class="seg">${[['kucuk','Küçük'],['normal','Normal'],['buyuk','Büyük']].map(([k,n])=>`<button class="${on((st.barSize||'normal')===k)}" data-csz="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Saat</span><span class="seg">${[['24','24 saat'],['12','12 saat']].map(([k,n])=>`<button class="${on((st.h12?'12':'24')===k)}" data-ch12="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Animasyonlar</span><span class="seg">${[['acik','Açık'],['kapali','Kapalı']].map(([k,n])=>`<button class="${on((st.anim===false?'kapali':'acik')===k)}" data-canim="${k}">${n}</button>`).join('')}</span></div></div>
-      <div class="csec"><b>Arka plan</b><small>Renkler internetsiz de çalışır.${st.wallBy?` Şu anki fotoğraf: ${esc(st.wallBy)} / Unsplash`:''}</small><div class="cgrid">${bgs}${own}${H?`<button class="sw2" id="sWallPick" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim</button>`:`<label class="sw2" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim<input type="file" id="sWallFile" accept="image/*" hidden></label>`}<button class="sw2 ${on(hon)}" data-holo title="${trUI('3D duvar kağıtları (Hologram)')}" aria-label="${trUI('3D duvar kağıtları (Hologram)')}" style="display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;background:${HOLO&&HOLO.url?`url('${HOLO.url}') center/cover`:'linear-gradient(135deg,#1B1740,#5B3FD0 55%,#26B5C9)'}">${hon?'':'3D'}</button></div></div>
+      <div class="csec"><b>Arka plan</b><small>Renkler internetsiz de çalışır.${st.wallBy?` Şu anki fotoğraf: ${esc(st.wallBy)} / Unsplash`:''}</small><div class="cgrid">${bgs}${own}${H?`<button class="sw2" id="sWallPick" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim</button>`:`<label class="sw2" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim<input type="file" id="sWallFile" accept="image/*" hidden></label>`}</div></div>
       <div class="csec"><b>Unsplash fotoğrafları</b><small>Fotoğraflar Unsplash'ten, Picsum aracılığıyla gelir.</small>${un}</div>
       <div class="csec"><b>Vurgu rengi</b><small>Butonlar, seçili öğeler ve ikonlar</small><div class="cgrid">${Object.entries(ACC).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.accent===k)}" data-acc="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>
       <div class="csec"><b>Kilit ekranı saati</b><small>Saatin rengi</small><div class="cgrid">${Object.entries(CLK).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.clock===k)}" data-clk="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div><div class="lprev" id="lprev">${$('#bClock').textContent}</div></div>
@@ -530,7 +530,8 @@ function editing(m){if(!m)return false;const a=document.activeElement;
 // Sadece kullanıcının yazdığı alanlar sayılır (programın doldurduğu değerler değil)
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#sm'))t._ed=1},true);
 function syncSettings(){const w=wins.settings;if(!w)return;if(editing(w.querySelector('#sm')))return;renderSettings(w)}
-const PINS0=['acetalk','linkedin','x','instagram','discord'];
+// İlk açılışta rafta olanlar (kullanıcı değiştirince st.pins kaydedilir)
+const PINS0=['acetalk','settings','printers','store','browser','files','calc'];
 const pins=()=>(st.pins||PINS0).filter(id=>/^f_/.test(id)?!!layoutGet().find(x=>typeof x!=='string'&&x.id===id):APPS[id]&&avail(id));
 // Hama Gear'ın içindeki araçlar (başlatıcıda ayrı görünmez)
 const GEAR=['fotografine','skizze','maksimumi','schnell'];
@@ -600,9 +601,44 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
   const WD={acetalk:'Sunucusuz mesajlaşma ve arama',linkedin:'İş ağı',x:'Kısa gönderiler',instagram:'Fotoğraf ve video',discord:'Sunucular ve sesli sohbet'};
   // Kendi açıklaması olan web uygulamaları
   const WX={acetalk:{long:'AceTalk; mesajlarını bir sunucuya uğratmadan doğrudan karşı tarafa (eşten eşe) gönderen sade bir mesajlaşma uygulamasıdır. Arkadaşını kimliğiyle ya da QR koduyla eklersin; yazışır, dosya gönderir, sesli ve görüntülü arama yaparsın.',
-    feats:['Mesajlar ve dosyalar doğrudan karşı tarafa gider, arada sunucu yok','Kimlik ya da QR koduyla hızlıca bağlan','Sesli ve görüntülü arama','Dosya gönderme','Kendi durum mesajın']}};
+    feats:['Mesajlar ve dosyalar doğrudan karşı tarafa gider, arada sunucu yok','Kimlik ya da QR koduyla hızlıca bağlan','Sesli ve görüntülü arama','Dosya gönderme','Kendi durum mesajın']},
+    linkedin:{long:"LinkedIn, iş dünyasının sosyal ağıdır. Özgeçmişini paylaşır, çalıştığın ve çalışmak istediğin yerlerdeki insanlarla bağlantı kurar, iş ilanlarına başvurursun.",feats:["Profilin ve özgeçmişin", "İş ilanları ve başvurular", "Bağlantılar ve mesajlar", "Sektör haberleri ve gönderiler"]},
+    x:{long:"X (eski adıyla Twitter), kısa gönderilerle gündemi takip ettiğin ve fikirlerini paylaştığın bir platformdur.",feats:["Takip ettiğin hesapların akışı", "Gündem ve arama", "Gönderi, yanıt ve yeniden paylaşım", "Doğrudan mesajlar"]},
+    instagram:{long:"Instagram'da fotoğraf ve videolar paylaşır, arkadaşlarının hikâyelerine bakar, Reels izlersin.",feats:["Akış, hikâyeler ve Reels", "Doğrudan mesajlar", "Keşfet sayfası", "Gönderi ve hikâye paylaşma"]},
+    discord:{long:"Discord; oyun, okul ya da hobi toplulukları için sunucular ve kanallar kurduğun, yazılı ve sesli sohbet ettiğin bir uygulamadır.",feats:["Sunucular ve metin kanalları", "Sesli ve görüntülü kanallar", "Ekran paylaşımı", "Arkadaşlarla özel mesaj"]},
+    w_telegram:{long:"Telegram, mesajlarını bulutta tutan hızlı bir mesajlaşma uygulamasıdır. Aynı hesapla telefonundan ve bilgisayarından yazışabilir, büyük dosyalar gönderebilirsin.",feats:["Bire bir ve grup sohbetleri", "Kanallar ve botlar", "Büyük dosya gönderme", "Telefonla eşitlenen sohbetler"]},
+    w_messenger:{long:"Messenger, Facebook arkadaşlarınla yazıştığın, sesli ve görüntülü arama yaptığın mesajlaşma uygulamasıdır.",feats:["Facebook arkadaşlarınla sohbet", "Sesli ve görüntülü arama", "Grup sohbetleri", "Fotoğraf ve dosya gönderme"]},
+    w_gmail:{long:"Gmail, Google'ın e-posta hizmetidir. Postalarını okur, yazar, etiketlerle düzenler ve eklerini indirirsin.",feats:["Gelen kutusu, sekmeler ve etiketler", "Güçlü arama", "Ekler İndirilenler klasörüne iner", "Yeni posta bildirimi"]},
+    w_protonmail:{long:"Proton Mail, uçtan uca şifreleme kullanan, İsviçre merkezli bir e-posta hizmetidir. Postalarını Proton bile okuyamaz.",feats:["Uçtan uca şifreli e-posta", "Şifreli posta gönderme (Proton dışına da)", "Klasörler ve etiketler", "Reklamsız"]},
+    w_slack:{long:"Slack, ekiplerin kanallar üzerinden yazıştığı, dosya paylaştığı ve kısa görüşmeler yaptığı bir iş sohbeti uygulamasıdır.",feats:["Konulara göre kanallar", "Mesaj dizileri", "Dosya paylaşımı ve arama", "Sesli görüşmeler (huddle)"]},
+    w_googlemeet:{long:"Google Meet ile bağlantıya tıklayıp görüntülü toplantıya katılır ya da kendi toplantını başlatırsın.",feats:["Bağlantıyla toplantıya katıl", "Ekran paylaşımı", "Toplantı içi sohbet", "Kamera ve mikrofon izni sorulur"]},
+    w_zoom:{long:"Zoom, görüntülü toplantı ve ders için kullanılan bir uygulamadır. Toplantı kimliği ya da bağlantıyla katılabilirsin.",feats:["Toplantı kimliği ya da bağlantıyla katıl", "Ekran paylaşımı", "Toplantı sohbeti", "Kamera ve mikrofon ayarları"]},
+    w_reddit:{long:"Reddit, her konuya ayrılmış topluluklardan (subreddit) oluşan bir tartışma sitesidir. Gönderileri okur, oylar ve yorum yazarsın.",feats:["İlgi alanına göre topluluklar", "Oylama ve yorumlar", "Kişisel ana akış", "Arama"]},
+    w_threads:{long:"Threads, Instagram hesabınla girdiğin, kısa yazılar paylaşıp sohbetlere katıldığın bir platformdur.",feats:["Instagram hesabınla giriş", "Kısa yazılar ve yanıtlar", "Takip ettiklerin ve önerilenler", "Fotoğraf ve video ekleme"]},
+    w_tiktok:{long:"TikTok, kısa videolar izleyip paylaştığın bir platformdur. Senin için sayfası izlediklerine göre yeni videolar önerir.",feats:["Senin için ve Takip edilenler akışları", "Beğeni, yorum ve paylaşma", "Canlı yayınlar", "Arama ve keşfet"]},
+    w_pinterest:{long:"Pinterest'te tarif, dekorasyon, kıyafet gibi fikirleri görsel olarak bulur ve kendi panolarına kaydedersin.",feats:["Fikirleri panolara kaydet", "Görsel arama", "Kişisel ana akış", "Panoları paylaş"]},
+    w_vk:{long:"VK (VKontakte), özellikle Rusya ve çevresinde yaygın bir sosyal ağdır. Arkadaşlarınla yazışır, müzik dinler ve topluluklara katılırsın.",feats:["Mesajlar", "Topluluklar ve sayfalar", "Müzik ve video", "Haber akışı"]},
+    w_youtube:{long:"YouTube'da video izler, kanallara abone olur ve kendi videolarını yüklersin. Tam ekran izleme ve klavye kısayolları Hama'da da çalışır.",feats:["Abonelikler ve önerilen videolar", "Tam ekran izleme", "Oynatma listeleri", "Reklam engelleyiciyle birlikte çalışır"]},
+    w_twitch:{long:"Twitch, oyun başta olmak üzere canlı yayınları izleyip sohbetine katıldığın bir platformdur.",feats:["Canlı yayınlar ve sohbet", "Takip ettiğin yayıncılar", "Geçmiş yayınlar ve klipler", "Yayın başlayınca bildirim"]},
+    w_soundcloud:{long:"SoundCloud'da bağımsız sanatçıların müziklerini, setleri ve podcast'leri dinlersin.",feats:["Parçalar, setler ve podcast'ler", "Çalma listeleri ve beğeniler", "Sanatçıları takip et", "Pencere küçükken de çalmaya devam eder"]},
+    w_googledrive:{long:"Google Drive, dosyalarını bulutta saklayıp her cihazdan açmanı ve başkalarıyla paylaşmanı sağlar. İndirdiğin dosyalar Hama'nın İndirilenler klasörüne gelir.",feats:["Dosya ve klasör yükleme", "Bağlantıyla paylaşma", "Dokümanlar, E-Tablolar, Slaytlar", "Hama Dosyalar'dan yükleme"]},
+    w_googlecalendar:{long:"Google Takvim'de etkinliklerini, toplantılarını ve hatırlatıcılarını tutar, başkalarıyla takvim paylaşırsın.",feats:["Gün, hafta ve ay görünümü", "Etkinlik hatırlatıcıları", "Paylaşılan takvimler", "Toplantı davetleri"]},
+    w_notion:{long:"Notion; notları, belgeleri, görev listelerini ve küçük veritabanlarını tek yerde tuttuğun bir çalışma alanıdır.",feats:["Sayfalar ve alt sayfalar", "Tablolar, panolar ve takvimler", "Ekiple birlikte düzenleme", "Hazır şablonlar"]},
+    w_trello:{long:"Trello'da işlerini kartlar halinde panolara dizer, kartları sütunlar arasında sürükleyerek ilerlemeyi takip edersin.",feats:["Panolar, listeler ve kartlar", "Son tarih ve kontrol listeleri", "Ekip üyelerini kartlara ata", "Etiketler ve filtreler"]},
+    w_figma:{long:"Figma, uygulama ve site arayüzlerini tarayıcıda tasarladığın, ekibinle aynı dosya üzerinde aynı anda çalıştığın bir tasarım aracıdır.",feats:["Arayüz tasarımı ve prototip", "Aynı anda birlikte çalışma", "Yorumlar", "Bileşenler ve tasarım sistemleri"]},
+    w_canva:{long:"Canva ile hazır şablonlardan sosyal medya gönderisi, sunum, afiş ya da davetiye hazırlarsın.",feats:["Binlerce şablon", "Sürükle bırak düzenleme", "Fotoğraf, yazı tipi ve öğeler", "PNG, PDF olarak indirme"]},
+    w_dropbox:{long:"Dropbox, dosyalarını bulutta saklar ve bağlantıyla paylaşmanı sağlar. Bir dosyanın eski sürümlerine de dönebilirsin.",feats:["Dosya yükleme ve paylaşma", "Dosya geçmişi", "Büyük dosyalar için aktarım", "Klasör paylaşımı"]},
+    w_github:{long:"GitHub, yazılım projelerinin kodunu barındırdığı bir platformdur. Depolara göz atar, konu (issue) açar ve çekme isteklerini incelersin.",feats:["Depolar ve kod gezintisi", "Konular ve çekme istekleri", "Sürümler ve indirmeler", "Bildirimler"]},
+    w_googletranslate:{long:"Google Çeviri ile metinleri, belgeleri ve web sayfalarını 100'den fazla dil arasında çevirirsin.",feats:["Metin çevirisi", "Belge yükleyerek çeviri", "Sesli okuma", "Çeviri geçmişi"]},
+    w_googlemaps:{long:"Google Haritalar'da yer arar, yol tarifi alır ve gideceğin yerin açılış saatlerine, yorumlarına bakarsın.",feats:["Yer arama", "Araba, toplu taşıma ve yürüyüş tarifi", "Uydu ve sokak görünümü", "Kaydedilen yerler"]},
+    w_wikipedia:{long:"Vikipedi, gönüllülerin yazdığı özgür bir ansiklopedidir. Hemen her konuda makale okuyabilirsin.",feats:["Milyonlarca makale", "Birçok dilde", "Ücretsiz ve reklamsız", "Rastgele makale"]},
+    w_duolingo:{long:"Duolingo ile kısa günlük derslerle İngilizce, Almanca, İspanyolca gibi diller öğrenirsin.",feats:["Kısa, oyun gibi dersler", "Günlük seri ve hedefler", "Konuşma ve dinleme alıştırmaları", "Ücretsiz başlanır"]},
+    w_khanacademy:{long:"Khan Academy; matematik, fen ve daha birçok konuda ücretsiz video dersler ve alıştırmalar sunar.",feats:["Konu anlatım videoları", "Alıştırmalar ve testler", "İlerleme takibi", "Tamamen ücretsiz"]},
+    w_coursera:{long:"Coursera'da üniversitelerin ve şirketlerin hazırladığı online kurslara katılır, bazılarından sertifika alırsın.",feats:["Üniversite ve şirket kursları", "Video dersler ve ödevler", "Sertifika programları", "Kendi hızında ilerle"]},
+    w_udemy:{long:"Udemy'de yazılımdan fotoğrafçılığa kadar her konuda eğitmenlerin hazırladığı video kursları satın alıp izlersin.",feats:["Binlerce video kurs", "Satın aldığın kurslar hep senin", "Soru-cevap bölümü", "Tamamlama belgesi"]},
+    w_medium:{long:"Medium, yazarların teknoloji, iş, kişisel gelişim gibi konularda yazılar paylaştığı bir blog platformudur.",feats:["Konulara göre yazılar", "Yazarları takip et", "Okuma listesi", "Kendi yazını yayınla"]}};
   const WU={acetalk:WEBHOST.acetalk,linkedin:'www.linkedin.com',x:'x.com',instagram:'www.instagram.com',discord:'discord.com/app'};
-  const items=()=>[...NATIVE.filter(a=>!a.gear).map(a=>({...a,hama:1})),...Object.keys(BUILTIN_WEB).map(id=>({id,n:APPS[id].n,c:BUILTIN_WEB[id],d:WD[id],u:WEBHOST[id]||WU[id]||'',...(WX[id]||{})})),...STORE,...(st.custom||[]).map(c=>({...c,c:'Kendi',d:c.u}))];
+  const items=()=>[...NATIVE.filter(a=>!a.gear).map(a=>({...a,hama:1})),...Object.keys(BUILTIN_WEB).map(id=>({id,n:APPS[id].n,c:BUILTIN_WEB[id],d:WD[id],u:WEBHOST[id]||WU[id]||'',...(WX[id]||{})})),...STORE.map(a=>({...a,...(WX[a.id]||{})})),...(st.custom||[]).map(c=>({...c,c:'Kendi',d:c.u}))];
   const byId=id=>items().find(a=>a.id===id);
   // Bugün öne çıkanlar: her gün sıradaki 4 uygulama (liste sabit karışık sırada döner)
   const hash=x=>{let h=2166136261;for(const ch of x)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0};
@@ -653,7 +689,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
     if(d.scat){cat=d.scat;detail=null;el.querySelector('#shQ').value='';draw();el.querySelector('#shList').scrollTop=0;return}
     if(t&&t.hasAttribute('data-sback')){detail=null;draw();return}
     if(d.sadd){install(d.sadd,t);return}
-    if(d.srm){const id=d.srm;if(id==='hologram')holoOff();st.apps=installed().filter(x=>x!==id);if(st.pins)st.pins=st.pins.filter(x=>x!==id);if(APPS[id].custom)st.custom=(st.custom||[]).filter(c=>c.id!==id);if(wins[id])closeWin(id,true);
+    if(d.srm){const id=d.srm;st.apps=installed().filter(x=>x!==id);if(st.pins)st.pins=st.pins.filter(x=>x!==id);if(APPS[id].custom)st.custom=(st.custom||[]).filter(c=>c.id!==id);if(wins[id])closeWin(id,true);
       if(id==='gear'&&H)H.tor('quit').catch(()=>{});if(id==='rivo')rivoOff();save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
     if(d.sopen){openApp(d.sopen);return}
     const card=e.target.closest('[data-sd]');if(card)show(card.dataset.sd)});
@@ -694,7 +730,7 @@ function setPMode(m){if(m==='saver')return setSaver(true);st.pmode=m;save();
   hint(m==='perf'?'Performans modu':'Dengeli mod')}
 function cyclePMode(){const o=PMODES.map(x=>x[0]);setPMode(o[(o.indexOf(pmode())+1)%o.length])}
 var pullT=null;function restartPull(){if(!H)return;clearInterval(pullT);pullT=setInterval(pull,st.saver?15000:pmode()==='perf'?3000:5000)}
-function applySaver(){if(HOLO)setTimeout(holoWall,0);document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
+function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
   if(H&&H.profile){const m=pmode();H.profile(m).then(r=>{if(!r||r.ok||r.missing||m!=='perf'||pmode()!=='perf')return;
     st.pmode='balanced';save();applySaver();if(openPop==='quick')renderQuick();errBox('Performans modu yok','Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.',{info:1})}).catch(()=>{})}
   if(pullT)restartPull()}
@@ -1308,7 +1344,7 @@ const SLIDES=[['logo','Kuruluyor','Hama OS diske kopyalanıyor. Birkaç dakika s
   ['lock','Kilit ekranı','Kilidi, birazdan belirleyeceğin şifre açar.']];
 function slideArt(k){
   if(k==='logo')return '<span class="logo"></span>';
-  if(k==='bar')return `<div class="mwin"></div><div class="mbar">${I.launch}<span class="msep"></span>${['acetalk','linkedin','x','instagram','discord'].map(a=>I[a]).join('')}<span class="mclk">${$('#bClock').textContent}</span></div>`;
+  if(k==='bar')return `<div class="mwin"></div><div class="mbar">${I.launch}<span class="msep"></span>${PINS0.map(a=>I[a]||'').join('')}<span class="mclk">${$('#bClock').textContent}</span></div>`;
   if(k==='quick')return `<div class="mq">${[['wifi',1],['bt',0],['dnd',0],['moon',1],['plane',0]].map(([i,on])=>`<span class="tgi ${on?'on':''}">${I[i]}</span>`).join('')}</div>`;
   if(k==='colors')return `<div class="msw">${Object.values(BGS).slice(0,8).map(([,v])=>`<i style="background:${v}"></i>`).join('')}${Object.values(ACC).map(a=>`<i style="background:${a[1]};width:28px;border-radius:50%"></i>`).join('')}</div>`;
   if(k==='upd')return `<div class="mupd">${I.update}<span>Yeni sürüm var: 0.4.0</span><span class="sbtn">Güncelle</span></div>`;
@@ -1508,7 +1544,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['desks','widgets','icoMig','waMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
+const SKEY='hama:v1',KEEP=['engine','jelly','desks','widgets','icoMig','waMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
@@ -1540,7 +1576,7 @@ let curLang='tr';
 const LANGHOOK=new Set();
 
 const ENRX=[[/^(\d+) öğe$/,(m,n)=>n==='1'?'1 item':`${n} items`],[/^(\d+) öğe seçildi$/,'$1 selected'],[/^(\d+) öğe (kesildi|kopyalandı)$/,(m,n,w)=>`${n} ${w==='kesildi'?'cut':'copied'}`],[/^(\d+) öğe çöpe taşındı$/,'$1 items moved to trash'],[/^(\d+) öğe kalıcı olarak silinsin mi\?$/,'Delete $1 items permanently?'],[/^(\d+) dosya, (\d+) klasör$/,(m,a,b)=>`${a} ${a==='1'?'file':'files'}, ${b} ${b==='1'?'folder':'folders'}`],[/^([\d.,]+ (?:B|KB|MB|GB|TB)) boş$/,'$1 free'],[/^İndiriliyor: (\d+)$/,'Downloading: $1'],[/^(?=.*(?:^Duraklatıldı · |^Durdu · |\/sn| kaldı$)).*$/,m=>m.replace(/^Duraklatıldı/,'Paused').replace(/^Durdu/,'Stopped').replace(/(\d) sn\b/g,'$1 s').replace(/(\d) dk\b/g,'$1 min').replace(/(\d) sa\b/g,'$1 h').replace(/\/sn/g,'/s').replace(/ kaldı$/,' left')],[/^Son güncellemeden önceki sürüm: (.+)\. Dosyaların ve ayarların korunur\.$/,'The version before the last update: $1. Your files and settings are kept.'],[/^Hama OS (.+) sürümüne dönülecek ve masaüstü yeniden başlayacak\. Dosyaların ve ayarların korunur\.$/,'Hama OS will go back to version $1 and the desktop will restart. Your files and settings are kept.'],[/^(Açılıyor|Yedekleniyor|Kuruluyor|İndiriliyor|Sistem paketleri kuruluyor|Açılış menüsü güncelleniyor|Başlıyor\.\.\.) %(\d+)$/,(m,a,n)=>`${EN[a]||a} ${n}%`],[/^(.+) \((.*)\) Hama'da kendi penceresinde, ayrı bir uygulama gibi açılır\. Bildirimleri Hama'nın bildirim merkezine gelir, indirdiklerin İndirilenler klasörüne kaydedilir\.$/,'$1 ($2) opens in its own window on Hama, like a separate app. Its notifications go to Hama\'s notification center and downloads are saved to your Downloads folder.'],[/^(.+), (.+) adresini kendi penceresinde açar\.$/,'$1 opens $2 in its own window.'],[/^(.+) yazıcısına gönderildi$/,'Sent to $1'],[/^(\d+) sayfa$/,'$1 pages'],
-[/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^Otomatik \(%(\d+)\)$/,'Automatic ($1%)'],[/^(\d+) sözcük$/,'$1 words'],[/^(.+) değiştirilsin mi\?$/,'Replace $1?'],[/^(.+) – Belge$/,'$1 – Document'],[/^(.+) – Tablo$/,'$1 – Spreadsheet'],[/^(.+) – Sunum$/,'$1 – Presentation'],[/^Slayt (\d+) \/ (\d+)$/,'Slide $1 / $2'],[/^Slayt (\d+)$/,'Slide $1'],[/^Yandex'te ara: “(.*)”$/,'Search Yandex for “$1”'],[/^(.+) – Tarayıcı$/,'$1 – Browser'],[/^(.+) yüklendi$/,'$1 installed'],[/^(.+) kaldırıldı$/,'$1 removed'],[/^(.+) eklendi$/,'$1 added'],[/^(\d+) dosya seçildi$/,'$1 files selected'],[/^%(\d+)$/,'$1%'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
+[/^(.+) ağına bağlı \(internet yok\)$/,'Connected to $1 (no internet)'],[/^Otomatik \(%(\d+)\)$/,'Automatic ($1%)'],[/^(\d+) sözcük$/,'$1 words'],[/^(.+) değiştirilsin mi\?$/,'Replace $1?'],[/^(.+) – Belge$/,'$1 – Document'],[/^(.+) – Tablo$/,'$1 – Spreadsheet'],[/^(.+) – Sunum$/,'$1 – Presentation'],[/^Slayt (\d+) \/ (\d+)$/,'Slide $1 / $2'],[/^Slayt (\d+)$/,'Slide $1'],[/^(.+)'(?:te|ta|de|da) ara: “(.*)”$/,'Search $1 for “$2”'],[/^(.+)'(?:te|ta|de|da) ara ya da adres yaz$/,'Search $1 or type an address'],[/^(.+)'(?:te|ta|de|da) ara$/,'Search $1'],[/^(Yandex|Google|DuckDuckGo|Bing|Brave|Ecosia|Startpage) araması$/,'$1 search'],[/^(.+) – Tarayıcı$/,'$1 – Browser'],[/^(.+) yüklendi$/,'$1 installed'],[/^(.+) kaldırıldı$/,'$1 removed'],[/^(.+) eklendi$/,'$1 added'],[/^(\d+) dosya seçildi$/,'$1 files selected'],[/^%(\d+)$/,'$1%'],[/^(.+) ağına bağlı$/,'Connected to $1'],[/^(.+) ağına bağlandı$/,'Connected to $1'],
 [/^(.+) ağına bağlanılamadı\. Şifreyi kontrol edip tekrar dene\.$/,'Couldn\'t connect to $1. Check the password and try again.'],
 [/^Yeni sürüm var: (.+)$/,'New version available: $1'],[/^Güncelleme var: (.+)$/,'Update available: $1'],[/^(.+) kuruldu\. Uygulamak için masaüstünü yeniden başlat\.$/,'$1 installed. Restart the desktop to apply it.'],
 [/^Olmadı: (.+)$/,'Failed: $1'],[/^(.+) bölümüne kuruldu\.$/,'Installed on $1.'],[/^Dosyalar kopyalanıyor \(%(\d+)\)$/,'Copying files ($1%)'],[/^Hama OS (\S+) \(canlı USB\)$/,'Hama OS $1 (live USB)'],
@@ -1618,7 +1654,12 @@ const initial=()=>(st.name.trim()[0]||'H').toLocaleUpperCase('tr');
 const avStyle=()=>`background:${st.color};color:${st.color==='#C8D1D9'?'var(--ink)':'#fff'}`;
 const netText=()=>st.eth&&st.eth.connected&&!st.ssid&&!st.air?(st.online?'Kablolu bağlantı':'Kablolu bağlı (internet yok)'):st.air?'Uçak modu açık':!st.cap.wifi?(st.online?'Kablolu bağlantı':'Wi-Fi kartı bulunamadı, internet yok'):!st.wifi?'Wi-Fi kapalı':st.ssid?`${esc(st.ssid)} ağına bağlı${st.online?'':' (internet yok)'}`:H?(st.online?'İnternete bağlı':'Bağlı değil, internet yok'):'Ev_5G ağına bağlı';
 const NETS=()=>st.nets||[{ssid:'Ev_5G',active:true,secure:true,signal:82},{ssid:'Kafe_Misafir',secure:false,signal:41},{ssid:'Komsu_2.4G',secure:true,signal:23}];
-const toUrl=v=>{v=v.trim();if(/^https?:\/\//i.test(v))return v;if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v))return 'https://'+v;return 'https://yandex.com.tr/search/?text='+encodeURIComponent(v)};
+// Arama motoru (st.engine): tarayıcının yeni sekme sayfasındaki arama kutusundan seçilir. [ad, Türkçe ek, arama adresi]
+const ENGINES={yandex:['Yandex',"'te",'https://yandex.com.tr/search/?text='],google:['Google',"'da",'https://www.google.com/search?q='],duck:['DuckDuckGo',"'da",'https://duckduckgo.com/?q='],
+  bing:['Bing',"'de",'https://www.bing.com/search?q='],brave:['Brave',"'de",'https://search.brave.com/search?q='],ecosia:['Ecosia',"'da",'https://www.ecosia.org/search?q='],startpage:['Startpage',"'de",'https://www.startpage.com/sp/search?query=']};
+const engine=()=>ENGINES[st.engine]||ENGINES.yandex,engAra=()=>engine()[0]+engine()[1]+' ara';
+const isSearchUrl=u=>Object.values(ENGINES).some(e=>String(u).startsWith(e[2]));
+const toUrl=v=>{v=v.trim();if(/^https?:\/\//i.test(v))return v;if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v))return 'https://'+v;return engine()[2]+encodeURIComponent(v)};
 let sysT={},dragging=false;const PEND={};
 document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matches('input[type=range]'))dragging=true},true);
 document.addEventListener('pointerup',()=>{dragging=false},true);
@@ -1661,14 +1702,13 @@ function wallBlobURL(){if(st.wallData===wallSrc)return wallURL;if(wallURL&&wallU
 function applyWall(){const r=document.documentElement.style;
   if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall();syncSettings()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
   const u=(st.wall==='custom'||st.wall==='unsplash')&&st.wallData?wallBlobURL():'';r.setProperty('--wall',u?`url("${u}")`:'none')
-  const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1]);
-  if(HOLO&&HOLO.url){r.setProperty('--wall',`url("${HOLO.url}")`);r.setProperty('--bg',HOLO.bg)}}
+  const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
 function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel'&&/^#[0-9a-f]{6}$/i.test(st.accentHex||'')?customAcc(st.accentHex):ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
-  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust');applyLook();if(HOLO)holoWall()}
+  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust');applyLook()}
 // Oh my Shell ayarları (varsayılanda hiçbiri etkin değil)
 const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
-const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
+const LOOKDEF={jelly:false,theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
   glass:false,glassA:62,glassBlur:26,winShadow:'normal',wtSlim:false,barCenter:false,wallDim:0,wallBlur:0,font:'ubuntu',icoShape:'daire',
   icoTint:0,icoSize:'normal',lbl:true,wtAccent:false,winBorder:false,wallSat:100,barDate:false};
 function applyLook(){const b=document.body,bs=b.style,r=document.documentElement.style,num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;
@@ -1679,7 +1719,7 @@ function applyLook(){const b=document.body,bs=b.style,r=document.documentElement
   const ga=Math.min(95,Math.max(20,num(st.glassA,62)));bs.setProperty('--glu-a',ga+'%');bs.setProperty('--glu-b',Math.max(15,ga-4)+'%');bs.setProperty('--glu-blur',Math.min(60,Math.max(0,num(st.glassBlur,26)))+'px');
   const wd=Math.min(80,Math.max(0,num(st.wallDim,0))),wb=Math.min(30,Math.max(0,num(st.wallBlur,0)));r.setProperty('--wall-dim',wd/100);r.setProperty('--wall-blur',wb+'px');r.setProperty('--wall-sc',wb?1+wb/200:1);b.classList.toggle('wall-blur',wb>0);
   r.setProperty('--ico-tint',Math.min(60,Math.max(0,num(st.icoTint,0)))+'%');b.dataset.isz=st.icoSize||'normal';b.classList.toggle('no-lbl',st.lbl===false);
-  b.classList.toggle('wt-acc',!!st.wtAccent);b.classList.toggle('win-border',!!st.winBorder);
+  b.classList.toggle('wt-acc',!!st.wtAccent);b.classList.toggle('jelly',!!st.jelly);b.classList.toggle('win-border',!!st.winBorder);
   const wsat=Math.min(200,Math.max(0,num(st.wallSat,100)));r.setProperty('--wall-sat',wsat/100);b.classList.toggle('wall-fx',wb>0||wsat!==100);
   const f=FONTS[st.font];if(f&&st.font!=='ubuntu')r.setProperty('--font',`${f},"Ubuntu",system-ui,sans-serif`);else r.removeProperty('--font')}
 // Kullanıcının seçtiği rengi okunur bir vurgu rengine çevirir (beyaz yazı üstünde okunur kalır)
@@ -1721,9 +1761,8 @@ function settingsExtra(el){
     const c=e.target.closest('[data-col]'),wb=e.target.closest('[data-wall]'),n=e.target.closest('[data-ssid]');
     if(c){st.color=c.dataset.col;try{localStorage.setItem(SKEY+':colored','1')}catch{}save();applyUser();renderSettings(el)}
     const bg=e.target.closest('[data-bg]'),ac=e.target.closest('[data-acc]'),ck=e.target.closest('[data-clk]'),bp=e.target.closest('[data-bpos]'),bs=e.target.closest('[data-bsty]'),up=e.target.closest('[data-uid]');
-    if(bg){holoOff();st.wall='c:'+bg.dataset.bg;st.wallBy='';save();applyWall();renderSettings(el)}
-    if(e.target.closest('[data-own]')&&(holoOn()||st.wall!=='custom'&&st.wall!=='unsplash')){holoOff();if(st.wall!=='custom'&&st.wall!=='unsplash')st.wall='custom';save();applyWall();renderSettings(el)}
-    if(e.target.closest('[data-holo]')){openWithApp('hologram');return}
+    if(bg){st.wall='c:'+bg.dataset.bg;st.wallBy='';save();applyWall();renderSettings(el)}
+    if(e.target.closest('[data-own]')&&st.wall!=='custom'&&st.wall!=='unsplash'){st.wall='custom';save();applyWall();renderSettings(el)}
     if(ac){st.accent=ac.dataset.acc;save();applyTheme();renderSettings(el)}
     if(ck){st.clock=ck.dataset.clk;save();applyTheme();renderSettings(el)}
     if(bp){st.barPos=bp.dataset.bpos;save();applyTheme();renderSettings(el)}
@@ -1772,7 +1811,7 @@ function settingsExtra(el){
   m.addEventListener('input',e=>{if(e.target.id==='sName'){st.name=e.target.value.trim()||'Hama';try{localStorage.setItem(SKEY+':named','1')}catch{}save();applyUser()}});
   // Kendi resmin: Hama'nın dosya seçicisi (Electron'un GTK penceresi Hama'da düzgün çalışmıyordu)
   const useWall=async src=>{let d;hint('Resim hazırlanıyor...');try{d=await makeWall(src)}catch{return errBox('Resim açılamadı','Bu dosya resim olarak okunamadı. JPG, PNG ya da WEBP dene.')}
-    holoOff();st.wallData=d;st.wall='custom';st.wallBy='';save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)};
+    st.wallData=d;st.wall='custom';st.wallBy='';save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)};
   m.addEventListener('click',async e=>{if(!e.target.closest('#sWallPick'))return;const ps=await pickFiles({accept:'image/*'},'Ayarlar');if(!ps||!ps[0])return;
     const d=await H.fsRead(ps[0],'image').catch(()=>null);if(!d)return errBox('Resim açılamadı','Dosya okunamadı ya da 60 MB\'tan büyük.');useWall(d)});
   m.addEventListener('change',e=>{if(e.target.id!=='sWallFile'||!e.target.files[0])return;const fr=new FileReader();fr.onload=()=>useWall(fr.result);fr.readAsDataURL(e.target.files[0])});
@@ -1785,7 +1824,7 @@ async function loadPhotos(m,more){const g=m.querySelector('#ugrid');if(!g)return
 async function setPhoto(id,by,el){hint('Fotoğraf indiriliyor...');
   try{const {w:pw,h:ph}=wallTarget();const r=await fetch(`https://picsum.photos/id/${encodeURIComponent(id)}/${Math.max(1920,pw)}/${Math.max(1080,ph)}.jpg`,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw 0;const b=await r.blob();
     const d=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
-    holoOff();st.wallData=d;st.wall='unsplash';st.wallBy=by;save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)}
+    st.wallData=d;st.wall='unsplash';st.wallBy=by;save();applyWall();renderSettings(el);hint('Arka plan değişti');storeWall(d)}
   catch{errBox('Fotoğraf indirilemedi','İnternet bağlantını kontrol edip tekrar dene.')}}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hama:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
@@ -2095,7 +2134,7 @@ const NATIVE=[
   {id:'ohmyshell',n:'Oh my Shell',c:'Hama',g:'Araçlar',hex:'#7A4FD0',d:'Masaüstünü baştan sona özelleştir',w:900,h:700,
    circle:1,ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 6h2.5M11 6h9.5M3.5 12h9.5M18 12h2.5M3.5 18h4M12.5 18h8"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="10" cy="18" r="2.5"/></svg>',
    long:'Oh my Shell; Hama\'nın görünümünü baştan sona değiştirmeni sağlar: istediğin vurgu rengi, buzlu cam görünüm, köşe yuvarlaklığı, pencere gölgesi, rafın yeri ve düzeni, duvar kağıdını karartma ve yazı tipi. Her değişiklik anında uygulanır, tek tıkla varsayılana dönersin.',
-   feats:['Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam','İstediğin vurgu rengi','Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu','Raf: konum, renk, boyut, uygulamalar ortada','Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi','Tek tıkla varsayılana döndür']},
+   feats:['Jöle modu: pencereler, menüler ve raf yay gibi zıplar, sürüklerken sallanır','Her şey cam gibi: raf, pencere başlıkları, başlatıcı ve paneller buzlu cam','İstediğin vurgu rengi','Köşe yuvarlaklığı, pencere gölgesi ve ince başlık çubuğu','Raf: konum, renk, boyut, uygulamalar ortada','Duvar kağıdını karartma ve bulanıklaştırma, yazı tipi seçimi','Tek tıkla varsayılana döndür']},
   {id:'hava',n:'Hava',c:'Hama',g:'Araçlar',hex:'#3B82E0',d:'Sade ve hareketli hava durumu',w:900,h:680,
    ic:'<svg viewBox="0 0 24 24"><defs><linearGradient id="hvic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E6EEF9"/></linearGradient></defs><g class="thl"><rect width="24" height="24" rx="5.5" fill="url(#hvic)"/><g transform="translate(2.22 1.22) scale(.935)"><circle cx="14.4" cy="9.4" r="4.4" fill="#FFB800"/><path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5z" transform="translate(-.4 1.4) scale(.9)" fill="#4C8DF6"/></g></g><g class="thd"><rect width="24" height="24" rx="5.5" fill="#0F2A5C"/><g transform="translate(-.17 1.15) scale(.95)"><circle cx="9" cy="9" r="4.4" fill="#FFC93C"/><path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5z" transform="translate(2.6 1.6) scale(.9)" fill="#7FB6FF"/><path d="M7 18.5h9.5a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5z" transform="translate(3.6 2.6) scale(.82)" fill="#fff"/></g></g></svg>',
    long:'Hava; bulunduğun ya da eklediğin şehirlerin hava durumunu sade bir ekranda gösterir. Arka plan ve küçük animasyonlu sahne havaya ve gündüz/geceye göre değişir. Saatlik ve 10 günlük tahmin, hissedilen sıcaklık, nem, rüzgar, UV ve gün doğumu tek bakışta.',
@@ -2119,10 +2158,6 @@ const NATIVE=[
   {id:'phone',n:'Telefon',c:'Hama',g:'Araçlar',hex:'#2E9D5B',d:'SIM kartla SMS, arama ve mobil veri',w:560,h:680,circle:1,ic:I.phone,
    long:'Telefon; bilgisayarındaki SIM kartla SMS gönderip almanı, arama yapmanı ve mobil veriyle internete bağlanmanı sağlar. Mesajlar numaraya göre konuşmalar halinde görünür, gelen SMS ve aramalar bildirim olarak gelir.',
    feats:['SMS gönder ve al, konuşmalar halinde','Tuş takımıyla arama, gelen aramayı cevapla ya da reddet','Mobil veri aç/kapat, APN ayarı','SIM PIN kilidini aç','Operatör, sinyal gücü ve ağ türü (4G/5G)']},
-  {id:'hologram',n:'Hologram',c:'Hama',g:'Grafik',hex:'#5B3FD0',d:'Canlı 3D duvar kağıtları',w:920,h:700,
-   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#15123A"/><path d="M12 13.2l6.4 3.4-6.4 3.4-6.4-3.4z" fill="#FF8AC8"/><path d="M12 8.6 18.4 12 12 15.4 5.6 12z" fill="#8F7BFF" stroke="#15123A" stroke-width=".8"/><path d="M12 4 18.4 7.4 12 10.8 5.6 7.4z" fill="#7DF3FF" stroke="#15123A" stroke-width=".8"/></svg>',
-   long:'Hologram; masaüstüne hareketli 3D duvar kağıtları koyar: dönen kristaller, ışık ızgaralı tepeler, halkalı bir gezegen ve kuzey ışıkları. Sahneler fareyle hafifçe derinleşir, istersen vurgu rengine uyar. Bir pencere ekranı kaplayınca, ekran kilitliyken ve pil tasarrufunda durur.',
-   feats:['Dört 3D sahne: Kristal, Dalga, Yörünge, Kutup','Fareyle derinlik hissi','Sahnenin kendi renkleri ya da vurgu rengi','Yavaş, normal ya da hızlı','Pencere ekranı kaplayınca ve pil tasarrufunda durur','Kilit ekranında sahnenin son karesi görünür']},
   {id:'rivo',n:'Hama Rivo',c:'Hama',g:'Araçlar',hex:'#0E7C6B',d:'Flathub\'daki programlar ve oyunlar',w:1120,h:760,
    ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#0E7C6B"/><rect x="4.5" y="4.5" width="8.6" height="8.6" rx="2.2" fill="#7FE3CF"/><rect x="7.7" y="7.7" width="8.6" height="8.6" rx="2.2" fill="#C8F5EA" stroke="#0E7C6B" stroke-width="1"/><rect x="10.9" y="10.9" width="8.6" height="8.6" rx="2.2" fill="#fff" stroke="#0E7C6B" stroke-width="1"/></svg>',
    long:'Hama Rivo; Flathub\'daki programları ve oyunları (Steam dahil) kurmanı sağlar. Programlar kendi kutularında çalışır, sistemine ve dosyalarına izinsiz dokunamaz. Kurduklarını Rivo\'nun Kütüphane bölümünden açarsın, açıkken rafta görünürler. Her programın arayüz büyüklüğünü ayrı ayrı ayarlayabilirsin.',
@@ -2140,7 +2175,7 @@ const GAMEAPPS=['sudoku','solitaire','chess','mines'];
 const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))):loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
-  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,holo:HOLOAPI,clock:CKAPI,
+  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,
     setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},onClose:fn=>{if(!hk&&win)winOff(win,fn)},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
@@ -2150,37 +2185,6 @@ function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
   APPS[id]._p=file;openApp(id)}
 function suggestApp(id){const a=NATIVE.find(x=>x.id===(GEAR.includes(id)?'gear':id));if(!a)return;id=a.id;
   choiceBox(a.n,`${trUI('Bunu açmak için')} ${a.n} ${trUI('gerekiyor. Uygulama Mağazası\'ndan ücretsiz yükleyebilirsin.')}`,[['0','Vazgeç','ghost'],['1','Mağazada göster','']]).then(v=>{if(v==='1')openStoreAt(id)})}
-/* ---------- Hologram: canlı 3D duvar kağıdı ----------
-   Sahne .wall içindeki tuvale çizilir (bulanıklık, karartma ve masaüstü geçişi aynen uygulanır). Çizim yalnızca masaüstü
-   görünürken sürer: ekranı kaplayan pencere, kilit, pil tasarrufu, kapalı animasyonlar ya da gizli kabukta durur.
-   Kilit ekranı ve ayarlar önizlemesi sahnenin son karesini gösterir. */
-var HOLO=null;let holoBusy=false;
-function holoOn(){return !!(st.holo&&st.holo.on&&isInstalled('hologram'))}
-function holoAcc(){return st.accent==='ozel'&&/^#[0-9a-f]{6}$/i.test(st.accentHex||'')?st.accentHex:(ACC[st.accent]||ACC.mor)[1]}
-function holoOpts(){const h=st.holo||{},pm=pmode();return{scene:h.scene||'kristal',acc:h.acc?holoAcc():null,motion:h.motion!==false,speed:h.speed||1,q:pm==='perf'?1:.75,fps:pm==='perf'?60:st.glass?24:30}}
-function holoOff(){if(st.holo&&st.holo.on){st.holo={...st.holo,on:false};save();holoWall()}}
-async function holoWall(){
-  if(!holoOn()){if(HOLO){const h=HOLO;HOLO=null;h.eng.dispose();h.cv.remove();if(h.url)URL.revokeObjectURL(h.url);applyWall()}return}
-  if(HOLO){HOLO.eng.set(holoOpts());holoStill();holoTick();return}
-  if(holoBusy)return;holoBusy=true;
-  try{await loadScript('lib/three-bundle.js');await loadScript('holo.js')}catch{holoBusy=false;return}
-  holoBusy=false;if(HOLO||!holoOn())return holoWall();
-  const cv=document.createElement('canvas');cv.className='holo';$('#desk .wall').appendChild(cv);
-  let eng;try{eng=HamaHolo.engine(cv,holoOpts())}catch{cv.remove();return}
-  HOLO={eng,cv,url:null,bg:'#000'};holoStill();holoTick()}
-// Son kare: kilit ekranı ve ayarlardaki küçük resim için (bellekte, kayda yazılmaz)
-let holoStillT=null;
-function holoStill(){clearTimeout(holoStillT);holoStillT=setTimeout(()=>{const h=HOLO;if(!h)return;const d=h.eng.still('image/jpeg',.85);if(!d)return;
-  fetch(d).then(r=>r.blob()).then(b=>{if(HOLO!==h)return;const old=h.url;h.url=URL.createObjectURL(b);h.bg=(HamaHolo.SCENES.find(s=>s.id===h.eng.scene)||{}).bg||'#000';applyWall();if(old)URL.revokeObjectURL(old)}).catch(()=>{})},120)}
-function holoWant(){if(!HOLO||document.hidden||locked()||st.saver||st.anim===false)return false;
-  const ws=Object.keys(wins).filter(k=>onDesk(k)&&!wins[k].classList.contains('min'));
-  if(document.body.classList.contains('tablet'))return !ws.length;
-  return !ws.some(k=>wins[k].classList.contains('max')||wins[k].classList.contains('full'))}
-function holoTick(){if(!HOLO)return;const w=holoWant();if(w&&!HOLO.eng.playing)HOLO.eng.play();else if(!w&&HOLO.eng.playing)HOLO.eng.pause()}
-setInterval(holoTick,600);document.addEventListener('visibilitychange',holoTick);
-addEventListener('pointermove',e=>{if(HOLO&&HOLO.eng.playing)HOLO.eng.pointer(e.clientX/innerWidth,e.clientY/innerHeight)},{passive:true});
-const HOLOAPI={get:()=>({scene:'kristal',...(st.holo||{})}),set(p){st.holo={...(st.holo||{}),...p};save();holoWall()},acc:()=>holoAcc()};
-setTimeout(holoWall,1200);
 function openStoreAt(id){APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
 for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
@@ -2190,7 +2194,7 @@ for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.i
 const GEARD={fotografine:'Fotoğraf düzenle',skizze:'Çiz ve boya',maksimumi:'3D model görüntüle',schnell:'Torrent ve bağlantı indir'};
 for(const g of GEAR)APPS[g].open=()=>gearGo(g);
 // Telefon tam ekran açılmaz, küçük pencere
-Object.assign(APPS.phone,{max:0,minW:360,minH:480});Object.assign(APPS.hologram,{max:0,minW:520,minH:480});
+Object.assign(APPS.phone,{max:0,minW:360,minH:480});
 APPS.gear.body=()=>H?`<div class="gear"><nav class="gnav" role="tablist" aria-label="Araçlar">${GEAR.map(g=>`<button class="gtab" role="tab" data-gt="${g}" title="${APPS[g].n}">${ICO(g)}<span class="notr">${APPS[g].n}</span></button>`).join('')}</nav><div class="gstage"><div class="ghome"><h2>Hama Gear</h2><p>${trUI('Bir araç seç')}</p><div class="gcards">${GEAR.map(g=>`<button class="gcard" data-gt="${g}">${ICO(g)}<b class="notr">${APPS[g].n}</b><small>${trUI(GEARD[g])}</small></button>`).join('')}</div></div></div></div>`:`<div class="splash">${ICO('gear')}<b>Hama Gear</b><p>Hama Gear, Hama OS kurulu bilgisayarda açılır.</p></div>`;
 APPS.gear.init=function(el){if(!H)return;const stage=el.querySelector('.gstage'),T={};let cur=null;const nm=el.querySelector('.wt .n');
   const title=()=>{if(!nm)return;const t=cur&&T[cur];nm.textContent=!t?'Hama Gear':t.t?`${t.t} – ${APPS[cur].n}`:APPS[cur].n};
@@ -2590,7 +2594,7 @@ let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pk
    sayfayı yeniden çizmez. Açılırken ekranın eski hâli "dondurulur", pencere arkada hazırlanır, görüntüsü
    simgeden büyüyerek gelir. Soket yoksa (hama-cage) ya da bir adım olmazsa eski yol kullanılır. */
 // caSlow: animasyonlar 10 kat yavaş (Ctrl+Alt+Shift+S), hızlı geçen bir hatayı telefonla çekebilmek için
-let caN=0,caSlow=1;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim');
+let caN=0,caSlow=1;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim')&&!document.body.classList.contains('jelly');
 // Ekran sunucusu birimi: yerel ölçekte CSS pikseli; eski (yakınlaştırmalı) yöntemde fiziksel piksel
 const compK=()=>(H&&H.compK)||window.devicePixelRatio||1;
 const caR=r=>{const k=compK();return[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)).join(' ')};
@@ -2657,13 +2661,14 @@ function closeAnim(el,after){
   // Görünmeyen (küçültülmüş ya da başka masaüstündeki) pencere beklemeden kapanır
   if(document.body.classList.contains('noanim')||el.classList.contains('min')||!el.offsetWidth||getComputedStyle(el).visibility==='hidden'){el._pre=null;end();return}
   if(caOn()){el._pre=null;caOut(el,end,r=>{const k=.94;return{left:r.left+r.width*(1-k)/2,top:r.top+r.height*.6*(1-k)+8,width:r.width*k,height:r.height*k}},0,160,'.4 0 1 1').then(ok=>{if(!ok&&el.isConnected){el.classList.add('closing');setTimeout(end,170);kickPaint()}});return}
-  if(!live){el.classList.add('closing');setTimeout(end,170);kickPaint();return}
+  const jl=jelly();
+  if(!live){el.classList.add('closing');setTimeout(end,jl?330:170);kickPaint();return}
   const pre=el._pre&&Date.now()-el._pre.t<1500?el._pre.p:null;el._pre=null;
   Promise.race([(pre||winShot(el,90)).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),pre?60:90))]).then(async sh=>{
     const g=sh?await ghost(el,sh.url,sh.r,sh.img):null;
-    if(!g){el.classList.add('closing-lite');setTimeout(end,150);kickPaint();return}
+    if(!g){el.classList.add('closing-lite');setTimeout(end,jl?330:150);kickPaint();return}
     Object.assign(g.style,{boxShadow:'none',transformOrigin:'50% 60%'});el.style.visibility='hidden';kickPaint();
-    g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px) scale(.94)'}],{duration:160,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).finished.catch(()=>{}).finally(()=>{g.remove();end()})})}
+    g.animate(jl?[{scale:'1 1'},{scale:'1.05 .9',offset:.3},{scale:'.9 1.08',opacity:.9,offset:.6},{scale:'.25 .12',opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px) scale(.94)'}],{duration:jl?320:160,easing:jl?'cubic-bezier(.5,0,.75,0)':'cubic-bezier(.4,0,1,1)',fill:'forwards'}).finished.catch(()=>{}).finally(()=>{g.remove();end()})})}
 // Boyut değiştiren geçişler (yaslama, tam ekran): içinde site olan pencerede genişlik/yükseklik canlandırılınca
 // site her karede yeniden düzenlenip çiziliyordu. Pencere anında yeni yerine geçer (gizli), anlık görüntüsü
 // eski yerinden yeni yerine uzar; bitince gerçek pencere görünür.
@@ -2737,7 +2742,9 @@ function focusWin(id){rvYield();if(!onDesk(id)){goDesk(deskOf(id),id);return}con
   if(was&&el._ca&&caOn()){el._ca=false;el._restoring=true;el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');
     const ic=caIcon(id);caIn(el,()=>{el.classList.remove('min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},1,280,'.16 1 .3 1')
       .finally(()=>{el._restoring=false;if(el._wantMin){minimize(id);return}requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));focusInto(el)});return}
-  if(was){aim(id);if(el._shot&&el.classList.contains('noanim')){el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');restoreGhost(el);return}el.classList.remove('noanim');wanim(el)}el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup');focusInto(el)}
+  const jf=!was&&front!==id&&jelly();
+  if(was){aim(id);if(el._shot&&el.classList.contains('noanim')){el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');restoreGhost(el);return}el.classList.remove('noanim');wanim(el)}el.classList.remove('min');el.style.zIndex=++z;front=id;renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup');focusInto(el);
+  if(jf){el.classList.remove('jfocus');void el.offsetWidth;el.classList.add('jfocus');clearTimeout(el._jf);el._jf=setTimeout(()=>el.classList.remove('jfocus'),520)}}
 function focusInto(el){const a=document.activeElement;if(a&&el.contains(a))return;
   const wv=el.classList.contains('wbrowser')?el.querySelector('.bpane.on webview'):el.querySelector('webview[src]');
   if(wv){try{wv.focus()}catch{}return}if(a&&a.tagName==='WEBVIEW')a.blur()}
@@ -2931,6 +2938,17 @@ function resizable(el,id){const A=APPS[id];if(A.fixed)return;
     (st.wsz||(st.wsz={}))[id]=[el.offsetWidth,el.offsetHeight];save();aim(id);dispatchEvent(new Event('resize'))};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   el.addEventListener('lostpointercapture',end)}
+// Jöle modu (Oh my Shell): sürüklenen pencere tutulduğu yerden sarkıyormuş gibi hıza göre eğilir, bırakınca yay gibi
+// sallanıp durur. Yalnızca "rotate" değişir (ekran kartında), pencerenin konumu ve transform'u etkilenmez.
+function jelly(){return document.body.classList.contains('jelly')&&!document.body.classList.contains('noanim')}
+function jWobble(el){if(el._jw)return el._jw;let a=0,v=0,tgt=0,lx=null,lt=0,raf=0,held=true,pt=0;
+  const step=t=>{const dt=pt?Math.min(.032,(t-pt)/1000):.016;pt=t;
+    tgt*=Math.pow(.015,dt);v+=(-240*(a-tgt)-10*v)*dt;a+=v*dt;el.style.rotate=a.toFixed(3)+'deg';
+    if(!held&&Math.abs(a)<.03&&Math.abs(v)<.08){el.style.rotate='';el.style.transformOrigin='';el._jw=null;raf=0;return}
+    raf=requestAnimationFrame(step)};
+  const o={move(x){const now=performance.now();if(lx!=null){const vx=(x-lx)/Math.max(8,now-lt);tgt=Math.max(-10,Math.min(10,tgt*.55+vx*5))}lx=x;lt=now;if(!raf)raf=requestAnimationFrame(step)},
+    end(){held=false;tgt=0;if(!raf)raf=requestAnimationFrame(step)}};
+  el._jw=o;return o}
 function drag(el,handle){
   // Tam ekran ya da yapışık pencere çekilince eski boyutuna döner; ekran kenarına bırakılınca yapışır
   const snapped=()=>['max','snapL','snapR'].some(c=>el.classList.contains(c));
@@ -2944,8 +2962,9 @@ function drag(el,handle){
     const d=$('#desk');el.style.left=Math.min(d.clientWidth-80,Math.max(-el.offsetWidth+80,ox+e.clientX-sx))+'px';el.style.top=Math.min(d.clientHeight-120,Math.max(barTop(),oy+e.clientY-sy))+'px';
     const bh=parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60,top=document.body.classList.contains('bar-top')?bh:0;
     const z=e.clientX<=4?'snapL':e.clientX>=innerWidth-5?'snapR':e.clientY<=top+4?'max':null;
-    if(z!==zone){zone=z;snapPreview(el,z,e)}});
-  const end=()=>{if(sx==null)return;sx=null;el.classList.remove('dragging');if(!moved)return;snapPreview(el,null);
+    if(z!==zone){zone=z;snapPreview(el,z,e)}
+    if(jelly()){if(!el._jw){const r=el.getBoundingClientRect();el.style.transformOrigin=`${Math.round(e.clientX-r.left)}px ${Math.round(e.clientY-r.top)}px`}jWobble(el).move(e.clientX)}});
+  const end=()=>{if(sx==null)return;sx=null;el.classList.remove('dragging');if(el._jw)el._jw.end();if(!moved)return;snapPreview(el,null);
     if(zone){const zz=zone,pp=pre;morph(el,()=>{if(pp){el.style.left=pp.l;el.style.top=pp.t}el.classList.add(zz)},takePre(el))}else el._pre=null;zone=null};
   handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
 }
@@ -2983,6 +3002,8 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
 /* ---------- Başlangıç ---------- */
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski kurulumlardan kalanları temizle
 if(Array.isArray(st.apps)&&st.apps.includes('hamaai'))st.apps=st.apps.filter(x=>x!=='hamaai');
+// Hologram kaldırıldı (1.5.2): yükleyenlerin listesinden, rafından ve ayarlarından silinir
+if(Array.isArray(st.apps)&&st.apps.includes('hologram')||st.holo){if(Array.isArray(st.apps))st.apps=st.apps.filter(x=>x!=='hologram');if(Array.isArray(st.pins))st.pins=st.pins.filter(x=>x!=='hologram');delete st.holo;save()}
 if(Array.isArray(st.pins))st.pins=st.pins.filter(x=>x!=='hamaai');
 if(Array.isArray(st.widgets))st.widgets=st.widgets.filter(w=>!['ai','ainotif','aiclip'].includes(w.t)).map(w=>{delete w.prevTxt;return w});
 try{localStorage.removeItem('hama:ai-chat')}catch{}
@@ -3076,7 +3097,7 @@ function makeBrowser(el){
     const pins=npinsGet().map((x,k)=>`<div class="npin" role="button" tabindex="0" data-go="${esc(x.u)}" title="${esc(hostOf(x.u))}"><span class="pico">${ico(x)}</span><span class="pname notr">${esc(x.n)}</span><button class="ped e" data-pe="${k}" aria-label="Düzenle" title="Düzenle">${BI.pencil}</button><button class="ped d" data-pd="${k}" aria-label="Kaldır" title="Kaldır">${BI.close}</button></div>`).join('');
     return `<div class="ntp">
       <div class="nhead" aria-label="Hama OS"><span class="logo"></span></div>
-      <form class="nsearch">${BI.search}<input placeholder="Yandex'te ara ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
+      <form class="nsearch">${BI.search}<button type="button" class="neng" title="Arama motoru" aria-label="Arama motoru"><span class="notr">${esc(engine()[0])}</span>${BI.down||'▾'}</button><input placeholder="${engAra()} ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
       <div class="npins">${pins}${npinsGet().length<12?`<button class="npin add" data-padd="1"><span class="pico">${BI.plus}</span><span class="pname">Site ekle</span></button>`:''}</div>
       ${bm.length?`<div class="nbm">${bm.slice(0,8).map(x=>`<button data-go="${esc(x.u)}" title="${esc(x.u)}">${favOf(x.u)?`<img src="${esc(favOf(x.u))}" alt="" onerror="this.remove()">`:''}<span class="notr">${esc(x.t||hostOf(x.u))}</span></button>`).join('')}</div>`:''}</div>`};
   function drawTabs(){if(drag&&drag.on){drag.pending=true;return}tl.innerHTML=tabs.map(t=>`<div class="tab ${t.id===cur?'on':''} ${t.perms&&t.perms.length?'pwait':''}" role="tab" data-t="${t.id}" title="${esc(t.title||'')}">${t.loading?'<span class="tspin"></span>':t.fav?`<img src="${esc(t.fav)}" alt="" onerror="this.remove()">`:`<span class="tdot">${BI.globe}</span>`}${t.title?`<span class="ttl notr">${esc(t.title)}</span>`:'<span class="ttl">Yeni sekme</span>'}<button class="tx" data-x="${t.id}" aria-label="Sekmeyi kapat">${BI.close}</button></div>`).join('')}
@@ -3100,6 +3121,8 @@ function makeBrowser(el){
     if(u)makeWv(t,u);else{t.box.innerHTML=ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
   function wireNtp(t){t.box.querySelector('.nsearch').onsubmit=e=>{e.preventDefault();const v=t.box.querySelector('.nsearch input').value.trim();if(v)go(t,toUrl(v))};
+    t.box.querySelector('.neng').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),cur=ENGINES[st.engine]?st.engine:'yandex';
+      ctxMenu(r.left,r.bottom+6,Object.entries(ENGINES).map(([k,en])=>[`<span class="ecx">${k===cur?'✓':''}</span><span class="notr">${en[0]}</span>`,()=>{st.engine=k;save();redraw();const n=t.box.querySelector('.nsearch input');if(n)n.focus()}]))};
     const redraw=()=>{tabs.forEach(x=>{if(!x.wv){const q=x.box.querySelector('.nsearch input'),v=q?q.value:'';x.box.innerHTML=ntp();wireNtp(x);const n=x.box.querySelector('.nsearch input');if(n)n.value=v}})};
     const setPins=a=>{st.npins=a;save();redraw()};
     const nameOf=u=>{const h=hostOf(u).split('.');const n=h.length>1?h[h.length-2]:h[0];return n?n.charAt(0).toLocaleUpperCase('tr')+n.slice(1):u};
@@ -3126,7 +3149,7 @@ function makeBrowser(el){
   // Adres çubuğu ve öneriler
   const showSug=()=>{const q=url.value.trim().toLocaleLowerCase('tr');if(!q){sug.hidden=true;return}
     const L=[...(st.bm||[]),...histGet()].filter((x,i,a)=>a.findIndex(y=>y.u===x.u)===i&&(x.u.toLowerCase().includes(q)||(x.t||'').toLocaleLowerCase('tr').includes(q))).slice(0,6);
-    sug.innerHTML=`<button type="button" class="sg" data-go="${esc(toUrl(url.value))}">${BI.search}<span class="notr">${esc(url.value.trim())}</span><small>${/^https:\/\/yandex/.test(toUrl(url.value))?'Yandex araması':'Siteye git'}</small></button>`+L.map(x=>`<button type="button" class="sg" data-go="${esc(x.u)}">${BI.globe}<span class="notr">${esc(x.t||x.u)}</span><small class="notr">${esc(hostOf(x.u))}</small></button>`).join('');sug.hidden=false};
+    sug.innerHTML=`<button type="button" class="sg" data-go="${esc(toUrl(url.value))}">${BI.search}<span class="notr">${esc(url.value.trim())}</span><small>${isSearchUrl(toUrl(url.value))?engine()[0]+' araması':'Siteye git'}</small></button>`+L.map(x=>`<button type="button" class="sg" data-go="${esc(x.u)}">${BI.globe}<span class="notr">${esc(x.t||x.u)}</span><small class="notr">${esc(hostOf(x.u))}</small></button>`).join('');sug.hidden=false};
   url.addEventListener('input',showSug);url.addEventListener('focus',()=>url.select());url.addEventListener('blur',()=>setTimeout(()=>{sug.hidden=true;sync()},150));
   url.addEventListener('keydown',e=>{if(e.key==='Escape'){sug.hidden=true;url.value=(T()||{}).url||'';url.blur()}});
   sug.addEventListener('mousedown',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();sug.hidden=true;go(T(),b.dataset.go)}});
@@ -3268,7 +3291,7 @@ if(H&&H.onGuestCtx)H.onGuestCtx((id,p)=>{const w=findWv(id);if(!w)return;const x
   if(p.link){items.push(['Bağlantıyı yeni sekmede aç',()=>openInBrowser(p.link,true)],['Bağlantı adresini kopyala',()=>copyText(p.link)])}
   if(p.media==='image'&&p.src){items.push(['Resmi yeni sekmede aç',()=>openInBrowser(p.src,true)],['Resmi kaydet',()=>w.downloadURL(p.src)],['Resim adresini kopyala',()=>copyText(p.src)])}
   if(p.edit){if(p.canCut)items.push(['Kes',()=>w.cut()]);if(p.canCopy)items.push(['Kopyala',()=>w.copy()]);if(p.canPaste)items.push(['Yapıştır',()=>w.paste()]);items.push(['Tümünü seç',()=>w.selectAll()])}
-  else if(p.sel){items.push(['Kopyala',()=>w.copy()],[`Yandex'te ara: “${p.sel.slice(0,24)}${p.sel.length>24?'…':''}”`,()=>openInBrowser(toUrl(p.sel))])}
+  else if(p.sel){items.push(['Kopyala',()=>w.copy()],[`${engAra()}: “${p.sel.slice(0,24)}${p.sel.length>24?'…':''}”`,()=>openInBrowser(toUrl(p.sel))])}
   if(!items.length||(!p.edit&&!p.sel&&!p.link)){if(p.back)items.push(['Geri',()=>w.goBack()]);if(p.fwd)items.push(['İleri',()=>w.goForward()]);items.push(['Yenile',()=>w.reload()],['Yazdır…',()=>printGuest(id)])}
   ctxMenu(x,y,items)});
 /* ---------- Yazdırma ---------- */
@@ -3808,7 +3831,7 @@ function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('
   if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lAv')._cs=undefined;$('#lName').textContent=u.name}else applyUser();
   $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockMode();lockUsers();if(locked()&&lock.classList.contains('auth'))(lockNoPw()?$('#lGo'):$('#pw')).focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
-function lockNow(){if(HOLO)holoStill();hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;if(H&&H.authForget)H.authForget().catch(()=>{})}
+function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;if(H&&H.authForget)H.authForget().catch(()=>{})}
 async function unlock(){
   if(lockNoPw()){if(lockSel){const r=await H.switchUser(lockSel.user,'').catch(()=>({error:'fail'}));if(r&&r.ok){boot('Oturum açılıyor...');return}$('#perr').textContent='Misafir oturumu açılamadı';return}
     unlocked();return}
