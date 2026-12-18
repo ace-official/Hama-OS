@@ -1,5 +1,5 @@
 /* Telefon: bilgisayardaki SIM ile mesajlar, arama ve mobil veri (runtime/modem.js, ModemManager).
-   Uygulama yalnızca modem varken başlatıcıda görünür. Gelen SMS ve arama bildirimleri kabukta. */
+   Mağazadan yüklenir; modem yoksa bunu söyleyen boş ekran gösterir. Gelen SMS ve arama bildirimleri kabukta. */
 (function () {
   'use strict';
   const CSS = `
