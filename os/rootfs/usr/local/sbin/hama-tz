@@ -1,0 +1,12 @@
+#!/bin/sh
+# Saat dilimi (root). Ayarlar > Dil ve klavye: hama-tz@Europe-Istanbul.service (ad systemd kaçışlı gelir, %I açar).
+# Önce timedated, olmazsa /etc/localtime doğrudan değiştirilir (timedated yoksa ya da yanıt vermezse).
+Z="$1"
+case "$Z" in ""|*..*|/*) echo "geçersiz saat dilimi" >&2; exit 2 ;; esac
+printf '%s' "$Z" | grep -Eq '^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$' || { echo "geçersiz saat dilimi" >&2; exit 2; }
+[ -f "/usr/share/zoneinfo/$Z" ] || { echo "saat dilimi bulunamadı: $Z" >&2; exit 2; }
+timeout 10 timedatectl set-timezone "$Z" 2>/dev/null
+if [ "$(readlink /etc/localtime 2>/dev/null | sed 's|^.*zoneinfo/||')" != "$Z" ]; then
+  ln -sfn "/usr/share/zoneinfo/$Z" /etc/localtime || exit 1
+fi
+echo "$Z" > /etc/timezone

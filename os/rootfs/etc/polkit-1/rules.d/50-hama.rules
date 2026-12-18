@@ -28,6 +28,8 @@ polkit.addRule(function (action, subject) {
   if (admin && /^hama-channel@(stable|test)\.service$/.test(unit)) return polkit.Result.YES;
   // Pil şarj sınırı (%50-100): masaüstündeki herkes
   if (here && /^hama-charge@(5[0-9]|[6-9][0-9]|100)\.service$/.test(unit)) return polkit.Result.YES;
+  // Saat dilimi: masaüstündeki herkes (betik dilimi doğrular). timedated yetkisi aşağıda yöneticide kalır.
+  if (here && /^hama-tz@[A-Za-z0-9_\\-]+\.service$/.test(unit)) return polkit.Result.YES;
   // Pil tasarrufu: işlemci güç profili
   if ((action.id == "net.hadess.PowerProfiles.switch-profile" || action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile") && here) {
     return polkit.Result.YES;

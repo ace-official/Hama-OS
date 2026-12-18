@@ -616,12 +616,20 @@ async function setLocale(lang) {
 
 // ---------------- Saat dilimi ----------------
 function timezone() {
-  try { return fs.readlinkSync('/etc/localtime').replace(/^.*zoneinfo\//, ''); } catch { return 'UTC'; }
+  try { return fs.readlinkSync('/etc/localtime').replace(/^.*zoneinfo\//, ''); } catch {}
+  // /etc/localtime bağlantı değil de dosya olarak kopyalandıysa
+  try { const t = fs.readFileSync('/etc/timezone', 'utf8').trim(); if (validTz(t)) return t; } catch {}
+  return 'UTC';
 }
 const validTz = (tz) => typeof tz === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz) && fs.existsSync('/usr/share/zoneinfo/' + tz);
 async function setTimezone(tz) {
   if (!validTz(tz)) return false;
-  return (await run('timedatectl', ['set-timezone', tz], 10000)) !== null;
+  if (timezone() === tz) return true;
+  // Yönetici timedated ile değiştirir; olmazsa (yönetici değil, timedated yanıt vermedi) hama-tz@ servisi (masaüstündeki herkes)
+  if ((await run('timedatectl', ['--no-ask-password', 'set-timezone', tz], 10000)) !== null && timezone() === tz) return true;
+  const inst = tz.split('/').map((p) => p.replace(/[^A-Za-z0-9_]/g, (c) => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0'))).join('-');
+  await run('systemctl', ['--no-ask-password', 'start', `hama-tz@${inst}.service`], 20000);
+  return timezone() === tz;
 }
 
 // ---------------- Sistem raporu (sorun bulmak için) ----------------
