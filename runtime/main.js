@@ -32,8 +32,15 @@ const DEV = !!process.env.HAMA_DEV;
 // geçiyor; WhatsApp Web gibi siteler bu yüzden "tarayıcın desteklenmiyor" deyip açılmıyordu.
 const CHROME_MAJOR = String(process.versions.chrome || '130').split('.')[0];
 const CHROME_UA = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROME_MAJOR}.0.0.0 Safari/537.36`;
-const CHROME_CH = `"Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}", "Not?A_Brand";v="99"`;
 app.userAgentFallback = CHROME_UA;
+// Google girişi: Google, uygulama içine gömülü Chromium'u ayırt edip girişi "Bu tarayıcı veya uygulama güvenli
+// olmayabilir" diye kesiyor (Google ile giriş yapan Claude gibi siteler de bu yüzden açılmıyordu). Giriş sayfaları
+// Firefox kimliğiyle açılır: hem istek başlığı hem sayfanın gördüğü navigator.userAgent. Sürüm tarihten hesaplanır
+// (Firefox dört haftada bir çıkıyor; eski sürüm görünmesin diye bir geriden gidilir).
+const FF_MAJOR = 146 + Math.max(0, Math.floor((Date.now() - Date.UTC(2025, 11, 9)) / (28 * 864e5)) - 1);
+const FIREFOX_UA = `Mozilla/5.0 (X11; Linux x86_64; rv:${FF_MAJOR}.0) Gecko/20100101 Firefox/${FF_MAJOR}.0`;
+const AUTH_HOSTS = new Set(['accounts.google.com', 'accounts.youtube.com']);
+const isAuthUrl = (u) => { try { return AUTH_HOSTS.has(new URL(u).hostname); } catch { return false; } };
 
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 
@@ -209,6 +216,28 @@ app.on('web-contents-created', (_e, wc) => {
 });
 
 const browserTabs = new Set(), findOpen = new Set(), popOpen = new Set();
+
+// Giriş sayfasına geçerken sayfanın kimliği Firefox'a çevrilir. Sayfa yüklenirken kimlik değişirse Chromium sayfayı
+// yeniden yükler; bu yüzden gidiş durdurulur, kimlik değişir, aynı adres yeniden açılır (adres çubuğu ve açılır
+// pencerelerde gidiş başlamış olur, o zaman hemen ardından yeniden açılır; window.opener bağı korunur).
+// Girişten çıkarken gidiş bozulmasın diye (giriş sonucu POST ile dönebilir) Chrome kimliğine sayfa yüklenince dönülür.
+app.on('web-contents-created', (_e, wc) => {
+  const shellWin = () => win && !win.isDestroyed() && wc.id === win.webContents.id;
+  const enter = (e, url, main) => {
+    if (e.defaultPrevented || !main || shellWin() || !isAuthUrl(url) || wc.getUserAgent() === FIREFOX_UA) return;
+    e.preventDefault(); wc.setUserAgent(FIREFOX_UA); wc.loadURL(url).catch(() => {});
+  };
+  wc.on('will-navigate', (e, url) => enter(e, e.url || url, true));
+  wc.on('will-redirect', (e, url, _ip, main) => enter(e, e.url || url, e.isMainFrame ?? main));
+  wc.on('did-start-navigation', (e, url, _ip, main) => {
+    const u = e.url || url;
+    if (!(e.isMainFrame ?? main) || e.isSameDocument || shellWin() || !isAuthUrl(u) || wc.getUserAgent() === FIREFOX_UA) return;
+    setImmediate(() => { if (wc.isDestroyed()) return; wc.setUserAgent(FIREFOX_UA); wc.loadURL(u).catch(() => {}); });
+  });
+  wc.on('did-stop-loading', () => {
+    if (wc.getUserAgent() === FIREFOX_UA && !isAuthUrl(wc.getURL())) wc.setUserAgent(CHROME_UA);
+  });
+});
 
 // ---- Sitelerin açtığı açılır pencereler ----
 const popups = new Map(), popupWcs = new Set();
@@ -1075,13 +1104,16 @@ app.whenReady().then(() => {
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
   const web = session.fromPartition('persist:web');
-  // Tarayıcı kimliği: Chrome gibi (yukarıdaki CHROME_UA); istemci ipuçlarında da Chrome markası olsun
+  // Tarayıcı kimliği: Chrome gibi (yukarıdaki CHROME_UA). İstemci ipuçlarına (sec-ch-ua) dokunulmaz: sayfanın
+  // navigator.userAgentData ile gördüğüyle aynı kalmalı, ikisi tutmazsa Google ve Cloudflare tarayıcıyı şüpheli sayıyor.
+  // Giriş sayfaları (isAuthUrl) Firefox kimliğiyle gider; Firefox istemci ipucu göndermez.
   for (const s of [web, session.defaultSession]) {
     s.setUserAgent(CHROME_UA);
     s.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
-      if (h['sec-ch-ua'] !== undefined || h['Sec-CH-UA'] !== undefined) { delete h['Sec-CH-UA']; h['sec-ch-ua'] = CHROME_CH; }
-      if (h['User-Agent']) h['User-Agent'] = CHROME_UA;
+      const ua = d.resourceType === 'mainFrame' ? (isAuthUrl(d.url) ? FIREFOX_UA : CHROME_UA) : ((d.webContents && d.webContents.getUserAgent()) || CHROME_UA);
+      if (h['User-Agent']) h['User-Agent'] = ua === FIREFOX_UA ? FIREFOX_UA : CHROME_UA;
+      if (ua === FIREFOX_UA) for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];
       cb({ requestHeaders: h });
     });
   }
