@@ -158,6 +158,7 @@ const I={
   photos:S('<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',F),
   calc:S('<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-5.97 4.06L14.09 6l1.41 1.41L16.91 6l1.06 1.06-1.41 1.41 1.41 1.41-1.06 1.06-1.41-1.4-1.41 1.41-1.06-1.06 1.41-1.41-1.41-1.42zM6.25 7.72h5v1.5h-5v-1.5zM11.5 16h-2v2H8v-2H6v-1.5h2v-2h1.5v2h2V16zm6.5 1.25h-5v-1.5h5v1.5zm0-2.5h-5v-1.5h5v1.5z"/>',F),
   saatler:S('<path d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39 6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 0 0 0-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>',F),
+  hone:S('<path d="M4 4h12a1 1 0 0 1 1 1v3h-2V6H5v8h6v2H1.5a.5.5 0 0 1-.5-.5V15h2V5a1 1 0 0 1 1-1z"/><path d="M14 10h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm1 2v6h5v-6h-5z"/>',F),
   notes:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>',F),
   term:S('<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z"/>',F),
   camera:S('<circle cx="12" cy="12" r="3.2"/><path d="M9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>',F),
@@ -242,7 +243,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const WEBHOST={};
 const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
@@ -282,6 +283,7 @@ const APPS={
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
   saatler:{n:'Saatler',w:760,h:600,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('saatler',el.querySelector('.ahost'))}},
+  hone:{n:'Hone',w:760,h:600,minW:380,minH:420,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('hone',el.querySelector('.ahost'))}},
   notes:{n:'Notlar',w:820,h:540,minW:360,minH:360,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('notes',el.querySelector('.ahost'))}},
 };
 let INP=null,inpT=null;
@@ -490,6 +492,25 @@ async function devShow(d){if(!d||!d.name)return;devLast=Date.now();const b=d.bat
     html:`<b>${esc(trUI('Bağlandı'))}</b>${bat}`,auto:6000,
     acts:[['Kapat'],['Ayarlar',()=>openSetSec(d.bus==='bt'?'bt':d.bus==='jack'?'snd':'inp')]]})}
 if(H&&H.onDevice)H.onDevice(d=>devShow(d));
+/* Hone: eşleşme isteği ve gelenler. Uygulama kapalıyken de çalışır; açıksa olay pencereye de gider. */
+let honeCid=null;
+function honePair(ev){const m=$('#modal'),b=$('#mbox');if(m._done)m._done(null);honeCid=ev.cid;
+  const msg=ev.out?trUI('Diğer ekranda da aynı kod görünmeli. Aynıysa iki tarafta da Eşleştir\'e bas.'):`${ev.name} ${trUI('seninle eşleşmek istiyor. Kod iki ekranda da aynıysa Eşleştir\'e bas.')}`;
+  b.innerHTML=`<span class="mic info">${I.hone}</span><b>${esc(ev.out?`${ev.name} ${trUI('ile eşleştir')}`:trUI('Hone eşleşme isteği'))}</b><p>${esc(msg)}</p><div class="hcode notr">${esc(ev.code.slice(0,3))} ${esc(ev.code.slice(3))}</div><div class="row"><button class="sbtn ghost" data-m="no">${esc(trUI('Reddet'))}</button><button class="sbtn" data-m="ok">${esc(trUI('Eşleştir'))}</button></div>`;
+  m.classList.add('show');
+  m._done=v=>{m._done=null;m.classList.remove('show');if(honeCid!==ev.cid)return;honeCid=null;if(v!=='x')H.hone('answer',{cid:ev.cid,ok:v==='ok'})};
+  b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m)}}
+function honeRecv(ev){const n=ev.from.name;
+  if(ev.kind==='text')notify('hone',n,ev.text.slice(0,160),{acts:[['Kapat'],['Kopyala',()=>navigator.clipboard.writeText(ev.text).then(()=>hint('Kopyalandı'),()=>hint('Kopyalanamadı'))]]});
+  else if(ev.kind==='link')notify('hone',n,ev.text.slice(0,160),{acts:[['Kapat'],['Aç',()=>openInBrowser(ev.text)]]});
+  else if(ev.kind==='clip')notify('hone',n,trUI('panosunu gönderdi; yapıştırabilirsin'),{acts:[['Tamam']]});
+  else if(ev.kind==='file')notify('hone',n,ev.name,{acts:[['Klasörü göster',()=>showFolder(pdir(ev.path))],['Aç',()=>openFile(ev.path)]]})}
+if(H&&H.onHone)H.onHone(ev=>{const w=wins.hone;if(w&&w._api&&w._api.hone)try{w._api.hone(ev)}catch{}
+  if(ev.type==='pair')honePair(ev);
+  else if(ev.type==='pairDone')hint(`${ev.name} ${trUI('ile eşleşildi')}`);
+  else if(ev.type==='pairFail'){if(honeCid===ev.cid&&$('#modal')._done)$('#modal')._done('x');
+    if(ev.why==='remote')hint(`${ev.name} ${trUI('eşleşmeyi reddetti')}`);else if(ev.why==='timeout')hint(trUI('Eşleşme zaman aşımına uğradı'))}
+  else if(ev.type==='recv')honeRecv(ev)});
 // Arka plan yenilemesi (her 5 sn) Ayarlar'ı baştan çizer. Kullanıcı bir şey yazıyorsa ya da bir alanı
 // değiştirip henüz uygulamadıysa (Wi-Fi şifresi, şifre değiştirme, açılır listeler) çizilmez; yazılan silinmesin.
 function editing(m){if(!m)return false;const a=document.activeElement;
@@ -1462,7 +1483,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','sysmon','security','printers','install'];
+const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','hone','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],

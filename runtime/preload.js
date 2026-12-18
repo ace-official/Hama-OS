@@ -83,6 +83,8 @@ contextBridge.exposeInMainWorld('hama', {
   profile: (m) => ipcRenderer.invoke('hama:profile', String(m)),
   tor: (op, a) => ipcRenderer.invoke('hama:tor', String(op), a || {}),
   onTorEvent: (cb) => sub('hama:torEvent', (_e, d) => cb(d)),
+  hone: (op, a) => ipcRenderer.invoke('hama:hone', String(op), a || {}),
+  onHone: (cb) => sub('hama:honeEvent', (_e, d) => cb(d)),
   onMagnet: (cb) => sub('hama:magnet', (_e, u) => cb(String(u))),
   captureWin: (r) => ipcRenderer.invoke('hama:captureWin', r),
   comp: (c) => ipcRenderer.invoke('hama:comp', String(c)),
