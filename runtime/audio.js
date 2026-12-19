@@ -66,10 +66,14 @@ async function outputs() {
   return { list: out, cur: def };
 }
 
-// Bluetooth: müzik modu (A2DP) varsa ona geç; kapalı kalmış kartları aç
+// Bluetooth: yeni bağlanan kulaklığı müzik moduna (A2DP) al; kapalı kalmış kartları aç.
+// Bağlıyken bir uygulama mikrofonu açınca WirePlumber arama moduna geçer ve iş bitince geri döner;
+// onu her seferinde zorla A2DP'ye çevirmek sesi kesip bağlantıyı yeniden kurduruyordu.
+const btSeen = new Set();
 async function fixCards() {
   const cards = await list('cards');
   if (!cards) return false;
+  for (const n of [...btSeen]) if (!cards.some((c) => c.name === n)) btSeen.delete(n);   // ayrılan kulaklık yeniden bağlanınca yine yeni sayılır
   let changed = false;
   for (const c of cards) {
     const prof = Object.entries(c.profiles || {}).map(([name, p]) => ({ name, ...p })).filter((p) => p.available !== false && p.sinks > 0);
@@ -78,7 +82,8 @@ async function fixCards() {
     const act = c.active_profile || 'off';
     const best = (bt ? prof.filter((p) => /a2dp/.test(p.name)) : []).concat(prof).sort((a, b) => (bt && /a2dp/.test(b.name)) - (bt && /a2dp/.test(a.name)) || b.priority - a.priority)[0];
     if (!best) continue;
-    if (act === 'off' || (bt && !/a2dp/.test(act) && /a2dp/.test(best.name))) {
+    const fresh = bt && !btSeen.has(c.name); if (bt) btSeen.add(c.name);
+    if (act === 'off' || (fresh && !/a2dp/.test(act) && /a2dp/.test(best.name))) {
       if (await pactl(['set-card-profile', c.name, best.name]) !== null) changed = true;
     }
   }
