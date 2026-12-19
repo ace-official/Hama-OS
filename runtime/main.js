@@ -644,6 +644,7 @@ function compParse(l) {
   if (t === 'view') { const [id, app, title, shown, deco] = rest.split('\t'); compEv({ t, id: +id, app: app || '', title: title || '', shown: shown !== '0', deco: deco === '1' }); }
   else if (t === 'title') { const [id, title] = rest.split('\t'); compEv({ t, id: +id, title: title || '' }); }
   else if (t === 'gone' || t === 'focus' || t === 'minreq') compEv({ t, id: +rest || 0 });
+  else if (t === 'geom') { const n = rest.split(' ').map(Number); if (n.length === 5 && n.every(Number.isFinite)) compEv({ t, id: n[0], x: n[1], y: n[2], w: n[3], h: n[4] }); }
   else if (t === 'key') compEv({ t, key: rest });
 }
 function compSend(cmds, ms = 3000) {

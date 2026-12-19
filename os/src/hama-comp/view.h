@@ -44,6 +44,7 @@ struct cg_view {
 	bool floated;	       /* Rivo: fbox geçerli (yeri ve boyutu belli) */
 	struct wlr_box fbox;   /* Rivo: yüzen pencerenin içerik kutusu (başlık çubuğu hariç) */
 	struct hama_deco *deco; /* Rivo: ekran sunucusunun çizdiği başlık çubuğu */
+	struct wlr_box geom_sent; /* Rivo: kabuğa en son bildirilen kutu (başlık dahil) */
 	struct wl_listener surface_commit;
 	void *anim;	       /* hama_anim.c: sürmekte olan animasyon katmanı */
 	void *open_wait;       /* hama_anim.c: açılış, doğru boyutta ilk kareyi bekliyor */

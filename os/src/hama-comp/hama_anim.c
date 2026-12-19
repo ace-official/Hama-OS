@@ -993,6 +993,28 @@ hama_anim_view_show(struct cg_view *v, const struct wlr_box *icon)
 	overlay_go(o, from, to, 280, EASE_IN_OUT_OPEN);
 }
 
+/* Hama penceresi öne gelince Rivo penceresi hafifçe küçülüp solarak arkaya geçer, geri çıkarken tersi.
+   down: gizlemeden ÖNCE; !down: gösterdikten SONRA */
+void
+hama_anim_view_under(struct cg_view *v, bool down)
+{
+	struct hama_overlay *o = view_snap(v, down ? 3 : 4);
+	if (!o) {
+		return;
+	}
+	double full[5] = {o->x, o->y, o->bw, o->bh, 1}, back[5];
+	shrink(back, o->bw, o->bh, .96, o->x + o->bw / 2, o->y + o->bh / 2);
+	back[4] = 0;
+	o->view = v;
+	v->anim = o;
+	if (down) {
+		overlay_go(o, full, back, 170, EASE_AWAY);
+	} else {
+		hama_wm_view_veil(v, true);
+		overlay_go(o, back, full, 220, EASE_IN_OUT_OPEN);
+	}
+}
+
 /* ---------- komutlar ---------- */
 void
 hama_anim_emit(const char *line)

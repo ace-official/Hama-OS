@@ -407,6 +407,8 @@ view_app_id(struct cg_view *v)
 	return xv->xdg_toplevel ? xv->xdg_toplevel->app_id : NULL;
 }
 
+static void emit_geom(struct cg_view *v);
+
 static void
 emit_view(struct cg_view *v)
 {
@@ -416,6 +418,8 @@ emit_view(struct cg_view *v)
 	/* son alan: başlık çubuğunu kabuk çizsin mi; artık ekran sunucusu çiziyor (hama_deco.c) */
 	snprintf(line, sizeof(line), "! view %u\t%s\t%s\t%d\t0\n", v->id, app, title, v->hidden ? 0 : 1);
 	hama_anim_emit(line);
+	v->geom_sent = (struct wlr_box){0};
+	emit_geom(v);
 }
 
 static void set_hidden(struct cg_view *root, bool hidden);
@@ -786,6 +790,31 @@ content_size(struct cg_view *v, int *w, int *h)
 	}
 }
 
+/* Pencerenin ekrandaki kutusu (başlık çubuğu dahil): kabuk, Hama pencereleriyle çakışıyor mu diye bakar */
+static void
+emit_geom(struct cg_view *v)
+{
+	if (!view_listed(v) || !v->wlr_surface) {
+		return;
+	}
+	int w, h;
+	content_size(v, &w, &h);
+	if (w <= 0 || h <= 0) {
+		return;
+	}
+	struct wlr_box work;
+	work_box(v->server, &work);
+	int th = v->fullscreen ? 0 : bar_h(v, &work);
+	struct wlr_box b = {v->lx, v->ly - th, w, h + th};
+	if (wlr_box_equal(&b, &v->geom_sent)) {
+		return;
+	}
+	v->geom_sent = b;
+	char line[96];
+	snprintf(line, sizeof(line), "! geom %u %d %d %d %d\n", v->id, b.x, b.y, b.width, b.height);
+	hama_anim_emit(line);
+}
+
 static float
 out_scale(struct cg_server *server)
 {
@@ -934,6 +963,7 @@ move_to(struct cg_view *v, int x, int y)
 		}
 	}
 #endif
+	emit_geom(v);
 }
 
 static void
@@ -1483,6 +1513,7 @@ hama_wm_view_commit(struct cg_view *view)
 		}
 	}
 	deco_sync(view);
+	emit_geom(view);
 }
 
 /* ---------- Kabuk komutları ---------- */
@@ -1500,12 +1531,12 @@ view_by_id(struct cg_server *server, unsigned id)
 }
 
 static void
-set_hidden(struct cg_view *root, bool hidden)
+set_hidden_ex(struct cg_view *root, bool hidden, bool raise)
 {
 	struct cg_server *server = root->server;
 	root->hidden = hidden;
 	wlr_scene_node_set_enabled(&root->scene_tree->node, !hidden);
-	if (!hidden) {
+	if (!hidden && raise) {
 		wlr_scene_node_raise_to_top(&root->scene_tree->node);
 	}
 	struct cg_view *v;
@@ -1513,11 +1544,17 @@ set_hidden(struct cg_view *root, bool hidden)
 		if (v != root && v->foreign && v->scene_tree && view_is_transient_for(v, root)) {
 			v->hidden = hidden;
 			wlr_scene_node_set_enabled(&v->scene_tree->node, !hidden);
-			if (!hidden) {
+			if (!hidden && raise) {
 				wlr_scene_node_raise_to_top(&v->scene_tree->node);
 			}
 		}
 	}
+}
+
+static void
+set_hidden(struct cg_view *root, bool hidden)
+{
+	set_hidden_ex(root, hidden, true);
 }
 
 static void
@@ -1629,6 +1666,38 @@ hama_wm_cmd(struct cg_server *server, const char *verb, int argc, char **argv, c
 			server->rivo = true;
 			const char *d = hama_wm_xwayland_start(server);
 			snprintf(out, outlen, "%s", d ? d : "");
+		}
+		return true;
+	}
+	/* wunder <id> 1: Hama penceresi öne geldi, Rivo penceresi arkasına geçer (rafa küçülmez, odak kabukta kalır)
+	   wunder <id> 0: önündeki Hama penceresi gitti, yerinde geri belirir (odak ve sıra değişmez) */
+	if (strcmp(verb, "wunder") == 0) {
+		if (argc < 2) {
+			*err = "eksik";
+			return true;
+		}
+		struct cg_view *v = view_by_id(server, (unsigned)strtoul(argv[0], NULL, 10));
+		if (!v || !view_listed(v)) {
+			*err = "pencere yok";
+			return true;
+		}
+		bool down = strcmp(argv[1], "1") == 0;
+		if (down && !v->hidden) {
+			hama_anim_view_cancel(v);
+			hama_anim_view_under(v, true);
+			set_hidden(v, true);
+			struct cg_view *f = seat_get_focus(server->seat);
+			if (f && f->foreign && f->hidden) {
+				hama_wm_focus_shell(server);
+			}
+			seat_pointer_refresh(server->seat);
+		} else if (!down && v->hidden) {
+			hama_anim_view_cancel(v);
+			set_hidden_ex(v, false, false);
+			if (!server->covered) {
+				hama_anim_view_under(v, false);
+			}
+			seat_pointer_refresh(server->seat);
 		}
 		return true;
 	}
