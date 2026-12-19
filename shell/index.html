@@ -3105,10 +3105,23 @@ function makeBrowser(el){
   function add(u,{bg=false}={}){const t={id:++seq,url:u||'',title:'',fav:'',loading:false,wv:null,box:document.createElement('div')};t.box.className='bpane';view.appendChild(t.box);tabs.push(t);
     if(u)makeWv(t,u);else{t.box.innerHTML=ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
+  function ntpAll(){tabs.forEach(x=>{if(!x.wv){const q=x.box.querySelector('.nsearch input'),v=q?q.value:'';x.box.innerHTML=ntp();wireNtp(x);const n=x.box.querySelector('.nsearch input');if(n)n.value=v}})}
+  // Arama motoru menüsü: yeni sekme sayfasındaki düğme ve Boşluk kısayolu (boş arama/adres çubuğu)
+  function engMenu(btn,after,kb,input){const r=btn.getBoundingClientRect(),cur=ENGINES[st.engine]?st.engine:'yandex',keys=Object.keys(ENGINES);
+    ctxMenu(r.left,r.bottom+6,keys.map(k=>[`<span class="ecx">${k===cur?'✓':''}</span><span class="notr">${ENGINES[k][0]}</span>`,()=>{st.engine=k;save();after()}]));
+    const m=$('#ctx');if(!m)return;m.classList.add('engm');const bs=[...m.querySelectorAll('button')];
+    const back=()=>{closeCtx();const f=input||btn;if(f&&f.isConnected)f.focus()};
+    m.addEventListener('keydown',e=>{const i=bs.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}
+      else if(e.key==='Home'||e.key==='End'){e.preventDefault();bs[e.key==='Home'?0:bs.length-1].focus()}
+      else if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();e.stopPropagation();back()}});
+    if(kb)(bs[keys.indexOf(cur)]||bs[0]).focus()}
   function wireNtp(t){t.box.querySelector('.nsearch').onsubmit=e=>{e.preventDefault();const v=t.box.querySelector('.nsearch input').value.trim();if(v)go(t,toUrl(v))};
-    t.box.querySelector('.neng').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),cur=ENGINES[st.engine]?st.engine:'yandex';
-      ctxMenu(r.left,r.bottom+6,Object.entries(ENGINES).map(([k,en])=>[`<span class="ecx">${k===cur?'✓':''}</span><span class="notr">${en[0]}</span>`,()=>{st.engine=k;save();redraw();const n=t.box.querySelector('.nsearch input');if(n)n.focus()}]))};
-    const redraw=()=>{tabs.forEach(x=>{if(!x.wv){const q=x.box.querySelector('.nsearch input'),v=q?q.value:'';x.box.innerHTML=ntp();wireNtp(x);const n=x.box.querySelector('.nsearch input');if(n)n.value=v}})};
+    const ni=()=>t.box.querySelector('.nsearch input');
+    t.box.querySelector('.neng').onclick=e=>engMenu(e.currentTarget,()=>{redraw();const n=ni();if(n)n.focus()},e.detail===0);
+    // Boş arama çubuğunda Boşluk: arama motoru menüsü (ok tuşları + Enter ile seçilir, Esc kapatır)
+    ni().addEventListener('keydown',e=>{if(e.key===' '&&!e.target.value&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing){e.preventDefault();engMenu(t.box.querySelector('.neng'),()=>{redraw();const n=ni();if(n)n.focus()},true,e.target)}});
+    const redraw=ntpAll;
     const setPins=a=>{st.npins=a;save();redraw()};
     const nameOf=u=>{const h=hostOf(u).split('.');const n=h.length>1?h[h.length-2]:h[0];return n?n.charAt(0).toLocaleUpperCase('tr')+n.slice(1):u};
     const fixUrl=v=>/^https?:\/\//i.test(v)?v:'https://'+v.replace(/^\/+/,'');
@@ -3136,7 +3149,8 @@ function makeBrowser(el){
     const L=[...(st.bm||[]),...histGet()].filter((x,i,a)=>a.findIndex(y=>y.u===x.u)===i&&(x.u.toLowerCase().includes(q)||(x.t||'').toLocaleLowerCase('tr').includes(q))).slice(0,6);
     sug.innerHTML=`<button type="button" class="sg" data-go="${esc(toUrl(url.value))}">${BI.search}<span class="notr">${esc(url.value.trim())}</span><small>${isSearchUrl(toUrl(url.value))?engine()[0]+' araması':'Siteye git'}</small></button>`+L.map(x=>`<button type="button" class="sg" data-go="${esc(x.u)}">${BI.globe}<span class="notr">${esc(x.t||x.u)}</span><small class="notr">${esc(hostOf(x.u))}</small></button>`).join('');sug.hidden=false};
   url.addEventListener('input',showSug);url.addEventListener('focus',()=>url.select());url.addEventListener('blur',()=>setTimeout(()=>{sug.hidden=true;sync()},150));
-  url.addEventListener('keydown',e=>{if(e.key==='Escape'){sug.hidden=true;url.value=(T()||{}).url||'';url.blur()}});
+  url.addEventListener('keydown',e=>{if(e.key==='Escape'){sug.hidden=true;url.value=(T()||{}).url||'';url.blur()}
+    else if(e.key===' '&&!url.value&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing){e.preventDefault();sug.hidden=true;engMenu(url,()=>{ntpAll();url.focus()},true,url)}});
   sug.addEventListener('mousedown',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();sug.hidden=true;go(T(),b.dataset.go)}});
   el.querySelector('.addr').addEventListener('submit',e=>{e.preventDefault();const v=url.value.trim();if(!v)return;sug.hidden=true;go(T(),toUrl(v));url.blur()});
   el.querySelector('.tnew').onclick=()=>add('');

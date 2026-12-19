@@ -225,7 +225,7 @@ body[data-theme=koyu] .nsearch::before{opacity:.9}
 .nsearch:focus-within{box-shadow:0 8px 30px rgba(20,10,40,.18)}.nsearch>svg{width:22px;height:22px;flex:none;color:#55505E}
 .nsearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:17px var(--font);color:#1C1A22;outline:none;padding-left:6px;color-scheme:light}.nsearch input::placeholder{color:#A19DA8}
 .nsearch .neng{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 8px 0 12px;border:0;border-radius:17px;background:#F2EFF6;color:#3A3542;font:600 13px var(--font);cursor:pointer;transition:background .15s}.nsearch .neng:hover{background:#E8E3EF}.nsearch .neng svg{width:15px;height:15px;color:#6E6878}
-.ctx .ecx{display:inline-block;width:14px;color:rgb(var(--acc-rgb));font-weight:700}.fmenu.ctx button:has(.ecx){justify-content:flex-start;gap:6px;min-width:150px}
+.ctx .ecx{display:inline-block;width:14px;color:rgb(var(--acc-rgb));font-weight:700}.fmenu.ctx button:has(.ecx){justify-content:flex-start;gap:6px;min-width:150px}.fmenu.ctx button>.ecx{flex:none}.fmenu.ctx button:has(.ecx)>span{text-align:left}
 .nsearch .sbtn{border-radius:23px;padding:0 22px;height:46px;background:#fff;color:#1C1A22;box-shadow:0 0 0 1px #E6E3EA;font-size:15px}.nsearch .sbtn:hover{background:#F4F2F6}
 .npins{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:40px;max-width:min(760px,100%)}
 .npin{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:96px;padding:10px 4px 8px;border-radius:16px;color:var(--nfg);font-size:12.5px}

@@ -103,7 +103,7 @@
         root.innerHTML = `<div class="ph-scroll"><div class="ph-head"><h2>${esc(t('Telefon'))}</h2></div><div class="ph-empty">${esc(t('Mobil modem bulunamadı. SIM kartlı modem takılınca Telefon kendiliğinden hazır olur.'))}</div></div>`;
         return;
       }
-      const tabs = [['msg', t('Mesajlar')], ...(S.voice ? [['call', t('Ara')]] : []), ['net', t('Mobil ağ')]];
+      const tabs = [['msg', t('Mesajlar')], ...(S.voice ? [['call', t('Arama')]] : []), ['net', t('Mobil ağ')]];
       if (!tabs.some((x) => x[0] === tab)) tab = 'msg';
       const lockTab = S.lock ? 'net' : tab;
       root.innerHTML = `<div class="ph-tabs">${tabs.map(([k, l]) => `<button class="ph-tab${k === lockTab ? ' on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div class="ph-page"></div>`;
@@ -125,7 +125,7 @@
         }).join('');
         page.innerHTML = `<div class="ph-conv">
           <div class="ph-ch"><button class="ph-ib" data-a="back" aria-label="${esc(t('Geri'))}">${ic.back}</button><b class="notr">${esc(thread || t('Yeni mesaj'))}</b>
-            ${thread && S.voice ? `<button class="ph-ib" data-a="callnum" title="${esc(t('Ara'))}">${ic.call}</button>` : ''}
+            ${thread && S.voice ? `<button class="ph-ib" data-a="callnum" title="${esc(t('Arama'))}">${ic.call}</button>` : ''}
             ${thread ? `<button class="ph-ib" data-a="delthread" title="${esc(t('Konuşmayı sil'))}">${ic.trash}</button>` : ''}</div>
           ${newTo ? `<div class="ph-to"><input class="notr" data-to placeholder="${esc(t('Telefon numarası'))}" inputmode="tel" value="${esc(draft._to || '')}"></div>` : ''}
           <div class="ph-msgs">${msgs || (newTo ? '' : `<div class="ph-empty">${esc(t('Mesaj yok'))}</div>`)}</div>
@@ -155,7 +155,7 @@
       page.innerHTML = `<div class="ph-scroll"><div class="ph-dial">
         <input class="ph-num notr" data-num inputmode="tel" value="${esc(dialNum)}" placeholder="${esc(t('Numara'))}" aria-label="${esc(t('Numara'))}">
         <div class="ph-keys">${'123456789*0#'.split('').map((k) => `<button class="ph-key" data-k="${k}">${k}<small>${L[k] || ''}</small></button>`).join('')}</div>
-        <button class="ph-call go" data-a="dial" aria-label="${esc(t('Ara'))}">${ic.call}</button></div></div>`;
+        <button class="ph-call go" data-a="dial" aria-label="${esc(t('Arama'))}">${ic.call}</button></div></div>`;
     }
 
     function renderNet(page) {
