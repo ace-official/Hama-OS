@@ -1468,7 +1468,7 @@ body.has-at .bat{display:grid}
 .bat::after{content:"";position:absolute;right:-3px;top:50%;width:1px;height:18px;background:var(--w-line);transform:translateY(-50%)}
 .bat::before{content:"";position:absolute;left:50%;bottom:1px;width:0;height:3px;border-radius:2px;background:var(--btn);transform:translateX(-50%);transition:width .22s cubic-bezier(.3,1.5,.5,1)}
 .bat.on::before{width:14px}
-.win.atdock{border-radius:0 12px 12px 0;box-shadow:10px 0 30px rgba(15,5,35,.28)}
+.win.atdock{border-radius:0!important;box-shadow:10px 0 30px rgba(15,5,35,.28)}
 .win.atdock>.wt,.win.atdock>.rz{display:none}
 
 /* AceTalk ilk açılış: Hama OS ile neler yapabildiği */
