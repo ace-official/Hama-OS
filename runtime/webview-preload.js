@@ -44,15 +44,31 @@ try { atOk = ipcRenderer.sendSync('hama:at-ok') === true; } catch { atOk = false
 if (atOk) {
   let actCb = null;
   const acts = [];
-  ipcRenderer.on('hama:at', (_e, a) => { if (actCb) { try { actCb(a); } catch { /* yoksay */ } } else if (acts.length < 20) acts.push(a); });
+  const deliver = (a) => { if (actCb) { try { actCb(a); } catch { /* yoksay */ } } else if (acts.length < 20) acts.push(a); };
+  // Paylaşım: kabuk dosyanın kendisini değil tek kullanımlık izni yollar; dosya burada okunup sayfaya veri adresi olarak verilir
+  const toUrl = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(''); r.readAsDataURL(new Blob([f.data], { type: f.type || 'application/octet-stream' })); });
+  ipcRenderer.on('hama:at', async (_e, a) => {
+    if (a && a.action === 'share') {
+      const peer = String(a.peer || '').slice(0, 128);
+      let files = null; try { files = await ipcRenderer.invoke('hama:readUpload', String(a.token || '')); } catch { files = null; }
+      const f = files && files[0];
+      if (!f) { deliver({ action: 'share', peer, error: 'read' }); return; }
+      if (f.data.length > 20 * 1024 * 1024) { deliver({ action: 'share', peer, error: 'big' }); return; }
+      deliver({ action: 'share', peer, name: String(f.name).slice(0, 200), type: String(f.type || ''), data: await toUrl(f) });
+      return;
+    }
+    deliver(a);
+  });
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
-  const KINDS = ['message', 'call', 'call-end', 'unread'];
+  const KINDS = ['message', 'call', 'call-end', 'unread', 'ready', 'contacts', 'shared'];
+  const AV = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
   contextBridge.exposeInMainWorld('HamaOS', {
     version: 1,
     notify: (n) => {
       if (!n || typeof n !== 'object' || !KINDS.includes(n.kind)) return;
-      const av = typeof n.avatar === 'string' && n.avatar.length < 300000 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(n.avatar) ? n.avatar : '';
-      ipcRenderer.sendToHost('at', { kind: n.kind, key: str(n.key, 64), peer: str(n.peer, 128), name: str(n.name, 80), text: str(n.text, 1000), avatar: av, video: !!n.video, n: Math.max(0, Math.min(9999, n.n | 0)) });
+      const av = typeof n.avatar === 'string' && n.avatar.length < 300000 && AV.test(n.avatar) ? n.avatar : '';
+      const list = n.kind === 'contacts' && Array.isArray(n.list) ? n.list.slice(0, 150).filter((c) => c && typeof c.peer === 'string' && c.peer).map((c) => ({ peer: str(c.peer, 128), name: str(c.name, 80), avatar: typeof c.avatar === 'string' && c.avatar.length < 120000 && AV.test(c.avatar) ? c.avatar : '' })) : undefined;
+      ipcRenderer.sendToHost('at', { kind: n.kind, key: str(n.key, 64), peer: str(n.peer, 128), name: str(n.name, 80), text: str(n.text, 1000), avatar: av, video: !!n.video, n: Math.max(0, Math.min(9999, n.n | 0)), list });
     },
     onAction: (cb) => { if (typeof cb !== 'function') return; actCb = cb; for (const a of acts.splice(0)) { try { cb(a); } catch { /* yoksay */ } } },
   });

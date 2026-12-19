@@ -1088,6 +1088,7 @@ async function filesInit(el){const D=await H.userDirs();
     else{it.push([L('Aç','Enter'),doOpen],[L('Kes','Ctrl+X'),()=>clip('cut')],[L('Kopyala','Ctrl+C'),()=>clip('copy')]);
       if(fClip&&one&&s[0].dir)it.push([L('Bu klasöre yapıştır'),()=>paste(full(s[0].name))]);
       if(one)it.push([L('Yeniden adlandır','F2'),renameSel]);
+      if(one&&!s[0].dir&&isInstalled('acetalk'))it.push([L('AceTalk ile gönder'),()=>atShare(full(s[0].name))]);
       it.push([L('Yolu kopyala'),copyPaths],[L('Çöpe taşı','Del'),trashSel])}
     if(!V.info)it.push([L('Ayrıntılar','Alt+Enter'),()=>{V.info=1;save();infoB.classList.add('on');showPane()}]);
     ctxMenu(x,y,it)};
@@ -1661,7 +1662,7 @@ let sysT={},dragging=false;const PEND={};
 document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matches('input[type=range]'))dragging=true},true);
 document.addEventListener('pointerup',()=>{dragging=false},true);
 function sysSet(k,v){if(!H)return;PEND[k]=Date.now();clearTimeout(sysT[k]);sysT[k]=setTimeout(()=>{H.set(k,v).then(()=>setTimeout(pull,600)).catch(()=>{})},150)}
-function toggle(k){if(k==='saver')return setSaver(!st.saver);if(k==='pmode')return cyclePMode();st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}if(k==='night')applyNight();if(k==='tablet')applyTablet();if(k==='hc')applyTheme();if(k==='mag')applyMag(true);
+function toggle(k){if(k==='saver')return setSaver(!st.saver);if(k==='pmode')return cyclePMode();st[k]=!st[k];if(k==='air'&&st.air){st.wifi=false;st.bt=false}if(k==='night')applyNight();if(k==='dnd')atStatus();if(k==='tablet')applyTablet();if(k==='hc')applyTheme();if(k==='mag')applyMag(true);
   if(k==='air'||k==='wifi'||k==='bt')sysSet(k,st[k]);save();if(openPop==='quick')renderQuick();syncSettings();refreshStatus()}
 function setBri(v){st.bri=v;applyNight();sysSet('bri',v);save()}
 function batText(){return st.bat==null?'':'%'+st.bat}
@@ -2395,7 +2396,7 @@ if(H&&H.onMic)H.onMic(m=>micApply(m));
 if(H)setTimeout(micLoad,1500);
 
 /* ---------- Bildirimler ---------- */
-function atRail(){document.body.classList.toggle('has-at',isInstalled('acetalk'))}
+function atRail(){document.body.classList.toggle('has-at',isInstalled('acetalk'));atBadge()}
 function syncBell(){$('#bBell').classList.toggle('has-unread',st.unread)}
 function renderCenter(){
   $('#clist').innerHTML=st.notes.length?st.notes.map((n,i)=>`<button class="card" data-n="${i}">${I[n.app]}<div><b>${APPS[n.app].n}<i>${n.t}</i></b><p>${esc(n.m)}</p></div></button>`).join(''):'<div class="empty">Yeni bildirim yok.</div>';
@@ -2440,7 +2441,7 @@ const msgActs=(app,open)=>[['1 saat sessize al',()=>muteApp(app,60)],['Aç',open
    - Arama: kart Aç / Mesaj / Kapat düğmeleriyle arama bitene kadar kalır. Mesaj yazılırsa arama kapanır.
    - Pencere kapatılınca AceTalk arka planda çalışır (mesaj ve aramalar gelsin diye); raftaki "Tamamen kapat" kapatır.
    - Tarayıcının solundaki düğme AceTalk'ı telefon boyunda tarayıcının içine, sol kenara yerleştirir. */
-const AT={cards:new Map(),dock:null,boot:false,mo:null};
+const AT={cards:new Map(),dock:null,boot:false,mo:null,ready:false,wait:[],cq:null,unread:0,ans:null};
 const AT_IC={
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
@@ -2461,7 +2462,11 @@ const atVisible=()=>{const el=wins.acetalk;return !!el&&!el._bg&&!el.classList.c
 function atOn(n){if(!n||typeof n!=='object')return;
   if(n.kind==='message'){atNote(n.name||n.peer,n.text);if(atVisible())return;if(st.dnd||(st.muted||{}).acetalk>Date.now()){st.unread=true;syncBell();return}atMsg(n)}
   else if(n.kind==='call'){atNote(n.name||n.peer,trUI(n.video?'Görüntülü arama':'Sesli arama'));atCall(n)}
-  else if(n.kind==='call-end')atDrop('c:'+n.key)}
+  else if(n.kind==='call-end')atDrop('c:'+n.key)
+  else if(n.kind==='ready')atReady()
+  else if(n.kind==='unread'){AT.unread=n.n|0;atBadge()}
+  else if(n.kind==='contacts'){if(AT.cq)AT.cq(Array.isArray(n.list)?n.list:[])}
+  else if(n.kind==='shared'){const ok=n.n>0;hint(trUI(ok?'AceTalk ile gönderildi':'Gönderilemedi'));if(!ok&&n.text)errBox('Gönderilemedi',n.text)}}
 function atNote(name,text){st.notes.unshift({app:'acetalk',m:`${name}: ${text}`,t:new Date().toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});if(st.notes.length>NOTES_MAX)st.notes.length=NOTES_MAX}
 function atStack(){let s=$('#atn');if(!s){s=document.createElement('div');s.id='atn';document.body.appendChild(s)}
   const t=$('#toast');s.style.top=t&&t.classList.contains('open')?Math.round(t.getBoundingClientRect().bottom+10)+'px':'';return s}
@@ -2469,7 +2474,7 @@ const atAv=n=>n.avatar?`<img src="${esc(n.avatar)}" alt="">`:`<b>${esc(String(n.
 function atCard(k,cls,html){let c=AT.cards.get(k);if(c)return [c,false];const s=atStack();
   c=document.createElement('div');c.className='atc '+cls;c.dataset.k=k;c.setAttribute('role','alert');c.innerHTML=html;s.prepend(c);AT.cards.set(k,c);
   if(document.body.classList.contains('noanim'))c.classList.add('in');else requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('in')));return [c,true]}
-function atDrop(k){const c=AT.cards.get(k);if(!c)return;AT.cards.delete(k);clearTimeout(c._t);
+function atDrop(k){const c=AT.cards.get(k);if(!c)return;AT.cards.delete(k);clearTimeout(c._t);atLockSync();if(AT.ans&&k==='c:'+AT.ans.key)AT.ans=null;
   if(document.body.classList.contains('noanim')||!c.offsetHeight){c.remove();return}
   const h=c.offsetHeight;c.style.pointerEvents='none';
   c.animate([{transform:'none',opacity:1,height:h+'px',marginBottom:'10px'},{transform:'translateX(48px)',opacity:0,height:h+'px',marginBottom:'10px',offset:.55},{transform:'translateX(48px)',opacity:0,height:'0px',marginBottom:'0px',paddingTop:'0px',paddingBottom:'0px'}],{duration:360,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{}).finally(()=>c.remove())}
@@ -2490,7 +2495,7 @@ function atMsg(n){const [c,fresh]=atCard('m:'+n.peer,'atm',`<div class="atc-h"><
 function atCall(n){const lbl=(t,i,a,cls)=>`<button type="button" data-a="${a}" class="${cls}"><i>${i}</i><span>${esc(trUI(t))}</span></button>`;
   const [c,fresh]=atCard('c:'+n.key,'atk',`<div class="atc-h"><span class="atc-av ring"></span><div class="atc-who"><b class="notr"></b><small>${esc(trUI(n.video?'Görüntülü arama':'Sesli arama'))}</small></div></div><div class="atc-acts">${lbl('Kapat',AT_IC.end,'decline','no')}${lbl('Mesaj',AT_IC.msg,'msg','ms')}${lbl('Aç',n.video?AT_IC.video:AT_IC.phone,'answer','yes')}</div><form class="atc-r" hidden><input class="notr" placeholder="${esc(trUI('Mesaj yaz, arama kapanır'))}" aria-label="${esc(trUI('Mesaj yaz'))}" maxlength="2000" autocomplete="off"><button type="submit" aria-label="${esc(trUI('Gönder'))}" title="${esc(trUI('Gönder'))}">${AT_IC.send}</button></form>`);
   c._n=n;c.querySelector('.atc-who b').textContent=n.name||n.peer;c.querySelector('.atc-av').innerHTML=atAv(n);
-  if(fresh){atWire(c);c._t=setTimeout(()=>atDrop(c.dataset.k),75000)}}
+  if(fresh){atWire(c);c._t=setTimeout(()=>atDrop(c.dataset.k),75000)}atLockSync()}
 function atWire(c){
   c.addEventListener('click',e=>{const k=c.dataset.k,n=c._n;
     if(e.target.closest('.atc-x')){atDrop(k);return}
@@ -2504,9 +2509,44 @@ function atWire(c){
     i.value='';atBubble(c.querySelector('.atc-msgs'),v,'out');c.classList.add('sent');clearTimeout(c._t);c._t=setTimeout(()=>atDrop(c.dataset.k),1800)});
   c.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();atDrop(c.dataset.k)}})}
 function atAct(c,a){const n=c._n,k=c.dataset.k;
+  if(a==='answer'&&locked()){AT.ans={key:n.key,peer:n.peer};hint(trUI('Cevaplamak için kilidi aç'));toAuth();return}
   if(a==='answer'){atDrop(k);if(wins.acetalk){if(AT.dock)atUndock();focusWin('acetalk')}atSend({action:'answer',peer:n.peer});return}
   if(a==='decline'){atDrop(k);atSend({action:'decline',peer:n.peer});return}
   if(a==='msg'){const f=c.querySelector('form');if(!f.hidden){f.querySelector('input').focus();return}f.hidden=false;c.classList.add('typing');setTimeout(()=>f.querySelector('input').focus(),40)}}
+// Köprü hazır (AceTalk yüklendi ve dinliyor): bekleyenler çalışır, durum eşitlenir
+function atReady(){AT.ready=true;atStatus();for(const f of AT.wait.splice(0))f()}
+function atStatus(){if(AT.ready)atSend({action:'status',mode:st.dnd?'dnd':'auto'})}
+// Gerekirse AceTalk'u arka planda başlatır, köprü hazır olunca true döner
+function atEnsure(ms){return new Promise(res=>{if(AT.ready&&wins.acetalk)return res(true);if(!wins.acetalk&&!atBgStart())return res(false);
+  const ok=()=>{clearTimeout(t);res(true)},t=setTimeout(()=>{AT.wait=AT.wait.filter(f=>f!==ok);res(false)},ms||20000);AT.wait.push(ok)})}
+function atContacts(){return new Promise(res=>{if(AT.cq)AT.cq(null);const t=setTimeout(()=>{AT.cq=null;res(null)},5000);AT.cq=l=>{clearTimeout(t);AT.cq=null;res(l)};if(!atSend({action:'contacts'})){AT.cq(null)}})}
+function atBadge(){const t=$('#pins [data-app="acetalk"]');if(!t)return;let b=t.querySelector('.atbd');const n=wins.acetalk?AT.unread:0;
+  if(!n){if(b)b.remove();return}if(!b){b=document.createElement('span');b.className='atbd notr';t.appendChild(b)}const v=n>99?'99+':String(n);if(b.textContent!==v){b.textContent=v;kick(b,'bump')}
+  t.setAttribute('aria-label',`AceTalk, ${trUI('okunmamış')}: ${v}`)}
+// Kilit ekranında yalnızca arama kartı görünür (mesaj kartları gizli kalır)
+function atLockSync(){document.body.classList.toggle('atlock',locked()&&[...AT.cards.keys()].some(k=>k.startsWith('c:')))}
+function atUnlocked(){atLockSync();const a=AT.ans;AT.ans=null;const c=a&&AT.cards.get('c:'+a.key);if(c)setTimeout(()=>atAct(c,'answer'),320)}
+// Dosyayı bir AceTalk kişisine gönder (Dosyalar, ekran görüntüsü)
+async function atShare(path){if(!H||!path)return;const name=String(path).split('/').pop();
+  hint(trUI('AceTalk hazırlanıyor...'));
+  if(!(await atEnsure())){errBox('AceTalk açılamadı','AceTalk\'u açıp giriş yaptıktan sonra tekrar dene.');return}
+  const list=await atContacts();if(!list){errBox('AceTalk yanıt vermedi','AceTalk\'u açıp tekrar dene.');return}
+  if(!list.length){errBox('AceTalk\'ta kişi yok','Önce AceTalk\'ta giriş yapıp kişi ekle.');return}
+  const peer=await atPick(list,name);if(!peer)return;const wv=atWv();if(!wv)return;
+  const tok=await H.grantUpload(wv.getWebContentsId(),[path]).catch(()=>null);
+  if(!tok||typeof tok!=='string'){errBox('Gönderilemedi','Dosya okunamadı.');return}
+  atSend({action:'share',peer,token:tok});hint(trUI('Gönderiliyor...'))}
+function atPick(list,name){return new Promise(res=>{const o=document.createElement('div');o.className='atpick';
+  o.innerHTML=`<div class="atp-box" role="dialog" aria-modal="true" aria-label="${esc(trUI('AceTalk ile gönder'))}"><div class="atp-h"><span class="atp-ic"><img src="assets/acetalk.png" alt=""></span><div><b>${esc(trUI('AceTalk ile gönder'))}</b><small class="notr"></small></div></div>
+    <input class="tin atp-q notr" placeholder="${esc(trUI('Kişi ara'))}" aria-label="${esc(trUI('Kişi ara'))}" autocomplete="off" spellcheck="false"><div class="atp-l" role="listbox"></div>
+    <div class="atp-f"><button type="button" class="sbtn ghost" data-x>${esc(trUI('Vazgeç'))}</button></div></div>`;
+  o.querySelector('small').textContent=name;const l=o.querySelector('.atp-l'),q=o.querySelector('.atp-q');
+  const draw=()=>{const f=q.value.trim().toLocaleLowerCase(LOC());const r=list.filter(c=>!f||String(c.name||'').toLocaleLowerCase(LOC()).includes(f)||String(c.peer).toLowerCase().includes(f));
+    l.innerHTML=r.length?r.map((c,i)=>`<button type="button" class="atp-r" role="option" data-i="${list.indexOf(c)}" style="--d:${Math.min(i,8)*28}ms"><span class="atc-av">${atAv(c)}</span><span class="atp-n notr"><b>${esc(c.name||c.peer)}</b><small>${esc(c.peer)}</small></span></button>`).join(''):`<div class="empty">${esc(trUI('Kişi bulunamadı'))}</div>`};
+  let done=false;const end=v=>{if(done)return;done=true;o.classList.remove('in');setTimeout(()=>o.remove(),220);res(v)};
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]')){end(null);return}const b=e.target.closest('.atp-r');if(b)end(list[+b.dataset.i].peer)});
+  o.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();end(null)}else if(e.key==='Enter'&&e.target===q){const b=l.querySelector('.atp-r');if(b)b.click()}else if(e.key==='ArrowDown'&&e.target===q){const b=l.querySelector('.atp-r');if(b){e.preventDefault();b.focus()}}});
+  q.addEventListener('input',draw);draw();document.body.appendChild(o);requestAnimationFrame(()=>requestAnimationFrame(()=>o.classList.add('in')));setTimeout(()=>q.focus(),60)})}
 function atOpen(peer){if(wins.acetalk){if(AT.dock)atUndock();focusWin('acetalk');atSend({action:'open',peer})}else{openApp('acetalk');setTimeout(()=>atSend({action:'open',peer}),1500)}}
 // Arka planda çalışma: pencere küçültülmüş gibi gizlenir, rafta "açık" görünmez; site çalışmaya devam eder
 function atToBg(){const el=wins.acetalk;if(!el)return;if(AT.dock){atUndock(true);return}el._bg=true;
@@ -2516,9 +2556,10 @@ function atWake(){const el=wins.acetalk;if(!el||!el._bg)return;el._bg=false;el.d
 // Pencereyi animasyonsuz oluştur (açılışta arka plan için ya da tarayıcı paneli için)
 function atCreate(user){if(wins.acetalk)return wins.acetalk;const nb=document.body.classList.contains('noanim');document.body.classList.add('noanim');AT.boot=!user;
   try{openApp('acetalk')}catch{}AT.boot=false;if(!nb)setTimeout(()=>document.body.classList.remove('noanim'),60);return wins.acetalk||null}
-function atBoot(){if(wins.acetalk||!H||!isInstalled('acetalk')||!st.atSeen||st.atBg===false)return;const el=atCreate(false);if(!el)return;
-  el._bg=true;el._wantMin=true;el._shot=null;el._ca=false;el.classList.remove('opening','cahide');el.classList.add('noanim','min');if(front==='acetalk')front=null;renderPins()}
-function atInit(el){if(AT.boot)return;if(!st.atSeen){st.atSeen=1;save()}if(!st.atIntro)atIntro(el)}
+function atBoot(){if(wins.acetalk||!H||!isInstalled('acetalk')||!st.atSeen||st.atBg===false)return;atBgStart()}
+function atBgStart(){const el=atCreate(false);if(!el)return null;
+  el._bg=true;el._wantMin=true;el._shot=null;el._ca=false;el.classList.remove('opening','cahide');el.classList.add('noanim','min');if(front==='acetalk')front=null;renderPins();return el}
+function atInit(el){const wv=el.querySelector('webview');if(wv)wv.addEventListener('did-start-loading',()=>{AT.ready=false});if(AT.boot)return;if(!st.atSeen){st.atSeen=1;save()}if(!st.atIntro)atIntro(el)}
 // İlk açılış: AceTalk'ın Hama OS'ta neler yapabildiği
 function atIntro(el){const wb=el.querySelector('.wb');if(!wb||wb.querySelector('.atintro'))return;const o=document.createElement('div');o.className='atintro';
   o.innerHTML=`<div class="ati-in"><div class="ati-logos" aria-hidden="true"><span class="ati-h"><span class="logo"></span></span><i><b></b><b></b><b></b></i><span class="ati-a"><img src="assets/acetalk.png" alt=""></span></div>
@@ -2749,7 +2790,7 @@ async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'
   const r=el.getBoundingClientRect();
   const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}`).then(v=>{caTokOff();return v===true&&H.comp(`anim ${w} ${caEnd(r,1)} ${ms*caSlow} ${ease}; wait ${w}`)}).catch(()=>false))===true;
   un();await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
-function closeWin(id,force){const el=wins[id];if(!el)return;if(id==='acetalk'){if(!force){atToBg();return}if(AT.dock)atUndock()}if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
+function closeWin(id,force){const el=wins[id];if(!el)return;if(id==='acetalk'){if(!force){atToBg();return}if(AT.dock)atUndock();AT.ready=false;AT.unread=0;atBadge()}if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
   // Tarayıcı sekmeleri animasyon bitince kapanır (kapanırken pencere boş görünmesin)
   let after=null;if(id==='browser'&&BROWSER){const B=BROWSER;BROWSER=null;after=()=>B.closeAll()}
   el.style.pointerEvents='none';delete wins[id];
@@ -3679,7 +3720,7 @@ async function takeShot(rect){if(Date.now()-lastShot<800)return;lastShot=Date.no
   // Açık bildirim ve gösterge görüntüye girmesin
   const busy=$('#toast').classList.contains('open')||$('#osd').classList.contains('open');$('#toast').classList.remove('open');$('#osd').classList.remove('open');if(busy)await new Promise(r=>setTimeout(r,300));
   try{const r=await H.screenshot(rect||null);$('#flash').classList.add('on');setTimeout(()=>$('#flash').classList.remove('on'),180);
-    notify('files','Ekran görüntüsü','Resimler > Ekran görüntüleri klasörüne kaydedildi',{auto:6000,acts:[['Klasörü göster',()=>showFolder(r.dir)],['Görüntüle',()=>openFile(r.file)]]})}
+    notify('files','Ekran görüntüsü','Resimler > Ekran görüntüleri klasörüne kaydedildi',{auto:6000,acts:[['Klasörü göster',()=>showFolder(r.dir)],['Görüntüle',()=>openFile(r.file)],...(isInstalled('acetalk')?[['AceTalk\'a gönder',()=>atShare(r.file)]]:[])]})}
   catch{errBox('Ekran görüntüsü alınamadı','Tekrar dene.')}}
 function shotArea(){if($('#shotSel'))return;hideAll();const o=document.createElement('div');o.id='shotSel';o.innerHTML='<div class="sbox"></div><div class="shint">Alanı sürükleyerek seç · Esc ile vazgeç</div>';document.body.appendChild(o);
   const box=o.querySelector('.sbox');let x0=0,y0=0,drag=false;
@@ -3851,7 +3892,7 @@ function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('
   if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lAv')._cs=undefined;$('#lName').textContent=u.name}else applyUser();
   $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockMode();lockUsers();if(locked()&&lock.classList.contains('auth'))(lockNoPw()?$('#lGo'):$('#pw')).focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
-function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;if(H&&H.authForget)H.authForget().catch(()=>{})}
+function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
 async function unlock(){
   if(lockNoPw()){if(lockSel){const r=await H.switchUser(lockSel.user,'').catch(()=>({error:'fail'}));if(r&&r.ok){boot('Oturum açılıyor...');return}$('#perr').textContent='Misafir oturumu açılamadı';return}
     unlocked();return}
@@ -3864,7 +3905,7 @@ async function unlock(){
   const ok=H?await H.unlock(v).catch(()=>false):st.pass?(await sha(v))===st.pass:true;
   if(!ok){$('#perr').textContent='Şifre yanlış';$('#pw').select();kick($('#pwBox'),'shake');return}
   unlocked()}
-function unlocked(){lock.classList.remove('show');setTimeout(toCurtain,300);fpMiss=0;
+function unlocked(){lock.classList.remove('show');atUnlocked();setTimeout(toCurtain,300);fpMiss=0;
   let fr=null;try{fr=localStorage.getItem('hama:firstrun')}catch{}if(!fr&&!st.live){try{localStorage.setItem('hama:firstrun','1')}catch{}}
   if(first){first=false}
 }
