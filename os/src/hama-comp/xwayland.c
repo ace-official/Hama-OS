@@ -87,6 +87,11 @@ activate(struct cg_view *view, bool activate)
 {
 	struct cg_xwayland_view *xwayland_view = xwayland_view_from_view(view);
 	wlr_xwayland_surface_activate(xwayland_view->xwayland_surface, activate);
+	/* Hama: X sunucusundaki sıra da güncellensin; yoksa öne gelen pencere X'e göre altta kalır
+	   (Steam gibi programlar kendi pencerelerini buna göre yönetir) */
+	if (activate && !xwayland_view->xwayland_surface->override_redirect) {
+		wlr_xwayland_surface_restack(xwayland_view->xwayland_surface, NULL, XCB_STACK_MODE_ABOVE);
+	}
 }
 
 static void
@@ -189,6 +194,17 @@ handle_xwayland_surface_request_minimize(struct wl_listener *listener, void *dat
 	}
 }
 
+/* Hama: program kendini öne getirmek istiyor (_NET_ACTIVE_WINDOW; açıkken yeniden başlatılan Steam gibi) */
+static void
+handle_xwayland_surface_request_activate(struct wl_listener *listener, void *data)
+{
+	(void)data;
+	struct cg_xwayland_view *xwayland_view = wl_container_of(listener, xwayland_view, request_activate);
+	if (xwayland_view->view.wlr_surface) {
+		hama_wm_view_activate(&xwayland_view->view);
+	}
+}
+
 /* Hama: _MOTIF_WM_HINTS değişti (oyun kendi çerçevesini çizer mi) */
 static void
 handle_xwayland_surface_set_decorations(struct wl_listener *listener, void *data)
@@ -243,6 +259,7 @@ handle_xwayland_surface_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&xwayland_view->request_move.link);
 	wl_list_remove(&xwayland_view->request_resize.link);
 	wl_list_remove(&xwayland_view->request_maximize.link);
+	wl_list_remove(&xwayland_view->request_activate.link);
 	wl_list_remove(&xwayland_view->view.set_title.link);
 	/* Hama: cage bunları bırakmıyordu; wlroots 0.19 pencere kapanınca assert ile çöküyordu */
 	wl_list_remove(&xwayland_view->associate.link);
@@ -315,6 +332,8 @@ handle_xwayland_surface_new(struct wl_listener *listener, void *data)
 	wl_signal_add(&xwayland_surface->events.request_resize, &xwayland_view->request_resize);
 	xwayland_view->request_maximize.notify = handle_xwayland_surface_request_maximize;
 	wl_signal_add(&xwayland_surface->events.request_maximize, &xwayland_view->request_maximize);
+	xwayland_view->request_activate.notify = handle_xwayland_surface_request_activate;
+	wl_signal_add(&xwayland_surface->events.request_activate, &xwayland_view->request_activate);
 	xwayland_view->set_decorations.notify = handle_xwayland_surface_set_decorations;
 	wl_signal_add(&xwayland_surface->events.set_decorations, &xwayland_view->set_decorations);
 	xwayland_view->view.set_title.notify = handle_xwayland_surface_set_title;

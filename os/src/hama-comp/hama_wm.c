@@ -504,6 +504,25 @@ hama_wm_view_minreq(struct cg_view *view)
 	hama_anim_emit(line);
 }
 
+/* Program öne gelmek istedi: küçültülmüşse geri gelir, odak ona geçer.
+   Kabuk bir şeyle (kilit ekranı, menü) Rivo pencerelerini örtüyorsa dokunulmaz. */
+void
+hama_wm_view_activate(struct cg_view *view)
+{
+	struct cg_view *r = listed_root(view);
+	if (!r || !r->wlr_surface || !r->scene_tree || r->server->covered) {
+		return;
+	}
+	if (r->hidden) {
+		hama_anim_view_cancel(r);
+		set_hidden(r, false);
+		hama_anim_view_show(r, NULL);
+		emit_view(r);
+	}
+	seat_set_focus(r->server->seat, view);
+	seat_pointer_refresh(r->server->seat);
+}
+
 void
 hama_wm_view_title(struct cg_view *view)
 {

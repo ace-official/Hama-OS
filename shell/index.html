@@ -2868,17 +2868,18 @@ function rvWatch(){const any=Object.keys(RV.views).length>0;
   else if(!any&&RV.mo){RV.mo.disconnect();RV.mo=null}rvSched()}
 // Pencerenin hangi Rivo programına ait olduğu (Wayland app_id ya da X11 sınıfı)
 function rvApp(app){const L=RV.inst||[],a=String(app||'').toLowerCase();if(!a)return null;
-  return L.find(x=>x.id.toLowerCase()===a)||L.find(x=>x.id.split('.').pop().toLowerCase()===a)||L.find(x=>x.n.toLowerCase()===a)||null}
+  // X11 programları Flatpak kimliğiyle değil kendi sınıflarıyla gelir (OBS: obs); .desktop'taki StartupWMClass buna denk düşer
+  return L.find(x=>x.id.toLowerCase()===a)||L.find(x=>(x.wm||[]).includes(a))||L.find(x=>x.id.split('.').pop().toLowerCase()===a)||L.find(x=>x.n.toLowerCase()===a)||null}
 function rvKey(v){const m=rvApp(v.app);return m?m.id:(v.app||'?')}
 function rvGroups(){const g=new Map();for(const v of Object.values(RV.views).sort((a,b)=>a.id-b.id)){const k=rvKey(v);if(!g.has(k))g.set(k,[]);g.get(k).push(v)}return g}
-function rvLoadInst(){if(!H||!H.rivo||RV.instP)return;RV.instP=H.rivo('installed').then(l=>{RV.inst=Array.isArray(l)?l:[];rvRender()}).catch(()=>{}).finally(()=>{RV.instP=null})}
+function rvLoadInst(force){if(!H||!H.rivo||RV.instP)return;if(!force&&RV.inst&&Date.now()-(RV.instT||0)<15000)return;RV.instT=Date.now();RV.instP=H.rivo('installed').then(l=>{RV.inst=Array.isArray(l)?l:[];rvRender()}).catch(()=>{}).finally(()=>{RV.instP=null})}
 function rvRender(){if(!RV)return;const box=$('#pins');if(!box)return;const G=rvGroups();
   // Kapanan programın simgesi diğer uygulamalarınki gibi küçülerek gider, yenisi büyüyerek gelir
   box.querySelectorAll('[data-rv]').forEach(b=>{if(G.has(b.dataset.rv))return;if(document.body.classList.contains('noanim')){b.remove();return}
     b.removeAttribute('data-rv');b.classList.remove('run','front');b.classList.add('tout');setTimeout(()=>b.remove(),260)});
   for(const [k,vs] of G){let b=box.querySelector(`[data-rv="${CSS.escape(k)}"]`);const m=rvApp(vs[0].app);
     const n=m?m.n:(vs.find(v=>v.title)||{}).title||k,ic=m&&m.ic?`<img class="rvic" src="${esc('file://'+encodeURI(m.ic))}" alt="">`:RV_IC;
-    if(!b){b=document.createElement('button');b.className='ti rv run';b.dataset.rv=k;
+    if(!b){b=document.createElement('button');b.className='ti run';b.dataset.rv=k;
       if(!document.body.classList.contains('noanim')){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
     if(b._ic!==ic){b.innerHTML=ic+'<i class="dot"></i>';b._ic=ic}
     b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&v.id===RV.top));
@@ -2892,6 +2893,12 @@ function rvClick(k){const vs=rvGroups().get(k);if(!vs)return;hideAll();closeCtx(
   // Rivo pencereleri yüzer: diğer programların pencereleri açık kalır, bu öne gelir
   else{vs.forEach(v=>v.shown=true);rvSend(vs.map(v=>'wshow '+v.id+ir).join('; '));if(front){front=null;renderPins()}}
   rvRender()}
+// Kapat: program kapatma isteğini görmezden gelirse (Steam gibi) birkaç saniye sonra menüde "Zorla kapat" çıkar
+function rvClose(k){const vs=rvGroups().get(k);if(!vs)return;RV.closeT=RV.closeT||{};RV.closeT[k]=Date.now();rvSend(vs.map(v=>'wclose '+v.id).join('; '));
+  setTimeout(()=>{if(rvStuck(k)){const m=rvApp(vs[0].app)||{n:''};hint(m.n+': '+trUI('kapanmadı. Raftaki simgesine sağ tıklayıp Zorla kapat\'ı seçebilirsin.'))}},5000)}
+const rvStuck=k=>!!(RV.closeT&&RV.closeT[k]&&Date.now()-RV.closeT[k]>=4000&&rvGroups().has(k)&&rvApp((rvGroups().get(k)[0]||{}).app));
+function rvKill(k){const vs=rvGroups().get(k)||[],m=vs[0]&&rvApp(vs[0].app);if(!m)return;delete RV.closeT[k];
+  H.rivo('kill',m.id).then(r=>{if(r&&r.error)hint(trUI('Kapatılamadı'))}).catch(()=>{})}
 function rivoOff(){if(!H||!H.rivo)return;rvSend('wclose all');H.rivo('enable',false).catch(()=>{});
   confirmBox('Rivo programları da silinsin mi?','Rivo ile kurduğun programlar ve oyunlar diskte kalır. Silinirlerse kayıtlı oyun ilerlemesi gibi verileri de gider.','Hepsini sil').then(ok=>{
     if(!ok)return;hint(trUI('Rivo programları siliniyor'));H.rivo('removeAll').then(r=>hint(r&&r.ok?trUI('Rivo programları silindi'):trUI('Silinemedi'))).catch(()=>{})})}
@@ -2911,8 +2918,8 @@ if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,top:0,cover:null,area:'',de
   rvArea();H.comp('wlist').catch(()=>{});
   $('#pins').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.stopPropagation();rvClick(b.dataset.rv)});
   $('#pins').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.preventDefault();const vs=rvGroups().get(b.dataset.rv)||[];
-    ctxMenu(e.clientX,e.clientY,[[vs.some(v=>v.shown)?'Küçült':'Göster',()=>rvClick(b.dataset.rv)],...(isInstalled('rivo')?[['Rivo\'yu aç',()=>openApp('rivo')]]:[]),['Kapat',()=>rvSend(vs.map(v=>'wclose '+v.id).join('; '))]])});
-  if(H.onRivo)H.onRivo(ev=>{if(ev&&ev.state==='done'&&(ev.kind==='install'||ev.kind==='remove'))RV.inst=null,rvLoadInst()})}
+    ctxMenu(e.clientX,e.clientY,[[vs.some(v=>v.shown)?'Küçült':'Göster',()=>rvClick(b.dataset.rv)],...(isInstalled('rivo')?[['Rivo\'yu aç',()=>openApp('rivo')]]:[]),['Kapat',()=>rvClose(b.dataset.rv)],...(rvStuck(b.dataset.rv)?[['Zorla kapat',()=>rvKill(b.dataset.rv)]]:[])])});
+  if(H.onRivo)H.onRivo(ev=>{if(ev&&ev.state==='done'&&(ev.kind==='install'||ev.kind==='remove'))RV.inst=null,rvLoadInst(true)})}
 // Rivo'nun açık olup olmadığı mağazadaki kurulu durumuyla aynı olsun (ayar geri yükleme vb.)
 if(H&&H.rivo)H.rivo('enable',isInstalled('rivo')).catch(()=>{});
 // Kenar ve köşelerden boyutlandırma. Tam ekran / yapışık pencerede tutamaklar gizlidir.

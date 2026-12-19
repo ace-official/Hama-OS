@@ -696,6 +696,7 @@ handle('hama:rivo', async (op, a) => {
     case 'update': return rivo.update(id || '');
     case 'cancel': return rivo.cancel(id);
     case 'run': { await compRivo(); return rivo.run(id); }
+    case 'kill': return rivo.kill(id);
     case 'scale': return rivo.setScale(a && a.id ? a.id : null, a ? a.v : null);
     case 'removeAll': return rivo.removeAll();
     default: return { error: 'bad' };

@@ -214,15 +214,47 @@ async function catalog(lang = 'tr') {
 async function installed() {
   if (!hasFlatpak()) return [];
   const r = await fp(['--user', 'list', '--app', '--columns=application,name,version,size'], 30000);
+  // Katalog (büyük dosya) yalnızca bir programın simgesi bulunamazsa ve bir kez okunur
+  let cat = null;
+  const catIc = (id) => { if (!cat) cat = new Map(((catMem && catMem.res.apps) || readJson(CACHE, {}).apps || []).filter(Boolean).map((a) => [a.id, a.ic])); return cat.get(id); };
   return r.out.split('\n').filter(Boolean).map((l) => { const [id, n, ver, size] = l.split('\t'); return { id, n: n || id, ver: ver || '', size: size || '', ic: '' }; })
-    .filter((a) => ID_RE.test(a.id)).map((a) => ({ ...a, ic: iconOf(a.id) }));
+    .filter((a) => ID_RE.test(a.id)).map((a) => { const d = desk(a.id); return { ...a, wm: d.wm, ic: iconOf(a.id, d.icon, catIc) }; });
 }
-// Kurulu programın ikonu: Flatpak'in dışa aktardığı simgeler
-const EXP = path.join(HOME, '.local', 'share', 'flatpak', 'exports', 'share', 'icons', 'hicolor');
-function iconOf(id) {
-  for (const s of ['128x128', '256x256', '512x512', '64x64', '96x96', '48x48']) { const f = path.join(EXP, s, 'apps', id + '.png'); if (fs.existsSync(f)) return f; }
-  const f = path.join(EXP, 'scalable', 'apps', id + '.svg');
-  return fs.existsSync(f) ? f : '';
+// Programın dışa aktarılan .desktop dosyası: pencere sınıfı (X11 programları rafta buna göre tanınır) ve simge adı
+const SHARE = path.join(HOME, '.local', 'share', 'flatpak', 'exports', 'share');
+function desk(id) {
+  const out = { wm: [], icon: '' };
+  let names = [];
+  try { names = fs.readdirSync(path.join(SHARE, 'applications')).filter((f) => f.startsWith(id) && f.endsWith('.desktop')); } catch { return out; }
+  for (const f of names) {
+    let t = '';
+    try { t = fs.readFileSync(path.join(SHARE, 'applications', f), 'utf8'); } catch { continue; }
+    const main = t.split(/^\[(?!Desktop Entry\])/m)[0];
+    const g = (k) => ((main.match(new RegExp('^' + k + '\\s*=\\s*(.+)$', 'm')) || [])[1] || '').trim();
+    const w = g('StartupWMClass').toLowerCase();
+    if (w && !out.wm.includes(w)) out.wm.push(w);
+    if (!out.icon) out.icon = g('Icon');
+  }
+  return out;
+}
+// Kurulu programın ikonu: Flatpak'in dışa aktardığı simgeler (her boyut klasörü), yoksa mağaza katalogundaki
+const EXP = path.join(SHARE, 'icons', 'hicolor');
+function iconOf(id, name, catIc) {
+  const want = [...new Set([id, name].filter((x) => x && !x.includes('/') && ID_RE.test(x)))];
+  if (name && name.startsWith('/') && /\.(png|svg)$/i.test(name) && name.includes(id) && fs.existsSync(name)) return name;
+  let dirs = [];
+  try { dirs = fs.readdirSync(EXP); } catch { /* */ }
+  // 128 piksele en yakın PNG; yoksa SVG
+  const sz = (d) => { const m = /^(\d+)x\d+(@(\d))?$/.exec(d); return m ? +m[1] * (m[3] ? +m[3] : 1) : 0; };
+  const pngs = dirs.filter((d) => sz(d) >= 32).sort((a, b) => Math.abs(Math.log(sz(a) / 128)) - Math.abs(Math.log(sz(b) / 128)));
+  for (const n of want) {
+    for (const d of pngs) { const f = path.join(EXP, d, 'apps', n + '.png'); if (fs.existsSync(f)) return f; }
+    const f = path.join(EXP, 'scalable', 'apps', n + '.svg');
+    if (fs.existsSync(f)) return f;
+  }
+  for (const n of want) { const f = path.join(SHARE, 'pixmaps', n + '.png'); if (fs.existsSync(f)) return f; }
+  const ci = catIc && catIc(id);
+  return ci && !/^https?:/.test(ci) && fs.existsSync(ci) ? ci : '';
 }
 async function updates() {
   if (!hasFlatpak()) return [];
@@ -277,6 +309,12 @@ function update(id) {
 function cancel(id) { const p = jobs.get(id); if (p) p.kill('SIGTERM'); return { ok: !!p }; }
 
 /* ---------- Çalıştır ---------- */
+// Kapat'a cevap vermeyen program (Steam gibi kapanınca arkada kalanlar dahil): tüm süreçleri durdurulur
+async function kill(id) {
+  if (!ID_RE.test(id)) return { error: 'bad' };
+  const r = await fp(['kill', id], 15000);
+  return r.ok ? { ok: true } : { error: errLine(r.err) || 'fail' };
+}
 function run(id) {
   if (!ID_RE.test(id)) return { error: 'bad' };
   if (!hasFlatpak()) return { error: 'flatpak' };
@@ -302,5 +340,5 @@ async function removeAll() {
 module.exports = {
   init(fn) { emit = fn; },
   setDisplay(d) { display = d || ''; },
-  enabled, status, enable, setupRemote, catalog, installed, updates, install, uninstall, update, cancel, run, removeAll, setScale, SCALES,
+  enabled, status, enable, setupRemote, catalog, installed, updates, install, uninstall, update, cancel, run, kill, removeAll, setScale, SCALES,
 };

@@ -49,6 +49,7 @@ void hama_wm_focus_shell(struct cg_server *server);
 void hama_wm_view_deco(struct cg_view *view);
 /* Program kendi küçültme tuşuna bastı: kabuk simgesine doğru küçültür */
 void hama_wm_view_minreq(struct cg_view *view);
+void hama_wm_view_activate(struct cg_view *view);
 /* Wayland istemcisi Rivo programı mı (Flatpak ya da yardımcısı) */
 bool hama_wm_client_foreign(struct cg_server *server, const struct wl_client *client);
 /* Yüzen pencereler: her kare (boyut/çubuk), programın taşıma/boyutlandırma/büyütme istekleri */
