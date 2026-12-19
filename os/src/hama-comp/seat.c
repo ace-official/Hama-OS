@@ -73,6 +73,12 @@ desktop_view_at(struct cg_server *server, double lx, double ly, struct wlr_surfa
 		return NULL;
 	}
 
+	/* Hama: Rivo penceresinin önündeki Hama penceresi parçası: olaylar kabuğa */
+	struct cg_view *occ = hama_wm_occluder_at(server, node, lx, ly, surface, sx, sy);
+	if (occ) {
+		return occ;
+	}
+
 	struct wlr_scene_buffer *scene_buffer = wlr_scene_buffer_from_node(node);
 	struct wlr_scene_surface *scene_surface = wlr_scene_surface_try_from_buffer(scene_buffer);
 	if (!scene_surface) {

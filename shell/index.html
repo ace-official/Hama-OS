@@ -2831,20 +2831,27 @@ const RV_COVER='.pop.open:not(#osd):not(#toast),#lock.show,#modal.show,#welcome.
 const RV_IC='<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7.6 6.5h8.8A4.6 4.6 0 0 1 21 11.1v3.6a2.8 2.8 0 0 1-4.8 2l-1.8-1.8H9.6l-1.8 1.8a2.8 2.8 0 0 1-4.8-2v-3.6a4.6 4.6 0 0 1 4.6-4.6zM7.2 9.6v1.3H5.9v1.5h1.3v1.3h1.5v-1.3H10v-1.5H8.7V9.6zm8.9.3a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
 function rvSend(c){if(RV&&RV.on)H.comp(c).catch(()=>{})}
 // Kenara çekil: kabuğun bir penceresi öne geliyor
-// Hama penceresi öne gelince onunla çakışan Rivo pencereleri "arkasına" geçer (rafa küçülmez, raftaki çizgisi durur);
-// önündeki Hama pencereleri kapanınca, küçülünce ya da kenara çekilince yerinde geri belirir.
-// Rivo pencereleri ekran sunucusunda kabuğun üstünde çizildiği için arkada kalma gizlenerek yapılır.
+// Rivo pencereleri ekran sunucusunda kabuğun üstündeki katmanda çizilir. Bir Hama penceresi bir Rivo penceresinin
+// önündeyse ekran sunucusu kabuğun görüntüsünden o pencerenin kutusunu kesip Rivo penceresinin üstüne koyar:
+// Rivo penceresi yerinde kalır, yalnızca Hama penceresinin örttüğü kısmı görünmez (gerçek pencere sırası gibi).
 // v.rz: Rivo penceresinin en son öne geldiği andaki z; zIndex'i bundan büyük Hama pencereleri onun önündedir
-function rvYield(){if(!RV)return;setTimeout(rvUnderCheck,0);setTimeout(rvUnderCheck,400)}
-function rvUnderCheck(){if(!RV||!RV.on)return;const vs=Object.values(RV.views).filter(v=>v.shown);if(!vs.length)return;
-  const k=compK(),H2=Object.entries(wins).filter(([id,el])=>el&&el.isConnected&&!el.classList.contains('min')&&onDesk(id)).map(([,el])=>{const r=el.getBoundingClientRect();return {z:+el.style.zIndex||0,x:r.left*k,y:r.top*k,w:r.width*k,h:r.height*k}}).filter(r=>r.w>0&&r.h>0);
-  const hit=(a,g)=>!g||Math.min(a.x+a.w,g[0]+g[2])-Math.max(a.x,g[0])>8&&Math.min(a.y+a.h,g[1]+g[3])-Math.max(a.y,g[1])>8;
-  const cmds=[];
-  for(const v of vs){const cov=H2.some(w=>w.z>(v.rz||0)&&hit(w,v.g));
-    if(cov&&!v.under){v.under=true;cmds.push('wunder '+v.id+' 1')}else if(!cov&&v.under){v.under=false;cmds.push('wunder '+v.id+' 0')}}
-  if(cmds.length){rvSend(cmds.join('; '));rvRender()}}
-const rvUnderSched=()=>{if(RV&&!RV.ut)RV.ut=setTimeout(()=>{RV.ut=0;rvUnderCheck()},120)};
-const rvRaise=v=>{v.under=false;v.rz=++z};
+function rvYield(){if(!RV)return;rvOcclSched();setTimeout(rvOccl,400)}
+function rvOccl(){if(!RV||!RV.on)return;RV.ot=0;
+  const k=compK(),R=Object.values(RV.views).filter(v=>v.shown).sort((a,b)=>(a.rz||0)-(b.rz||0));
+  const hit=(a,g)=>!g||Math.min(a.x+a.w,g[0]+g[2])-Math.max(a.x,g[0])>0&&Math.min(a.y+a.h,g[1]+g[3])-Math.max(a.y,g[1])>0;
+  const out=[],cov=new Set();
+  if(R.length)Object.entries(wins).filter(([id,el])=>el&&el.isConnected&&!el.classList.contains('min')&&onDesk(id)).map(([,el])=>{const r=el.getBoundingClientRect();
+      const x=Math.floor(r.left*k),y=Math.floor(r.top*k);return {z:+el.style.zIndex||0,x,y,w:Math.ceil(r.right*k)-x,h:Math.ceil(r.bottom*k)-y}})
+    .filter(w=>w.w>0&&w.h>0).sort((a,b)=>a.z-b.z).forEach(w=>{const below=R.filter(v=>(v.rz||0)<w.z);
+      const hv=below.filter(v=>hit(w,v.g));hv.forEach(v=>cov.add(v.id));
+      if(hv.length)out.push('occl '+out.length+' '+below[below.length-1].id+' '+w.x+' '+w.y+' '+w.w+' '+w.h)});
+  const c=[...out,'occl end '+out.length].join('; ');
+  if(c!==RV.occ){RV.occ=c;rvSend(c)}
+  const ck=[...cov].sort().join();if(ck!==RV.covk){RV.covk=ck;RV.cov=cov;rvRender()}}
+// Pencere taşınırken/açılırken her karede (rAF değil: Rivo penceresi ekranı kaplarken kabuk çizilmez, rAF beklerdi)
+const rvOcclSched=()=>{if(RV&&!RV.ot)RV.ot=setTimeout(rvOccl,16)};
+// Öne gelen Rivo penceresinin üstündeki parçaları ekran sunucusu kaldırır; liste yeniden yollanır
+const rvRaise=v=>{v.rz=++z;RV.occ='';rvOcclSched()};
 function rvArea(){if(!RV||!RV.on)return;const b=document.querySelector('.bar'),W=innerWidth,Hh=innerHeight;let y=0,h=Hh;
   // Pencere bir an küçük/boş ölçülürse (ekran değişimi, uykudan dönüş) gönderme: sonraki ölçüm doğrusunu yollar
   if(W<100||Hh<100)return;
@@ -2895,37 +2902,52 @@ function rvRender(){if(!RV)return;const box=$('#pins');if(!box)return;const G=rv
     if(!b){b=document.createElement('button');b.className='ti run';b.dataset.rv=k;
       if(!document.body.classList.contains('noanim')){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
     if(b._ic!==ic){b.innerHTML=ic+'<i class="dot"></i>';b._ic=ic}
-    b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&!v.under&&v.id===RV.top));
+    b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&v.id===RV.top)&&!rvBehind(vs));
     if(b.parentNode!==box||b.nextElementSibling&&!b.nextElementSibling.dataset.rv&&!b.nextElementSibling.classList.contains('tout'))box.appendChild(b)}
   rvBar()}
+// Önünde (onunla çakışan) bir Hama penceresi var mı
+const rvBehind=vs=>!!RV.cov&&vs.some(v=>v.shown&&RV.cov.has(v.id));
 function rvClick(k){const vs=rvGroups().get(k);if(!vs)return;hideAll();closeCtx();rvCoverCheck();
   const ir=rvIconR(k);
   // RV.top: en son öne gelen Rivo penceresi. Rafa tıklayınca klavye odağı kabuğa geçer (RV.focus 0 olur)
   // ama Rivo pencereleri kabuğun üstünde durduğu için o pencere hâlâ öndedir
-  if(vs.some(v=>v.shown&&!v.under&&v.id===RV.top)){vs.forEach(v=>{v.shown=false;v.under=false});rvSend(vs.map(v=>'wmin '+v.id+ir).join('; '))}
-  // Rivo pencereleri yüzer: diğer programların pencereleri açık kalır, bu öne gelir (Hama pencerelerinin arkasındaysa öne çıkar)
-  else{rvSend(vs.map(v=>(v.under?'wunder '+v.id+' 0; wshow '+v.id:'wshow '+v.id+ir)).join('; '));vs.forEach(v=>{v.shown=true;rvRaise(v)});if(front){front=null;renderPins()}}
+  // Öndeyse (hiçbir Hama penceresi önünde değilse) küçülür; arkadaysa ya da küçükse öne gelir
+  const fr=vs.some(v=>v.shown&&v.id===RV.top)&&!rvBehind(vs);
+  if(fr){vs.forEach(v=>v.shown=false);rvSend(vs.map(v=>'wmin '+v.id+ir).join('; '))}
+  // Rivo pencereleri yüzer: diğer programların pencereleri açık kalır, bu öne gelir
+  else{rvSend(vs.map(v=>'wshow '+v.id+(v.shown?'':ir)).join('; '));vs.forEach(v=>{v.shown=true;rvRaise(v)});if(front){front=null;renderPins()}}
   rvRender()}
-// Kapat: program kapatma isteğini görmezden gelirse (Steam gibi) birkaç saniye sonra menüde "Zorla kapat" çıkar
-function rvClose(k){const vs=rvGroups().get(k);if(!vs)return;RV.closeT=RV.closeT||{};RV.closeT[k]=Date.now();rvSend(vs.map(v=>'wclose '+v.id).join('; '));
-  setTimeout(()=>{if(rvStuck(k)){const m=rvApp(vs[0].app)||{n:''};hint(m.n+': '+trUI('kapanmadı. Raftaki simgesine sağ tıklayıp Zorla kapat\'ı seçebilirsin.'))}},5000)}
-const rvStuck=k=>!!(RV.closeT&&RV.closeT[k]&&Date.now()-RV.closeT[k]>=4000&&rvGroups().has(k)&&rvApp((rvGroups().get(k)[0]||{}).app));
-function rvKill(k){const vs=rvGroups().get(k)||[],m=vs[0]&&rvApp(vs[0].app);if(!m)return;delete RV.closeT[k];
+// Kapat: Steam gibi programlar kapatılınca kapanmaz, sistem tepsisine saklanır (burada tepsi yok, hiçbir şey olmamış gibi görünür).
+// 3 sn içinde kapanmazsa ve yeni pencere de açmadıysa ("kaydedilsin mi?" gibi) program tamamen kapatılır.
+// Yeni pencere açtıysa dokunulmaz; menüde "Zorla kapat" çıkar.
+// Pencereleri gittiği halde 8 sn sonra hâlâ çalışıyorsa (arkaya saklanmış) o da kapatılır.
+function rvClose(k,one){const vs0=rvGroups().get(k);if(!vs0)return;const vs=one?vs0.filter(v=>v.id===one):vs0;if(!vs.length)return;
+  RV.closeT=RV.closeT||{};RV.closeT[k]=Date.now();const ids=new Set(vs.map(v=>v.id)),m=rvApp(vs[0].app);
+  if(!one)rvSend(vs.map(v=>'wclose '+v.id).join('; '));
+  setTimeout(()=>{const now=rvGroups().get(k),left=(now||[]).filter(v=>ids.has(v.id));
+    // Pencereler gitti: programın başka penceresi de yoksa ve hâlâ çalışıyorsa arkaya saklanmıştır
+    if(!left.length){if(!now&&m&&H&&H.rivo)setTimeout(()=>{if(rvGroups().has(k))return;H.rivo('running',m.id).then(r=>{if(r===true&&!rvGroups().has(k))H.rivo('kill',m.id).catch(()=>{})}).catch(()=>{})},5000);return}
+    if(!m)return;
+    // Kapatılan pencereler duruyor ve yeni pencere ("kaydedilsin mi?") açılmadı: kapatma isteği yok sayılmış
+    if(now.every(v=>ids.has(v.id)))rvKill(k);else hint(m.n+': '+trUI('kapanmadı. Raftaki simgesine sağ tıklayıp Zorla kapat\'ı seçebilirsin.'))},3000)}
+const rvStuck=k=>!!(RV.closeT&&RV.closeT[k]&&Date.now()-RV.closeT[k]>=3000&&rvGroups().has(k)&&rvApp((rvGroups().get(k)[0]||{}).app));
+function rvKill(k){const vs=rvGroups().get(k)||[],m=vs[0]&&rvApp(vs[0].app);if(!m)return;if(RV.closeT)delete RV.closeT[k];
   H.rivo('kill',m.id).then(r=>{if(r&&r.error)hint(trUI('Kapatılamadı'))}).catch(()=>{})}
 function rivoOff(){if(!H||!H.rivo)return;rvSend('wclose all');H.rivo('enable',false).catch(()=>{});
   confirmBox('Rivo programları da silinsin mi?','Rivo ile kurduğun programlar ve oyunlar diskte kalır. Silinirlerse kayıtlı oyun ilerlemesi gibi verileri de gider.','Hepsini sil').then(ok=>{
     if(!ok)return;hint(trUI('Rivo programları siliniyor'));H.rivo('removeAll').then(r=>hint(r&&r.ok?trUI('Rivo programları silindi'):trUI('Silinemedi'))).catch(()=>{})})}
 if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,top:0,cover:null,area:'',deco:'',inst:null,ct:0,mo:null,instP:null};
   H.onComp(e=>{if(!e)return;
-    if(e.t==='connect'){RV.views={};RV.top=0;RV.area='';RV.deco='';RV.cover=null;rvArea();H.comp('wlist').catch(()=>{});rvWatch();rvRender();return}
+    if(e.t==='connect'){RV.views={};RV.occ='';RV.cov=null;RV.covk='';RV.top=0;RV.area='';RV.deco='';RV.cover=null;rvArea();H.comp('wlist').catch(()=>{});rvWatch();rvRender();return}
     if(e.t==='minreq'){rvMinView(e.id);return}
-    if(e.t==='view'){const old=RV.views[e.id],un=!!(old&&old.under&&!e.shown);RV.views[e.id]={id:e.id,app:e.app,title:e.title,shown:!!e.shown||un,deco:!!e.deco,under:un,rz:old?old.rz:++z,g:old&&old.g};if(!old&&e.shown&&front){front=null;renderPins()}if(!rvApp(e.app))rvLoadInst();rvWatch();rvRender();return}
+    if(e.t==='closereq'){const v=RV.views[e.id];if(v)rvClose(rvKey(v),v.id);return}
+    if(e.t==='view'){const old=RV.views[e.id];RV.views[e.id]={id:e.id,app:e.app,title:e.title,shown:!!e.shown,deco:!!e.deco,rz:old?old.rz:++z,g:old&&old.g};if(!old||old.shown!==!!e.shown)rvOcclSched();if(!old&&e.shown&&front){front=null;renderPins()}if(!rvApp(e.app))rvLoadInst();rvWatch();rvRender();return}
     if(e.t==='title'){const v=RV.views[e.id];if(v){v.title=e.title;rvRender()}return}
     if(e.t==='gone'){delete RV.views[e.id];if(RV.focus===e.id)RV.focus=0;if(RV.top===e.id)RV.top=0;rvWatch();rvRender();return}
-    if(e.t==='geom'){const v=RV.views[e.id];if(v){v.g=[e.x,e.y,e.w,e.h];rvUnderSched()}return}
+    if(e.t==='geom'){const v=RV.views[e.id];if(v){v.g=[e.x,e.y,e.w,e.h];rvOcclSched()}return}
     if(e.t==='focus'){RV.focus=e.id;if(e.id)RV.top=e.id;const v=RV.views[e.id];if(v){v.shown=true;rvRaise(v);if(front){front=null;renderPins()}}rvRender();return}
     if(e.t==='key'&&e.key==='super'){if(locked()||$('#welcome').classList.contains('show'))return;const a=Object.entries(keyMap()).find(([,v])=>v==='Meta');if(a)runAction(a[0])}});
-  {const d=$('#desk');if(d)new MutationObserver(()=>{if(Object.values(RV.views).some(v=>v.shown))rvUnderSched()}).observe(d,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']})}
+  {const d=$('#desk');if(d)new MutationObserver(()=>{if(Object.values(RV.views).some(v=>v.shown)||RV.occ&&RV.occ!=='occl end 0')rvOcclSched()}).observe(d,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']})}
   addEventListener('resize',()=>setTimeout(rvArea,50));
   new MutationObserver(()=>setTimeout(rvArea,0)).observe(document.body,{attributes:true,attributeFilter:['class','data-theme','data-bar','style']});
   new MutationObserver(()=>setTimeout(rvDeco,0)).observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
@@ -2933,7 +2955,7 @@ if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,top:0,cover:null,area:'',de
   rvArea();H.comp('wlist').catch(()=>{});
   $('#pins').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.stopPropagation();rvClick(b.dataset.rv)});
   $('#pins').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.preventDefault();const vs=rvGroups().get(b.dataset.rv)||[];
-    ctxMenu(e.clientX,e.clientY,[[vs.some(v=>v.shown&&!v.under)?'Küçült':'Göster',()=>rvClick(b.dataset.rv)],...(isInstalled('rivo')?[['Rivo\'yu aç',()=>openApp('rivo')]]:[]),['Kapat',()=>rvClose(b.dataset.rv)],...(rvStuck(b.dataset.rv)?[['Zorla kapat',()=>rvKill(b.dataset.rv)]]:[])])});
+    ctxMenu(e.clientX,e.clientY,[[vs.some(v=>v.shown)&&!rvBehind(vs)?'Küçült':'Göster',()=>rvClick(b.dataset.rv)],...(isInstalled('rivo')?[['Rivo\'yu aç',()=>openApp('rivo')]]:[]),['Kapat',()=>rvClose(b.dataset.rv)],...(rvStuck(b.dataset.rv)?[['Zorla kapat',()=>rvKill(b.dataset.rv)]]:[])])});
   if(H.onRivo)H.onRivo(ev=>{if(ev&&ev.state==='done'&&(ev.kind==='install'||ev.kind==='remove'))RV.inst=null,rvLoadInst(true)})}
 // Rivo'nun açık olup olmadığı mağazadaki kurulu durumuyla aynı olsun (ayar geri yükleme vb.)
 if(H&&H.rivo)H.rivo('enable',isInstalled('rivo')).catch(()=>{});

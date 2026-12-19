@@ -408,6 +408,10 @@ view_app_id(struct cg_view *v)
 }
 
 static void emit_geom(struct cg_view *v);
+static bool occl_owns(struct wlr_scene_node *node);
+static void occl_drop_anchor(unsigned id);
+static void occl_shell_commit(struct cg_server *server);
+static struct cg_view *view_by_id(struct cg_server *server, unsigned id);
 
 static void
 emit_view(struct cg_view *v)
@@ -918,6 +922,8 @@ raise_root(struct cg_view *root)
 		return;
 	}
 	wlr_scene_node_raise_to_top(&root->scene_tree->node);
+	/* Öne gelen Rivo penceresi artık Hama pencerelerinin önünde: üstündeki parçalar kalkar (kabuk yenisini yollar) */
+	occl_drop_anchor(root->id);
 	struct cg_view *v;
 	wl_list_for_each_reverse (v, &root->server->views, link) {
 		if (v != root && v->foreign && v->scene_tree && view_is_transient_for(v, root)) {
@@ -1137,8 +1143,8 @@ hit_test(struct cg_server *server, double x, double y)
 	}
 	double sx, sy;
 	struct wlr_scene_node *node = wlr_scene_node_at(&server->scene->tree.node, x, y, &sx, &sy);
-	/* Rafın (panel yüzeyi) üstünde: pencere kenarı yakalanmaz */
-	if (node && hama_layer_owns_node(server, node)) {
+	/* Rafın (panel yüzeyi) ya da Rivo penceresinin önündeki Hama penceresinin üstünde: pencere kenarı yakalanmaz */
+	if (node && (hama_layer_owns_node(server, node) || occl_owns(node))) {
 		return h;
 	}
 	struct cg_view *v = node_view(node);
@@ -1383,6 +1389,13 @@ hama_wm_pointer_button(struct cg_seat *seat, uint32_t button, bool pressed, uint
 					set_max(v, !v->maximized);
 				} else if (part == HD_CLOSE) {
 					close_view(v);
+					/* Kabuk izler: kapanmazsa (Steam gibi arkaya saklananlar) programı kapatır */
+					struct cg_view *r = listed_root(v);
+					if (r) {
+						char line[64];
+						snprintf(line, sizeof(line), "! closereq %u\n", r->id);
+						hama_anim_emit(line);
+					}
 				}
 			}
 			seat_pointer_refresh(seat);
@@ -1486,6 +1499,9 @@ void
 hama_wm_view_commit(struct cg_view *view)
 {
 	view_place_nodes(view);
+	if (!view->foreign && view->wlr_surface && view_is_primary(view)) {
+		occl_shell_commit(view->server);
+	}
 	if (!view->foreign || !view->wlr_surface || !view_managed_primary(view)) {
 		return;
 	}
@@ -1514,6 +1530,155 @@ hama_wm_view_commit(struct cg_view *view)
 	}
 	deco_sync(view);
 	emit_geom(view);
+}
+
+/* ---------- Rivo pencerelerinin önündeki Hama pencereleri ----------
+ * Rivo pencereleri kabuğun üstündeki katmanda çizilir. Bir Hama penceresi bir Rivo penceresinin önündeyse
+ * kabuğun görüntüsünden o pencerenin kutusu kesilip Rivo penceresinin hemen üstüne konur: Rivo penceresi
+ * yerinde kalır, yalnızca Hama penceresinin örttüğü kısmı görünmez. Kabuk her parçayı ve hangi Rivo
+ * penceresinin üstünde duracağını söyler ("occl <sıra> <rivo id> x y w h", "occl end <adet>"). */
+#define OCCL_MAX 32
+static struct {
+	struct wlr_scene_buffer *sb;
+	struct wlr_box box;
+	unsigned anchor;
+	bool on;
+} occl[OCCL_MAX];
+
+static bool
+occl_owns(struct wlr_scene_node *node)
+{
+	for (int i = 0; i < OCCL_MAX; i++) {
+		if (occl[i].sb && &occl[i].sb->node == node) {
+			return true;
+		}
+	}
+	return false;
+}
+
+struct cg_view *
+hama_wm_occluder_at(struct cg_server *server, struct wlr_scene_node *node, double lx, double ly,
+		    struct wlr_surface **surface, double *sx, double *sy)
+{
+	if (!node || node->type != WLR_SCENE_NODE_BUFFER || !occl_owns(node)) {
+		return NULL;
+	}
+	struct cg_view *s = shell_view_any(server);
+	if (!s) {
+		return NULL;
+	}
+	*surface = s->wlr_surface;
+	*sx = lx - s->lx;
+	*sy = ly - s->ly;
+	return s;
+}
+
+/* Parçanın görüntüsü: kabuğun o anki karesinden kutusu kadarı */
+static void
+occl_paint(struct cg_server *server, int i, const pixman_region32_t *damage)
+{
+	struct wlr_scene_buffer *sb = occl[i].sb;
+	struct cg_view *s = shell_view_any(server);
+	struct wlr_surface *ss = s ? s->wlr_surface : NULL;
+	if (!sb || !occl[i].on || !ss || !ss->buffer || ss->current.width <= 0 || ss->current.height <= 0) {
+		if (sb) {
+			wlr_scene_node_set_enabled(&sb->node, false);
+		}
+		return;
+	}
+	struct wlr_box sbox = {s->lx, s->ly, ss->current.width, ss->current.height}, c;
+	if (!wlr_box_intersection(&c, &occl[i].box, &sbox)) {
+		wlr_scene_node_set_enabled(&sb->node, false);
+		return;
+	}
+	double kx = (double)ss->current.buffer_width / ss->current.width;
+	double ky = (double)ss->current.buffer_height / ss->current.height;
+	struct wlr_fbox src = {(c.x - s->lx) * kx, (c.y - s->ly) * ky, c.width * kx, c.height * ky};
+	if (damage) {
+		wlr_scene_buffer_set_buffer_with_damage(sb, &ss->buffer->base, damage);
+	} else {
+		wlr_scene_buffer_set_buffer(sb, &ss->buffer->base);
+	}
+	wlr_scene_buffer_set_source_box(sb, &src);
+	wlr_scene_buffer_set_dest_size(sb, c.width, c.height);
+	wlr_scene_node_set_position(&sb->node, c.x, c.y);
+	wlr_scene_node_set_enabled(&sb->node, true);
+}
+
+/* Kabuk yeni kare verdi: parçalar da güncellenir (yalnız değişen yer) */
+static void
+occl_shell_commit(struct cg_server *server)
+{
+	struct cg_view *s = shell_view_any(server);
+	const pixman_region32_t *dmg = s && s->wlr_surface ? &s->wlr_surface->buffer_damage : NULL;
+	for (int i = 0; i < OCCL_MAX; i++) {
+		if (occl[i].sb && occl[i].on) {
+			occl_paint(server, i, dmg);
+		}
+	}
+}
+
+/* Parçalar, söylenen Rivo penceresinin hemen üstüne; aynı pencerenin üstündekiler sırayla */
+static void
+occl_restack(struct cg_server *server)
+{
+	struct wlr_scene_node *prev_anchor = NULL, *prev = NULL;
+	for (int i = 0; i < OCCL_MAX; i++) {
+		if (!occl[i].sb || !occl[i].on) {
+			continue;
+		}
+		struct cg_view *a = view_by_id(server, occl[i].anchor);
+		struct wlr_scene_node *an = a && a->scene_tree && a->foreign ? &a->scene_tree->node : NULL;
+		if (!an) {
+			wlr_scene_node_set_enabled(&occl[i].sb->node, false);
+			continue;
+		}
+		wlr_scene_node_place_above(&occl[i].sb->node, an == prev_anchor && prev ? prev : an);
+		prev_anchor = an;
+		prev = &occl[i].sb->node;
+	}
+}
+
+static void
+occl_drop_anchor(unsigned id)
+{
+	for (int i = 0; i < OCCL_MAX; i++) {
+		if (occl[i].sb && occl[i].on && occl[i].anchor == id) {
+			occl[i].on = false;
+			wlr_scene_node_set_enabled(&occl[i].sb->node, false);
+		}
+	}
+}
+
+static void
+occl_set(struct cg_server *server, int i, unsigned anchor, struct wlr_box box)
+{
+	if (i < 0 || i >= OCCL_MAX) {
+		return;
+	}
+	if (!occl[i].sb) {
+		occl[i].sb = wlr_scene_buffer_create(server->rivo_tree, NULL);
+		if (!occl[i].sb) {
+			return;
+		}
+	}
+	occl[i].anchor = anchor;
+	occl[i].box = box;
+	occl[i].on = box.width > 0 && box.height > 0;
+	occl_paint(server, i, NULL);
+}
+
+static void
+occl_end(struct cg_server *server, int n)
+{
+	for (int i = n < 0 ? 0 : n; i < OCCL_MAX; i++) {
+		if (occl[i].sb) {
+			occl[i].on = false;
+			wlr_scene_node_set_enabled(&occl[i].sb->node, false);
+		}
+	}
+	occl_restack(server);
+	seat_pointer_refresh(server->seat);
 }
 
 /* ---------- Kabuk komutları ---------- */
@@ -1667,6 +1832,20 @@ hama_wm_cmd(struct cg_server *server, const char *verb, int argc, char **argv, c
 			const char *d = hama_wm_xwayland_start(server);
 			snprintf(out, outlen, "%s", d ? d : "");
 		}
+		return true;
+	}
+	if (strcmp(verb, "occl") == 0) {
+		if (argc >= 2 && strcmp(argv[0], "end") == 0) {
+			occl_end(server, (int)strtol(argv[1], NULL, 10));
+			return true;
+		}
+		if (argc < 6) {
+			*err = "eksik";
+			return true;
+		}
+		struct wlr_box b = {(int)strtol(argv[2], NULL, 10), (int)strtol(argv[3], NULL, 10),
+				    (int)strtol(argv[4], NULL, 10), (int)strtol(argv[5], NULL, 10)};
+		occl_set(server, (int)strtol(argv[0], NULL, 10), (unsigned)strtoul(argv[1], NULL, 10), b);
 		return true;
 	}
 	/* wunder <id> 1: Hama penceresi öne geldi, Rivo penceresi arkasına geçer (rafa küçülmez, odak kabukta kalır)

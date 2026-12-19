@@ -310,6 +310,12 @@ function cancel(id) { const p = jobs.get(id); if (p) p.kill('SIGTERM'); return {
 
 /* ---------- Çalıştır ---------- */
 // Kapat'a cevap vermeyen program (Steam gibi kapanınca arkada kalanlar dahil): tüm süreçleri durdurulur
+// Program hâlâ çalışıyor mu (penceresi kapanıp arkada kalanlar)
+async function running(id) {
+  if (!ID_RE.test(id)) return false;
+  const r = await fp(['ps', '--columns=application'], 10000);
+  return r.ok && r.out.split('\n').some((l) => l.trim() === id);
+}
 async function kill(id) {
   if (!ID_RE.test(id)) return { error: 'bad' };
   const r = await fp(['kill', id], 15000);
@@ -340,5 +346,5 @@ async function removeAll() {
 module.exports = {
   init(fn) { emit = fn; },
   setDisplay(d) { display = d || ''; },
-  enabled, status, enable, setupRemote, catalog, installed, updates, install, uninstall, update, cancel, run, kill, removeAll, setScale, SCALES,
+  enabled, status, enable, setupRemote, catalog, installed, updates, install, uninstall, update, cancel, run, kill, running, removeAll, setScale, SCALES,
 };

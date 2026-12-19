@@ -43,6 +43,11 @@ void hama_wm_view_unmapped(struct cg_view *view);
 void hama_wm_view_title(struct cg_view *view);
 /* Öndeki görünür Rivo penceresi tam ekran mı (üst paneller gizlenir) */
 bool hama_wm_fullscreen_on_top(struct cg_server *server);
+/* Rivo penceresinin üstündeki Hama penceresi parçası (kabuğun görüntüsünden kesilmiş). İmleç oradaysa kabuğa gider. */
+struct wlr_scene_node;
+struct wlr_surface;
+struct cg_view *hama_wm_occluder_at(struct cg_server *server, struct wlr_scene_node *node, double lx, double ly,
+				    struct wlr_surface **surface, double *sx, double *sy);
 void hama_wm_focus_best(struct cg_server *server);
 void hama_wm_focus_shell(struct cg_server *server);
 /* Çerçeve durumu değişti (xdg süsleme kipi, X11 _MOTIF_WM_HINTS) */
