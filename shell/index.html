@@ -1089,6 +1089,7 @@ async function filesInit(el){const D=await H.userDirs();
       if(fClip&&one&&s[0].dir)it.push([L('Bu klasöre yapıştır'),()=>paste(full(s[0].name))]);
       if(one)it.push([L('Yeniden adlandır','F2'),renameSel]);
       if(one&&!s[0].dir&&isInstalled('acetalk'))it.push([L('AceTalk ile gönder'),()=>atShare(full(s[0].name))]);
+      if(one&&!s[0].dir&&isInstalled('acetalk')&&/whatsapp/i.test(s[0].name)&&/\.(zip|txt)$/i.test(s[0].name))it.push([L("AceTalk'a aktar"),()=>atWaImport(full(s[0].name))]);
       it.push([L('Yolu kopyala'),copyPaths],[L('Çöpe taşı','Del'),trashSel])}
     if(!V.info)it.push([L('Ayrıntılar','Alt+Enter'),()=>{V.info=1;save();infoB.classList.add('on');showPane()}]);
     ctxMenu(x,y,it)};
@@ -2529,6 +2530,12 @@ function atBadge(){const t=$('#pins [data-app="acetalk"]');if(!t)return;let b=t.
 function atLockSync(){document.body.classList.toggle('atlock',locked()&&[...AT.cards.keys()].some(k=>k.startsWith('c:')))}
 function atUnlocked(){atLockSync();const a=AT.ans;AT.ans=null;const c=a&&AT.cards.get('c:'+a.key);if(c)setTimeout(()=>atAct(c,'answer'),320)}
 // Dosyayı bir AceTalk kişisine gönder (Dosyalar, ekran görüntüsü)
+// WhatsApp'ın "Sohbeti dışa aktar" dosyası AceTalk'ta sadece okunur arşiv olur; dosya tek kullanımlık izinle okunur
+async function atWaImport(path){if(!H||!path)return;hint(trUI('AceTalk hazırlanıyor...'));
+  if(!(await atEnsure())){errBox('AceTalk açılamadı','AceTalk\'u açıp giriş yaptıktan sonra tekrar dene.');return}
+  const wv=atWv();if(!wv)return;const tok=await H.grantUpload(wv.getWebContentsId(),[path]).catch(()=>null);
+  if(!tok||typeof tok!=='string'){errBox('Aktarılamadı',tok&&tok.error==='big'?'Dosya çok büyük.':'Dosya okunamadı.');return}
+  if(AT.dock)atUndock(false);openApp('acetalk');atSend({action:'wa-import',token:tok})}
 async function atShare(path){if(!H||!path)return;const name=String(path).split('/').pop();
   hint(trUI('AceTalk hazırlanıyor...'));
   if(!(await atEnsure())){errBox('AceTalk açılamadı','AceTalk\'u açıp giriş yaptıktan sonra tekrar dene.');return}

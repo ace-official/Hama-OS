@@ -271,4 +271,7 @@ Object.assign(EN,{"Görüntülü arama":"Video call","Sesli arama":"Voice call",
 "Gönderiliyor...":"Sending...",
 "Kişi ara":"Search contacts",
 "Kişi bulunamadı":"No contacts found",
-"okunmamış":"unread"});
+"okunmamış":"unread",
+"AceTalk'a aktar":"Import to AceTalk",
+"Aktarılamadı":"Couldn't import",
+"Dosya çok büyük.":"The file is too large."});

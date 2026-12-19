@@ -57,6 +57,14 @@ if (atOk) {
       deliver({ action: 'share', peer, name: String(f.name).slice(0, 200), type: String(f.type || ''), data: await toUrl(f) });
       return;
     }
+    if (a && a.action === 'wa-import') {
+      let files = null; try { files = await ipcRenderer.invoke('hama:readUpload', String(a.token || '')); } catch { files = null; }
+      const f = files && files[0];
+      if (!f) { deliver({ action: 'wa-import', error: 'read' }); return; }
+      if (f.data.length > 1024 * 1024 * 1024) { deliver({ action: 'wa-import', error: 'big' }); return; }
+      deliver({ action: 'wa-import', name: String(f.name).slice(0, 200), data: new Uint8Array(f.data) });
+      return;
+    }
     deliver(a);
   });
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
