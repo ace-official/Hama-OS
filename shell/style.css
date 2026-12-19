@@ -705,29 +705,16 @@ body.bar-top .pop.right{transform-origin:right top}
 .ins-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px}
 /* Slayt: Hama OS'un gerçek parçaları */
 .slide{flex:1;display:flex;flex-direction:column;gap:18px;justify-content:center}
-.sart{height:190px;border-radius:8px;background:#1E1830;display:grid;place-items:center;overflow:hidden;position:relative}
+.sart{height:240px;border-radius:8px;background:#1E1930;display:grid;place-items:center;overflow:hidden;position:relative}
 .sart .logo{width:70px;height:70px;color:#fff}
+.sart .simg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;user-select:none;animation:simgIn .5s cubic-bezier(.2,.9,.3,1) both}
+@keyframes simgIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+body.noanim .sart .simg{animation:none}
 .stxt b{display:block;font-size:18px;font-weight:500;color:var(--ink);margin-bottom:6px}
 .stxt p{margin:0;color:var(--ink-2);line-height:1.55;font-size:14px;max-width:520px}
 .sdots{display:flex;gap:6px}
 .sdots i{width:7px;height:7px;border-radius:50%;background:var(--panel-2)}
 .sdots i.on{background:var(--ink)}
-.mbar{position:absolute;left:0;right:0;bottom:0;height:46px;background:var(--panel);display:flex;align-items:center;gap:6px;padding:0 14px;color:var(--ink)}
-.mbar svg{width:22px;height:22px}
-.mbar .msep{width:2px;height:20px;background:var(--sep);margin:0 4px}
-.mbar .mclk{margin-left:auto;font-size:16px;font-variant-numeric:tabular-nums}
-.mwin{position:absolute;left:18%;top:22px;width:56%;height:100px;background:var(--w-bg);border-radius:6px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-.mwin::before{content:"";display:block;height:18px;background:var(--panel)}
-.mq{background:var(--panel);border-radius:8px;padding:14px;display:flex;gap:8px}
-.mq .tgi{width:46px;height:46px}
-.mq .tgi svg{width:22px;height:22px}
-.mq .tgi.on{background:var(--fill);color:var(--fill-fg)}
-.msw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:80%}
-.msw i{width:40px;height:28px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
-.mupd{background:var(--panel);color:var(--ink);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:14px;font-size:14px}
-.mupd svg{width:22px;height:22px}
-.mupd .sbtn{padding:6px 14px}
-.mlock{color:var(--clock);font:300 64px var(--font);font-variant-numeric:tabular-nums}
 .ok-big{width:48px;height:48px;color:#2B7A57}
 .ok-big svg{width:48px;height:48px}
 @media (max-width:700px){.ins-wrap{grid-template-columns:1fr}.ins-side{flex-direction:row;flex-wrap:wrap}.ins-side .brand,.ins-side .demo{display:none}.step span{display:none}}
@@ -741,13 +728,6 @@ body.bar-top .pop.right{transform-origin:right top}
 .fr-h p{margin:6px 0 0;color:var(--ink-2)}
 .fr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .fr-t{background:var(--panel-3);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
-.fr-t .sart{height:110px}
-.fr-t .sart .mlock{font-size:40px}
-.fr-t .mupd{font-size:11px;padding:8px 10px;gap:8px}
-.fr-t .mupd .sbtn{padding:4px 8px;font-size:11px}
-.fr-t .mq{padding:8px;gap:5px}
-.fr-t .mq .tgi{width:30px;height:30px}
-.fr-t .mq .tgi svg{width:16px;height:16px}
 .fr-t b{font-weight:500;font-size:14px}
 .fr-t p{margin:0;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
 .fr-go{display:flex;align-items:center;gap:10px;font-size:16px;padding:10px 20px 10px 12px}
@@ -1429,3 +1409,93 @@ body.noanim #ckRing .ckr-ic svg{animation:none}
 
 /* Hone eşleşme kodu */
 #mbox .hcode{font-size:34px;font-weight:500;letter-spacing:.14em;text-align:center;margin:4px 0 16px;font-variant-numeric:tabular-nums}
+
+/* ---------- AceTalk: bildirim kartları (mesaj + hızlı cevap, arama) ----------
+   Bildirim gibi sağ kenara yapışık; yeni kart üstte. Uzun mesajın balonu satır satır aşağı büyür. */
+#atn{position:fixed;right:0;top:calc(16px + env(safe-area-inset-top,0px));z-index:6550;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;transition:top .3s cubic-bezier(.2,.9,.25,1)}
+.atc{pointer-events:auto;width:min(350px,100vw - 24px);margin-bottom:10px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);border-radius:var(--r) 0 0 var(--r);padding:14px 16px 14px 16px;transform:translateX(110%);opacity:0;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .2s;cursor:pointer;user-select:none;box-sizing:border-box;overflow:hidden}
+.atc.in{transform:none;opacity:1}
+.atc.bump{animation:atbump .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes atbump{40%{transform:translateX(-6px)}}
+.atc-h{display:flex;align-items:center;gap:11px}
+.atc-av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:#0E6E86;color:#fff;font-size:16px;position:relative}
+.atc-av img{width:100%;height:100%;object-fit:cover}
+.atc-av b{font-weight:600}
+.atc-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.atc-who b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atc-who small{font-size:12.5px;color:var(--ink-2)}
+.atc-x{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.atc-x:hover{background:var(--panel-2);color:var(--ink)}
+.atc-x svg{width:15px;height:15px}
+.atc-msgs{display:flex;flex-direction:column;gap:5px;margin:10px 0 0 49px}
+.atb{align-self:flex-start;max-width:100%;background:var(--panel-2);border-radius:4px 14px 14px 14px;padding:7px 11px;box-sizing:border-box;animation:atpop .28s cubic-bezier(.2,.9,.3,1.25) both}
+.atb.out{align-self:flex-end;background:var(--btn);color:var(--btn-fg);border-radius:14px 4px 14px 14px}
+.atb span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden;font-size:14px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.atb.grow{overflow:hidden;transition:height .17s cubic-bezier(.3,.9,.35,1)}
+@keyframes atpop{from{opacity:0;transform:translateY(-4px) scale(.96)}}
+.atc-r{display:flex;gap:6px;margin:10px 0 0 49px;align-items:center}
+.atc-r[hidden]{display:none}
+.atc-r input{flex:1;min-width:0;height:34px;border-radius:17px;border:0;padding:0 13px;background:var(--panel-2);color:var(--ink);font:inherit;font-size:14px;outline:none;user-select:text}
+.atc-r input:focus{box-shadow:0 0 0 2px rgba(var(--acc-rgb),.55)}
+.atc-r button{width:34px;height:34px;border-radius:50%;background:var(--btn);color:var(--btn-fg);display:grid;place-items:center;flex:none;transition:transform .2s cubic-bezier(.3,1.7,.6,1)}
+.atc-r button:active{transform:scale(.9)}
+.atc-r button svg{width:17px;height:17px}
+.atc.sent .atc-r{opacity:.5;pointer-events:none}
+/* Arama kartı */
+.atc.atk{cursor:default}
+.atc-av.ring::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(46,157,91,.55);animation:atring 1.5s ease-out infinite}
+@keyframes atring{to{box-shadow:0 0 0 14px rgba(46,157,91,0)}}
+.atc-acts{display:flex;justify-content:space-around;margin-top:14px}
+.atc-acts button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);min-width:64px}
+.atc-acts i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:transform .2s cubic-bezier(.3,1.7,.6,1),filter .15s}
+.atc-acts button:hover i{filter:brightness(1.08)}
+.atc-acts button:active i{transform:scale(.9)}
+.atc-acts i svg{width:21px;height:21px}
+.atc-acts .no i{background:#D64545}
+.atc-acts .ms i{background:var(--panel-2);color:var(--ink)}
+.atc-acts .yes i{background:#2E9D5B;animation:atnudge 1.6s ease-in-out infinite}
+@keyframes atnudge{0%,70%,100%{transform:none}78%{transform:rotate(-12deg)}86%{transform:rotate(10deg)}94%{transform:rotate(-6deg)}}
+.atc.atk .atc-r{margin-left:0;animation:atpop .26s cubic-bezier(.2,.9,.3,1.2) both}
+body.noanim .atc,body.noanim .atb,body.noanim .atc-acts i,body.noanim .atc-av.ring::after{animation:none!important;transition:none!important}
+
+/* Tarayıcı: solda AceTalk düğmesi; basınca AceTalk telefon boyunda sayfanın sol kenarına oturur */
+.brow{flex:1;display:flex;min-height:0}
+.brow>.bview{min-width:0}
+.brail{display:none;width:44px;flex:none;flex-direction:column;align-items:center;padding-top:8px;background:var(--w-bar,var(--panel));border-top:1px solid var(--w-line)}
+body.has-at .brail{display:flex}
+.bat{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;position:relative;transition:background .15s,transform .2s cubic-bezier(.3,1.7,.6,1)}
+.bat:hover{background:var(--w-card,var(--panel-2))}
+.bat:active{transform:scale(.9)}
+.bat svg{width:24px;height:24px}
+.bat::before{content:"";position:absolute;left:-5px;top:50%;width:3px;height:0;border-radius:2px;background:var(--btn);transform:translateY(-50%);transition:height .22s cubic-bezier(.3,1.5,.5,1)}
+.bat.on::before{height:18px}
+.win.atdock{border-radius:0 12px 12px 0;box-shadow:10px 0 30px rgba(15,5,35,.28)}
+.win.atdock>.wt,.win.atdock>.rz{display:none}
+
+/* AceTalk ilk açılış: Hama OS ile neler yapabildiği */
+.atintro{position:absolute;inset:0;z-index:6;background:var(--w-bg);color:var(--w-fg);overflow:auto;display:flex;justify-content:center;opacity:0;transition:opacity .3s}
+.atintro.show{opacity:1}
+.atintro.hide{opacity:0;transition:opacity .3s}
+.ati-in{max-width:440px;width:100%;padding:34px 26px 28px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ati-logos{display:flex;align-items:center;gap:0;margin-bottom:22px}
+.ati-h,.ati-a{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;box-shadow:0 8px 24px rgba(15,5,35,.18);transform:scale(.6);opacity:0;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .3s}
+.ati-h{background:#1A1230;color:#fff}.ati-h .logo{width:40px;height:40px}
+.ati-a{background:#fff;overflow:hidden}.ati-a img{width:100%;height:100%;object-fit:cover}
+.ati-logos i{display:flex;gap:6px;padding:0 12px}
+.ati-logos i b{width:6px;height:6px;border-radius:50%;background:var(--btn);opacity:0;transform:scale(.3);transition:opacity .25s,transform .35s cubic-bezier(.3,1.7,.5,1)}
+.atintro.show .ati-h,.atintro.show .ati-a{transform:none;opacity:1}
+.atintro.show .ati-a{transition-delay:.12s}
+.atintro.show .ati-logos i b{opacity:1;transform:none}
+.atintro.show .ati-logos i b:nth-child(1){transition-delay:.3s}.atintro.show .ati-logos i b:nth-child(2){transition-delay:.38s}.atintro.show .ati-logos i b:nth-child(3){transition-delay:.46s}
+.ati-in h2{font-size:22px;font-weight:650;margin:0 0 6px}
+.ati-sub{margin:0 0 20px;color:var(--ink-2);font-size:14px}
+.ati-in ul{list-style:none;margin:0 0 24px;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;text-align:left}
+.ati-in li{display:flex;gap:13px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--w-card,var(--panel-2));opacity:0;transform:translateY(10px);transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.3,1);transition-delay:calc(.5s + var(--i)*80ms)}
+.atintro.show li{opacity:1;transform:none}
+.ati-ic{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;background:rgba(var(--acc-rgb),.16);color:var(--w-fg)}
+.ati-ic svg{width:20px;height:20px}
+.ati-in li b{display:block;font-size:14.5px;font-weight:600;margin-bottom:1px}
+.ati-in li small{display:block;font-size:12.8px;line-height:1.4;color:var(--ink-2)}
+.ati-go{min-width:160px;padding:10px 28px;font-size:15px;opacity:0;transition:opacity .3s 1s,filter .15s}
+.atintro.show .ati-go{opacity:1}
+body.noanim .atintro *,body.noanim .atintro{transition:none!important}

@@ -36,6 +36,28 @@ const shim = `(() => {
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(shim) });
 else webFrame.executeJavaScript(shim);
 
+// AceTalk ile derin entegrasyon (yalnızca AceTalk web uygulamasında; ana süreç adresi denetler).
+// AceTalk mesaj ve aramalarını window.HamaOS.notify ile kabuğa verir; kabuk kendi kartlarını gösterir ve
+// kullanıcının cevabını (yaz, aç, kapat) HamaOS.onAction ile geri yollar. Başka hiçbir yetki yoktur.
+let atOk = false;
+try { atOk = ipcRenderer.sendSync('hama:at-ok') === true; } catch { atOk = false; }
+if (atOk) {
+  let actCb = null;
+  const acts = [];
+  ipcRenderer.on('hama:at', (_e, a) => { if (actCb) { try { actCb(a); } catch { /* yoksay */ } } else if (acts.length < 20) acts.push(a); });
+  const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const KINDS = ['message', 'call', 'call-end', 'unread'];
+  contextBridge.exposeInMainWorld('HamaOS', {
+    version: 1,
+    notify: (n) => {
+      if (!n || typeof n !== 'object' || !KINDS.includes(n.kind)) return;
+      const av = typeof n.avatar === 'string' && n.avatar.length < 300000 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(n.avatar) ? n.avatar : '';
+      ipcRenderer.sendToHost('at', { kind: n.kind, key: str(n.key, 64), peer: str(n.peer, 128), name: str(n.name, 80), text: str(n.text, 1000), avatar: av, video: !!n.video, n: Math.max(0, Math.min(9999, n.n | 0)) });
+    },
+    onAction: (cb) => { if (typeof cb !== 'function') return; actCb = cb; for (const a of acts.splice(0)) { try { cb(a); } catch { /* yoksay */ } } },
+  });
+}
+
 // Sayfaya tıklanınca kabuk açık menüleri (hızlı ayarlar, başlatıcı...) kapatabilsin
 let lastDown = 0;
 window.addEventListener('pointerdown', () => { const n = Date.now(); if (n - lastDown < 150) return; lastDown = n; ipcRenderer.send('hama:guest-down'); }, true);

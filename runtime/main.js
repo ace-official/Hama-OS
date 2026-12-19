@@ -151,7 +151,7 @@ app.on('web-contents-created', (_e, wc) => {
       return;
     }
     // Tarayıcı sekmeleri boş sayfayla açılıp kaydedildikten sonra adrese gider
-    if (params.src !== 'about:blank' && !/^https:\/\//.test(params.src || '')) e.preventDefault();
+    if (params.src !== 'about:blank' && !/^https:\/\//.test(params.src || '') && !(DEV && AT_ORIGINS.has(originOf(params.src || '')))) e.preventDefault();
   });
   // PDF görüntüleyicinin iç sayfası (yazdır önizlemesi): Esc kabuğa gitsin, yazdır penceresi kapansın
   if (wc.getType() === 'remote') {
@@ -832,6 +832,11 @@ ipcMain.handle('hama:wiki', async (e, kind, arg) => {
   } catch { /* çevrimdışı ya da zaman aşımı */ }
   return null;
 });
+// AceTalk köprüsü (webview-preload: window.HamaOS) yalnızca AceTalk'ın kendi adresinde, web uygulaması olarak
+// açıldığında verilir (tarayıcı sekmesinde değil). Geliştirmede HAMA_ACETALK_URL ile yerel kopya denenebilir.
+const AT_ORIGINS = new Set(['https://acetalk.app', ...(DEV && process.env.HAMA_ACETALK_URL ? [originOf(process.env.HAMA_ACETALK_URL)] : [])]);
+const isAceTalk = (wc) => { try { return !!wc && !browserTabs.has(wc.id) && AT_ORIGINS.has(originOf(wc.getURL())); } catch { return false; } };
+ipcMain.on('hama:at-ok', (e) => { e.returnValue = isAceTalk(e.sender); });
 // Sayfanın Notification API'si (webview-preload) izni buradan sorar
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;
@@ -1085,6 +1090,12 @@ app.whenReady().then(() => {
     if (!page) { const wc = webContents.fromId(id); page = wc ? wc.getURL() : ''; }
     if (adblock.blocks(d.url, d.resourceType, page)) { adCount.set(id, (adCount.get(id) || 0) + 1); adPush(id); cb({ cancel: true }); return; }
     cb({});
+  });
+  // Ekran paylaşımı (AceTalk aramaları): seçici penceresi yok, ekranın tamamı (kabuk, içindeki tüm pencerelerle)
+  // ekranın gerçek çözünürlüğünde paylaşılır. Başka siteler ekran paylaşamaz.
+  web.setDisplayMediaRequestHandler((req, cb) => {
+    const wc = req.frame && webContents.fromFrame ? webContents.fromFrame(req.frame) : null;
+    if (win && !win.isDestroyed() && isAceTalk(wc)) cb({ video: win.webContents.mainFrame }); else cb({});
   });
   web.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
