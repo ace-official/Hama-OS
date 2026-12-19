@@ -1418,7 +1418,7 @@ body.noanim #ckRing .ckr-ic svg{animation:none}
 .atc.bump{animation:atbump .38s cubic-bezier(.3,1.6,.5,1)}
 @keyframes atbump{40%{transform:translateX(-6px)}}
 .atc-h{display:flex;align-items:center;gap:11px}
-.atc-av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:#0E6E86;color:#fff;font-size:16px;position:relative}
+.atc-av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--fill);color:var(--fill-fg);font-size:16px;position:relative}
 .atc-av img{width:100%;height:100%;object-fit:cover}
 .atc-av b{font-weight:600}
 .atc-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
@@ -1461,14 +1461,13 @@ body.noanim .atc,body.noanim .atb,body.noanim .atc-acts i,body.noanim .atc-av.ri
 /* Tarayıcı: solda AceTalk düğmesi; basınca AceTalk telefon boyunda sayfanın sol kenarına oturur */
 .brow{flex:1;display:flex;min-height:0}
 .brow>.bview{min-width:0}
-.brail{display:none;width:44px;flex:none;flex-direction:column;align-items:center;padding-top:8px;background:var(--w-bar,var(--panel));border-top:1px solid var(--w-line)}
-body.has-at .brail{display:flex}
-.bat{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;position:relative;transition:background .15s,transform .2s cubic-bezier(.3,1.7,.6,1)}
-.bat:hover{background:var(--w-card,var(--panel-2))}
+.bat{display:none;position:relative;margin-right:4px}
+body.has-at .bat{display:grid}
 .bat:active{transform:scale(.9)}
-.bat svg{width:24px;height:24px}
-.bat::before{content:"";position:absolute;left:-5px;top:50%;width:3px;height:0;border-radius:2px;background:var(--btn);transform:translateY(-50%);transition:height .22s cubic-bezier(.3,1.5,.5,1)}
-.bat.on::before{height:18px}
+.bat svg{width:22px;height:22px}
+.bat::after{content:"";position:absolute;right:-3px;top:50%;width:1px;height:18px;background:var(--w-line);transform:translateY(-50%)}
+.bat::before{content:"";position:absolute;left:50%;bottom:1px;width:0;height:3px;border-radius:2px;background:var(--btn);transform:translateX(-50%);transition:width .22s cubic-bezier(.3,1.5,.5,1)}
+.bat.on::before{width:14px}
 .win.atdock{border-radius:0 12px 12px 0;box-shadow:10px 0 30px rgba(15,5,35,.28)}
 .win.atdock>.wt,.win.atdock>.rz{display:none}
 
