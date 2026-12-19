@@ -1242,7 +1242,7 @@ function userAddBox(){const m=$('#modal'),b=$('#mbox');
 async function askAuth(why,o={}){if(!H||!H.authState)return true;const s=await H.authState().catch(()=>({}));if(s.live)return true;
   if(o.admin&&!s.admin){errBox('Yönetici gerekli','Bunu sadece yönetici hesabı yapabilir.');return false}if(s.ok)return true;
   return new Promise(res=>{const m=$('#modal'),b=$('#mbox');
-    b.innerHTML=`<span class="mic info">${I.lock}</span><b>Şifreni yaz</b><p>${esc(trUI(why||'Bu işlem için şifren gerekiyor.'))}</p><label class="mask"><span>Şifre</span><input class="tin" type="password" autocomplete="current-password"></label><small class="authn">5 dakika boyunca tekrar sorulmaz.</small><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Onayla</button></div>`;
+    b.innerHTML=`<span class="mic info">${I.lock}</span><b>Şifreni yaz</b><p>${esc(trUI(why||'Bu işlem için şifren gerekiyor.'))}</p><label class="mask"><span>Şifre</span><input class="tin" type="password" autocomplete="current-password"></label><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Onayla</button></div>`;
     m.classList.add('show');const i=b.querySelector('input'),pe=b.querySelector('.perr'),k=b.querySelector('[data-m=ok]');setTimeout(()=>i.focus(),30);
     const end=v=>{m._done=null;m.classList.remove('show');res(v)};
     const go=async()=>{if(!i.value){pe.textContent='Şifreni yaz';kick(i,'shake');return}k.disabled=true;pe.textContent='';
