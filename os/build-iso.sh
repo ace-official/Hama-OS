@@ -108,15 +108,12 @@ EOF
 # 5) Hama OS dosyaları
 log "Hama OS dosyaları kopyalanıyor"
 cp -a "$ROOT_DIR/os/rootfs/." "$CHROOT/"
-# GSettings varsayılanları (Rivo: GTK programlarında küçült tuşu); şema yoksa paket kurulunca derlenir
-in_chroot sh -c '[ ! -x /usr/bin/glib-compile-schemas ] || glib-compile-schemas /usr/share/glib-2.0/schemas' || true
 chmod 755 "$CHROOT/usr/local/bin/hama-session" "$CHROOT"/usr/local/sbin/hama-*
 chmod 640 "$CHROOT/etc/hama/update.conf"; in_chroot chgrp sudo /etc/hama/update.conf
 in_chroot systemctl enable hama-live-password.service
 in_chroot /usr/local/sbin/hama-printing-setup
 mkdir -p "$CHROOT/opt/hama"
 install -m 644 "$ROOT_DIR/os/packages-extra.txt" "$CHROOT/opt/hama/packages-extra.txt"
-install -m 644 "$ROOT_DIR/os/packages-rivo.txt" "$CHROOT/opt/hama/packages-rivo.txt"
 rm -rf "$CHROOT/opt/hama/shell" "$CHROOT/opt/hama/runtime"
 cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"

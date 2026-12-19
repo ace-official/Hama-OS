@@ -5,7 +5,7 @@
 set -u
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 L=${1:-/opt/hama/packages-extra.txt}
-# Varsayılan liste (yazdırma vb.) dışında bir liste ise (Rivo) yazdırma ayarı yapılmaz
+# Varsayılan liste (yazdırma vb.) dışında bir liste ise yazdırma ayarı yapılmaz
 MAIN=0; [ "$L" = /opt/hama/packages-extra.txt ] && MAIN=1
 S=/run/hama-packages; mkdir -p "$S"; chmod 755 "$S"
 st() { printf '{"state":"%s","msg":"%s","time":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }

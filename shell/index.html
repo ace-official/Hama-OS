@@ -683,14 +683,13 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
       const t0=Date.now();let ok=true;try{await appLib(id)}catch{ok=false}await new Promise(r=>setTimeout(r,Math.max(0,700-(Date.now()-t0))));
       if(!ok){draw();errBox('Yüklenemedi',`${a.n} ${trUI('dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.')}`);return}}
     st.apps=[...new Set([...installed(),id])];save();renderLauncher();draw();hint(a.n+' yüklendi');
-    if(id==='rivo'&&H&&H.rivo)H.rivo('enable',true).catch(()=>{});
     if(id==='gear'&&H){const r=await H.tor('available').catch(()=>null);if(r&&!r.available&&await askAuth('Torrent motorunu (sistem paketi) kurmak için şifreni yaz.',{admin:true})){const pr=await H.printingInstall().catch(()=>null);if(pr&&pr.ok)hint(trUI('Torrent motoru arka planda kuruluyor'))}}};
   el.addEventListener('click',e=>{const t=e.target.closest('button');const d=t?t.dataset:{};
     if(d.scat){cat=d.scat;detail=null;el.querySelector('#shQ').value='';draw();el.querySelector('#shList').scrollTop=0;return}
     if(t&&t.hasAttribute('data-sback')){detail=null;draw();return}
     if(d.sadd){install(d.sadd,t);return}
     if(d.srm){const id=d.srm;st.apps=installed().filter(x=>x!==id);if(st.pins)st.pins=st.pins.filter(x=>x!==id);if(APPS[id].custom)st.custom=(st.custom||[]).filter(c=>c.id!==id);if(wins[id])closeWin(id,true);
-      if(id==='gear'&&H)H.tor('quit').catch(()=>{});if(id==='rivo')rivoOff();save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
+      if(id==='gear'&&H)H.tor('quit').catch(()=>{});save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
     if(d.sopen){openApp(d.sopen);return}
     const card=e.target.closest('[data-sd]');if(card)show(card.dataset.sd)});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-sd]');if(c&&e.target===c)show(c.dataset.sd)}if(e.key==='Escape'&&detail){detail=null;draw()}});
@@ -2014,7 +2013,6 @@ function renderPins(){
     b.classList.toggle('run',!!wins[id]&&onDesk(id));b.classList.toggle('elsewhere',!!wins[id]&&!onDesk(id));
     b.classList.toggle('front',!!wins[id]&&onDesk(id)&&front===id&&!wins[id].classList.contains('min'));
   });
-  rvRender();
 }
 /* Sağ tık menüsü: rafta ve başlatıcıda */
 function ctxMenu(x,y,items){closeCtx();const m=document.createElement('div');m.id='ctx';m.className='fmenu ctx';
@@ -2158,10 +2156,6 @@ const NATIVE=[
   {id:'phone',n:'Telefon',c:'Hama',g:'Araçlar',hex:'#2E9D5B',d:'SIM kartla SMS, arama ve mobil veri',w:560,h:680,circle:1,ic:I.phone,
    long:'Telefon; bilgisayarındaki SIM kartla SMS gönderip almanı, arama yapmanı ve mobil veriyle internete bağlanmanı sağlar. Mesajlar numaraya göre konuşmalar halinde görünür, gelen SMS ve aramalar bildirim olarak gelir.',
    feats:['SMS gönder ve al, konuşmalar halinde','Tuş takımıyla arama, gelen aramayı cevapla ya da reddet','Mobil veri aç/kapat, APN ayarı','SIM PIN kilidini aç','Operatör, sinyal gücü ve ağ türü (4G/5G)']},
-  {id:'rivo',n:'Hama Rivo',c:'Hama',g:'Araçlar',hex:'#0E7C6B',d:'Flathub\'daki programlar ve oyunlar',w:1120,h:760,
-   ic:'<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.5" fill="#0E7C6B"/><rect x="4.5" y="4.5" width="8.6" height="8.6" rx="2.2" fill="#7FE3CF"/><rect x="7.7" y="7.7" width="8.6" height="8.6" rx="2.2" fill="#C8F5EA" stroke="#0E7C6B" stroke-width="1"/><rect x="10.9" y="10.9" width="8.6" height="8.6" rx="2.2" fill="#fff" stroke="#0E7C6B" stroke-width="1"/></svg>',
-   long:'Hama Rivo; Flathub\'daki programları ve oyunları (Steam dahil) kurmanı sağlar. Programlar kendi kutularında çalışır, sistemine ve dosyalarına izinsiz dokunamaz. Kurduklarını Rivo\'nun Kütüphane bölümünden açarsın, açıkken rafta görünürler. Her programın arayüz büyüklüğünü ayrı ayrı ayarlayabilirsin.',
-   feats:['Flathub kataloğu: arama, kategoriler, ekran görüntüleri','Steam ve Proton ile Windows oyunları','Kur, kaldır, güncelle; ilerleme göstergesiyle','Programlar kutuda (sandbox) çalışır','Genel ve program başına ölçek (%75–200)','Açık programlar rafta görünür, Super tuşu başlatıcıyı açar']},
 ];
 const isHamaApp=id=>NATIVE.some(a=>a.id===id);
 // Oh my Shell'in kabuğa erişimi: ayarları okur, değiştirir, varsayılana döndürür
@@ -2544,7 +2538,6 @@ const barTop=()=>document.body.classList.contains('bar-top')?(parseFloat(getComp
 function openApp(id){
   snapPops();closeCtx();
   if(APPS[id].open)return APPS[id].open();
-  rvYield();
   if(wins[id]){focusWin(id);return}
   const d=$('#desk'),W=d.clientWidth,H=d.clientHeight;
   const A=APPS[id],sz=st.wsz&&st.wsz[id],w=Math.min(sz?sz[0]:A.w||660,W-40),h=Math.min(sz?sz[1]:A.h||430,H-110);
@@ -2737,7 +2730,7 @@ async function restoreGhost(el){el._restoring=true;try{
   el.classList.remove('ghosting');
   if(!el._wantMin){requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));renderPins();focusInto(el)}else el.classList.add('min');
   kickPaint();setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},90)}finally{el._restoring=false}}
-function focusWin(id){rvYield();if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
+function focusWin(id){if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
   if(was&&el._ca&&caOn()){el._ca=false;el._restoring=true;el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');
     const ic=caIcon(id);caIn(el,()=>{el.classList.remove('min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},1,280,'.16 1 .3 1')
       .finally(()=>{el._restoring=false;if(el._wantMin){minimize(id);return}requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));focusInto(el)});return}
@@ -2820,145 +2813,6 @@ function toggleApp(id){
   if(front===id&&!wins[id].classList.contains('min'))minimize(id);
   else focusWin(id);
 }
-/* ---------- Hama Rivo pencereleri ----------
-   Flatpak programlarının (Steam, oyunlar...) pencerelerini ekran sunucusu yönetir (os/src/hama-comp/hama_wm.c):
-   rafın dışındaki alanı kaplarlar, kabuğun pencerelerinin üstünde dururlar. Kabuk onları rafta gösterir;
-   başlatıcı, menüler ya da kilit ekranı açıkken "cover 1" ile gizletir, kendi penceresi öne gelince küçültür.
-   (var: raf bu satırlardan önce de çizilebiliyor) */
-var RV=null;
-const RV_COVER='.pop.open:not(#osd):not(#toast),#lock.show,#modal.show,#welcome.show,#ctx,#fpop,#dview,#clip,#picker,#shotSel,#shotBar,#prdlg,#aod';
-// İkonu bulunamayan programın raf simgesi: diğer Hama simgeleri gibi tek renk
-const RV_IC='<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7.6 6.5h8.8A4.6 4.6 0 0 1 21 11.1v3.6a2.8 2.8 0 0 1-4.8 2l-1.8-1.8H9.6l-1.8 1.8a2.8 2.8 0 0 1-4.8-2v-3.6a4.6 4.6 0 0 1 4.6-4.6zM7.2 9.6v1.3H5.9v1.5h1.3v1.3h1.5v-1.3H10v-1.5H8.7V9.6zm8.9.3a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>';
-function rvSend(c){if(RV&&RV.on)H.comp(c).catch(()=>{})}
-// Kenara çekil: kabuğun bir penceresi öne geliyor
-// Rivo pencereleri ekran sunucusunda kabuğun üstündeki katmanda çizilir. Bir Hama penceresi bir Rivo penceresinin
-// önündeyse ekran sunucusu kabuğun görüntüsünden o pencerenin kutusunu kesip Rivo penceresinin üstüne koyar:
-// Rivo penceresi yerinde kalır, yalnızca Hama penceresinin örttüğü kısmı görünmez (gerçek pencere sırası gibi).
-// v.rz: Rivo penceresinin en son öne geldiği andaki z; zIndex'i bundan büyük Hama pencereleri onun önündedir
-function rvYield(){if(!RV)return;rvOcclSched();setTimeout(rvOccl,400)}
-function rvOccl(){if(!RV||!RV.on)return;RV.ot=0;
-  const k=compK(),R=Object.values(RV.views).filter(v=>v.shown).sort((a,b)=>(a.rz||0)-(b.rz||0));
-  const hit=(a,g)=>!g||Math.min(a.x+a.w,g[0]+g[2])-Math.max(a.x,g[0])>0&&Math.min(a.y+a.h,g[1]+g[3])-Math.max(a.y,g[1])>0;
-  const out=[],cov=new Set();
-  if(R.length)Object.entries(wins).filter(([id,el])=>el&&el.isConnected&&!el.classList.contains('min')&&onDesk(id)).map(([,el])=>{const r=el.getBoundingClientRect();
-      const x=Math.floor(r.left*k),y=Math.floor(r.top*k);return {z:+el.style.zIndex||0,x,y,w:Math.ceil(r.right*k)-x,h:Math.ceil(r.bottom*k)-y}})
-    .filter(w=>w.w>0&&w.h>0).sort((a,b)=>a.z-b.z).forEach(w=>{const below=R.filter(v=>(v.rz||0)<w.z);
-      const hv=below.filter(v=>hit(w,v.g));hv.forEach(v=>cov.add(v.id));
-      if(hv.length)out.push('occl '+out.length+' '+below[below.length-1].id+' '+w.x+' '+w.y+' '+w.w+' '+w.h)});
-  const c=[...out,'occl end '+out.length].join('; ');
-  if(c!==RV.occ){RV.occ=c;rvSend(c)}
-  const ck=[...cov].sort().join();if(ck!==RV.covk){RV.covk=ck;RV.cov=cov;rvRender()}}
-// Pencere taşınırken/açılırken her karede (rAF değil: Rivo penceresi ekranı kaplarken kabuk çizilmez, rAF beklerdi)
-const rvOcclSched=()=>{if(RV&&!RV.ot)RV.ot=setTimeout(rvOccl,16)};
-// Öne gelen Rivo penceresinin üstündeki parçaları ekran sunucusu kaldırır; liste yeniden yollanır
-const rvRaise=v=>{v.rz=++z;RV.occ='';rvOcclSched()};
-function rvArea(){if(!RV||!RV.on)return;const b=document.querySelector('.bar'),W=innerWidth,Hh=innerHeight;let y=0,h=Hh;
-  // Pencere bir an küçük/boş ölçülürse (ekran değişimi, uykudan dönüş) gönderme: sonraki ölçüm doğrusunu yollar
-  if(W<100||Hh<100)return;
-  if(b){const r=b.getBoundingClientRect();if(r.height>0&&getComputedStyle(b).display!=='none'){if(document.body.classList.contains('bar-top')){y=Math.min(Hh,Math.round(r.bottom));h=Hh-y}else h=Math.max(1,Math.round(r.top))}}
-  // Çerçevesini kendisi çizmeyen programların başlık çubuğunu ekran sunucusu çizer: Hama pencere başlığının
-  // yüksekliği, renkleri ve yazı tipi ona söylenir (ince başlık, tablet modu, koyu tema, vurgu renkli başlık)
-  const th=Math.round(rvBarEl().firstElementChild.getBoundingClientRect().height*compK());
-  const a=caR({left:0,top:y,width:W,height:h})+' '+th;if(a!==RV.area){RV.area=a;rvSend('area '+a)}rvDeco()}
-// Rafta programın simgesinin dikdörtgeni (küçültme/geri getirme animasyonu oraya/oradan)
-function rvIconR(k){const b=$(`#pins [data-rv="${CSS.escape(k)}"]`);return b&&b.offsetWidth?' '+caR(b.getBoundingClientRect()):''}
-// Görünmez örnek başlık: Hama pencere başlığının o anki ölçüsü ve renkleri buradan okunur
-function rvBarEl(){let e=$('#rvbar');if(e)return e;e=document.createElement('div');e.id='rvbar';e.setAttribute('aria-hidden','true');
-  e.innerHTML='<div class="wt"><span class="n">Aa</span></div>';document.body.appendChild(e);return e}
-// Renk → #rrggbbaa (color-mix, rgba, adlı renkler dahil)
-let rvCv=null;
-function rvHex(c){if(!rvCv){rvCv=document.createElement('canvas');rvCv.width=rvCv.height=1}const x=rvCv.getContext('2d',{willReadFrequently:true});
-  x.clearRect(0,0,1,1);x.fillStyle='#000';x.fillStyle=c;x.fillRect(0,0,1,1);return '#'+[...x.getImageData(0,0,1,1).data].map(v=>v.toString(16).padStart(2,'0')).join('')}
-// Ekran sunucusunun çizdiği Rivo başlık çubuklarının görünümü (Hama pencere başlığıyla aynı)
-function rvDeco(){if(!RV||!RV.on)return;const w=rvBarEl().firstElementChild,cs=getComputedStyle(w),ns=getComputedStyle(w.firstElementChild);
-  const rgb=getComputedStyle(document.documentElement).getPropertyValue('--acc-rgb').trim()||'90,70,114';
-  const hov=document.body.classList.contains('wt-acc')?'rgba(255,255,255,.16)':`rgba(${rgb},.12)`;
-  const fam=((ns.fontFamily||'').split(',')[0]||'Ubuntu').replace(/["']/g,'').trim().replace(/[^\w .-]/g,'').replace(/\s+/g,'+')||'Ubuntu';
-  const c='deco '+[cs.backgroundColor,cs.color,hov].map(rvHex).join(' ')+' '+fam+' '+(parseFloat(ns.fontSize)*compK()||14).toFixed(2)+' '+(parseInt(ns.fontWeight)||500);
-  if(c!==RV.deco){RV.deco=c;rvSend(c)}}
-function rvBar(){rvDeco()}
-// Bir pencereyi rafdaki simgesine küçült (başlıktaki tuş ya da programın kendi küçült tuşu)
-function rvMinView(id){const v=RV.views[id];if(!v)return;const k=rvKey(v);v.shown=false;rvSend('wmin '+id+rvIconR(k));rvRender()}
-// Menü, başlatıcı, kilit ekranı... açıkken Rivo pencereleri gizlenir (ekran sunucusu klavyeyi kabuğa verir)
-function rvCoverCheck(){if(!RV)return;clearTimeout(RV.ct);RV.ct=0;const c=Object.keys(RV.views).length&&document.querySelector(RV_COVER)?1:0;if(c!==RV.cover){RV.cover=c;rvSend('cover '+c);rvBar()}}
-// rAF değil: Rivo penceresi ekranı kaplarken kabuk çizilmez, rAF beklerdi
-const rvSched=()=>{if(RV&&!RV.ct)RV.ct=setTimeout(rvCoverCheck,0)};
-function rvWatch(){const any=Object.keys(RV.views).length>0;
-  if(any&&!RV.mo){RV.mo=new MutationObserver(rvSched);RV.mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']})}
-  else if(!any&&RV.mo){RV.mo.disconnect();RV.mo=null}rvSched()}
-// Pencerenin hangi Rivo programına ait olduğu (Wayland app_id ya da X11 sınıfı)
-function rvApp(app){const L=RV.inst||[],a=String(app||'').toLowerCase();if(!a)return null;
-  // X11 programları Flatpak kimliğiyle değil kendi sınıflarıyla gelir (OBS: obs); .desktop'taki StartupWMClass buna denk düşer
-  return L.find(x=>x.id.toLowerCase()===a)||L.find(x=>(x.wm||[]).includes(a))||L.find(x=>x.id.split('.').pop().toLowerCase()===a)||L.find(x=>x.n.toLowerCase()===a)||null}
-function rvKey(v){const m=rvApp(v.app);return m?m.id:(v.app||'?')}
-function rvGroups(){const g=new Map();for(const v of Object.values(RV.views).sort((a,b)=>a.id-b.id)){const k=rvKey(v);if(!g.has(k))g.set(k,[]);g.get(k).push(v)}return g}
-function rvLoadInst(force){if(!H||!H.rivo||RV.instP)return;if(!force&&RV.inst&&Date.now()-(RV.instT||0)<15000)return;RV.instT=Date.now();RV.instP=H.rivo('installed').then(l=>{RV.inst=Array.isArray(l)?l:[];rvRender()}).catch(()=>{}).finally(()=>{RV.instP=null})}
-function rvRender(){if(!RV)return;const box=$('#pins');if(!box)return;const G=rvGroups();
-  // Kapanan programın simgesi diğer uygulamalarınki gibi küçülerek gider, yenisi büyüyerek gelir
-  box.querySelectorAll('[data-rv]').forEach(b=>{if(G.has(b.dataset.rv))return;if(document.body.classList.contains('noanim')){b.remove();return}
-    b.removeAttribute('data-rv');b.classList.remove('run','front');b.classList.add('tout');setTimeout(()=>b.remove(),260)});
-  for(const [k,vs] of G){let b=box.querySelector(`[data-rv="${CSS.escape(k)}"]`);const m=rvApp(vs[0].app);
-    const n=m?m.n:(vs.find(v=>v.title)||{}).title||k,ic=m&&m.ic?`<img class="rvic" src="${esc('file://'+encodeURI(m.ic))}" alt="">`:RV_IC;
-    if(!b){b=document.createElement('button');b.className='ti run';b.dataset.rv=k;
-      if(!document.body.classList.contains('noanim')){b.classList.add('ti-new');b.addEventListener('animationend',()=>b.classList.remove('ti-new'),{once:true})}}
-    if(b._ic!==ic){b.innerHTML=ic+'<i class="dot"></i>';b._ic=ic}
-    b.title=n;b.setAttribute('aria-label',n);b.classList.toggle('front',vs.some(v=>v.shown&&v.id===RV.top)&&!rvBehind(vs));
-    if(b.parentNode!==box||b.nextElementSibling&&!b.nextElementSibling.dataset.rv&&!b.nextElementSibling.classList.contains('tout'))box.appendChild(b)}
-  rvBar()}
-// Önünde (onunla çakışan) bir Hama penceresi var mı
-const rvBehind=vs=>!!RV.cov&&vs.some(v=>v.shown&&RV.cov.has(v.id));
-function rvClick(k){const vs=rvGroups().get(k);if(!vs)return;hideAll();closeCtx();rvCoverCheck();
-  const ir=rvIconR(k);
-  // RV.top: en son öne gelen Rivo penceresi. Rafa tıklayınca klavye odağı kabuğa geçer (RV.focus 0 olur)
-  // ama Rivo pencereleri kabuğun üstünde durduğu için o pencere hâlâ öndedir
-  // Öndeyse (hiçbir Hama penceresi önünde değilse) küçülür; arkadaysa ya da küçükse öne gelir
-  const fr=vs.some(v=>v.shown&&v.id===RV.top)&&!rvBehind(vs);
-  if(fr){vs.forEach(v=>v.shown=false);rvSend(vs.map(v=>'wmin '+v.id+ir).join('; '))}
-  // Rivo pencereleri yüzer: diğer programların pencereleri açık kalır, bu öne gelir
-  else{rvSend(vs.map(v=>'wshow '+v.id+(v.shown?'':ir)).join('; '));vs.forEach(v=>{v.shown=true;rvRaise(v)});if(front){front=null;renderPins()}}
-  rvRender()}
-// Kapat: Steam gibi programlar kapatılınca kapanmaz, sistem tepsisine saklanır (burada tepsi yok, hiçbir şey olmamış gibi görünür).
-// 3 sn içinde kapanmazsa ve yeni pencere de açmadıysa ("kaydedilsin mi?" gibi) program tamamen kapatılır.
-// Yeni pencere açtıysa dokunulmaz; menüde "Zorla kapat" çıkar.
-// Pencereleri gittiği halde 8 sn sonra hâlâ çalışıyorsa (arkaya saklanmış) o da kapatılır.
-function rvClose(k,one){const vs0=rvGroups().get(k);if(!vs0)return;const vs=one?vs0.filter(v=>v.id===one):vs0;if(!vs.length)return;
-  RV.closeT=RV.closeT||{};RV.closeT[k]=Date.now();const ids=new Set(vs.map(v=>v.id)),m=rvApp(vs[0].app);
-  if(!one)rvSend(vs.map(v=>'wclose '+v.id).join('; '));
-  setTimeout(()=>{const now=rvGroups().get(k),left=(now||[]).filter(v=>ids.has(v.id));
-    // Pencereler gitti: programın başka penceresi de yoksa ve hâlâ çalışıyorsa arkaya saklanmıştır
-    if(!left.length){if(!now&&m&&H&&H.rivo)setTimeout(()=>{if(rvGroups().has(k))return;H.rivo('running',m.id).then(r=>{if(r===true&&!rvGroups().has(k))H.rivo('kill',m.id).catch(()=>{})}).catch(()=>{})},5000);return}
-    if(!m)return;
-    // Kapatılan pencereler duruyor ve yeni pencere ("kaydedilsin mi?") açılmadı: kapatma isteği yok sayılmış
-    if(now.every(v=>ids.has(v.id)))rvKill(k);else hint(m.n+': '+trUI('kapanmadı. Raftaki simgesine sağ tıklayıp Zorla kapat\'ı seçebilirsin.'))},3000)}
-const rvStuck=k=>!!(RV.closeT&&RV.closeT[k]&&Date.now()-RV.closeT[k]>=3000&&rvGroups().has(k)&&rvApp((rvGroups().get(k)[0]||{}).app));
-function rvKill(k){const vs=rvGroups().get(k)||[],m=vs[0]&&rvApp(vs[0].app);if(!m)return;if(RV.closeT)delete RV.closeT[k];
-  H.rivo('kill',m.id).then(r=>{if(r&&r.error)hint(trUI('Kapatılamadı'))}).catch(()=>{})}
-function rivoOff(){if(!H||!H.rivo)return;rvSend('wclose all');H.rivo('enable',false).catch(()=>{});
-  confirmBox('Rivo programları da silinsin mi?','Rivo ile kurduğun programlar ve oyunlar diskte kalır. Silinirlerse kayıtlı oyun ilerlemesi gibi verileri de gider.','Hepsini sil').then(ok=>{
-    if(!ok)return;hint(trUI('Rivo programları siliniyor'));H.rivo('removeAll').then(r=>hint(r&&r.ok?trUI('Rivo programları silindi'):trUI('Silinemedi'))).catch(()=>{})})}
-if(H&&H.comp&&H.onComp){RV={on:true,views:{},focus:0,top:0,cover:null,area:'',deco:'',inst:null,ct:0,mo:null,instP:null};
-  H.onComp(e=>{if(!e)return;
-    if(e.t==='connect'){RV.views={};RV.occ='';RV.cov=null;RV.covk='';RV.top=0;RV.area='';RV.deco='';RV.cover=null;rvArea();H.comp('wlist').catch(()=>{});rvWatch();rvRender();return}
-    if(e.t==='minreq'){rvMinView(e.id);return}
-    if(e.t==='closereq'){const v=RV.views[e.id];if(v)rvClose(rvKey(v),v.id);return}
-    if(e.t==='view'){const old=RV.views[e.id];RV.views[e.id]={id:e.id,app:e.app,title:e.title,shown:!!e.shown,deco:!!e.deco,rz:old?old.rz:++z,g:old&&old.g};if(!old||old.shown!==!!e.shown)rvOcclSched();if(!old&&e.shown&&front){front=null;renderPins()}if(!rvApp(e.app))rvLoadInst();rvWatch();rvRender();return}
-    if(e.t==='title'){const v=RV.views[e.id];if(v){v.title=e.title;rvRender()}return}
-    if(e.t==='gone'){delete RV.views[e.id];if(RV.focus===e.id)RV.focus=0;if(RV.top===e.id)RV.top=0;rvWatch();rvRender();return}
-    if(e.t==='geom'){const v=RV.views[e.id];if(v){v.g=[e.x,e.y,e.w,e.h];rvOcclSched()}return}
-    if(e.t==='focus'){RV.focus=e.id;if(e.id)RV.top=e.id;const v=RV.views[e.id];if(v){v.shown=true;rvRaise(v);if(front){front=null;renderPins()}}rvRender();return}
-    if(e.t==='key'&&e.key==='super'){if(locked()||$('#welcome').classList.contains('show'))return;const a=Object.entries(keyMap()).find(([,v])=>v==='Meta');if(a)runAction(a[0])}});
-  {const d=$('#desk');if(d)new MutationObserver(()=>{if(Object.values(RV.views).some(v=>v.shown)||RV.occ&&RV.occ!=='occl end 0')rvOcclSched()}).observe(d,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']})}
-  addEventListener('resize',()=>setTimeout(rvArea,50));
-  new MutationObserver(()=>setTimeout(rvArea,0)).observe(document.body,{attributes:true,attributeFilter:['class','data-theme','data-bar','style']});
-  new MutationObserver(()=>setTimeout(rvDeco,0)).observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
-  {const b=document.querySelector('.bar');if(b&&window.ResizeObserver)new ResizeObserver(()=>rvArea()).observe(b)}
-  rvArea();H.comp('wlist').catch(()=>{});
-  $('#pins').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.stopPropagation();rvClick(b.dataset.rv)});
-  $('#pins').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-rv]');if(!b)return;e.preventDefault();const vs=rvGroups().get(b.dataset.rv)||[];
-    ctxMenu(e.clientX,e.clientY,[[vs.some(v=>v.shown)&&!rvBehind(vs)?'Küçült':'Göster',()=>rvClick(b.dataset.rv)],...(isInstalled('rivo')?[['Rivo\'yu aç',()=>openApp('rivo')]]:[]),['Kapat',()=>rvClose(b.dataset.rv)],...(rvStuck(b.dataset.rv)?[['Zorla kapat',()=>rvKill(b.dataset.rv)]]:[])])});
-  if(H.onRivo)H.onRivo(ev=>{if(ev&&ev.state==='done'&&(ev.kind==='install'||ev.kind==='remove'))RV.inst=null,rvLoadInst(true)})}
-// Rivo'nun açık olup olmadığı mağazadaki kurulu durumuyla aynı olsun (ayar geri yükleme vb.)
-if(H&&H.rivo)H.rivo('enable',isInstalled('rivo')).catch(()=>{});
 // Kenar ve köşelerden boyutlandırma. Tam ekran / yapışık pencerede tutamaklar gizlidir.
 // En küçük boyut: uygulamanın kendi boyutunun %60'ı (en az 280×200); yeni boyut uygulama başına hatırlanır.
 function resizable(el,id){const A=APPS[id];if(A.fixed)return;
@@ -3036,6 +2890,8 @@ if(Array.isArray(st.apps)&&st.apps.includes('hamaai'))st.apps=st.apps.filter(x=>
 // Hologram kaldırıldı (1.5.2): yükleyenlerin listesinden, rafından ve ayarlarından silinir
 if(Array.isArray(st.apps)&&st.apps.includes('hologram')||st.holo){if(Array.isArray(st.apps))st.apps=st.apps.filter(x=>x!=='hologram');if(Array.isArray(st.pins))st.pins=st.pins.filter(x=>x!=='hologram');delete st.holo;save()}
 if(Array.isArray(st.pins))st.pins=st.pins.filter(x=>x!=='hamaai');
+// Hama Rivo kaldırıldı (1.6.4): yükleyenlerin listesinden ve rafından silinir
+if(Array.isArray(st.apps))st.apps=st.apps.filter(x=>x!=='rivo');if(Array.isArray(st.pins))st.pins=st.pins.filter(x=>x!=='rivo');
 if(Array.isArray(st.widgets))st.widgets=st.widgets.filter(w=>!['ai','ainotif','aiclip'].includes(w.t)).map(w=>{delete w.prevTxt;return w});
 try{localStorage.removeItem('hama:ai-chat')}catch{}
 save();

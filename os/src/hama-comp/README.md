@@ -21,9 +21,12 @@ Cage'den farkları:
   vektörel çizer; sayfa yakınlaştırması ve ekran sunucusunda büyütme/küçültme yoktur. Kabuğun gönderdiği
   koordinatlar mantıksal birimdedir (CSS pikseli). X11 (Xwayland) programları ölçeği bilmez, sahne onları büyütür.
 
-## Hama Rivo pencereleri (`hama_wm.c`)
+## Yabancı pencereler (`hama_wm.c`)
 
-Rivo (Mağaza'dan yüklenen isteğe bağlı uygulama) Flathub programlarını Flatpak ile kurar.
+> Hama Rivo 1.6.4'te kaldırıldı; kabuk artık `rivo 1` göndermez, bu bölüm çalışmaz durumda bekler.
+> Aşağısı Rivo zamanındaki tasarımdır.
+
+Rivo (Mağaza'dan yüklenen isteğe bağlı uygulama) Flathub programlarını Flatpak ile kurardı.
 Bu programların pencerelerini ekran sunucusu yönetir:
 
 - "Yabancı" pencere: X11 (Xwayland) pencereleri, `wp_security_context` ile bağlanan Flatpak
