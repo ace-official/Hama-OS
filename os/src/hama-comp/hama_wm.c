@@ -291,10 +291,15 @@ hama_wm_view_box(struct cg_view *view, struct wlr_box *box)
 	struct cg_server *server = view->server;
 	full_box(server, box);
 #if CAGE_HAS_XWAYLAND
-	/* Tüm ekran boyutunda açılan X11 penceresi (çoğu oyun) tam ekran sayılır */
+	/* Tüm ekran boyutunda açılan çerçevesiz X11 penceresi (çoğu oyun) tam ekran sayılır. Çerçeve isteyen
+	 * normal program (son boyutunu ekran boyutu diye hatırlayan Discord, Spotify vb.) tam ekran değil, ekranı
+	 * kaplar (aşağıda): yoksa rafın üstüne biner ve kendisi tam ekrandan çıkmayı bilmediği için raf geri gelmez */
 	if (!view->placed && view->type == CAGE_XWAYLAND_VIEW && view->wlr_surface) {
+		struct cg_xwayland_view *xv = xwayland_view_from_view(view);
+		bool framed = xv->xwayland_surface &&
+			      xv->xwayland_surface->decorations == WLR_XWAYLAND_SURFACE_DECORATIONS_ALL;
 		int w = view->wlr_surface->current.width, h = view->wlr_surface->current.height;
-		if (w >= box->width && h >= box->height && box->width > 0) {
+		if (!framed && w >= box->width && h >= box->height && box->width > 0) {
 			view->fullscreen = true;
 		}
 	}
@@ -1553,8 +1558,10 @@ hama_wm_cmd(struct cg_server *server, const char *verb, int argc, char **argv, c
 			.width = (int)strtol(argv[2], NULL, 10),
 			.height = (int)strtol(argv[3], NULL, 10),
 		};
+		/* Kabuk yeniden boyutlanırken (ekran değişimi, uykudan dönüş) bir an 0 boy gelebilir: eski alan kalır.
+		 * Alan silinirse pencereler tüm ekranı kaplar ve rafın üstüne biner. */
 		if (b.width < 100 || b.height < 100) {
-			b = (struct wlr_box){0};
+			return true;
 		}
 		int th = argc > 4 ? (int)strtol(argv[4], NULL, 10) : 0;
 		th = th < 0 || th > 200 ? 0 : th;

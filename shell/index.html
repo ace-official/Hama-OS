@@ -2833,6 +2833,8 @@ function rvSend(c){if(RV&&RV.on)H.comp(c).catch(()=>{})}
 // Kenara çekil: kabuğun bir penceresi öne geliyor
 function rvYield(){if(!RV)return;const s=Object.values(RV.views).filter(v=>v.shown);if(!s.length)return;s.forEach(v=>v.shown=false);rvSend('wmin all');rvRender()}
 function rvArea(){if(!RV||!RV.on)return;const b=document.querySelector('.bar'),W=innerWidth,Hh=innerHeight;let y=0,h=Hh;
+  // Pencere bir an küçük/boş ölçülürse (ekran değişimi, uykudan dönüş) gönderme: sonraki ölçüm doğrusunu yollar
+  if(W<100||Hh<100)return;
   if(b){const r=b.getBoundingClientRect();if(r.height>0&&getComputedStyle(b).display!=='none'){if(document.body.classList.contains('bar-top')){y=Math.min(Hh,Math.round(r.bottom));h=Hh-y}else h=Math.max(1,Math.round(r.top))}}
   // Çerçevesini kendisi çizmeyen programların başlık çubuğunu ekran sunucusu çizer: Hama pencere başlığının
   // yüksekliği, renkleri ve yazı tipi ona söylenir (ince başlık, tablet modu, koyu tema, vurgu renkli başlık)
