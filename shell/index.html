@@ -3082,7 +3082,7 @@ function makeBrowser(el){
     const pins=npinsGet().map((x,k)=>`<div class="npin" role="button" tabindex="0" data-go="${esc(x.u)}" title="${esc(hostOf(x.u))}"><span class="pico">${ico(x)}</span><span class="pname notr">${esc(x.n)}</span><button class="ped e" data-pe="${k}" aria-label="Düzenle" title="Düzenle">${BI.pencil}</button><button class="ped d" data-pd="${k}" aria-label="Kaldır" title="Kaldır">${BI.close}</button></div>`).join('');
     return `<div class="ntp">
       <div class="nhead" aria-label="Hama OS"><span class="logo"></span></div>
-      <form class="nsearch">${BI.search}<button type="button" class="neng" title="Arama motoru" aria-label="Arama motoru"><span class="notr">${esc(engine()[0])}</span>${BI.down||'▾'}</button><input placeholder="${engAra()} ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
+      <form class="nsearch">${BI.search}<input placeholder="${engAra()} ya da adres yaz" aria-label="Ara" autocomplete="off" spellcheck="false"><button class="sbtn">Ara</button></form>
       <div class="npins">${pins}${npinsGet().length<12?`<button class="npin add" data-padd="1"><span class="pico">${BI.plus}</span><span class="pname">Site ekle</span></button>`:''}</div>
       ${bm.length?`<div class="nbm">${bm.slice(0,8).map(x=>`<button data-go="${esc(x.u)}" title="${esc(x.u)}">${favOf(x.u)?`<img src="${esc(favOf(x.u))}" alt="" onerror="this.remove()">`:''}<span class="notr">${esc(x.t||hostOf(x.u))}</span></button>`).join('')}</div>`:''}</div>`};
   function drawTabs(){if(drag&&drag.on){drag.pending=true;return}tl.innerHTML=tabs.map(t=>`<div class="tab ${t.id===cur?'on':''} ${t.perms&&t.perms.length?'pwait':''}" role="tab" data-t="${t.id}" title="${esc(t.title||'')}">${t.loading?'<span class="tspin"></span>':t.fav?`<img src="${esc(t.fav)}" alt="" onerror="this.remove()">`:`<span class="tdot">${BI.globe}</span>`}${t.title?`<span class="ttl notr">${esc(t.title)}</span>`:'<span class="ttl">Yeni sekme</span>'}<button class="tx" data-x="${t.id}" aria-label="Sekmeyi kapat">${BI.close}</button></div>`).join('')}
@@ -3106,7 +3106,7 @@ function makeBrowser(el){
     if(u)makeWv(t,u);else{t.box.innerHTML=ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
   function ntpAll(){tabs.forEach(x=>{if(!x.wv){const q=x.box.querySelector('.nsearch input'),v=q?q.value:'';x.box.innerHTML=ntp();wireNtp(x);const n=x.box.querySelector('.nsearch input');if(n)n.value=v}})}
-  // Arama motoru menüsü: yeni sekme sayfasındaki düğme ve Boşluk kısayolu (boş arama/adres çubuğu)
+  // Arama motoru menüsü: boş arama/adres çubuğunda Boşluk ile açılır
   function engMenu(btn,after,kb,input){const r=btn.getBoundingClientRect(),cur=ENGINES[st.engine]?st.engine:'yandex',keys=Object.keys(ENGINES);
     ctxMenu(r.left,r.bottom+6,keys.map(k=>[`<span class="ecx">${k===cur?'✓':''}</span><span class="notr">${ENGINES[k][0]}</span>`,()=>{st.engine=k;save();after()}]));
     const m=$('#ctx');if(!m)return;m.classList.add('engm');const bs=[...m.querySelectorAll('button')];
@@ -3118,9 +3118,8 @@ function makeBrowser(el){
     if(kb)(bs[keys.indexOf(cur)]||bs[0]).focus()}
   function wireNtp(t){t.box.querySelector('.nsearch').onsubmit=e=>{e.preventDefault();const v=t.box.querySelector('.nsearch input').value.trim();if(v)go(t,toUrl(v))};
     const ni=()=>t.box.querySelector('.nsearch input');
-    t.box.querySelector('.neng').onclick=e=>engMenu(e.currentTarget,()=>{redraw();const n=ni();if(n)n.focus()},e.detail===0);
     // Boş arama çubuğunda Boşluk: arama motoru menüsü (ok tuşları + Enter ile seçilir, Esc kapatır)
-    ni().addEventListener('keydown',e=>{if(e.key===' '&&!e.target.value&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing){e.preventDefault();engMenu(t.box.querySelector('.neng'),()=>{redraw();const n=ni();if(n)n.focus()},true,e.target)}});
+    ni().addEventListener('keydown',e=>{if(e.key===' '&&!e.target.value&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing){e.preventDefault();engMenu(e.target,()=>{redraw();const n=ni();if(n)n.focus()},true,e.target)}});
     const redraw=ntpAll;
     const setPins=a=>{st.npins=a;save();redraw()};
     const nameOf=u=>{const h=hostOf(u).split('.');const n=h.length>1?h[h.length-2]:h[0];return n?n.charAt(0).toLocaleUpperCase('tr')+n.slice(1):u};
