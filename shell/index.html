@@ -2514,7 +2514,7 @@ function atAct(c,a){const n=c._n,k=c.dataset.k;
   if(a==='decline'){atDrop(k);atSend({action:'decline',peer:n.peer});return}
   if(a==='msg'){const f=c.querySelector('form');if(!f.hidden){f.querySelector('input').focus();return}f.hidden=false;c.classList.add('typing');setTimeout(()=>f.querySelector('input').focus(),40)}}
 // Köprü hazır (AceTalk yüklendi ve dinliyor): bekleyenler çalışır, durum eşitlenir
-function atReady(){AT.ready=true;atStatus();atTheme();for(const f of AT.wait.splice(0))f()}
+function atReady(){AT.ready=true;atStatus();atTheme();if(AT.dock)atSend({action:'dock',on:true});for(const f of AT.wait.splice(0))f()}
 function atStatus(){if(AT.ready)atSend({action:'status',mode:st.dnd?'dnd':'auto'})}
 function atTheme(){if(!AT.ready)return;const p=document.createElement('i'),cs=getComputedStyle(p);p.style.cssText='position:fixed;visibility:hidden;color:var(--fill);background:var(--fill-fg);border-color:var(--btn)';document.body.append(p);
   const t={action:'theme',dark:document.body.dataset.theme==='koyu',acc:cs.color,accFg:cs.backgroundColor,tint:cs.borderTopColor};p.remove();atSend(t)}
@@ -2575,7 +2575,7 @@ function atDockToggle(){if(AT.dock)atUndock(true);else atDock()}
 function atDock(){const b=wins.browser;if(!b||b.classList.contains('min'))return;
   let el=wins.acetalk;const had=!!el;if(!el)el=atCreate(true);if(!el)return;atWake();
   AT.dock={css:had?el.style.cssText:'',cls:had?['max','snapL','snapR','full'].filter(c=>el.classList.contains(c)):['max']};
-  el.classList.remove('max','snapL','snapR','full','min','noanim','opening','cahide');el._wantMin=false;el._shot=null;el._ca=false;el.classList.add('atdock');
+  el.classList.remove('max','snapL','snapR','full','min','noanim','opening','cahide');el._wantMin=false;el._shot=null;el._ca=false;el.classList.add('atdock');atSend({action:'dock',on:true});
   atPlace();el.style.zIndex=String(++z);front='acetalk';renderPins();
   if(!document.body.classList.contains('noanim'))el.animate([{transform:'translateX(-28px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.9,.3,1)'});
   b.querySelectorAll('.bat').forEach(x=>x.classList.add('on'));
@@ -2587,7 +2587,7 @@ function atPlace(){if(!AT.dock)return;const el=wins.acetalk,b=wins.browser;
   const w=Math.round(Math.min(400,Math.max(320,r.width*.42)));
   Object.assign(el.style,{left:Math.round(r.left-d.left)+'px',top:Math.round(r.top-d.top)+'px',width:w+'px',height:Math.round(r.height)+'px'});
   if((+el.style.zIndex||0)<=(+b.style.zIndex||0))el.style.zIndex=String(++z)}
-function atUndock(toBg){const el=wins.acetalk,D=AT.dock;AT.dock=null;if(AT.mo){AT.mo.disconnect();AT.mo=null}removeEventListener('resize',atPlace);
+function atUndock(toBg){const el=wins.acetalk,D=AT.dock;AT.dock=null;if(D)atSend({action:'dock',on:false});if(AT.mo){AT.mo.disconnect();AT.mo=null}removeEventListener('resize',atPlace);
   document.querySelectorAll('.bat.on').forEach(x=>x.classList.remove('on'));if(!el||!D)return;
   const fin=()=>{el.classList.remove('atdock');const zi=el.style.zIndex;el.style.cssText=D.css;el.style.zIndex=zi;D.cls.forEach(c=>el.classList.add(c));
     if(toBg){el._bg=true;el._wantMin=true;el._shot=null;el._ca=false;el.classList.add('noanim','min');if(front==='acetalk')front=null}renderPins()};
