@@ -7,14 +7,14 @@
 .notesapp{height:100%;display:flex;background:var(--w-bg);color:var(--w-fg);font-size:14px;position:relative;overflow:hidden;container-type:inline-size}
 .nt-side{width:260px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--w-line);min-height:0}
 .nt-top{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
-.nt-q{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:18px;background:var(--w-field)}
+.nt-q{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:6px;background:var(--w-field)}
 .nt-q svg{width:16px;height:16px;opacity:.6;flex:none}
 .nt-q input{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;outline:none}
-.nt-new{width:36px;height:36px;border-radius:50%;border:0;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center;cursor:pointer;flex:none}
+.nt-new{width:36px;height:36px;border-radius:6px;border:0;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center;cursor:pointer;flex:none}
 .nt-new svg{width:18px;height:18px}
 .nt-list{flex:1;min-height:0;overflow:auto;padding:2px 8px 10px;scrollbar-width:thin}
 .nt-sec{font-size:12px;opacity:.6;padding:10px 8px 4px}
-.nt-it{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:9px 10px;border-radius:12px;cursor:pointer}
+.nt-it{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:9px 10px;border-radius:6px;cursor:pointer}
 .nt-it:hover{background:var(--w-field)}
 .nt-it.on{background:color-mix(in srgb,var(--fill) 16%,transparent)}
 .nt-it b{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden}
@@ -26,11 +26,11 @@
 .nt-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 .nt-bar{display:flex;align-items:center;gap:4px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--w-line);min-height:52px}
 .nt-st{flex:1;min-width:0;font-size:12.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nt-ib{width:36px;height:36px;border-radius:50%;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none;opacity:.8}
+.nt-ib{width:36px;height:36px;border-radius:6px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none;opacity:.8}
 .nt-ib:hover{background:var(--w-field);opacity:1}.nt-ib svg{width:18px;height:18px}
 .nt-ib.on{color:var(--fill);opacity:1}
 .nt-ib.nt-back{display:none}
-.nt-save{height:34px;padding:0 16px;border-radius:17px;border:0;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer;margin-left:4px;flex:none}
+.nt-save{height:34px;padding:0 16px;border-radius:6px;border:0;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer;margin-left:4px;flex:none}
 .nt-save.done{background:var(--w-field);color:inherit}
 .nt-ed{flex:1;min-height:0;width:100%;border:0;resize:none;background:none;color:inherit;padding:18px 24px;font:var(--nt-fs,15px)/1.65 var(--font);outline:none;display:block;scrollbar-width:thin}
 .nt-ed::placeholder{color:inherit;opacity:.4}

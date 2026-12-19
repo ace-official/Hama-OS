@@ -1522,4 +1522,5 @@ body.atlock #atn .atc.atm,body.atlock #atn .atc [data-a="msg"],body.atlock #atn 
 .atp-n small{display:block;color:var(--ink-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @keyframes atpr{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .atp-f{display:flex;justify-content:flex-end}
+.atp-box .atp-q{width:100%;box-sizing:border-box;outline:none!important}.atp-box .atp-q:focus{border-color:var(--fill)}
 body.noanim .atpick,body.noanim .atp-box,body.noanim .atp-r,body.noanim .atbd{transition:none!important;animation:none!important}
