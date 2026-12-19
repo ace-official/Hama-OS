@@ -93,7 +93,20 @@ if [ -f "$GN" ] && [ -x /usr/local/sbin/hama-login ] && { [ ! -e "$GT" ] || grep
 fi
 # 1.1.0 tty2-6 girişlerini kapatmıştı; geri açıldı (kurtarma için konsol kalır)
 rm -f /etc/systemd/logind.conf.d/hama.conf
-# 1.6.4: Hama Rivo kaldırıldı. Hama'nın Rivo dosyaları silinir; kullanıcının Flatpak ile kurduğu programlara dokunulmaz.
+# 1.6.4: Hama Rivo kaldırıldı. Bir kez: Rivo'nun kurduğu programlar (flatpak --user) ve verileri her kullanıcıdan
+# silinir, Flatpak paketi kaldırılır. Sonradan elle kurulan Flatpak'e bir daha dokunulmaz (işaret dosyası).
+if [ ! -e "$HAMA/.rivo-removed" ]; then
+  while IFS=: read -r _ _ uid _ _ home _; do
+    [ "$uid" -ge 1000 ] 2>/dev/null && [ "$uid" -lt 60000 ] || continue
+    case "$home" in /home/?*) ;; *) continue ;; esac
+    [ -d "$home" ] || continue
+    pkill -KILL -U "$uid" -f '^/usr/bin/bwrap|^/usr/lib/flatpak|/app/bin/' 2>/dev/null || true
+    rm -rf -- "$home/.local/share/flatpak" "$home/.var/app" "$home/.config/hama/rivo" "$home/.config/hama/rivo.json" "$home/.cache/flatpak"
+  done < <(getent passwd)
+  if dpkg -s flatpak >/dev/null 2>&1; then DEBIAN_FRONTEND=noninteractive apt-get purge -y -q -o DPkg::Lock::Timeout=120 flatpak >/dev/null 2>&1 || echo "flatpak kaldırılamadı"; fi
+  rm -rf -- /var/lib/flatpak
+  touch "$HAMA/.rivo-removed"
+fi
 rm -f /etc/systemd/system/hama-rivo@.service /usr/share/glib-2.0/schemas/90_hama-rivo.gschema.override "$HAMA/packages-rivo.txt"
 [ ! -x /usr/bin/glib-compile-schemas ] || glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
 # Rust kabuk (hama-shell) ve Rust raf (hama-bar) kaldırıldı
