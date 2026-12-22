@@ -16,7 +16,7 @@
 .oy-seg button.on{background:var(--w-card);box-shadow:0 1px 3px rgba(0,0,0,.14);font-weight:500}
 .oy-stage{flex:1;position:relative;min-height:0;overflow:hidden}
 .oy-over{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--w-bg) 50%,transparent);z-index:40;animation:oyIn .22s}
-.oy-card{background:var(--w-card);border:1px solid var(--w-line);border-radius:16px;padding:24px 28px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);max-width:min(400px,90%);display:flex;flex-direction:column;gap:8px;align-items:center;animation:oyPop .28s cubic-bezier(.2,.9,.3,1.2)}
+.oy-card{background:var(--w-card);border:1px solid var(--w-line);border-radius:var(--r);padding:24px 28px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);max-width:min(400px,90%);display:flex;flex-direction:column;gap:8px;align-items:center;animation:oyPop .28s cubic-bezier(.2,.9,.3,1.2)}
 .oy-card h2{margin:0;font-size:21px}.oy-card p{margin:0;opacity:.82;line-height:1.45}.oy-card .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 .oy-card .big{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--btn)}
 @keyframes oyIn{from{opacity:0}}@keyframes oyPop{from{transform:scale(.92);opacity:0}}

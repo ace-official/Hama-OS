@@ -235,7 +235,7 @@ body[data-theme=koyu] .nsearch::before{opacity:.9}
 .nbm button img{width:14px;height:14px}.nbm button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ahost{height:100%;position:relative;overflow:hidden}
 .shop{display:flex;flex-direction:column;height:100%;position:relative}.shbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px 10px;border-bottom:1px solid var(--panel-2)}.shbar .tin{flex:1;min-width:180px}.shlist{flex:1;overflow:auto;padding:4px 18px 18px}
-.shh{font-size:12px;font-weight:500;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px}
+.shh{font-size:12px;font-weight:500;color:var(--ink-2);margin:16px 0 6px}
 .shrow{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:8px}.shrow:hover{background:rgba(var(--acc-rgb),.06)}.shrow .ico{width:36px;height:36px;flex:none}.shrow .ico svg{width:36px;height:36px}
 .shn{flex:1;min-width:0;display:flex;flex-direction:column}.shn b{font-weight:500;font-size:14px}.shn small{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shrow .sbtn{padding:6px 14px;font-size:13px}
 .shlist{scroll-behavior:smooth}
@@ -357,7 +357,7 @@ body.bar-top #shotBar{bottom:28px}
 /* Uygulama içerikleri */
 .wb.flush{padding:0;overflow:hidden}
 .split{display:flex;height:100%}
-.side{width:max-content;min-width:176px;max-width:260px;flex:none;background:var(--w-side);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden auto;scrollbar-width:thin}
+.side{width:max-content;min-width:176px;max-width:260px;flex:none;background:var(--w-side);padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden auto}
 .side button{display:flex;align-items:center;gap:10px;padding:8px 10px;white-space:nowrap;border-radius:6px;text-align:left;font-size:13.5px;color:var(--w-fg)}
 .side button:hover{background:rgba(var(--acc-rgb),.08)}
 .side button.on{background:rgba(var(--acc-rgb),.16);color:var(--ink);font-weight:500}
@@ -489,7 +489,7 @@ a.sc .ico svg{width:24px;height:24px}
 .srv span svg{width:18px;height:18px}
 .chs{width:160px;flex:none;background:#E9EDF2;padding:12px 8px;display:flex;flex-direction:column;gap:1px;font-size:13.5px;color:#5D5570}
 .chs b{font-size:13px;color:var(--w-fg);padding:2px 8px 10px;font-weight:500}
-.chs small{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#8A8399;padding:8px 8px 4px}
+.chs small{font-size:11px;color:#8A8399;padding:8px 8px 4px}
 .chs span{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:5px}
 .chs span.on{background:#D7DDE5;color:var(--w-fg)}
 .chs svg{width:14px;height:14px;opacity:.7}
@@ -539,7 +539,7 @@ a.sc .ico svg{width:24px;height:24px}
 .bpop{position:absolute;top:var(--bpt,44px);right:8px;z-index:20;width:min(380px,calc(100% - 16px));max-height:min(480px,calc(100% - 60px));display:flex;flex-direction:column;background:var(--w-card);color:var(--w-fg);border-radius:14px;box-shadow:0 12px 40px rgba(20,10,40,.28),0 0 0 1px var(--w-line);transform-origin:top right;animation:bpopin .18s cubic-bezier(.2,.8,.2,1)}
 .bpop.out{animation:bpopout .14s ease-in forwards}@keyframes bpopin{from{opacity:0;transform:translateY(-6px) scale(.97)}}@keyframes bpopout{to{opacity:0;transform:translateY(-4px) scale(.98)}}
 .bph{display:flex;align-items:center;gap:6px;padding:12px 10px 8px 16px;font-weight:500;font-size:14.5px;color:var(--ink)}.bph .sp{flex:1}.bph .bb{width:30px;height:30px}.bph .bb svg{width:18px;height:18px}
-.bdl-list{overflow:auto;padding:0 6px 8px;scrollbar-width:thin}.bdl-empty{padding:18px 16px 24px;text-align:center;opacity:.65;font-size:13px}
+.bdl-list{overflow:auto;padding:0 6px 8px}.bdl-empty{padding:18px 16px 24px;text-align:center;opacity:.65;font-size:13px}
 .bdi{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:8px 8px 8px 10px;border-radius:10px}.bdi:hover{background:var(--w-field)}
 .bdic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--btn) 14%,var(--w-card));color:var(--ink);font-size:9.5px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;overflow:hidden}
 .bdi.gone .bdic,.bdi.bad .bdic{opacity:.5}.bdm{min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -1031,7 +1031,7 @@ body{--stor-sys:#9A94A6}body[data-theme=koyu]{--stor-sys:#6E6879}
 .stl>i{width:10px;height:10px;border-radius:3px;flex:none}.stl>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stl>b{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .sth{font-size:13px;font-weight:500;color:var(--ink-2);margin:16px 2px 8px}
 .stbig>span{min-width:0}.stbig b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stbig small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stwarn{box-shadow:inset 3px 0 0 #e5484d}
+.stwarn{background:color-mix(in srgb,#e5484d 9%,var(--w-card))}
 .sbtn:disabled{opacity:.5;pointer-events:none}
 /* Pano geçmişi ve emoji (Super+V / Super+.) */
 .clip{position:absolute;right:12px;bottom:calc(var(--barh) + 10px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 24px));height:min(440px,calc(100vh - var(--barh) - 40px));transform:translateX(24px) scale(.97);transform-origin:100% 100%;opacity:0;background:var(--panel);color:var(--ink);border-radius:var(--r);box-shadow:var(--shadow);z-index:6500;display:flex;flex-direction:column;overflow:hidden;transition:opacity .16s,transform .26s cubic-bezier(.2,.9,.25,1);outline:none}
@@ -1395,8 +1395,8 @@ body[data-theme=koyu] .fm .frow.sel{background:rgba(var(--acc-rgb),.34)}body[dat
 
 /* Ekran sunucusu animasyonları (hama-comp): pencere hazırlanırken görünmez; açıldıktan sonra gölgesi yumuşakça gelir */
 .win.cahide{visibility:hidden!important;transition:none!important}
-.win.cash{box-shadow:none!important}
-.win.shin{animation:winshin .18s ease-out}@keyframes winshin{from{box-shadow:none}}
+.win.cash,.pop.cash{box-shadow:none!important}
+.win.shin,.pop.shin{animation:winshin .18s ease-out}@keyframes winshin{from{box-shadow:none}}
 
 /* Saatler: alarm çalıyor (kilit ekranının da üstünde) */
 #ckRing{position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:9960;width:min(380px,100vw - 24px);background:var(--panel);color:var(--ink);border-radius:26px;box-shadow:0 22px 60px rgba(10,6,20,.38),0 4px 14px rgba(10,6,20,.18);padding:24px 24px 20px;text-align:center;display:none}
@@ -1567,3 +1567,43 @@ body[data-theme=koyu] .seg button{color:var(--ink-2)}
 body[data-theme=koyu] .seg button.on{background:color-mix(in srgb,var(--ink) 20%,var(--panel-2));color:#fff}
 body[data-theme=koyu] .side button.on{background:color-mix(in srgb,var(--ink) 13%,transparent)}
 #lbody .app{padding-left:0;padding-right:0}#lbody .app .lbl{max-width:100%}
+
+/* ---------- 2.1 ---------- */
+/* Kaydırma çubuğu her yerde aynı: ince, oksuz */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:5px;background:color-mix(in srgb,var(--w-fg) 26%,transparent) content-box}
+::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:color-mix(in srgb,var(--w-fg) 45%,transparent)}
+/* Ayar satırındaki düğme yazısı bölünmez, yer kalmazsa açıklama satır atlar */
+.set>button,.set>.row>button{white-space:nowrap;flex:none}
+.set>span:first-child{min-width:0}
+/* İkincil düğme: açık modda koyu gri zemin "kapalı" gibi duruyordu */
+body:not([data-theme=koyu]){--soft:rgba(var(--acc-rgb),.1);--soft-h:rgba(var(--acc-rgb),.17)}
+body[data-theme=koyu]{--soft:rgba(255,255,255,.09);--soft-h:rgba(255,255,255,.15)}
+.sbtn.ghost,.sitem .sbtn.done{background:var(--soft);color:var(--ink);transition:background .15s,transform .2s cubic-bezier(.3,1.7,.6,1)}
+.sbtn.ghost:hover{background:var(--soft-h);filter:none}
+.set .sbtn{padding:7px 14px;font-size:13px}
+/* Seçim çubuğu: zemin hafif, seçili olan belirgin */
+.seg{background:var(--soft)}.seg button{white-space:nowrap}
+body:not([data-theme=koyu]) .seg button.on{background:#fff}
+/* Mağaza: bölümler düz sekme; listede her satırda dolu düğme yok, dolu düğme öne çıkanlarda ve uygulama sayfasında kalır */
+.shbar{border-bottom-color:var(--w-line)}
+#shCat{background:none;padding:0;gap:2px;flex-wrap:wrap}
+#shCat button{padding:7px 12px;color:var(--ink-2)}#shCat button:hover{background:var(--soft)}
+body #shCat button.on{background:var(--soft-h);color:var(--ink);box-shadow:none}
+.sht .sbtn:not(.ghost,.danger,.busy),.shh2 .sbtn:not(.ghost,.danger,.busy){background:var(--soft);color:var(--ink);font-weight:500}
+.sht .sbtn:not(.ghost,.danger,.busy):hover,.shh2 .sbtn:not(.ghost,.danger,.busy):hover{background:var(--soft-h);filter:none}
+.sht .sbtn.ghost,.shh2 .sbtn.ghost{background:none;box-shadow:inset 0 0 0 1px var(--w-line)}
+/* Dosyalar: araç düğmeleri kutusuz, üstüne gelince belirir */
+.fm .fbar .sq:not(.on){background:none}.fm .fbar .sq:not(.on):hover{background:var(--soft)}
+/* Köşeler: bileşenler ve çalan alarm da öbür pencerelerle aynı sertlikte */
+.wg{border-radius:16px}#wgs .tin,#wgs .sbtn{border-radius:9px}#ckRing{border-radius:16px}.npin .pico{border-radius:14px}
+/* Kapalı anahtar koyu modda kart zeminiyle aynı renkteydi, görünmüyordu */
+body[data-theme=koyu] .sw:not([aria-pressed=true]){background:color-mix(in srgb,var(--ink) 24%,var(--w-card))}
+/* Hama Gear girişi: kutu ızgarası yerine düz araç listesi */
+.ghome p{font-size:15px;font-weight:500;color:var(--ink);opacity:1;margin:0 0 6px;text-align:left}
+.gcards{display:flex!important;flex-direction:column;gap:0!important;width:min(420px,100%)}
+.gcard{display:grid!important;grid-template-columns:44px 1fr;column-gap:14px;align-items:center;text-align:left;width:100%;padding:12px 8px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:inset 0 1px 0 var(--w-line)!important;transform:none!important}
+.gcard:hover{background:var(--soft)!important}
+.gcard .ico{grid-row:1/3;width:44px;height:44px;margin:0}.gcard b{align-self:end}.gcard small{align-self:start;margin:0}

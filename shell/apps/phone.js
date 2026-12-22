@@ -5,38 +5,38 @@
   const CSS = `
 .ph{height:100%;width:100%;min-width:0;display:flex;flex-direction:column;background:var(--w-bg);color:var(--w-fg);font-size:14px;overflow:hidden;container-type:inline-size}
 .ph-tabs{display:flex;justify-content:center;gap:4px;padding:12px 12px 8px;flex:none}
-.ph-tab{height:36px;padding:0 16px;border-radius:18px;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer;opacity:.78}
-.ph-tab:hover{background:var(--w-field);opacity:1}.ph-tab.on{background:var(--fill);color:var(--fill-fg);opacity:1}
+.ph-tab{height:36px;padding:0 16px;border-radius:var(--r);border:0;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer;opacity:.78}
+.ph-tab:hover{background:var(--w-field);opacity:1}.ph-tab.on{background:var(--soft-h);color:var(--ink);opacity:1}
 .ph-page{flex:1;min-height:0;display:flex;flex-direction:column}
-.ph-scroll{flex:1;min-height:0;overflow:auto;padding:6px 22px 22px;scrollbar-width:thin}
+.ph-scroll{flex:1;min-height:0;overflow:auto;padding:6px 22px 22px}
 .ph-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
 .ph-head h2{margin:0;font-size:20px;font-weight:500}
-.ph-btn{height:34px;padding:0 16px;border-radius:17px;border:0;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer;flex:none}
+.ph-btn{height:34px;padding:0 16px;border-radius:var(--r);border:0;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer;flex:none}
 .ph-btn.gh{background:var(--w-field);color:inherit}.ph-btn.red{background:#D9534F;color:#fff}.ph-btn.green{background:#2E9D5B;color:#fff}
 .ph-btn:disabled{opacity:.5;cursor:default}
 .ph-list{display:flex;flex-direction:column;gap:6px}
-.ph-th{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--w-card);cursor:pointer;border:0;color:inherit;font:inherit;text-align:left;width:100%}
+.ph-th{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r);background:var(--w-card);cursor:pointer;border:0;color:inherit;font:inherit;text-align:left;width:100%}
 .ph-th:hover{background:var(--w-field)}
 .ph-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--fill-fg);flex:none;font-weight:500}
 .ph-av svg{width:18px;height:18px}
 .ph-th .tx{flex:1;min-width:0}.ph-th b{display:block;font-weight:500}
 .ph-th small{display:block;opacity:.68;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .ph-th time{font-size:12px;opacity:.6;flex:none}
-.ph-empty{padding:18px 16px;border-radius:14px;border:1px dashed var(--w-line);opacity:.75;font-size:13.5px;line-height:1.5}
+.ph-empty{padding:18px 16px;border-radius:var(--r);background:var(--w-card);opacity:.75;font-size:13.5px;line-height:1.5}
 .ph-conv{flex:1;min-height:0;display:flex;flex-direction:column}
 .ph-ch{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;flex:none}
 .ph-ch b{flex:1;font-weight:500;font-size:16px}
 .ph-ib{width:36px;height:36px;border-radius:10px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
 .ph-ib:hover{background:var(--w-field)}.ph-ib svg{width:19px;height:19px}
-.ph-msgs{flex:1;min-height:0;overflow:auto;padding:6px 18px 12px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.ph-msgs{flex:1;min-height:0;overflow:auto;padding:6px 18px 12px;display:flex;flex-direction:column;gap:6px}
 .ph-m{max-width:78%;padding:9px 13px;border-radius:16px;background:var(--w-card);white-space:pre-wrap;word-break:break-word;line-height:1.4;align-self:flex-start;position:relative}
 .ph-m.out{align-self:flex-end;background:var(--fill);color:var(--fill-fg)}
 .ph-m small{display:block;font-size:11px;opacity:.65;margin-top:3px}
 .ph-m.fail{outline:1.5px solid #D9534F}
 .ph-day{align-self:center;font-size:12px;opacity:.6;margin:8px 0 2px}
 .ph-comp{display:flex;gap:8px;padding:10px 16px 16px;flex:none;align-items:flex-end}
-.ph-comp textarea{flex:1;min-height:40px;max-height:140px;resize:none;border-radius:20px;border:0;background:var(--w-field);color:inherit;font:inherit;padding:10px 14px;outline:none}
-.ph-comp .ph-btn{height:40px;border-radius:20px}
+.ph-comp textarea{flex:1;min-height:40px;max-height:140px;resize:none;border-radius:var(--r);border:0;background:var(--w-field);color:inherit;font:inherit;padding:10px 14px;outline:none}
+.ph-comp .ph-btn{height:40px;border-radius:var(--r)}
 .ph-to{display:flex;gap:8px;align-items:center;padding:0 16px 8px;flex:none}
 .ph-to input,.ph-in{flex:1;height:38px;border-radius:10px;border:0;background:var(--w-field);color:inherit;font:inherit;padding:0 12px;outline:none;min-width:0}
 .ph-dial{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 22px 22px}
@@ -50,7 +50,7 @@
 .ph-note{font-size:12.5px;opacity:.68;text-align:center;max-width:360px;line-height:1.45}
 .ph-live{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 22px}
 .ph-live b{font-size:24px;font-weight:400}.ph-live span{opacity:.7}
-.ph-card{border-radius:14px;background:var(--w-card);overflow:hidden;margin-bottom:16px}
+.ph-card{border-radius:var(--r);background:var(--w-card);overflow:hidden;margin-bottom:16px}
 .ph-row{display:flex;align-items:center;gap:12px;padding:12px 16px}.ph-row+.ph-row{border-top:1px solid var(--w-line)}
 .ph-row .tx{flex:1;min-width:0}.ph-row small{display:block;opacity:.66;font-size:12.5px;margin-top:2px}
 .ph-row .v{opacity:.8;text-align:right}
@@ -100,7 +100,7 @@
 
     function render() {
       if (!S || !S.present) {
-        root.innerHTML = `<div class="ph-scroll"><div class="ph-head"><h2>${esc(t('Telefon'))}</h2></div><div class="ph-empty">${esc(t('Mobil modem bulunamadı. SIM kartlı modem takılınca Telefon kendiliğinden hazır olur.'))}</div></div>`;
+        root.innerHTML = `<div class="ph-scroll"><div class="ph-empty" style="margin-top:16px">${esc(t('Mobil modem bulunamadı. SIM kartlı modem takılınca Telefon kendiliğinden hazır olur.'))}</div></div>`;
         return;
       }
       const tabs = [['msg', t('Mesajlar')], ...(S.voice ? [['call', t('Arama')]] : []), ['net', t('Mobil ağ')]];

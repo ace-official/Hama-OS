@@ -1,5 +1,5 @@
 #!/bin/sh
-# Hama OS: güncellemeden sonra açılış menüsüne "Hama OS (önceki sürüm)" ekler.
+# Hama OS: güncellemeden sonra açılış menüsüne "Hama OS (previous version)" ekler.
 # Bu seçenek açılışta hama.rollback=1 ile başlar; hama-rollback-boot.service önceki sürüme döner.
 # Bir sorun olursa menüye hiçbir şey eklenmez (açılış menüsü bozulmaz).
 set -e
@@ -30,11 +30,8 @@ fi
 [ -n "$ROOTDEV" ] || exit 0
 rel=$(make_system_path_relative_to_its_root /boot)
 
-LANGV=$( (. /etc/default/locale 2>/dev/null; echo "${LANG:-}") )
-case "$LANGV" in
-  tr*) title="Hama OS (önceki sürüm: $PREV)" ;;
-  *)   title="Hama OS (previous version: $PREV)" ;;
-esac
+# Açılış menüsü her dilde İngilizce
+title="Hama OS (previous version: $PREV)"
 
 echo "Hama OS önceki sürüm seçeneği: $PREV" >&2
 echo "menuentry '$(echo "$title" | grub_quote)' --class hama --class gnu-linux --class os \$menuentry_id_option 'hama-prev' {"

@@ -1,0 +1,9 @@
+#!/bin/bash
+# Developer terminali açılmadan önce (root): kullanıcı yönetici mi, şifresini son 5 dakikada doğruladı mı
+export LC_ALL=C
+. /usr/local/lib/hama/auth.sh
+U=${1:-}
+[ -e /run/hama-dev-active ] || exit 3
+[[ $U =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+hama_is_admin "$U" || exit 3
+hama_auth_ok "$U" || exit 10

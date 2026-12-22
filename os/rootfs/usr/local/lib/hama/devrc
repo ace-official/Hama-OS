@@ -1,0 +1,12 @@
+# Hama OS Developer terminali: kabuk ayarı
+[ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -r /root/.bashrc ] && . /root/.bashrc
+export PATH=/usr/local/lib/hama/devbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+alias ls='ls --color=auto' ll='ls -la --color=auto' grep='grep --color=auto'
+PS1='\[\e[1;35m\]root\[\e[0m\] \[\e[1m\]\w\[\e[0m\] # '
+if [ -z "${HAMA_MOTD:-}" ]; then
+  export HAMA_MOTD=1
+  printf '\e[1mHama OS Developer\e[0m %s\n' "$(cat /opt/hama/VERSION 2>/dev/null)"
+  printf 'You are root. Everything you change stays in Developer; normal Hama OS is untouched.\n'
+  printf 'Install Store apps with \e[1mhama install "app"\e[0m. Type \e[1mhama help\e[0m for more.\n\n'
+fi

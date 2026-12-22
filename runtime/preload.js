@@ -5,6 +5,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 const sub = (ch, f) => { ipcRenderer.on(ch, f); return () => ipcRenderer.removeListener(ch, f); };
 
 contextBridge.exposeInMainWorld('hama', {
+  // Hama OS Developer açılışı: Terminal ve "hama" komutu
+  dev: process.argv.includes('--hama-dev'),
+  termOpen: (c, r) => ipcRenderer.invoke('hama:termOpen', c | 0, r | 0),
+  termWrite: (id, d) => ipcRenderer.send('hama:termIn', id | 0, 'i', String(d)),
+  termSize: (id, c, r) => ipcRenderer.send('hama:termIn', id | 0, 'r', `${c | 0} ${r | 0}`),
+  termClose: (id) => ipcRenderer.send('hama:termIn', id | 0, 'x', ''),
+  onTerm: (cb) => sub('hama:term', (_e, d) => cb(d)),
+  onDevCmd: (cb) => ipcRenderer.on('hama:devCmd', async (_e, d) => { let v; try { v = await cb(d); } catch { v = null; } ipcRenderer.send('hama:devReply', d.rid, v || {}); }),
   status: (fresh) => ipcRenderer.invoke('hama:status', !!fresh),
   onSysChange: (cb) => ipcRenderer.on('hama:sysChange', () => cb()),
   set: (key, value) => ipcRenderer.invoke('hama:set', String(key), value),

@@ -250,7 +250,7 @@ function charge() {
 async function status(fresh) {
   const [vol, bri, { w, net, card, eth }, rf, sc] = await Promise.all([volState(fresh), brightness(), netState(fresh), rfkill(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
+  const o = { ...battery(), user: displayName(), version: RUN_VERSION, pendingVersion: pendingVersion(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel(), hwvideo: !fs.existsSync(path.join(CONF, 'hwvideo-off')) };
@@ -456,6 +456,22 @@ function version() {
   }
   return '0.0.0';
 }
+// Çalışan sürüm: program açılırken bir kez okunur. Güncelleme diskteki sürümü değiştirir ama yeniden başlatana
+// kadar çalışan sürüm (Hakkında, Güncellemeler, kilit ekranı) aynı kalır.
+const RUN_VERSION = version();
+const pendingVersion = () => { const v = version(); return v !== RUN_VERSION && v !== '0.0.0' ? v : ''; };
+// "Hama OS Developer" açılışı: ayrı katman gerçekten kurulduysa (initramfs) bu işaret vardır
+const devMode = () => fs.existsSync('/run/hama-dev-active');
+// Developer terminali: root kabuk servisi. Yönetici ve şifre onayı ister (betik de denetler).
+async function devShell() {
+  if (!devMode()) return { error: 'fail' };
+  if (!isAdmin()) return { error: 'admin' };
+  if (!authOk()) return { error: 'auth' };
+  const unit = `hama-devshell@${ME}.service`;
+  if ((await run('systemctl', ['start', unit], 20000)) !== null) return { ok: true };
+  const code = parseInt(await run('systemctl', ['show', '-p', 'ExecMainStatus', '--value', unit]) || '', 10);
+  authAt = 0; return { error: code === 10 ? 'auth' : 'fail' };
+}
 function isLive() {
   try { return /\bboot=casper\b/.test(fs.readFileSync('/proc/cmdline', 'utf8')); } catch { return false; }
 }
@@ -568,7 +584,7 @@ const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0
 async function updateCheck() {
   if (isLive()) return { available: false, live: true };
   const c = updateConf();
-  const got = (latest) => ({ available: newer(latest, version()), latest, current: version() });
+  const got = (latest) => ({ available: newer(latest, version()), latest, current: RUN_VERSION, pending: pendingVersion() });
   const sane = (t) => /^\d+(\.\d+){1,3}$/.test(t);
   let netErr = false;
   if (!c.TOKEN) {
@@ -618,7 +634,8 @@ async function rollback() {
 
 // Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
 function healthy() {
-  const f = path.join(HAMA_DIR, 'state', `ok-${version()}`);
+  if (devMode()) try { fs.writeFileSync(path.join(HAMA_DIR, 'state', 'dev-ok'), ''); } catch { /* */ }
+  const f = path.join(HAMA_DIR, 'state', `ok-${RUN_VERSION}`);
   // Başka bir kullanıcı daha önce yazdıysa dosya onundur (yazılamaz) ama işaret yerinde
   try { fs.writeFileSync(f, new Date().toISOString()); return true; } catch { return fs.existsSync(f); }
 }
@@ -693,7 +710,7 @@ async function report() {
     return i ? `${n}: ${i.cur}/${i.max} (%${i.pct}) ${w}` : `${n}: okunamadı`; }).join('\n') || '(yok)';
   const sid = process.env.XDG_SESSION_ID || 'auto';
   const parts = [
-    `Hama OS ${version()}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
+    `Hama OS ${RUN_VERSION}${pendingVersion() ? ` (yeniden başlatınca ${pendingVersion()})` : ''}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
     `Bilgisayar: ${rd('/sys/class/dmi/id/sys_vendor')} ${rd('/sys/class/dmi/id/product_name')}  Çekirdek: ${os.release()}`,
     `Kullanıcı: ${os.userInfo().username}  XDG_RUNTIME_DIR=${process.env.XDG_RUNTIME_DIR || '-'}  oturum=${sid}`,
     `Ekran sunucusu: ${(() => { try { return fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); } catch { return '-'; } })()}`,
@@ -1658,5 +1675,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

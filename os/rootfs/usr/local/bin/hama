@@ -1,0 +1,100 @@
+#!/usr/bin/python3 -I
+# Hama OS Developer komutu. Uygulamalar yalnızca Hama Mağaza'dan kurulur; iş kabukta yapılır (XDG_RUNTIME_DIR/hama-dev.sock).
+import json, os, socket, sys
+
+HELP = '''Usage: hama <command>
+
+  install "app"     Install an app from the Hama Store
+  remove "app"      Remove an installed Store app
+  list              Show all Store apps
+  search "word"     Search the Store
+  open "app"        Open an app
+  reload            Reload the desktop (after editing /opt/hama/shell)
+  log               Show the desktop log
+  reset             Clear everything in Developer at the next restart
+  version           Show the Hama OS version
+  help              Show this text
+
+Only Store apps can be installed. Normal Hama OS never changes.'''
+
+
+def die(msg, code=1):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def ask(op, arg=''):
+    path = os.environ.get('HAMA_SOCK') or '/run/user/%d/hama-dev.sock' % os.getuid()
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(120)
+    try:
+        s.connect(path)
+        s.sendall(json.dumps({'op': op, 'arg': arg}).encode() + b'\n')
+        buf = b''
+        while not buf.endswith(b'\n'):
+            d = s.recv(65536)
+            if not d:
+                break
+            buf += d
+        return json.loads(buf)
+    except (OSError, ValueError):
+        die('The Hama OS desktop did not answer.')
+
+
+def table(apps):
+    w = max((len(a['name']) for a in apps), default=0)
+    for a in sorted(apps, key=lambda a: a['name'].lower()):
+        print('  %s %-*s  %s' % ('*' if a['installed'] else ' ', w, a['name'], a.get('about', '')))
+
+
+def main():
+    if not os.path.exists('/run/hama-dev-active'):
+        die('This command works only in Hama OS Developer (choose it in the boot menu).')
+    a = sys.argv[1:]
+    op, arg = (a[0] if a else 'help'), ' '.join(a[1:]).strip()
+    if op in ('help', '-h', '--help'):
+        print(HELP)
+    elif op in ('version', '--version'):
+        print('Hama OS %s Developer' % open('/opt/hama/VERSION').read().strip())
+    elif op in ('install', 'remove', 'open'):
+        if not arg:
+            die('Usage: hama %s "app"' % op, 2)
+        r = ask(op, arg)
+        if r.get('ok'):
+            print(r['msg'])
+        else:
+            die(r.get('msg') or 'It did not work.')
+    elif op in ('list', 'search'):
+        if op == 'search' and not arg:
+            die('Usage: hama search "word"', 2)
+        apps = ask('list', arg).get('apps', [])
+        if not apps:
+            die('No app in the Hama Store matches "%s".' % arg)
+        table(apps)
+        print('\n* installed')
+    elif op == 'reload':
+        ask('reload')
+        print('Reloading the desktop.')
+    elif op == 'log':
+        user = os.environ.get('HAMA_USER', '')
+        import pwd
+        home = pwd.getpwnam(user).pw_dir if user else os.path.expanduser('~')
+        try:
+            with open(home + '/.cache/hama-session.log', errors='replace') as f:
+                sys.stdout.write(''.join(f.readlines()[-200:]))
+        except OSError:
+            die('No log yet.')
+    elif op == 'reset':
+        if os.getuid() != 0:
+            die('Only root can do this.')
+        os.makedirs('/var/lib', exist_ok=True)
+        open('/var/lib/hama-dev-reset', 'w').close()
+        print('Developer will start clean at the next restart. Normal Hama OS is not affected.')
+    else:
+        die('Unknown command: %s\n\n%s' % (op, HELP), 2)
+
+
+try:
+    main()
+except (BrokenPipeError, KeyboardInterrupt):
+    pass

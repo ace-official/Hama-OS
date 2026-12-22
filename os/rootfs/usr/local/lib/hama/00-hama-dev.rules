@@ -1,0 +1,15 @@
+// Hama OS Developer: kullanıcı programları terminalin dışında root yetkisi alamaz (pkexec, systemd-run...).
+// Hama'nın kendi servisleri 50-hama.rules'taki kurallarla çalışmaya devam eder.
+polkit.addRule(function (action, subject) {
+  if (subject.user == "root") return polkit.Result.NOT_HANDLED;
+  if (action.id == "org.freedesktop.policykit.exec") return polkit.Result.NO;
+  if (action.id.indexOf("org.freedesktop.systemd1.") == 0) {
+    var unit = action.lookup("unit") || "";
+    if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" && /^hama-[a-z-]+(@[A-Za-z0-9_\\-]+)?\.service$/.test(unit)) {
+      if (unit == "hama-devshell@" + subject.user + ".service" && subject.local && subject.active && subject.isInGroup("sudo")) return polkit.Result.YES;
+      return polkit.Result.NOT_HANDLED;
+    }
+    return polkit.Result.NO;
+  }
+  return polkit.Result.NOT_HANDLED;
+});

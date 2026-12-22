@@ -65,6 +65,12 @@ EFI=0; [ -d /sys/firmware/efi ] && EFI=1
 [ -n "${HAMA_TEST:-}" ] && [ -n "${HAMA_EFI:-}" ] && EFI=$HAMA_EFI   # sadece test
 partpath() { lsblk -nrpo NAME "$1" | sed -n "$(( $2 + 1 ))p"; }
 
+# --- Kurtarma bölümü (Hama Recovery): bu imajın kendi disk bölümündeki kopyası. Güncellemeler buna hiç dokunmaz. ---
+# Boyut: imaj + çekirdek + pay. Hama OS'a en az 20 GB kalacaksa ayrılır; bölünmüş tek bölüme kurulumda (part) ayrılmaz.
+REC=""; KDIR=$(dirname "$SQ")
+RECMB=$(( $(stat -c %s "$SQ") / 1048576 + 700 ))
+room() { [ -f "$KDIR/vmlinuz" ] && [ -f "$KDIR/initrd" ] && [ $(( $1 / 1048576 )) -ge $(( RECMB + 20480 )) ]; }
+
 # --- Bölüm hazırla ---
 ESP=""
 case "$MODE" in
@@ -75,22 +81,37 @@ case "$MODE" in
     parted -s "$DISK" mklabel gpt
     if [ $EFI = 1 ]; then
       parted -s -a optimal "$DISK" mkpart EFI fat32 1MiB 513MiB set 1 esp on
-      parted -s -a optimal "$DISK" mkpart HamaOS ext4 513MiB 100%
+      NEXT=513
     else
       parted -s "$DISK" mkpart bios 1MiB 2MiB set 1 bios_grub on
-      parted -s -a optimal "$DISK" mkpart HamaOS ext4 2MiB 100%
+      NEXT=2
     fi
+    HASREC=0
+    if room "$(blockdev --getsize64 "$DISK")"; then
+      parted -s -a optimal "$DISK" mkpart HamaRecovery ext4 "${NEXT}MiB" "$((NEXT + RECMB))MiB"
+      NEXT=$((NEXT + RECMB)); HASREC=1
+    fi
+    parted -s -a optimal "$DISK" mkpart HamaOS ext4 "${NEXT}MiB" 100%
     partprobe "$DISK" || true; udevadm settle
     if [ $EFI = 1 ]; then ESP=$(partpath "$DISK" 1); mkfs.vfat -F 32 -n EFI "$ESP" >/dev/null; fi
-    ROOT=$(partpath "$DISK" 2)
+    ROOT=$(partpath "$DISK" $((2 + HASREC)))
+    [ $HASREC = 1 ] && REC=$(partpath "$DISK" 2)
     ;;
   free)
     [[ $START =~ ^[0-9]+$ && $END =~ ^[0-9]+$ ]] || fail "Boş alan bilgisi geçersiz"
     status running "Yeni bölüm oluşturuluyor" 3
     # Hiç bölüm tablosu olmayan boş disk: önce GPT tablosu oluştur
     parted -s "$DISK" print >/dev/null 2>&1 || parted -s "$DISK" mklabel gpt
-    BEFORE=$(lsblk -nrpo NAME "$DISK" | sort)
     SM=$(( START / 1048576 )); EM=$(( END / 1048576 ))
+    # Eski (msdos) tabloda en çok 4 birincil bölüm olur: orada kurtarma bölümü ayrılmaz
+    if room $(( END - START )) && ! parted -s "$DISK" print | grep -q 'Partition Table: msdos'; then
+      B0=$(lsblk -nrpo NAME "$DISK" | sort)
+      parted -s -a optimal "$DISK" mkpart HamaRecovery ext4 "${SM}MiB" "$((SM + RECMB))MiB"
+      partprobe "$DISK" || true; udevadm settle
+      REC=$(comm -13 <(echo "$B0") <(lsblk -nrpo NAME "$DISK" | sort) | head -1)
+      SM=$((SM + RECMB))
+    fi
+    BEFORE=$(lsblk -nrpo NAME "$DISK" | sort)
     if parted -s "$DISK" print | grep -q 'Partition Table: msdos'; then
       parted -s -a optimal "$DISK" mkpart primary ext4 "${SM}MiB" "${EM}MiB"
     else
@@ -122,7 +143,7 @@ if [ "$MODE" != disk ] && [ $EFI = 1 ]; then
     done
   done
 fi
-echo "kök bölüm: $ROOT  efi: $ESP  disk: $RDISK"
+echo "kök bölüm: $ROOT  efi: $ESP  disk: $RDISK  kurtarma: ${REC:-yok}"
 
 # --- Biçimlendir ve kopyala ---
 status running "Bölüm biçimlendiriliyor" 6
@@ -172,6 +193,21 @@ DISTRIB_CODENAME=$CODE
 DISTRIB_DESCRIPTION="Hama OS $VER"
 EOF
 
+# --- Hama Recovery bölümü ---
+if [ -n "$REC" ]; then
+  status running "Kurtarma bölümü hazırlanıyor" 83
+  RM=/mnt/hama-recovery-part; mkdir -p "$RM"
+  if wipefs -a "$REC" >/dev/null && mkfs.ext4 -F -q -m 0 -L HAMA_RECOVERY "$REC" && mount "$REC" "$RM" \
+    && mkdir "$RM/hama-recovery" && cp "$SQ" "$RM/hama-recovery/filesystem.squashfs" && cp "$KDIR/vmlinuz" "$KDIR/initrd" "$RM/hama-recovery/" \
+    && echo "$VER" > "$RM/hama-recovery/VERSION" && sync && cmp -s "$SQ" "$RM/hama-recovery/filesystem.squashfs" && umount "$RM"; then
+    # Dosya sistemi salt okunur işaretlenir: yanlışlıkla da yazılamaz
+    tune2fs -O read-only "$REC" >/dev/null 2>&1 || true
+    mkdir -p "$T/etc/hama"; echo "UUID=$(blkid -p -s UUID -o value "$REC")" > "$T/etc/hama/recovery"; chmod 644 "$T/etc/hama/recovery"
+  else
+    echo "Kurtarma bölümü hazırlanamadı; Hama Recovery sistemin içinden açılacak"; umount -l "$RM" 2>/dev/null || true
+  fi
+fi
+
 status running "Açılış hazırlanıyor" 88
 ch update-initramfs -u -k all >/dev/null || fail "Açılış imajı oluşturulamadı"
 cat > "$T/etc/default/grub" <<'EOF'
@@ -189,6 +225,8 @@ EOF
 timeout 10 udevadm trigger --settle "$ROOT" 2>/dev/null || true
 mkdir -p /dev/disk/by-uuid
 [ -e "/dev/disk/by-uuid/$RUUID" ] || ln -s "$ROOT" "/dev/disk/by-uuid/$RUUID"
+RECU=$(sed -n 's/^UUID=//p' "$T/etc/hama/recovery" 2>/dev/null || true)
+[ -z "$RECU" ] || [ -e "/dev/disk/by-uuid/$RECU" ] || ln -s "$REC" "/dev/disk/by-uuid/$RECU"
 DONE_MSG="Kurulum tamamlandı"
 if [ "$MODE" = disk ]; then
   if [ $EFI = 1 ]; then

@@ -26,6 +26,8 @@ const devices = optional('./devices', { start: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
+// Açılış menüsünden "Hama OS Developer" (initramfs ayrı katmanı kurduysa bu dosya vardır)
+const DEVMODE = sys.devMode();
 
 // Siteler Hama'yı normal Chrome olarak görsün. Electron'un varsayılan kimliğinde "hama-shell/…" ve "Electron/…"
 // geçiyor; WhatsApp Web gibi siteler bu yüzden "tarayıcın desteklenmiyor" deyip açılmıyordu.
@@ -75,6 +77,7 @@ global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
 // Eski ekran sunucularında (cage) küsuratlı ölçek yok; orada sayfa yakınlaştırmasıyla uygulanır.
 const SCALE = Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
 const NATIVE_SCALE = process.env.HAMA_NATIVE_SCALE === '1';
+const PAGE_ARGS = [...(NATIVE_SCALE ? ['--hama-native-scale'] : []), ...(DEVMODE ? ['--hama-dev'] : [])];
 const ZOOM = NATIVE_SCALE ? 1 : SCALE;
 const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - ZOOM) > 0.01) c.setZoomFactor(ZOOM); }; c.on('did-finish-load', z); c.on('did-navigate', z); c.on('did-navigate-in-page', z); };
 
@@ -109,7 +112,7 @@ function createWindow() {
       webviewTag: true,
       zoomFactor: ZOOM,
       // Kabuk, ekran sunucusuna koordinat gönderirken bunu bilmeli (yerel ölçekte çarpan 1)
-      additionalArguments: NATIVE_SCALE ? ['--hama-native-scale'] : [],
+      additionalArguments: PAGE_ARGS,
       // Güvenlik: geliştirici araçları kapalı. Açık olsaydı kilit ekranında Ctrl+Shift+I ile kabuğun
       // konsolu açılıp kilit atlanabilir ve sistem köprüsü kullanılabilirdi.
       devTools: DEV,
@@ -547,6 +550,49 @@ handle('hama:installStatus', () => sys.installStatus());
 handle('hama:updateCheck', () => sys.updateCheck());
 handle('hama:updateApply', () => sys.updateApply());
 handle('hama:updateStatus', () => sys.updateStatus());
+// ---------------- Hama OS Developer: root terminali ve "hama" komutu ----------------
+if (DEVMODE) {
+  const net = require('net'), TSOCK = '/run/hama-devshell/term.sock';
+  const terms = new Map(); let termSeq = 0;
+  const conn = () => new Promise((ok) => { const c = net.createConnection(TSOCK); c.once('connect', () => { c.removeAllListeners('error'); ok(c); }); c.once('error', () => ok(null)); });
+  const frame = (k, d) => { const b = Buffer.from(d, 'utf8'), h = Buffer.alloc(5); h.write(k, 0); h.writeUInt32BE(b.length, 1); return Buffer.concat([h, b]); };
+  const trusted = (e) => win && (e.sender === win.webContents || appWinOf(e.sender) === 'terminal');
+  ipcMain.handle('hama:termOpen', async (e, cols, rows) => {
+    if (!trusted(e)) throw new Error('izin yok');
+    let c = await conn();
+    if (!c) {
+      const r = await sys.devShell(); if (!r.ok) return r;
+      for (let i = 0; i < 30 && !c; i++) { c = await conn(); if (!c) await new Promise((k) => setTimeout(k, 100)); }
+      if (!c) return { error: 'fail' };
+    }
+    const id = ++termSeq, wc = e.sender; terms.set(id, { c, wc });
+    const send = (m) => { if (!wc.isDestroyed()) wc.send('hama:term', { id, ...m }); };
+    const dec = new (require('string_decoder').StringDecoder)('utf8');
+    c.on('data', (d) => send({ d: dec.write(d) }));
+    c.on('error', () => {});
+    c.on('close', () => { terms.delete(id); send({ end: true }); });
+    wc.once('destroyed', () => c.destroy());
+    c.write(frame('r', `${cols} ${rows}`));
+    return { id };
+  });
+  ipcMain.on('hama:termIn', (e, id, k, d) => { const t = terms.get(id); if (!t || t.wc !== e.sender) return; if (k === 'x') t.c.destroy(); else if (k === 'i' || k === 'r') t.c.write(frame(k, String(d))); });
+  // "hama" komutu (/usr/local/bin/hama): tek satır JSON istek, tek satır JSON cevap; işi kabuk yapar
+  const DSOCK = path.join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}`, 'hama-dev.sock');
+  const waits = new Map(); let cmdSeq = 0;
+  ipcMain.on('hama:devReply', (e, rid, v) => { if (!win || e.sender !== win.webContents) return; const f = waits.get(rid); if (f) { waits.delete(rid); f(v); } });
+  try { require('fs').rmSync(DSOCK, { force: true }); } catch { /* */ }
+  net.createServer((c) => {
+    let b = ''; c.setEncoding('utf8'); c.on('error', () => {});
+    c.on('data', (d) => {
+      b += d; if (b.length > 65536) return c.destroy(); const i = b.indexOf('\n'); if (i < 0) return;
+      let q = null; try { q = JSON.parse(b.slice(0, i)); } catch { /* */ } b = '';
+      if (!q || !['install', 'remove', 'open', 'list', 'reload'].includes(q.op) || !win || win.isDestroyed()) return c.end('{}\n');
+      const rid = ++cmdSeq, end = (v) => { waits.delete(rid); if (!c.destroyed) c.end(JSON.stringify(v || {}) + '\n'); };
+      waits.set(rid, end); setTimeout(() => { if (waits.has(rid)) end({ msg: 'The Hama OS desktop did not answer.' }); }, 60000);
+      win.webContents.send('hama:devCmd', { rid, op: q.op, arg: String(q.arg || '').slice(0, 100) });
+    });
+  }).on('error', (er) => console.error('hama-dev.sock', er.message)).listen(DSOCK, () => { try { require('fs').chmodSync(DSOCK, 0o600); } catch { /* */ } });
+}
 handle('hama:healthy', () => sys.healthy());
 handle('hama:rollback', () => sys.rollback());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
@@ -721,7 +767,7 @@ handle('hama:winOpen', (id, o) => {
     minWidth: Math.max(240, Math.min(1200, +o.minW || 0)), minHeight: Math.max(160, Math.min(900, +o.minH || 0)),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true,
-      zoomFactor: ZOOM, additionalArguments: NATIVE_SCALE ? ['--hama-native-scale'] : [], devTools: DEV, spellcheck: false,
+      zoomFactor: ZOOM, additionalArguments: PAGE_ARGS, devTools: DEV, spellcheck: false,
     },
   });
   a.w = w; appWins.set(id, a);
@@ -786,10 +832,10 @@ handle('hama:winIcon', (id, dataUrl) => {
 });
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 // Hone: yerel ağdaki Hama bilgisayarlarıyla eşleşme ve gönderim (runtime/hone.js)
-hone.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:honeEvent', ev); }, dirs: () => sys.userDirs() });
+hone.init({ onEvent: (ev) => toAllWins('hama:honeEvent', ev), dirs: () => sys.userDirs() });
 handle('hama:hone', async (op, a) => hone.call(String(op), a && typeof a === 'object' ? a : {}));
 // Mobil modem (SIM): ModemManager (runtime/modem.js)
-modem.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:modemEvent', ev); } });
+modem.init({ onEvent: (ev) => toAllWins('hama:modemEvent', ev) });
 handle('hama:modem', async (op, a) => modem.call(String(op), a && typeof a === 'object' ? a : {}));
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir
@@ -1278,7 +1324,7 @@ app.whenReady().then(() => {
   for (const s of [web, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload);
   app.on('session-created', (s) => { if (![web, session.defaultSession].includes(s)) s.on('will-download', onDownload); });
   createWindow();
-  sec.init(sys, (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:sec', ev); }).catch(() => {});
+  sec.init(sys, (ev) => toAllWins('hama:sec', ev)).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
   audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); }, () => { sys.volChanged(); sysPush(); });
   sys.watch(sysPush, audio.alive);

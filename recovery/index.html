@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Hama Recovery</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#000;color:#f2eff7;font:15px/1.45 Ubuntu,"Noto Sans",sans-serif;overflow:hidden;user-select:none;cursor:default}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid #b79be0;outline-offset:2px}.list .row:focus-visible{outline-offset:-3px;border-radius:7px}
+[hidden]{display:none!important}
+.scr{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s .22s}
+.scr.on{opacity:1;visibility:visible;transition:opacity .28s ease}
+#main{background:#120e1a;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;flex:none}
+header img{width:26px;height:26px}header b{font-weight:500;font-size:15px}
+header .sp{flex:1}#hnet{color:#b5adc3;font-size:14px}#hclk{font-variant-numeric:tabular-nums;font-size:14px;min-width:44px;text-align:right}
+.mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 24px 56px}
+.pg{width:min(560px,100%);max-height:100%;display:none;flex-direction:column}
+.pg.on{display:flex;animation:in .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:26px;font-weight:500;margin:0 0 6px;letter-spacing:-.2px}
+.pg>p{margin:0 0 22px;color:#b5adc3}
+.list{border:1px solid #2e2838;border-radius:8px;overflow:hidden;background:#1a1523}
+.row{display:flex;align-items:center;gap:16px;width:100%;padding:16px 18px;border:0;background:none;text-align:left;transition:background .12s}
+.row+.row,.net+.net,.pwf+.net{border-top:1px solid #2e2838}
+button.row:hover,button.net:hover{background:#241e30}.row:active{background:#2b2438}
+.row svg{width:24px;height:24px;flex:none;color:#cbb6ea}.row span{flex:1;min-width:0}.row b{display:block;font-weight:500}.row small{display:block;color:#a69db6;font-size:13.5px}
+.row .go{width:16px;height:16px;color:#7d748c}
+.btns{display:flex;gap:10px;margin-top:22px}.btns .sp{flex:1}
+.b{height:40px;padding:0 20px;border-radius:7px;border:1px solid #3b3448;background:#221c2d;transition:background .12s}.b:hover{background:#2d2639}
+.b.p{background:#f2eff7;border-color:#f2eff7;color:#17121f;font-weight:500}.b.p:hover{background:#fff}.b:disabled{opacity:.45;pointer-events:none}
+#nets{overflow:auto;max-height:46vh;scrollbar-width:thin;scrollbar-color:#3b3448 transparent}
+.net{display:flex;align-items:center;gap:14px;width:100%;padding:12px 18px;border:0;background:none;text-align:left;transition:background .12s}
+.net span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.net small{color:#a69db6;font-size:13px}
+.net svg{width:20px;height:20px;flex:none}.net .lk{width:14px;height:14px;color:#a69db6}
+.pwf{display:flex;gap:10px;padding:4px 18px 14px 52px}
+.pwf input{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:6px;border:1px solid #3b3448;background:#120e1a;outline:none;user-select:text}.pwf input:focus{border-color:#b79be0}
+.pwf .b{height:38px;padding:0 16px}.err{color:#ff9aa2;font-size:13.5px;padding:0 18px 12px 52px}
+.eth{display:flex;align-items:center;gap:14px;padding:12px 18px;margin-bottom:12px;border:1px solid #2e2838;border-radius:8px;background:#1a1523}.eth svg{width:20px;height:20px}.eth span{flex:1}.eth small{color:#a69db6}
+.empty{padding:26px 18px;color:#a69db6;text-align:center}
+.vers{display:flex;gap:0;border:1px solid #2e2838;border-radius:8px;background:#1a1523;margin-bottom:16px}.vers div{flex:1;padding:14px 18px}.vers div+div{border-left:1px solid #2e2838}.vers small{display:block;color:#a69db6;font-size:13px}.vers b{font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
+.note{color:#b5adc3;margin:0;font-size:14px}.note.bad{color:#ff9aa2}
+#web{background:#120e1a}
+.bar{height:52px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid #2e2838}
+.bar button{height:36px;min-width:36px;border:0;border-radius:6px;background:none;display:grid;place-items:center;transition:background .12s}.bar button:hover{background:#2a2336}.bar button:disabled{opacity:.3;pointer-events:none}.bar svg{width:20px;height:20px}
+.bar input{flex:1;min-width:0;height:36px;padding:0 14px;border-radius:6px;border:1px solid transparent;background:#241e30;outline:none;user-select:text}.bar input:focus{border-color:#b79be0}
+.bar .done{padding:0 16px;background:#f2eff7;color:#17121f;font-weight:500;margin-left:6px}.bar .done:hover{background:#fff}
+.webmsg{position:absolute;inset:52px 0 0;display:grid;place-items:center;color:#a69db6}
+#upd{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:none}
+#uclk{font-size:clamp(84px,15vw,168px);font-weight:300;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums}
+#udate{color:#a69db6;margin-top:10px;font-size:17px}
+.track{width:min(300px,60vw);height:4px;border-radius:2px;background:#2a2631;margin-top:64px;overflow:hidden}.track i{display:block;height:100%;width:100%;background:#f2eff7;transform:scaleX(0);transform-origin:0 50%;transition:transform .9s cubic-bezier(.3,.7,.3,1)}
+#ustep{margin-top:16px;color:#cfc8db;min-height:22px;text-align:center}#unote{margin-top:4px;color:#7d748c;font-size:13.5px;text-align:center}
+#upd .btns{justify-content:center}
+.sig path{opacity:.28}.sig.s1 .a,.sig.s2 .a,.sig.s2 .b1,.sig.s3 path{opacity:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<section class="scr" id="main">
+  <header><img src="logo.png" alt=""><b>Hama Recovery</b><span class="sp"></span><span id="hnet"></span><span id="hclk"></span></header>
+  <div class="mid">
+    <div class="pg" id="p-net"><h1>Connect to the internet</h1><p id="nsub">Hama Recovery downloads Hama OS over the internet. Choose a Wi-Fi network or plug in an Ethernet cable.</p>
+      <div class="eth" id="eth" hidden></div><div class="list" id="nets"><div class="empty">Looking for networks…</div></div>
+      <div class="btns"><button class="b" data-go="home">Back</button><span class="sp"></span><button class="b" id="rescan">Refresh</button><button class="b p" id="ncont" disabled>Continue</button></div></div>
+    <div class="pg" id="p-home"><h1>What do you want to do?</h1><p id="hsub"></p>
+      <div class="list">
+        <button class="row" id="hstable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span><b>Go back to Stable</b><small id="hst">Install the latest Stable version of Hama OS. Your files stay.</small></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button class="row" id="hweb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.400 5.600 12 3z"/></svg><span><b>Browse the web</b><small>Look for help online.</small></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button class="row" id="hnetb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9.500a13 13 0 0 1 18 0M6.200 13a8.500 8.500 0 0 1 11.600 0M9.300 16.400a4 4 0 0 1 5.400 0"/><circle cx="12" cy="19.300" r=".9" fill="currentColor"/></svg><span><b>Network</b><small id="hns">Not connected</small></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+      <div class="btns"><button class="b" id="off">Shut down</button><span class="sp"></span><button class="b p" id="reboot">Restart</button></div></div>
+    <div class="pg" id="p-stable"><h1>Go back to Stable</h1><p>Hama OS is downloaded and installed again. This takes a few minutes.</p>
+      <div class="vers"><div><small>On this computer</small><b id="vcur">–</b></div><div><small>Latest Stable</small><b id="vnew">…</b></div></div>
+      <p class="note" id="snote">Your files, accounts and settings stay. Keep the computer plugged in.</p>
+      <div class="btns"><button class="b" data-go="home">Back</button><span class="sp"></span><button class="b p" id="sgo" disabled>Install Stable</button></div></div>
+  </div>
+</section>
+<section class="scr" id="web"><form class="bar"><button type="button" data-w="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg></button><button type="button" data-w="fwd" aria-label="Forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg></button><button type="button" data-w="reload" aria-label="Reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.100-5M19 4v4h-4"/></svg></button><input id="addr" spellcheck="false" autocomplete="off" aria-label="Address or search" placeholder="Search or enter an address"><button type="button" class="done" id="wdone">Done</button></form><div class="webmsg" id="wmsg">Loading…</div></section>
+<section class="scr" id="upd"><div id="uclk"></div><div id="udate"></div><div class="track" id="utrack"><i></i></div><div id="ustep"></div><div id="unote">Do not turn off the computer.</div><div class="btns" id="ubtns" hidden><button class="b" id="uback">Back</button><button class="b p" id="uretry">Try again</button></div></section>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),R=window.rec;let info={},N={eth:{},wifi:{},online:false},page='',ver='',scanning=false,open=null,polling=0;
+const scr=id=>document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id));
+const go=p=>{page=p;document.querySelectorAll('.pg').forEach(e=>e.classList.toggle('on',e.id==='p-'+p));if(p==='net')scan();if(p==='stable')stable();if(p==='home')home();const f=$('#p-'+p+' .b.p:not(:disabled)');if(f)f.focus({preventScroll:true})};
+const pad=n=>String(n).padStart(2,'0');
+function tick(){const d=new Date(),t=`${pad(d.getHours())}:${pad(d.getMinutes())}`;$('#hclk').textContent=t;$('#uclk').textContent=t;$('#udate').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});setTimeout(tick,1000-d.getMilliseconds()+5)}
+const LOCK='<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="1.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const sig=n=>`<svg class="sig s${n>66?3:n>33?2:1}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="c" d="M3 9.500a13 13 0 0 1 18 0"/><path class="b1" d="M6.500 13.500a8 8 0 0 1 11 0"/><path class="a" d="M10 17.500a3 3 0 0 1 4 0"/></svg>`;
+const ETH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"><path d="M4 5h16v11h-4v3H8v-3H4z"/><path d="M8 5v4M12 5v4M16 5v4"/></svg>';
+const where=()=>N.eth.up?'Ethernet':N.wifi.up?N.wifi.name||'Wi-Fi':'';
+function netText(){const w=where();$('#hnet').textContent=w?(N.online?w:`${w}, no internet`):'Not connected';$('#hns').textContent=w?(N.online?`Connected to ${w}`:`Connected to ${w}, but there is no internet`):'Not connected';
+  const e=$('#eth');e.hidden=!N.eth.present;e.innerHTML=`${ETH}<span>Ethernet</span><small>${N.eth.up?'Connected':'Cable not plugged in'}</small>`;$('#ncont').disabled=!N.online;
+  if(!N.wifi.present&&page==='net'&&!scanning){$('#nets').innerHTML=`<div class="empty">${N.eth.present?'No Wi-Fi adapter was found. Plug in an Ethernet cable.':'No network adapter was found.'}</div>`}}
+async function poll(){if(polling)return;polling=1;try{N=await R.net()}catch{}polling=0;netText()}
+async function scan(){if(scanning)return;scanning=true;$('#rescan').disabled=true;await poll();if(N.wifi.present){const L=await R.scan().catch(()=>[]);draw(L)}scanning=false;$('#rescan').disabled=false;netText()}
+function draw(L){const box=$('#nets');box.textContent='';open=null;if(!L.length){box.innerHTML='<div class="empty">No networks found.</div>';return}
+  for(const n of L){const b=document.createElement('button');b.className='net';b.innerHTML=sig(n.sig)+'<span></span><small></small>'+(n.sec?LOCK:'');b.querySelector('span').textContent=n.ssid;b.querySelector('small').textContent=n.on?'Connected':n.sec==='eap'?'Not supported here':'';
+    b.onclick=()=>pick(n,b);box.appendChild(b)}}
+function closeForm(){if(open){open.forEach(e=>e.remove());open=null}}
+async function pick(n,b){if(n.on||n.sec==='eap')return;const same=open&&open[0].previousElementSibling===b;closeForm();if(same)return;
+  const er=document.createElement('div');er.className='err';er.hidden=true;const st=b.querySelector('small');
+  const join=async pw=>{st.textContent='Connecting…';er.hidden=true;const ok=await R.connect(n.ssid,pw).catch(()=>false);if(ok){closeForm();N={...N,wifi:{...N.wifi,up:true,name:n.ssid}};await scan();if(N.online)$('#ncont').focus();return true}st.textContent='';er.textContent=pw?'Could not connect. Check the password.':'Could not connect.';er.hidden=false;return false};
+  if(!n.sec){b.after(er);open=[er];join('');return}
+  const f=document.createElement('form');f.className='pwf';f.innerHTML='<input type="password" placeholder="Password" autocomplete="off" aria-label="Password"><button class="b">Join</button>';b.after(f);f.after(er);open=[f,er];const i=f.querySelector('input');i.focus();
+  f.onsubmit=async e=>{e.preventDefault();if(i.value.length<8){er.textContent='The password has at least 8 characters.';er.hidden=false;return}const k=f.querySelector('button');k.disabled=i.disabled=true;if(!await join(i.value)){k.disabled=i.disabled=false;i.select()}}}
+function home(){$('#hsub').textContent=info.installed?`Hama OS ${info.installed} is installed on this computer.`:info.live?'Hama OS was not found on this computer.':'';if(!ver&&N.online)R.stable().then(v=>{ver=v})}
+async function stable(){$('#vcur').textContent=info.installed||'Not found';$('#vnew').textContent='…';$('#sgo').disabled=true;const n=$('#snote');n.classList.remove('bad');n.textContent='Your files, accounts and settings stay. Keep the computer plugged in.';
+  if(info.live&&!info.installed){n.classList.add('bad');n.textContent='Hama OS was not found on this computer, so there is nothing to repair. Install it from a Hama OS USB drive.';$('#vnew').textContent='–';return}
+  ver=await R.stable().catch(()=>'');if(page!=='stable')return;if(!ver){go('net');return}$('#vnew').textContent=ver;$('#sgo').disabled=false;$('#sgo').focus()}
+const STEP={'Hazırlanıyor':'Getting ready','Disk denetleniyor':'Checking the disk','İndiriliyor':'Downloading Hama OS','Açılıyor':'Unpacking','Yedekleniyor':'Backing up the current version','Kuruluyor':'Installing Hama OS','Sistem paketleri kuruluyor':'Installing system packages','Tarayıcı motoru indiriliyor':'Downloading the browser engine','Tarayıcı motoru kuruluyor':'Installing the browser engine','Açılış imajı güncelleniyor':'Preparing startup','Açılış menüsü güncelleniyor':'Updating the boot menu','Kuruldu':'Finishing'};
+const FAIL={'İndirilemedi. İnternet bağlantını kontrol et.':'The download failed. Check the internet connection.','İndirilen paket bozuk':'The download was damaged.','Kurulu Hama OS bulunamadı':'Hama OS was not found on this computer.','Diskte onarılamayan hata var':'The disk has an error that could not be repaired.','Disk bağlanamadı':'The disk could not be opened.','Yedek alınamadı':'The current version could not be backed up. The disk may be full.','Ubuntu yükseltmesi sürüyor, bitince tekrar dene':'Another update is still running. Try again in a moment.'};
+let shownPct=0;
+async function install(){scr('upd');shownPct=0;$('#utrack').hidden=false;$('#utrack i').style.transform='scaleX(0)';$('#ustep').textContent='Getting ready';$('#unote').hidden=false;$('#unote').textContent='Do not turn off the computer.';$('#ubtns').hidden=true;$('#upd').style.cursor='';
+  if(!await R.update().catch(()=>false))return failed('The update could not be started.');watch()}
+async function watch(){const s=await R.progress().catch(()=>({state:'running'}));
+  if(s.state==='error')return failed(FAIL[s.step]||'The installation did not finish.');
+  if(s.state==='done'){$('#utrack i').style.transform='scaleX(1)';$('#ustep').textContent=`Hama OS ${s.version||ver} is installed`;let n=8;const c=()=>{$('#unote').textContent=n?`Restarting in ${n}`:'Restarting';if(!n--){R.power('reboot');return}setTimeout(c,1000)};c();return}
+  if(s.percent){shownPct=Math.max(shownPct,Math.min(99,s.percent));$('#utrack i').style.transform=`scaleX(${shownPct/100})`}
+  if(s.step)$('#ustep').textContent=(STEP[s.step]||'Working').replace('Hama OS',`Hama OS ${ver}`.trim());setTimeout(watch,900)}
+function failed(t){$('#utrack').hidden=true;$('#ustep').textContent=t;$('#unote').textContent='Your files were not changed.';$('#ubtns').hidden=false;$('#upd').style.cursor='default';$('#uretry').focus()}
+$('#uback').onclick=()=>{scr('main');go('home')};$('#uretry').onclick=()=>install();
+$('#hstable').onclick=()=>go(N.online||info.live&&!info.installed?'stable':'net');$('#hnetb').onclick=()=>go('net');$('#sgo').onclick=()=>install();
+$('#ncont').onclick=()=>go('home');$('#rescan').onclick=()=>scan();document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#off').onclick=()=>R.power('off');$('#reboot').onclick=()=>R.power('reboot');
+$('#hweb').onclick=async()=>{if(!N.online){go('net');return}$('#wmsg').textContent='Loading…';$('#addr').value='';scr('web');await R.webOpen()};
+$('#wdone').onclick=async()=>{await R.webClose();scr('main')};
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>R.webNav(b.dataset.w));$('.bar').onsubmit=e=>{e.preventDefault();const v=$('#addr').value.trim();if(v)R.webNav('go',v)};$('#addr').onfocus=e=>e.target.select();
+R.onWeb(s=>{if(s.fail){$('#addr').placeholder='This page could not be opened';return}if(document.activeElement!==$('#addr'))$('#addr').value=s.url;$('[data-w=back]').disabled=!s.back;$('[data-w=fwd]').disabled=!s.fwd});
+(async()=>{tick();info=await R.info().catch(()=>({}))||{};if(info.updating){ver=await R.stable();scr('upd');watch();return}
+  scr('main');requestAnimationFrame(()=>R.shown());$('#hnet').textContent='Checking the network…';
+  // Kablo ya da kayıtlı Wi-Fi birkaç saniyede bağlanır: hemen ağ ekranı açılmasın
+  $('#hsub').textContent='';go('home');for(let i=0;i<6;i++){await poll();if(N.online)break;await new Promise(r=>setTimeout(r,1500))}
+  if(!N.online&&page==='home')go('net');else if(page==='home')home();
+  setInterval(()=>{if(!$('#upd').classList.contains('on'))poll()},8000)})();
+</script></body></html>

@@ -1,0 +1,69 @@
+#!/bin/sh
+# Hama OS Developer (açılış menüsü, hama.dev=1): sistem ayrı bir katmanda açılır.
+#  - Alt katman: normal Hama OS (hiç değişmez). Üst katman: diskteki /.hama-dev/up; bütün değişiklikler buraya yazılır.
+#  - /usr ile Hama'nın motoru salt okunur bağlanır, geri kalan her yer "noexec": dışarıdan program kurulup çalıştırılamaz.
+#  - /run/hama-dev-active yoksa Developer özellikleri (root terminali) açılmaz.
+# Sorun çıkarsa katman kurulmaz ve bilgisayar normal Hama OS olarak açılır.
+prereqs() { echo ""; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+grep -qw hama.dev=1 /proc/cmdline || exit 0
+. /scripts/functions
+
+R=${rootmnt}
+L=/run/hama-dev/low
+D=$R/.hama-dev
+U=$D/up
+[ -d "$R/opt/hama/shell" ] || exit 0
+modprobe -q overlay
+mount -o remount,rw "$R" || { log_warning_msg "Hama Developer: disk yazılamıyor"; exit 0; }
+mkdir -p "$U" "$D/work" && chmod 700 "$D" && chmod 755 "$U" || exit 0
+
+# Sistem dosyalarındaki değişiklikler silinir, kişisel klasörler (home, root, srv) kalır
+wipe_sys() {
+  rm -rf "$U/etc" "$U/var" "$U/usr" "$U/boot" "$U/bin" "$U/sbin" "$U/lib" "$U/lib64" "$U/opt/hama"
+}
+VER=$(cat "$R/opt/hama/VERSION" 2>/dev/null)
+OLD=$(cat "$D/version" 2>/dev/null)
+if [ -e "$U/var/lib/hama-dev-reset" ]; then
+  # hama reset: Developer sıfırdan başlar
+  rm -rf "$D/up" "$D/work"; mkdir -p "$U" "$D/work"; chmod 755 "$U"; rm -f "$D/tries"
+elif [ -n "$OLD" ] && [ "$OLD" != "$VER" ]; then
+  # Normal sürüm güncellendi: eski katman yeni sistem dosyalarının üstünü örtmesin
+  wipe_sys; rm -f "$D/tries"
+fi
+echo "$VER" > "$D/version"
+# Masaüstü art arda açılamadıysa bozulan sistem ve arayüz ayarları geri alınır
+T=$(cat "$D/tries" 2>/dev/null); case "$T" in ''|*[!0-9]*) T=0 ;; esac
+if [ -e "$U/opt/hama/state/dev-ok" ]; then T=0; rm -f "$U/opt/hama/state/dev-ok"; fi
+if [ "$T" -ge 3 ]; then wipe_sys; for h in "$U"/home/*; do [ -d "$h/.config" ] && rm -rf "$h/.config"; done; T=0; fi
+echo $((T + 1)) > "$D/tries"
+rm -rf "$D/work"; mkdir -p "$D/work"
+
+mkdir -p "$L"; chmod 700 /run/hama-dev
+mount -n -o move "$R" "$L" || exit 0
+if ! mount -t overlay -o "noexec,nodev,lowerdir=$L,upperdir=$L/.hama-dev/up,workdir=$L/.hama-dev/work" hama-dev "$R"; then
+  log_warning_msg "Hama Developer: katman kurulamadı"
+  mount -n -o move "$L" "$R"
+  exit 0
+fi
+ro() { mount -n -o bind "$L$1" "$R$1" && mount -n -o remount,bind,ro,nodev "$L$1" "$R$1"; }
+if ! ro /usr || ! ro /opt/hama/electron || ! ro /opt/hama/runtime; then
+  umount "$R/opt/hama/electron" 2>/dev/null; umount "$R/usr" 2>/dev/null; umount "$R"; mount -n -o move "$L" "$R"
+  exit 0
+fi
+# Katmanın diskteki yeri sistemin içinden görünmez
+mount -t tmpfs -o ro,noexec,nosuid,nodev,size=4k,mode=000 tmpfs "$R/.hama-dev"
+
+# Developer'a özel ayarlar (yalnızca katmanda)
+printf '# Hama OS Developer: disk bölümleri bağlanmaz\ntmpfs /dev/shm tmpfs rw,nosuid,nodev,noexec 0 0\n' > "$R/etc/fstab"
+printf 'Defaults env_reset\nroot ALL=(ALL:ALL) ALL\n' > "$R/etc/sudoers.new" && chmod 440 "$R/etc/sudoers.new" && mv "$R/etc/sudoers.new" "$R/etc/sudoers"
+rm -rf "$R/etc/sudoers.d"; mkdir -p "$R/etc/sudoers.d"
+mkdir -p "$R/etc/systemd/system" "$R/etc/systemd/logind.conf.d" "$R/etc/polkit-1/rules.d"
+for u in hama-update.service hama-rollback.service hama-rollback@.service hama-rollback-boot.service hama-packages.service hama-packages@.service \
+  hama-release-upgrade@.service hama-channel@.service hama-install.service grub2-common.service grub-initrd-fallback.service apt-daily.timer apt-daily-upgrade.timer man-db.timer; do
+  rm -f "$R/etc/systemd/system/$u"; ln -s /dev/null "$R/etc/systemd/system/$u"
+done
+printf '[Login]\nNAutoVTs=0\nReserveVT=0\n' > "$R/etc/systemd/logind.conf.d/90-hama-dev.conf"
+cp "$R/usr/local/lib/hama/00-hama-dev.rules" "$R/etc/polkit-1/rules.d/00-hama-dev.rules" && chmod 644 "$R/etc/polkit-1/rules.d/00-hama-dev.rules"
+: > /run/hama-dev-active
+exit 0

@@ -1,0 +1,7 @@
+[Unit]
+Description=Hama Recovery
+Requires=basic.target
+Wants=NetworkManager.service systemd-resolved.service systemd-logind.service systemd-user-sessions.service systemd-timesyncd.service plymouth-quit.service hama-recovery.service
+After=basic.target
+Conflicts=rescue.service rescue.target
+AllowIsolate=yes

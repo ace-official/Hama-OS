@@ -502,6 +502,12 @@ main(int argc, char *argv[])
 		wlr_scene_set_linux_dmabuf_v1(server.scene, linux_dmabuf);
 	}
 
+	/* Hama: kabuk ilk karesini çizene kadar siyah ekran yerine açılış ekranının (Plymouth) rengi */
+	struct wlr_scene_rect *bg = wlr_scene_rect_create(&server.scene->tree, 32768, 32768, (float[4]){0.102f, 0.071f, 0.188f, 1.0f});
+	if (bg) {
+		wlr_scene_node_set_position(&bg->node, -8192, -8192);
+	}
+
 	/* Hama: pencereler altta, animasyon katmanları (hama_anim.c) onların üstünde */
 	server.view_tree = wlr_scene_tree_create(&server.scene->tree);
 	server.rivo_tree = wlr_scene_tree_create(&server.scene->tree);

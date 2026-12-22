@@ -1,0 +1,5 @@
+#!/bin/bash
+# Developer terminalinde paket yöneticileri kapalı; uygulamalar yalnızca Hama Mağaza'dan
+printf '%s is turned off in Hama OS Developer.\n' "${0##*/}" >&2
+printf 'Apps come only from the Hama Store:  hama install "app"   (hama list shows them)\n' >&2
+exit 1

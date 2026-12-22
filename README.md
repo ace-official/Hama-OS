@@ -1,6 +1,6 @@
 # Hama OS
 
-Kod adı: **Ivy Isle** · Arayüz: **Orbit**
+Kod adı: **Project 2** · Arayüz: **Orbit**
 
 HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 26.04 tabanı (eski kurulumlar 24.04'te kalır, Ayarlar > Güncellemeler'den isteğe bağlı yükseltilir), Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
 
@@ -66,6 +66,19 @@ sudo update-grub
 ```
 
 Boş alan açmak için mevcut bölümü küçültmen gerekiyorsa bunu kurulumdan önce GParted ile yap (kullanımdaki bölüm küçültülemez; GParted'ı başka bir canlı USB'den çalıştır).
+
+## Açılış menüsü: Developer ve Recovery
+
+Açılış menüsü (GRUB) sistem dili ne olursa olsun İngilizcedir. Bilgisayar açılırken birkaç saniye görünür.
+
+**Hama OS Developer** sistemi ayrı bir katmanda açar (`hama.dev=1`). Alt katman normal Hama OS'tur ve değişmez; Developer'da terminalle ya da arayüzle yapılan her değişiklik diskteki `/.hama-dev` katmanına yazılır, normal açılışta görünmez.
+
+- Terminal uygulaması yönetici hesabının şifresiyle root olarak açılır.
+- `apt`, `dpkg`, `snap`, `flatpak`, `pip`, `npm` gibi kurucular kapalıdır; `/usr` salt okunurdur ve geri kalan her yer `noexec` bağlanır. Uygulama yalnızca mağazadan kurulur: `hama install "uygulama"` (`hama list`, `hama search`, `hama remove`, `hama open`).
+- `hama reset` Developer'ı bir sonraki açılışta sıfırlar. Hama OS güncellenince Developer'daki sistem değişiklikleri silinir, kişisel dosyalar kalır.
+- Sistemdeki yorumlayıcılarla (`python3`, `bash`) yazılan betikler çalışır; bunlar engellenmez.
+
+**Hama Recovery** internete bağlanıp (Wi-Fi ya da Ethernet) son kararlı sürümü kurar, tarayıcı da içerir. Dosyalar, hesaplar ve ayarlar kalır. Diske kurulumda kendi bölümüne (`HAMA_RECOVERY`, salt okunur) yazılır ve güncellemeler ona dokunmaz. Ayrı bölüm "Tüm disk" ve "Boş alan" kurulumlarında, Hama OS'a en az 20 GB kalıyorsa oluşturulur. Eski kurulumlarda ve bölüme kurulumda Recovery sistemin içinden açılır. Canlı USB'nin menüsünde de vardır.
 
 ## Güncellemeler
 

@@ -12,7 +12,7 @@
 .nt-q input{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;outline:none}
 .nt-new{width:36px;height:36px;border-radius:6px;border:0;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center;cursor:pointer;flex:none}
 .nt-new svg{width:18px;height:18px}
-.nt-list{flex:1;min-height:0;overflow:auto;padding:2px 8px 10px;scrollbar-width:thin}
+.nt-list{flex:1;min-height:0;overflow:auto;padding:2px 8px 10px}
 .nt-sec{font-size:12px;opacity:.6;padding:10px 8px 4px}
 .nt-it{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:9px 10px;border-radius:6px;cursor:pointer}
 .nt-it:hover{background:var(--w-field)}
@@ -32,7 +32,7 @@
 .nt-ib.nt-back{display:none}
 .nt-save{height:34px;padding:0 16px;border-radius:6px;border:0;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer;margin-left:4px;flex:none}
 .nt-save.done{background:var(--w-field);color:inherit}
-.nt-ed{flex:1;min-height:0;width:100%;border:0;resize:none;background:none;color:inherit;padding:18px 24px;font:var(--nt-fs,15px)/1.65 var(--font);outline:none;display:block;scrollbar-width:thin}
+.nt-ed{flex:1;min-height:0;width:100%;border:0;resize:none;background:none;color:inherit;padding:18px 24px;font:var(--nt-fs,15px)/1.65 var(--font);outline:none;display:block}
 .nt-ed::placeholder{color:inherit;opacity:.4}
 .nt-foot{display:flex;gap:14px;padding:6px 24px 10px;font-size:12px;opacity:.55;flex-wrap:wrap}
 .nt-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px 40px;font-size:15px;opacity:.5}
@@ -108,18 +108,28 @@
     }
     function status(n) {
       if (!n.file) return '';
+      if (n.gone) return t('Dosya silinmiş');
       return n.fdirty ? t('Dosyaya kaydedilmedi') : base(n.file);
     }
     function syncBar() {
       const n = cur(); if (!n) return;
       const st = main.querySelector('.nt-st'), sv = main.querySelector('.nt-save'), pin = main.querySelector('[data-a="pin"]');
       if (st) { st.textContent = status(n); st.title = n.file || ''; }
-      if (sv) { const done = n.file && !n.fdirty; sv.classList.toggle('done', !!done); sv.textContent = done ? t('Kaydedildi') : t('Kaydet'); }
+      if (sv) { const done = n.file && !n.fdirty && !n.gone; sv.classList.toggle('done', !!done); sv.textContent = done ? t('Kaydedildi') : t('Kaydet'); }
       if (pin) { pin.classList.toggle('on', !!n.pin); pin.title = n.pin ? t('Sabitlemeyi kaldır') : t('Sabitle'); }
       const f = main.querySelector('.nt-foot'); if (f) f.innerHTML = counts(n);
       UI.setTitle && UI.setTitle(n.text.trim() ? title(n) : '');
     }
 
+    // Kaydedilen dosya sonradan silinmiş ya da taşınmış olabilir (Dosyalar, Hama Security): "Kaydedildi" görünmesin
+    async function checkFile() {
+      const n = cur(); if (!n || !n.file || !H || !H.fsInfo) return;
+      const p = n.file; let i; try { i = await H.fsInfo(p); } catch { return; }
+      const gone = !i || !!i.dir;
+      if (n.file !== p || gone === !!n.gone) return;
+      if (gone) n.gone = true; else delete n.gone;
+      store(); if (cur() === n) syncBar();
+    }
     function renderMain(focus) {
       const n = cur();
       root.classList.toggle('nt-open', !!n);
@@ -145,7 +155,7 @@
         c.text = ed.value; c.at = Date.now(); if (c.file) c.fdirty = true;
         later(); syncBar(); renderList();
       });
-      syncBar();
+      syncBar(); checkFile();
       if (focus) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
     }
 
@@ -172,8 +182,10 @@
         p = r.path;
       }
       const ok = await H.fsWrite(p, n.text || '').catch(() => false);
+      // Dosyanın klasörü de silinmiş: yeni yer sorulur
+      if (!ok && n.gone && !as) { saveFile(true); return; }
       if (!ok) { UI.errBox(t('Kaydedilemedi'), t('Dosyaya yazılamadı.')); return; }
-      n.file = p; n.fdirty = false; store(); syncBar();
+      n.file = p; n.fdirty = false; delete n.gone; store(); syncBar();
       UI.hint && UI.hint(`${base(p)} ${t('kaydedildi')}`);
       if (ed) ed.focus();
     }
@@ -184,7 +196,7 @@
       const txt = await H.fsRead(p, 'text').catch(() => null);
       if (txt === null) { UI.errBox(t('Dosya açılamadı'), t('Dosya okunamadı ya da 2 MB\'tan büyük.')); return; }
       const ex = D.notes.find((n) => n.file === p);
-      if (ex) { ex.text = txt; ex.fdirty = false; ex.at = Date.now(); select(ex.id, true); return; }
+      if (ex) { ex.text = txt; ex.fdirty = false; delete ex.gone; ex.at = Date.now(); select(ex.id, true); return; }
       const n = { id: uid(), text: txt, created: Date.now(), at: Date.now(), file: p };
       D.notes.push(n); select(n.id, true);
     }
@@ -238,7 +250,9 @@
     // Kapanırken bekleyen değişiklik hemen yazılır; notlar zaten saklandığı için soru sorulmaz
     UI.beforeClose && UI.beforeClose(async () => { dropEmpty(null); store(); return true; });
     window.addEventListener('beforeunload', store);
-    UI.onClose && UI.onClose(() => window.removeEventListener('beforeunload', store));
+    const chk = setInterval(() => { if (!document.hidden) checkFile(); }, 3000);
+    window.addEventListener('focus', checkFile);
+    UI.onClose && UI.onClose(() => { clearInterval(chk); window.removeEventListener('focus', checkFile); window.removeEventListener('beforeunload', store); });
 
     if (D.sel && !cur()) D.sel = null;
     if (!D.sel && D.notes.length) D.sel = D.notes.slice().sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at)[0].id;

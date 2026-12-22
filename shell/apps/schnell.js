@@ -47,7 +47,7 @@ body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{widt
 .sch-empty .big svg{width:44px;height:44px}.sch-empty b{font-size:19px;font-weight:500}.sch-empty p{margin:0;opacity:.75;max-width:420px;line-height:1.5}
 .sch-empty .row{display:flex;gap:10px}
 .sch-set{position:absolute;inset:0;background:rgba(10,6,20,.35);display:grid;place-items:center;z-index:5}
-.sch-set form{width:min(460px,92%);background:var(--w-card);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);color:var(--w-fg)}
+.sch-set form{width:min(460px,92%);background:var(--w-card);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);color:var(--w-fg)}
 .sch-set h3{margin:0;font-size:18px;font-weight:500}.sch-set label{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .sch-set label span{opacity:.85}.sch-set .tin{width:150px}.sch-set select.tin{width:190px}
 .sch-set .row{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}

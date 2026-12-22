@@ -1,0 +1,59 @@
+#!/bin/sh
+# Hama OS: açılış menüsüne "Hama OS Developer" ve "Hama Recovery" ekler.
+#  Developer: hama.dev=1. initramfs (scripts/local-bottom/hama-dev) sistemi ayrı bir katmanda açar; normal sürüm değişmez.
+#  Recovery:  kendi disk bölümünden açılır (/etc/hama/recovery içindeki UUID). Bölümü olmayan kurulumlarda sistemin içinden.
+# Bir sorun olursa menüye hiçbir şey eklenmez (açılış menüsü bozulmaz).
+set -e
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+H=/opt/hama
+RID=$(sed -n 's/^UUID=\([0-9a-fA-F-]\{36\}\)$/\1/p' /etc/hama/recovery 2>/dev/null | head -n 1)
+
+head_() { # başlık kimlik
+  echo "menuentry '$(echo "$1" | grub_quote)' --class hama --class gnu-linux --class os \$menuentry_id_option '$2' {"
+  echo "	load_video"
+  echo "	insmod gzio"
+}
+
+# En yeni çekirdek (10_linux ile aynı sıralama)
+linux=$(for f in /boot/vmlinuz-*; do [ -f "$f" ] && echo "$f"; done | grep -v '\.old$' | version_sort -r | head -n 1)
+version=${linux#/boot/vmlinuz-}
+if [ "x${GRUB_DEVICE_UUID}" = "x" ] || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ]; then
+  ROOTDEV=${GRUB_DEVICE}
+else
+  ROOTDEV=UUID=${GRUB_DEVICE_UUID}
+fi
+OK=1
+[ -n "$linux" ] && [ -f "/boot/initrd.img-$version" ] && [ -n "$ROOTDEV" ] || OK=0
+
+own() { # başlık kimlik ek-parametreler: kurulu sistemin çekirdeğiyle açılan seçenek
+  head_ "$1" "$2"
+  prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | grub_add_tab
+  rel=$(make_system_path_relative_to_its_root /boot)
+  echo "	linux	${rel}/vmlinuz-${version} root=${ROOTDEV} ro ${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT} $3"
+  echo "	initrd	${rel}/initrd.img-${version}"
+  echo "}"
+}
+
+if [ $OK = 1 ] && [ -f "$H/shell/apps/terminal.js" ] && [ -x /etc/initramfs-tools/scripts/local-bottom/hama-dev ]; then
+  echo "Hama OS Developer" >&2
+  own "Hama OS Developer" hama-dev "hama.dev=1"
+fi
+
+if [ -n "$RID" ] && [ -e "/dev/disk/by-uuid/$RID" ]; then
+  echo "Hama Recovery (ayrı bölüm)" >&2
+  head_ "Hama Recovery" hama-recovery
+  echo "	insmod part_gpt"
+  echo "	insmod part_msdos"
+  echo "	insmod ext2"
+  echo "	search --no-floppy --fs-uuid --set=root $RID"
+  echo "	linux	/hama-recovery/vmlinuz boot=casper live-media=/dev/disk/by-uuid/$RID live-media-path=hama-recovery nopersistent noprompt quiet splash loglevel=3 hama.recovery=1 systemd.unit=hama-recovery.target"
+  echo "	initrd	/hama-recovery/initrd"
+  echo "}"
+elif [ $OK = 1 ] && [ -f "$H/recovery/main.js" ]; then
+  echo "Hama Recovery (sistemin içinden)" >&2
+  own "Hama Recovery" hama-recovery "hama.recovery=1 systemd.unit=hama-recovery.target"
+fi

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Hama Security ayarları (root). hama-security@<isteyen kullanıcı>.service başlatır.
 # İstek: /run/user/<uid>/hama-security satırları: işlem (fw|rt|update), on|off
+#   rm (off + 3. satır: base64 yol): kullanıcının silemediği zararlı dosyayı siler (yalnız ev klasörü ve /media)
 #   fw: güvenlik duvarı (ufw), rt: indirilenleri kendiliğinden tarama, update: virüs tanımlarını şimdi güncelle
 # Korumayı açmak serbest; kapatmak yönetici olmayı ve son 5 dakikadaki şifre onayını ister (canlı USB hariç).
 # Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 8 başarısız, 9 kurulu değil, 10 şifre gerekli
@@ -13,7 +14,7 @@ RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
 [ "$RUID" -ge 1000 ] || exit 3
 F=/run/user/$RUID/hama-security
 [ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
-mapfile -t L < <(head -c 1024 "$F"); rm -f "$F"
+mapfile -t L < <(head -c 8192 "$F"); rm -f "$F"
 OP=${L[0]:-}; V=${L[1]:-}
 [[ $V == on || $V == off ]] || exit 4
 . /usr/local/lib/hama/auth.sh
@@ -35,6 +36,23 @@ case "$OP" in
     # Yeniden başlayınca hemen yeni tanımları denetler
     systemctl enable clamav-freshclam.service >/dev/null 2>&1
     systemctl restart --no-block clamav-freshclam.service || exit 8 ;;
+  rm)
+    [ "$V" = off ] || exit 4
+    # Yol parça parça, bağlantı izlenmeden açılır: araya konan bir bağlantı root'a başka dosya sildiremez
+    P64=${L[2]:-} H=$(getent passwd "$REQ" | cut -d: -f6) U=$REQ python3 -I - <<'PY' || exit 8
+import base64, os, stat, sys
+p = base64.b64decode(os.environ['P64'])
+home = os.fsencode(os.environ['H']); media = b'/media/'
+if not p.startswith(b'/') or b'\0' in p or os.path.normpath(p) != p: sys.exit(1)
+if not (len(home) > 1 and p.startswith(home + b'/')) and not p.startswith(media): sys.exit(1)
+parts = p.split(b'/')[1:]
+d = os.open(b'/', os.O_RDONLY | os.O_DIRECTORY)
+for x in parts[:-1]:
+    n = os.open(x, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=d); os.close(d); d = n
+if not stat.S_ISREG(os.stat(parts[-1], dir_fd=d, follow_symlinks=False).st_mode): sys.exit(1)
+os.unlink(parts[-1], dir_fd=d)
+PY
+    ;;
   *) exit 4 ;;
 esac
 [ "$V" = off ] && echo "$(date) $REQ kapattı: $OP" >> "$LOG"

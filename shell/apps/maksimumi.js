@@ -19,7 +19,7 @@ body.tablet .mx-ib{height:44px;min-width:44px}body.tablet .mx-tabs button{paddin
 .mx-empty .big{width:64px;height:64px;display:grid;place-items:center;opacity:.45}
 .mx-empty .big svg{width:56px;height:56px}.mx-empty b{font-size:19px;font-weight:500}.mx-empty p{margin:0;opacity:.75;max-width:420px;line-height:1.5}.mx-empty .row{display:flex;gap:10px}
 .mx-empty .sbtn.ghost{color:#f1eef8;border-color:rgba(255,255,255,.3)}
-.mx-msg{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(20,16,32,.82);color:#fff;padding:8px 16px;border-radius:18px;font-size:12.5px;backdrop-filter:blur(8px);display:flex;gap:10px;align-items:center}
+.mx-msg{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(20,16,32,.82);color:#fff;padding:8px 16px;border-radius:var(--r);font-size:12.5px;backdrop-filter:blur(8px);display:flex;gap:10px;align-items:center}
 .mx-msg i{display:block;width:120px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.mx-msg i b{display:block;height:100%;background:#fff;width:0;transition:width .2s}
 .mx-views{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;background:rgba(20,16,32,.6);backdrop-filter:blur(8px);padding:5px;border-radius:12px}
 .mx-views button{width:34px;height:30px;border-radius:7px;color:#fff;font-size:11.5px;font-weight:500}.mx-views button:hover{background:rgba(255,255,255,.15)}

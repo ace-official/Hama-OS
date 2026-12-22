@@ -39,3 +39,5 @@ libglib2.0-bin
 # Mobil modem (SIM, 1.4.1): ModemManager ve operatör APN listesi
 modemmanager
 mobile-broadband-provider-info
+# Açılış ekranı: yazı bileşeni olmadan Plymouth çöküyor, ekrana yazı dökülüyordu
+plymouth-label

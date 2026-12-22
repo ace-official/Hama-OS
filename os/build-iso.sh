@@ -119,6 +119,10 @@ cp -a "$ROOT_DIR/shell" "$CHROOT/opt/hama/shell"
 mkdir -p "$CHROOT/opt/hama/runtime"
 cp "$ROOT_DIR/runtime/"*.js "$ROOT_DIR/runtime/package.json" "$CHROOT/opt/hama/runtime/"
 cp "$ROOT_DIR/VERSION" "$CHROOT/opt/hama/VERSION"
+# Hama Recovery: kurulumda bu imaj ayrı bir disk bölümüne kopyalanır (hama-install)
+rm -rf "$CHROOT/opt/hama/recovery"; cp -a "$ROOT_DIR/recovery" "$CHROOT/opt/hama/recovery"
+install -m 755 "$ROOT_DIR/os/rootfs/usr/local/sbin/hama-update" "$CHROOT/opt/hama/recovery/hama-update"
+in_chroot systemd-sysusers /etc/sysusers.d/hama.conf
 mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state; chmod 1777 "$CHROOT/opt/hama/state"
 install -d -m 1777 "$CHROOT/var/lib/hama/profiles"
 
@@ -146,6 +150,8 @@ ls "$CHROOT"/lib/modules/*/updates/dkms/wl.ko* >/dev/null 2>&1 || { echo "Broadc
 # 6) Açılış imajı
 log "initramfs güncelleniyor"
 rm -f "$CHROOT/usr/sbin/policy-rc.d"
+# USB'de paket deposu yok: casper açılışta boşuna 'apt-get update' çalıştırıp internetsizken bekletiyordu (Recovery'de de)
+rm -f "$CHROOT/usr/share/initramfs-tools/scripts/casper-bottom/41apt_build_cache_cdrom"
 in_chroot update-initramfs -u -k all
 # DNS: NetworkManager systemd-resolved kullanır; resolv.conf onun adresini göstermeli
 rm -f "$CHROOT/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$CHROOT/etc/resolv.conf"
@@ -170,7 +176,11 @@ insmod all_video
 set menu_color_normal=light-gray/black
 set menu_color_highlight=white/magenta
 menuentry "Hama OS" {
-  linux /casper/vmlinuz boot=casper quiet splash noprompt locale=en_US.UTF-8 keyboard-configuration/layoutcode=us ---
+  linux /casper/vmlinuz boot=casper quiet splash loglevel=3 noprompt locale=en_US.UTF-8 keyboard-configuration/layoutcode=us ---
+  initrd /casper/initrd
+}
+menuentry "Hama Recovery" {
+  linux /casper/vmlinuz boot=casper quiet splash loglevel=3 noprompt hama.recovery=1 systemd.unit=hama-recovery.target ---
   initrd /casper/initrd
 }
 menuentry "Hama OS (safe graphics)" {

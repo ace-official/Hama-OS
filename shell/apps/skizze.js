@@ -20,7 +20,7 @@
 .sk-stage{position:relative;overflow:hidden;background:color-mix(in srgb,var(--w-bg) 80%,#000);min-width:0;touch-action:none}
 .sk-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .sk-stage.nocur canvas{cursor:none}.sk-stage.cross canvas{cursor:crosshair}.sk-stage.grab canvas{cursor:grab}.sk-stage.grabbing canvas{cursor:grabbing}
-.sk-busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--w-card);padding:7px 14px;border-radius:18px;box-shadow:var(--shadow);font-size:12.5px}
+.sk-busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--w-card);padding:7px 14px;border-radius:var(--r);box-shadow:var(--shadow);font-size:12.5px}
 .sk-panel{border-left:1px solid var(--w-line);background:var(--w-side);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
 .sk-sec{padding:12px 14px;border-bottom:1px solid var(--w-line)}.sk-sec h4{margin:0 0 10px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;opacity:.65;display:flex;align-items:center;gap:6px}
 .sk-sv{position:relative;height:138px;border-radius:8px;overflow:hidden;touch-action:none;cursor:crosshair}
@@ -48,7 +48,7 @@
 .sk-lprop label{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sk-lprop input[type=range]{flex:1;min-width:0}.sk-lprop select{width:132px}
 .sk-dlg{position:absolute;inset:0;display:grid;place-items:center;z-index:6}
-.sk-dlg form{width:min(430px,92%);background:var(--w-card);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.28),0 0 0 1px var(--w-line)}
+.sk-dlg form{width:min(430px,92%);background:var(--w-card);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.28),0 0 0 1px var(--w-line)}
 .sk-dlg h3{margin:0 0 2px;font-size:18px;font-weight:500}.sk-dlg label{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .sk-dlg .tin{width:190px}.sk-dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.sk-dlg small{opacity:.7;line-height:1.45}
 .sk-pre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}

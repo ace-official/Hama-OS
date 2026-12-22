@@ -25,7 +25,7 @@ body.tablet .fg-ib{height:44px;min-width:44px}body.tablet .fg-tools .fg-ib{width
 .fg-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
 .fg-empty .big{width:64px;height:64px;display:grid;place-items:center;opacity:.45}
 .fg-empty .big svg{width:56px;height:56px}.fg-empty b{font-size:19px;font-weight:500}.fg-empty p{margin:0;opacity:.75;max-width:380px;line-height:1.5}.fg-empty .row{display:flex;gap:10px}
-.fg-busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--w-card);padding:7px 14px;border-radius:18px;box-shadow:var(--shadow);font-size:12.5px}
+.fg-busy{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--w-card);padding:7px 14px;border-radius:var(--r);box-shadow:var(--shadow);font-size:12.5px}
 .fg-panel{border-left:1px solid var(--w-line);background:var(--w-card);display:flex;flex-direction:column;min-height:0}
 .fg-hist{height:86px;margin:12px 14px 6px;border-radius:8px;background:var(--w-field);display:block;width:calc(100% - 28px)}
 .fg-tabs{display:flex;gap:2px;padding:6px 10px;border-bottom:1px solid var(--w-line)}
@@ -50,7 +50,7 @@ body.tablet .fg-ib{height:44px;min-width:44px}body.tablet .fg-tools .fg-ib{width
 .fg-f{display:flex;flex-direction:column;gap:8px;margin-top:8px}.fg-f label{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:8px}
 .fg-f textarea{min-height:60px;resize:vertical;font:inherit}
 .fg-dlg{position:absolute;inset:0;background:rgba(10,6,20,.4);display:grid;place-items:center;z-index:6}
-.fg-dlg form{width:min(400px,92%);background:var(--w-card);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+.fg-dlg form{width:min(400px,92%);background:var(--w-card);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
 .fg-dlg h3{margin:0 0 2px;font-size:18px;font-weight:500}.fg-dlg label{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .fg-dlg .tin{width:170px}.fg-dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.fg-dlg small{opacity:.7}
 `;

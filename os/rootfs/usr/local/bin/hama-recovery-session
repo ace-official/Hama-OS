@@ -1,0 +1,23 @@
+#!/bin/sh
+# Hama Recovery ekranı (hama-recovery kullanıcısı, tty1). -s verilmez: buradan yazı ekranına (tty) geçilemez.
+export HOME=/run/hama-recovery XDG_SESSION_TYPE=wayland ELECTRON_OZONE_PLATFORM_HINT=wayland LANG=C.UTF-8 GSETTINGS_BACKEND=memory
+[ -r /run/hama-recovery-info/env ] && . /run/hama-recovery-info/env
+export TZ XKB_DEFAULT_LAYOUT="${XKB_DEFAULT_LAYOUT:-us}" XKB_DEFAULT_VARIANT="${XKB_DEFAULT_VARIANT:-}"
+[ -n "${TZ:-}" ] || unset TZ
+HAMA_SCALE=$(hama-scale --auto 2>/dev/null || echo 1); export HAMA_SCALE
+export XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24
+if systemd-detect-virt -q -v 2>/dev/null; then export WLR_NO_HARDWARE_CURSORS=1; fi
+A=${HAMA_DIR:-/opt/hama}
+# Ekran açılamazsa sırayla: Hama'nın ekran sunucusu, yedeği, cage, en son yazılımla çizim
+for try in hama-comp hama-cage cage soft; do
+  c=$try; x=""
+  if [ "$try" = soft ]; then c=cage; export WLR_RENDERER=pixman; x=--disable-gpu; fi
+  command -v "$c" >/dev/null || continue
+  case "$c" in hama-comp) export HAMA_NATIVE_SCALE=1 ;; *) export HAMA_NATIVE_SCALE=0 ;; esac
+  rm -f "$HOME/shown"
+  "$c" -- "$A/electron/electron" "$A/recovery" --ozone-platform=wayland --enable-features=UseOzonePlatform --user-data-dir="$HOME/data" $x
+  # Bir kez göründüyse aynı yöntemle yeniden açılır (servis yeniden başlatır)
+  [ -e "$HOME/shown" ] && exit 0
+  echo "Hama Recovery: $try ile açılamadı"
+done
+sleep 5

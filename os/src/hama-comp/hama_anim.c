@@ -209,10 +209,10 @@ fresh_stop(struct hama_client *c)
  * seferinde farklı bir renk koyar; o renk gelen karede görülünce değişiklik de kesin o karededir. Renk okunamazsa
  * (desteklenmeyen biçim) istekten sonraki ilk kare kabul edilir. */
 static int
-shell_corner(struct wlr_surface *s, int rgb[3])
+surface_pixel(struct wlr_surface *s, double fx, double fy, int rgb[3])
 {
 	struct wlr_texture *tex = s ? wlr_surface_get_texture(s) : NULL;
-	if (!tex) {
+	if (!tex || !tex->width || !tex->height) {
 		return -1;
 	}
 	uint32_t fmt = wlr_texture_preferred_read_format(tex);
@@ -225,7 +225,7 @@ shell_corner(struct wlr_surface *s, int rgb[3])
 		.data = px,
 		.format = fmt,
 		.stride = 4,
-		.src_box = {0, 0, 1, 1},
+		.src_box = {(int)(fx * (tex->width - 1)), (int)(fy * (tex->height - 1)), 1, 1},
 	};
 	if (!wlr_texture_read_pixels(tex, &o)) {
 		return -1;
@@ -240,7 +240,7 @@ static bool
 want_match(struct hama_client *c, bool committed)
 {
 	int rgb[3];
-	if (shell_corner(c->fr_surface, rgb) < 0) {
+	if (surface_pixel(c->fr_surface, 0, 0, rgb) < 0) {
 		return committed;
 	}
 	for (int i = 0; i < 3; i++) {
@@ -543,7 +543,8 @@ cmd_snap(struct hama_client *c, const char *id, double x, double y, double w, do
 	o->born = now_ms();
 	wl_list_insert(state->overlays.prev, &o->link);
 
-	if (w <= 0 || h <= 0) {
+	bool full = w <= 0 || h <= 0;
+	if (full) {
 		x = 0;
 		y = 0;
 		w = view->wlr_surface->current.width;
@@ -551,6 +552,11 @@ cmd_snap(struct hama_client *c, const char *id, double x, double y, double w, do
 	}
 	struct snap_ctx ctx = {.o = o, .cx = view->lx + x, .cy = view->ly + y, .cw = w, .ch = h};
 	wlr_scene_node_for_each_buffer(&view->scene_tree->node, snap_piece, &ctx);
+	if (full && !state->server->covered) {
+		/* Ekran dondurulurken gerçek pencereler de görüntüye girer; yoksa kabuk bir panel ya da pencere açarken
+		 * arkadaki uygulama pencereleri animasyon boyunca kayboluyordu */
+		wlr_scene_node_for_each_buffer(&state->server->rivo_tree->node, snap_piece, &ctx);
+	}
 	o->bw = w;
 	o->bh = h;
 	o->x = ctx.cx;
@@ -860,6 +866,24 @@ open_size_ok(struct cg_view *v)
 	return w > 0 && h > 0 && abs(w - box.width) <= 2 && abs(h - box.height) <= 2;
 }
 
+/* Hama uygulama penceresi: Chromium ilk karede sayfayı henüz çizmemiş oluyor ve içi simsiyah geliyordu (pencere önce
+ * siyah açılıp sonra doluyordu). Bakılan noktaların hepsi tam siyahsa içerik daha gelmemiştir. */
+static bool
+page_blank(struct cg_view *v)
+{
+	static const double at[][2] = {{.02, .02}, {.98, .02}, {.5, .5}, {.02, .98}, {.98, .98}, {.3, .2}};
+	if (!v->happ || !v->wlr_surface) {
+		return false;
+	}
+	for (size_t i = 0; i < sizeof(at) / sizeof(at[0]); i++) {
+		int c[3];
+		if (surface_pixel(v->wlr_surface, at[i][0], at[i][1], c) < 0 || c[0] > 2 || c[1] > 2 || c[2] > 2) {
+			return false;
+		}
+	}
+	return true;
+}
+
 static void
 open_wait_end(struct cg_view *v, bool animate)
 {
@@ -884,7 +908,13 @@ open_wait_commit(struct wl_listener *listener, void *data)
 {
 	(void)data;
 	struct open_wait *w = wl_container_of(listener, w, commit);
-	if (w->sized) {
+	if (w->v->happ) {
+		if (open_size_ok(w->v) && !page_blank(w->v)) {
+			open_wait_end(w->v, true);
+		} else {
+			schedule_frames();
+		}
+	} else if (w->sized) {
 		open_wait_end(w->v, true);
 	} else if (open_size_ok(w->v)) {
 		/* X11 programı yeni boyuttaki ilk karede henüz içeriğini çizmemiş olur */
@@ -912,7 +942,7 @@ hama_anim_view_open(struct cg_view *v)
 		return;
 	}
 	hama_anim_view_cancel(v);
-	if (open_size_ok(v)) {
+	if (open_size_ok(v) && !page_blank(v)) {
 		open_now(v);
 		return;
 	}
@@ -926,7 +956,7 @@ hama_anim_view_open(struct cg_view *v)
 	wl_signal_add(&v->wlr_surface->events.commit, &w->commit);
 	w->timer = wl_event_loop_add_timer(wl_display_get_event_loop(state->server->wl_display), open_wait_timeout, v);
 	if (w->timer) {
-		wl_event_source_timer_update(w->timer, 250);
+		wl_event_source_timer_update(w->timer, v->happ ? 700 : 250);
 	}
 	v->open_wait = w;
 	hama_wm_view_veil(v, true);

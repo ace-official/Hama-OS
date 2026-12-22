@@ -7,11 +7,13 @@
 .ck-tabs{display:flex;justify-content:center;gap:4px;padding:12px 12px 8px;flex:none}
 .ck-tab{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--r);border:0;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer;opacity:.78}
 .ck-tab svg{width:18px;height:18px}.ck-tab:hover{background:var(--w-field);opacity:1}
-.ck-tab.on{background:var(--fill);color:var(--fill-fg);opacity:1}
+.ck-tab.on{background:var(--soft-h);color:var(--ink);opacity:1;font-weight:500}
 @container (max-width:520px){.ck-tab span{display:none}.ck-tab{padding:0 14px}}
-.ck-page{flex:1;min-height:0;overflow:auto;padding:6px 22px 22px;scrollbar-width:thin}
+.ck-page{flex:1;min-height:0;overflow:auto;padding:6px 22px 22px}
 .ck-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
-.ck-head h2{margin:0;font-size:22px;font-weight:500}.ck-head small{display:block;font-size:12.5px;opacity:.68;margin-top:2px}
+.ck-head h2{margin:0;font-size:22px;font-weight:500}.ck-head small{display:block;font-size:13.5px;opacity:.75}
+/* Sekmede adı yazarken başlık tekrar etmez; dar pencerede sekme yalnızca simge, başlık görünür */
+@container (min-width:520.1px){.ck-head h2{display:none}.ck-fill .ck-head{position:absolute;top:10px;right:22px;margin:0}}
 .ck-add{width:40px;height:40px;border-radius:var(--r);border:0;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center;cursor:pointer;flex:none}
 .ck-add svg{width:20px;height:20px}
 .ck-list{display:flex;flex-direction:column;gap:10px}

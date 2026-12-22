@@ -8,7 +8,7 @@
 .hv-top{position:relative;display:flex;gap:8px;align-items:center;padding:12px 16px 6px;flex:none;z-index:3}
 .hv-chips{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
 .hv-chips::-webkit-scrollbar{display:none}
-.hv-chip{height:32px;padding:0 6px 0 14px;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:4px;border:0;flex:none;cursor:pointer}
+.hv-chip{height:32px;padding:0 6px 0 14px;border-radius:var(--r);background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:4px;border:0;flex:none;cursor:pointer}
 .hv-chip:hover{background:rgba(255,255,255,.24)}
 .hv-chip.on{background:#fff;color:#1C2A43}
 .hv-chip .x{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;opacity:0}
@@ -18,11 +18,11 @@
 .hv-ib{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16);border:0;flex:none;cursor:pointer}
 .hv-ib:hover{background:rgba(255,255,255,.26)}.hv-ib svg{width:18px;height:18px}
 .hv-ib.spin svg{animation:hvSpin .9s linear infinite}
-.hv-seg{display:flex;background:rgba(255,255,255,.16);border-radius:17px;padding:3px;flex:none}
-.hv-seg button{height:28px;min-width:38px;border-radius:14px;border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.hv-seg{display:flex;background:rgba(255,255,255,.16);border-radius:var(--r);padding:3px;flex:none}
+.hv-seg button{height:28px;min-width:38px;border-radius:var(--r);border:0;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer}
 .hv-seg button.on{background:#fff;color:#1C2A43}
-.hv-find{position:absolute;top:52px;right:16px;width:min(360px,calc(100% - 32px));background:#fff;color:#1F2633;border-radius:20px;box-shadow:0 10px 30px rgba(10,20,40,.28);padding:8px;z-index:5}
-.hv-find input{width:100%;height:42px;border-radius:14px;border:0;background:#EEF2F7;padding:0 14px;font:inherit;font-size:14.5px;color:inherit;outline:none;box-sizing:border-box}
+.hv-find{position:absolute;top:52px;right:16px;width:min(360px,calc(100% - 32px));background:#fff;color:#1F2633;border-radius:var(--r);box-shadow:0 10px 30px rgba(10,20,40,.28);padding:8px;z-index:5}
+.hv-find input{width:100%;height:42px;border-radius:var(--r);border:0;background:#EEF2F7;padding:0 14px;font:inherit;font-size:14.5px;color:inherit;outline:none;box-sizing:border-box}
 .hv-find input:focus{box-shadow:inset 0 0 0 2px var(--btn)}
 .hv-res{max-height:280px;overflow:auto;margin-top:4px}
 .hv-res button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:12px;font:inherit;color:inherit;cursor:pointer}
@@ -30,7 +30,7 @@
 .hv-res small{display:block;opacity:.62;font-size:12px;margin-top:1px}
 .hv-res p{margin:10px 12px;opacity:.65;font-size:13px}
 .hv-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.hv-main{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 22px 18px;z-index:1;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+.hv-main{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;padding:0 22px 18px;z-index:1;scrollbar-color:rgba(255,255,255,.3) transparent}
 .hv-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:196px}
 .hv-now{min-width:0}
 .hv-city{font-size:21px;font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -40,7 +40,7 @@
 .hv-hl{opacity:.82;margin-top:3px;font-variant-numeric:tabular-nums}
 .hv-scene{position:relative;width:230px;height:178px;flex:none}
 .hv-scene>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.hv-card{background:rgba(255,255,255,.14);border-radius:22px;padding:12px 16px 10px;margin-top:12px}
+.hv-card{background:rgba(255,255,255,.14);border-radius:calc(var(--r) + 4px);padding:12px 16px 10px;margin-top:12px}
 .hv-card h4{margin:0 0 6px;font-size:12.5px;font-weight:500;opacity:.78;display:flex;align-items:center;gap:6px}
 .hv-card h4 svg{width:15px;height:15px}
 .hv-hours{display:flex;overflow-x:auto;margin:0 -8px;padding-bottom:4px;scrollbar-width:none}
@@ -58,7 +58,7 @@
 .hv-bar i{position:absolute;top:0;bottom:0;border-radius:3px}
 .hv-bar b{position:absolute;top:-2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.18)}
 .hv-det{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.hv-d{background:rgba(255,255,255,.14);border-radius:20px;padding:12px 14px;min-height:84px;box-sizing:border-box}
+.hv-d{background:rgba(255,255,255,.14);border-radius:var(--r);padding:12px 14px;min-height:84px;box-sizing:border-box}
 .hv-d h5{margin:0;font-size:12.5px;font-weight:500;opacity:.78;display:flex;align-items:center;gap:6px}
 .hv-d h5 svg{width:15px;height:15px}
 .hv-d .v{font-size:24px;margin-top:6px;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
@@ -67,12 +67,12 @@
 .hv-uv{height:5px;border-radius:3px;margin-top:8px;position:relative;background:linear-gradient(90deg,#6FD36F,#F5D94A,#F5A34A,#EE5A4A,#A65BD6)}
 .hv-uv b{position:absolute;top:-2.5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.2)}
 .hv-foot{margin-top:14px;font-size:12px;opacity:.7;text-align:center}
-.hv-err{margin-top:10px;background:rgba(0,0,0,.22);border-radius:14px;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
+.hv-err{margin-top:10px;background:rgba(0,0,0,.22);border-radius:var(--r);padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
 .hv-err button{margin-left:auto;border:0;border-radius:12px;padding:5px 12px;background:#fff;color:#1C2A43;font:inherit;font-size:12.5px;cursor:pointer}
 .hv-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;z-index:1}
 .hv-empty .hv-scene{width:200px;height:150px}
 .hv-empty b{font-size:20px;font-weight:500}.hv-empty p{margin:0;opacity:.82;max-width:330px}
-.hv-empty button{margin-top:6px;border:0;border-radius:20px;height:40px;padding:0 20px;background:#fff;color:#1C2A43;font:inherit;font-weight:500;cursor:pointer}
+.hv-empty button{margin-top:6px;border:0;border-radius:var(--r);height:40px;padding:0 20px;background:#fff;color:#1C2A43;font:inherit;font-weight:500;cursor:pointer}
 @container (max-width:700px){.hv-cols{grid-template-columns:minmax(0,1fr)}.hv-temp{font-size:80px}.hv-scene{width:180px;height:140px}}
 @container (max-width:460px){.hv-hero .hv-scene{display:none}}
 .hv-in{animation:hvIn .45s cubic-bezier(.2,.7,.2,1) both}

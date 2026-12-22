@@ -31,6 +31,8 @@ polkitd
 dbus-user-session
 # Açılış ekranı
 plymouth
+# Yazı bileşeni olmadan Plymouth açılışta çöküyor, ekrana yazı dökülüyordu
+plymouth-label
 # Wi-Fi: Broadcom (MacBook vb.) sürücüsü, çekirdeğe göre derlenir (26.04: bcmwl-kernel-source yerine)
 linux-headers-generic
 dkms

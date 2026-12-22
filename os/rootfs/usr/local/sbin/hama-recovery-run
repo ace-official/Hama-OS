@@ -1,0 +1,77 @@
+#!/bin/bash
+# Hama Recovery'nin root işleri (hama-recovery.service ve hama-recovery-update.service).
+#  info:   kurulu Hama OS'u bulur; sürümünü, klavye düzenini ve saat dilimini /run/hama-recovery-info'ya yazar
+#  update: son kararlı (Stable) sürümü kurar. Kişisel dosyalara, hesaplara ve ayarlara dokunmaz.
+# İki açılış biçimi: kendi disk bölümünden ya da USB'den (casper; kurulu sistem /mnt/hama'ya bağlanır) ve kurulu sistemin içinden.
+set -uo pipefail
+export LC_ALL=C
+# Kurtarmanın kendi güncelleyicisi: kurulu sistemdeki eski ya da bozulmuş olabilir
+UPD=/opt/hama/recovery/hama-update; [ -f $UPD ] || UPD=/usr/local/sbin/hama-update
+I=/run/hama-recovery-info; S=/run/hama-update; T=/mnt/hama
+mkdir -p "$I" "$S"; chmod 755 "$I" "$S"
+status() { printf '{"state":"%s","step":"%s","percent":%s,"version":""}\n' "$1" "$2" "${3:-0}" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
+grep -qw hama.recovery=1 /proc/cmdline || { echo "Hama Recovery açılışı değil"; exit 1; }
+LIVE=0; grep -qw boot=casper /proc/cmdline && LIVE=1
+
+# Kurulu Hama OS'un bölümü. Birden çoksa bu kurtarma bölümünü kaydetmiş olan (aynı kurulum) seçilir.
+MY=$(findmnt -n -o UUID /cdrom 2>/dev/null || true)
+find_root() {
+  local d t best=""
+  while read -r d t; do
+    [ "$t" = ext4 ] || [ "$t" = btrfs ] || [ "$t" = xfs ] || continue
+    findmnt -S "$d" >/dev/null && continue
+    mkdir -p "$T"; mount -o ro "$d" "$T" 2>/dev/null || continue
+    if [ -f "$T/opt/hama/VERSION" ] && [ -d "$T/etc" ]; then
+      if [ -n "$MY" ] && grep -qs "$MY" "$T/etc/hama/recovery"; then umount "$T"; echo "$d"; return; fi
+      [ -n "$best" ] || best=$d
+    fi
+    umount "$T" 2>/dev/null
+  done < <(lsblk -nrpo NAME,FSTYPE | awk 'NF==2')
+  echo "$best"
+}
+info() {
+  local R=/ dev="" v="" kl="" kv="" tz="" m=0
+  if [ $LIVE = 1 ]; then
+    dev=$(find_root)
+    if [ -n "$dev" ]; then mkdir -p "$T"; mount -o ro "$dev" "$T" && { R=$T; m=1; }; else R=""; fi
+  fi
+  if [ -n "$R" ]; then
+    v=$(tr -cd '0-9.' < "$R/opt/hama/VERSION" 2>/dev/null)
+    kl=$(sed -n 's/^XKBLAYOUT="\{0,1\}\([a-z,]*\)"\{0,1\}$/\1/p' "$R/etc/default/keyboard" 2>/dev/null | head -1)
+    kv=$(sed -n 's/^XKBVARIANT="\{0,1\}\([a-z0-9_,-]*\)"\{0,1\}$/\1/p' "$R/etc/default/keyboard" 2>/dev/null | head -1)
+    tz=$(readlink "$R/etc/localtime" | sed -n 's#.*/zoneinfo/\([A-Za-z0-9_+/-]*\)$#\1#p')
+  fi
+  [ $m = 1 ] && umount "$T"
+  printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\nTZ=%s\n' "$kl" "$kv" "$tz" > "$I/env"
+  printf '{"live":%s,"installed":"%s","device":"%s"}\n' "$([ $LIVE = 1 ] && echo true || echo false)" "$v" "$dev" > "$I/info.json"
+  chmod 644 "$I/env" "$I/info.json"
+}
+umnt() { local m; for m in sys/firmware/efi/efivars sys dev/pts dev proc run boot/efi; do umount -l "$T/$m" 2>/dev/null; done; umount "$T" 2>/dev/null || umount -l "$T" 2>/dev/null; true; }
+
+case "${1:-}" in
+  info) info ;;
+  update)
+    exec 6>/run/hama-recovery.lock; flock -n 6 || exit 0
+    status running "Hazırlanıyor" 2
+    if [ $LIVE = 0 ]; then
+      install -m 700 $UPD "$S/hama-recovery-update"   # güncelleme kendi dosyasının üstüne yazarken bozulmasın
+      HAMA_RECOVERY=1 HAMA_UPDATE_URL="" /bin/bash "$S/hama-recovery-update"; RC=$?
+      grep -qs '"state":"\(done\|error\)"' "$S/status.json" || status error "Güncelleme yarıda kaldı"
+      sync; exit $RC
+    fi
+    DEV=$(find_root)
+    [ -n "$DEV" ] || { status error "Kurulu Hama OS bulunamadı"; exit 1; }
+    status running "Disk denetleniyor" 5
+    e2fsck -p "$DEV" >/dev/null 2>&1; [ $? -lt 4 ] || { status error "Diskte onarılamayan hata var"; exit 1; }
+    mkdir -p "$T"; mount "$DEV" "$T" || { status error "Disk bağlanamadı"; exit 1; }
+    trap umnt EXIT
+    for m in dev dev/pts proc sys run; do mount --bind "/$m" "$T/$m"; done
+    [ -d /sys/firmware/efi/efivars ] && mount --bind /sys/firmware/efi/efivars "$T/sys/firmware/efi/efivars" 2>/dev/null
+    mkdir -p "$T/var/tmp"; install -m 700 $UPD "$T/var/tmp/hama-recovery-update"
+    chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C HOME=/root HAMA_RECOVERY=1 /bin/bash /var/tmp/hama-recovery-update
+    RC=$?
+    rm -f "$T/var/tmp/hama-recovery-update"
+    grep -qs '"state":"\(done\|error\)"' "$S/status.json" || status error "Güncelleme yarıda kaldı"
+    sync; exit $RC ;;
+  *) exit 2 ;;
+esac

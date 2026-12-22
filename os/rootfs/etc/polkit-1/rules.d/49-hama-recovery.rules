@@ -1,0 +1,9 @@
+// Hama Recovery ekranı (hama-recovery kullanıcısı): ağa bağlanma, kararlı sürümü kurma (betik yalnızca kurtarma açılışında
+// çalışır), yeniden başlatma ve kapatma. Başka hiçbir şey yapamaz. Ayrı dosyadır: eski bir sürüme dönülünce de kalır.
+polkit.addRule(function (action, subject) {
+  if (subject.user != "hama-recovery") return polkit.Result.NOT_HANDLED;
+  if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("verb") == "start" && action.lookup("unit") == "hama-recovery-update.service") return polkit.Result.YES;
+  if (/^org\.freedesktop\.NetworkManager\.(network-control|enable-disable-(network|wifi)|wifi\.scan|settings\.modify\.(system|own))$/.test(action.id)) return polkit.Result.YES;
+  if (/^org\.freedesktop\.login1\.(reboot|power-off)(-multiple-sessions)?$/.test(action.id)) return polkit.Result.YES;
+  return polkit.Result.NO;
+});

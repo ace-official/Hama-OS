@@ -4,13 +4,12 @@
   'use strict';
   const CSS = `
 .oms{display:flex;flex-direction:column;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:14px}
-.oms-top{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid var(--w-line);background:var(--w-bar);flex:none}
+.oms-top{display:flex;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid var(--w-line);flex:none}
 .oms-top b{font-size:16px;font-weight:600}.oms-top small{display:block;opacity:.7;font-size:12.5px;margin-top:1px}
 .oms-top .sp{flex:1}
-.oms-body{flex:1;overflow:auto;padding:18px 22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-content:start}
-.oms-card{background:var(--w-card);border:1px solid var(--w-line);border-radius:calc(var(--r) * 1.2);padding:16px 18px 10px}
-.oms-card h3{margin:0 0 4px;font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
-.oms-card h3 svg{width:18px;height:18px;color:var(--btn)}
+.oms-body{flex:1;overflow:auto;padding:18px 22px 26px;columns:340px;column-gap:34px}
+.oms-card{break-inside:avoid;padding:0 0 22px}
+.oms-card h3{margin:0;padding:0 0 6px;font-size:15px;font-weight:500;color:var(--ink);border-bottom:1px solid var(--w-line)}
 .oms-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--w-line) 70%,transparent);min-height:44px;flex-wrap:wrap}
 .oms-card h3+.oms-row{border-top:0}
 .oms-row>span:first-child{flex:1;min-width:130px}
@@ -53,7 +52,7 @@
     const rng = (key, min, max, step, unit, val) => { const v = val === undefined ? +g(key) : val, pct = ((v - min) / (max - min)) * 100;
       return `<span class="oms-rng"><input type="range" data-r="${key}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${v}" style="--v:${pct}%" aria-label="${esc(key)}"><output>${v}${unit}</output></span>`; };
     const row = (label, sub, ctl, off) => `<div class="oms-row${off ? ' off' : ''}"><span>${esc(t(label))}${sub ? `<small>${esc(t(sub))}</small>` : ''}</span>${ctl}</div>`;
-    const card = (ic, title, rows) => `<section class="oms-card"><h3>${IC[ic]}${esc(t(title))}</h3>${rows.join('')}</section>`;
+    const card = (ic, title, rows) => `<section class="oms-card"><h3>${esc(t(title))}</h3>${rows.join('')}</section>`;
     const radNow = () => { const p = S.get('radPx'); return p !== null && p !== undefined && p !== '' ? +p : { keskin: 3, normal: 10, yuvarlak: 18 }[g('radius')] || 10; };
 
     function html() {
@@ -64,7 +63,7 @@
       const glass = !!g('glass');
       const fonts = [['ubuntu', 'Ubuntu'], ['ubuntusans', 'Ubuntu Sans'], ['dejavu', 'DejaVu Sans'], ['liberation', 'Liberation Sans'], ['carlito', 'Carlito']]
         .map(([k, n]) => `<button class="${g('font') === k ? 'on' : ''}" data-k="font" data-v="${k}" style="font-family:${S.FONTS[k]},sans-serif"><b>Aa</b><small>${n}</small></button>`).join('');
-      return `<div class="oms"><div class="oms-top"><span><b>Oh my Shell</b><small>${esc(t('Her şey anında uygulanır.'))}</small></span><span class="sp"></span>
+      return `<div class="oms"><div class="oms-top"><small>${esc(t('Her şey anında uygulanır.'))}</small><span class="sp"></span>
         <button class="sbtn ghost" id="omsReset"><span style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;margin-right:6px">${IC.geri}</span>${esc(t('Varsayılana döndür'))}</button></div>
         <div class="oms-body">
         ${card('renk', 'Renkler', [

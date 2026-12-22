@@ -278,4 +278,13 @@ Object.assign(EN,{"Görüntülü arama":"Video call","Sesli arama":"Voice call",
 "Uygulama beklenmedik şekilde kapandı.":"The app closed unexpectedly.",
 "Yeniden aç":"Reopen",
 "Uygulama yanıt vermiyor. Biraz bekleyebilir ya da kapatabilirsin.":"The app isn't responding. You can wait a little or close it.",
-"Bekle":"Wait"});
+"Bekle":"Wait",
+"Terminal":"Terminal",
+"Terminal dosyaları bulunamadı.":"The Terminal files are missing.",
+"Root terminalini açmak için şifreni yaz.":"Enter your password to open the root terminal.",
+"Terminal şifrenle açılır.":"The terminal opens with your password.",
+"Terminal açılamadı.":"The terminal could not be opened.",
+"Güncellemeler normal Hama OS'ta kurulur. Yeniden başlatıp açılış menüsünden Hama OS'u seç.":"Updates are installed in normal Hama OS. Restart and choose Hama OS in the boot menu.",
+"Kurtarma bölümü hazırlanıyor":"Preparing the recovery partition"});
+Object.assign(EN,{'Bu dosyayı silmek için şifreni yaz.':'Enter your password to delete this file.','Dosya silinmiş':'File was deleted'});
+Object.assign(EN,{'Bilgisayarı kapat':'Shut down'});

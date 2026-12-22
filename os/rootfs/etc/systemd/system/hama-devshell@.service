@@ -1,0 +1,35 @@
+[Unit]
+Description=Hama OS Developer terminali (%i)
+# Sadece açılış menüsünden "Hama OS Developer" seçilip ayrı katman kurulduysa çalışır
+ConditionPathExists=/run/hama-dev-active
+
+[Service]
+Type=simple
+Environment=LC_ALL=C.UTF-8
+# Yönetici mi ve şifresini son 5 dakikada doğruladı mı (çıkış 10: şifre gerekli)
+ExecStartPre=+/usr/local/sbin/hama-devshell-check %i
+ExecStart=/usr/bin/python3 -I /usr/local/lib/hama/devshell.py %i
+RuntimeDirectory=hama-devshell
+RuntimeDirectoryMode=0711
+WorkingDirectory=/root
+# Terminal root olarak çalışır ama program kuramaz: yalnızca /usr'daki programlar çalışır, /usr salt okunurdur,
+# diskler ve sistem servislerinin denetim kanalları görünmez (normal Hama OS'a dokunulamaz).
+NoExecPaths=/ -/dev/shm -/dev/mqueue
+SystemCallFilter=~memfd_create:EPERM
+ExecPaths=/usr /opt/hama/electron
+ReadOnlyPaths=/boot -/var/lib/dpkg -/var/lib/apt -/var/spool/cron -/etc/systemd -/etc/udev -/etc/polkit-1 -/etc/dbus-1 -/etc/sudoers -/etc/sudoers.d -/etc/pam.d -/etc/pam.conf -/etc/apt -/etc/dpkg -/etc/crontab -/etc/cron.d -/etc/cron.hourly -/etc/cron.daily -/etc/cron.weekly -/etc/cron.monthly -/etc/init.d -/etc/initramfs-tools -/etc/grub.d -/etc/default -/etc/ld.so.conf -/etc/ld.so.conf.d -/etc/ld.so.cache -/etc/modprobe.d -/etc/modules-load.d -/etc/NetworkManager/dispatcher.d
+TemporaryFileSystem=/run/systemd:ro
+BindReadOnlyPaths=-/run/systemd/resolve
+# Kurucular tam yoluyla çağrılsa da çalışmaz (komut adları devbin'deki açıklamaya gider)
+InaccessiblePaths=-/usr/bin/apt -/usr/bin/apt-get -/usr/bin/aptitude -/usr/bin/dpkg -/usr/bin/dpkg-deb -/usr/bin/snap -/usr/bin/flatpak -/usr/bin/pip -/usr/bin/pip3 -/usr/bin/npm -/usr/bin/npx -/usr/bin/gem -/usr/bin/cargo -/usr/bin/add-apt-repository
+InaccessiblePaths=-/run/hama-dev -/run/hama-auth -/run/dbus/system_bus_socket -/.hama-dev
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+NoNewPrivileges=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=~CAP_SYS_ADMIN CAP_SYS_MODULE CAP_SYS_RAWIO CAP_MKNOD CAP_SYS_PTRACE CAP_SYS_BOOT CAP_SYS_CHROOT CAP_MAC_ADMIN CAP_MAC_OVERRIDE CAP_BPF CAP_PERFMON
+KillMode=control-group
+TimeoutStopSec=3

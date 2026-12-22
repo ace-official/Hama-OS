@@ -1,0 +1,8 @@
+[Unit]
+Description=Hama Recovery: son kararlı sürümü kur
+ConditionKernelCommandLine=hama.recovery=1
+
+[Service]
+Type=oneshot
+Environment=LC_ALL=C
+ExecStart=/usr/local/sbin/hama-recovery-run update
