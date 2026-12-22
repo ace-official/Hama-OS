@@ -5,17 +5,17 @@
   const CSS = `
 .ck{height:100%;display:flex;flex-direction:column;background:var(--w-bg);color:var(--w-fg);font-size:14px;position:relative;overflow:hidden;container-type:inline-size}
 .ck-tabs{display:flex;justify-content:center;gap:4px;padding:12px 12px 8px;flex:none}
-.ck-tab{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:18px;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer;opacity:.78}
+.ck-tab{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--r);border:0;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer;opacity:.78}
 .ck-tab svg{width:18px;height:18px}.ck-tab:hover{background:var(--w-field);opacity:1}
 .ck-tab.on{background:var(--fill);color:var(--fill-fg);opacity:1}
 @container (max-width:520px){.ck-tab span{display:none}.ck-tab{padding:0 14px}}
 .ck-page{flex:1;min-height:0;overflow:auto;padding:6px 22px 22px;scrollbar-width:thin}
 .ck-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
 .ck-head h2{margin:0;font-size:22px;font-weight:500}.ck-head small{display:block;font-size:12.5px;opacity:.68;margin-top:2px}
-.ck-add{width:40px;height:40px;border-radius:50%;border:0;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center;cursor:pointer;flex:none}
+.ck-add{width:40px;height:40px;border-radius:var(--r);border:0;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center;cursor:pointer;flex:none}
 .ck-add svg{width:20px;height:20px}
 .ck-list{display:flex;flex-direction:column;gap:10px}
-.ck-al{display:flex;align-items:center;gap:14px;background:var(--w-card);border:1px solid var(--w-line);border-radius:18px;padding:14px 18px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.ck-al{display:flex;align-items:center;gap:14px;background:var(--w-card);border:1px solid var(--w-line);border-radius:var(--r);padding:14px 18px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
 .ck-al:hover{border-color:color-mix(in srgb,var(--fill) 45%,var(--w-line))}
 .ck-al .t{font-size:34px;font-weight:300;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1}
 .ck-al .t small{font-size:14px;margin-left:4px;letter-spacing:0}
@@ -27,13 +27,13 @@
 .ck-none{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;margin:0 0 40px;padding:0 16px;font-size:15px;line-height:1.4;opacity:.5}
 .ck-empty small{opacity:.65;margin-bottom:10px}
 .ck-sheet{position:absolute;inset:0;background:rgba(10,6,20,.32);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
-.ck-dlg{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--w-card);border-radius:22px;box-shadow:0 18px 48px rgba(10,6,20,.3);padding:20px 22px}
+.ck-dlg{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--w-card);border-radius:calc(var(--r) + 4px);box-shadow:0 18px 48px rgba(10,6,20,.3);padding:20px 22px}
 .ck-dlg h3{margin:0 0 14px;font-size:18px;font-weight:500}
 .ck-time{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 16px}
 .ck-num{display:flex;flex-direction:column;align-items:center}
 .ck-num button{width:64px;height:28px;border:0;border-radius:10px;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.7}
 .ck-num button:hover{background:var(--w-field);opacity:1}.ck-num button svg{width:18px;height:18px}
-.ck-num input{width:84px;height:68px;border:0;border-radius:16px;background:var(--w-field);color:inherit;font:inherit;font-size:44px;font-weight:300;text-align:center;font-variant-numeric:tabular-nums;outline:none}
+.ck-num input{width:84px;height:68px;border:0;border-radius:var(--r);background:var(--w-field);color:inherit;font:inherit;font-size:44px;font-weight:300;text-align:center;font-variant-numeric:tabular-nums;outline:none}
 .ck-num input:focus{box-shadow:inset 0 0 0 2px var(--fill)}
 .ck-colon{font-size:40px;font-weight:300;margin-top:-4px}
 .ck-days{display:flex;gap:6px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
@@ -42,7 +42,7 @@
 .ck-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
 .ck-row>span{opacity:.8}
 .ck-row .tin{width:200px}
-.ck-in{width:100%;height:40px;border-radius:12px;border:0;background:var(--w-field);color:inherit;font:inherit;padding:0 12px;box-sizing:border-box;outline:none}
+.ck-in{width:100%;height:40px;border-radius:var(--r);border:0;background:var(--w-field);color:inherit;font:inherit;padding:0 12px;box-sizing:border-box;outline:none}
 .ck-in:focus{box-shadow:inset 0 0 0 2px var(--fill)}
 .ck-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}.ck-btns .del{margin-right:auto}
 .ck-play{width:34px;height:34px;border-radius:50%;border:0;background:var(--w-field);color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
@@ -53,7 +53,7 @@
 .ck-face svg{width:200px;height:200px;display:block}
 .ck-face b{display:block;font-size:30px;font-weight:300;margin-top:8px;font-variant-numeric:tabular-nums}
 .ck-face span{font-size:13px;opacity:.7}
-.ck-city{display:flex;align-items:center;gap:12px;background:var(--w-card);border:1px solid var(--w-line);border-radius:16px;padding:12px 10px 12px 16px}
+.ck-city{display:flex;align-items:center;gap:12px;background:var(--w-card);border:1px solid var(--w-line);border-radius:var(--r);padding:12px 10px 12px 16px}
 .ck-city .i{flex:1;min-width:0}.ck-city .i b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ck-city .i span{font-size:12.5px;opacity:.68}
 .ck-city .t{font-size:26px;font-weight:300;font-variant-numeric:tabular-nums}
@@ -61,8 +61,8 @@
 .ck-x{width:30px;height:30px;border-radius:50%;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;opacity:0}
 .ck-city:hover .ck-x,.ck-x:focus-visible{opacity:.65}.ck-x:hover{opacity:1;background:var(--w-field)}.ck-x svg{width:14px;height:14px}
 .ck-find{position:relative;margin-bottom:10px}
-.ck-res{position:absolute;left:0;right:0;top:44px;background:var(--w-card);border:1px solid var(--w-line);border-radius:14px;box-shadow:0 12px 30px rgba(10,6,20,.18);max-height:260px;overflow:auto;z-index:3;padding:4px}
-.ck-res button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:9px 12px;border-radius:10px;cursor:pointer}
+.ck-res{position:absolute;left:0;right:0;top:44px;background:var(--w-card);border:1px solid var(--w-line);border-radius:var(--r);box-shadow:0 12px 30px rgba(10,6,20,.18);max-height:260px;overflow:auto;z-index:3;padding:4px}
+.ck-res button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:9px 12px;border-radius:calc(var(--r) * .7);cursor:pointer}
 .ck-res button:hover,.ck-res button.on{background:var(--w-field)}.ck-res small{opacity:.6;white-space:nowrap}
 .ck-res p{margin:10px 12px;opacity:.65}
 .ck-center{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:8px}
@@ -72,10 +72,10 @@
 .ck-ring .v b{font-size:46px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-1px}
 .ck-ring .v span{font-size:13px;opacity:.68;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ck-pre{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px}
-.ck-pre button{height:36px;padding:0 16px;border-radius:18px;border:1px solid var(--w-line);background:var(--w-card);color:inherit;font:inherit;cursor:pointer}
+.ck-pre button{height:36px;padding:0 16px;border-radius:var(--r);border:1px solid var(--w-line);background:var(--w-card);color:inherit;font:inherit;cursor:pointer}
 .ck-pre button:hover{border-color:var(--fill)}
 .ck-ctl{display:flex;gap:10px;justify-content:center}
-.ck-big{min-width:120px;height:44px;border-radius:22px;border:0;font:inherit;font-size:15px;cursor:pointer;background:var(--w-field);color:inherit;padding:0 22px}
+.ck-big{min-width:120px;height:44px;border-radius:var(--r);border:0;font:inherit;font-size:15px;cursor:pointer;background:var(--w-field);color:inherit;padding:0 22px}
 .ck-big.go{background:var(--fill);color:var(--fill-fg)}
 .ck-big:disabled{opacity:.4;cursor:default}
 .ck-sw{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-2px;margin-top:20px}

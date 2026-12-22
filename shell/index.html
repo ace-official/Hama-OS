@@ -305,7 +305,7 @@ function tabRows(){const t=TAB||{cfg:{mode:'pen',left:0,ratio:0,curve:1,output:'
 function inpSave(o){if(H)H.inputSet(o).then(ok=>{if(!ok)errBox('Ayar kaydedilemedi','Fare ve touchpad ayarı yazılamadı.')})}
 function renderSettings(el){
   const sec=el.dataset.sec,sw=(k)=>`<button class="sw" data-k="${k}" aria-pressed="${!!st[k]}" aria-label="Aç/kapat"></button>`,m=el.querySelector('#sm');
-  const SEC={acc:()=>`<div class="mh">Hesap</div><div class="acc"><div class="avatar sm" style="${avStyle()}">${initial()}</div><div><b style="font-weight:500;font-size:16px">${esc(st.name)}</b><small style="display:block;color:#7A7290">${H?'Sistem hesabı':'Yerel hesap'}</small></div></div>
+  const SEC={acc:()=>`<div class="mh">Hesap</div><div class="acc"><div class="avatar sm" style="${avStyle()}">${initial()}</div><div><b style="font-weight:500;font-size:16px">${esc(st.name)}</b><small style="display:block;color:var(--ink-2)">${H?'Sistem hesabı':'Yerel hesap'}</small></div></div>
       <div class="set"><span>Ad</span><input class="tin" id="sName" value="${esc(st.name)}" maxlength="24" autocomplete="off"></div>
       <div class="set"><span>Profil rengi</span><span class="cols">${AVC.map(c=>`<button class="col ${st.color===c?'on':''}" data-col="${c}" style="background:${c}" aria-label="Renk ${c}"></button>`).join('')}</span></div>
       ${H?(st.live?'<div class="set"><span>Şifre<small>Canlı USB şifresi: hama</small></span></div>':st.guest?'<div class="csec"><b>Misafir oturumu</b><small>Bu oturumda kaydettiğin dosyalar ve ayarlar oturumu kapatınca silinir.</small><div class="row" style="margin-top:10px"><button class="sbtn ghost" id="gOut">Misafir oturumunu kapat</button></div></div>':`<div class="csec"><b>Şifreyi değiştir</b><small>Kilit ekranında ve sistemde bu şifre kullanılır.</small>
@@ -362,7 +362,7 @@ function renderSettings(el){
         <div class="row crow"><span>Raf boyutu</span><span class="seg">${[['kucuk','Küçük'],['normal','Normal'],['buyuk','Büyük']].map(([k,n])=>`<button class="${on((st.barSize||'normal')===k)}" data-csz="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Saat</span><span class="seg">${[['24','24 saat'],['12','12 saat']].map(([k,n])=>`<button class="${on((st.h12?'12':'24')===k)}" data-ch12="${k}">${n}</button>`).join('')}</span></div>
         <div class="row crow"><span>Animasyonlar</span><span class="seg">${[['acik','Açık'],['kapali','Kapalı']].map(([k,n])=>`<button class="${on((st.anim===false?'kapali':'acik')===k)}" data-canim="${k}">${n}</button>`).join('')}</span></div></div>
-      <div class="csec"><b>Arka plan</b><small>Renkler internetsiz de çalışır.${st.wallBy?` Şu anki fotoğraf: ${esc(st.wallBy)} / Unsplash`:''}</small><div class="cgrid">${bgs}${own}${H?`<button class="sw2" id="sWallPick" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim</button>`:`<label class="sw2" style="display:grid;place-items:center;background:#fff;cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim<input type="file" id="sWallFile" accept="image/*" hidden></label>`}</div></div>
+      <div class="csec"><b>Arka plan</b><small>Renkler internetsiz de çalışır.${st.wallBy?` Şu anki fotoğraf: ${esc(st.wallBy)} / Unsplash`:''}</small><div class="cgrid">${bgs}${own}${H?`<button class="sw2" id="sWallPick" style="display:grid;place-items:center;background:var(--w-field);cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim</button>`:`<label class="sw2" style="display:grid;place-items:center;background:var(--w-field);cursor:pointer;font-size:11px;color:var(--ink-2)" title="Kendi resmin">+ Resim<input type="file" id="sWallFile" accept="image/*" hidden></label>`}</div></div>
       <div class="csec"><b>Unsplash fotoğrafları</b><small>Fotoğraflar Unsplash'ten, Picsum aracılığıyla gelir.</small>${un}</div>
       <div class="csec"><b>Vurgu rengi</b><small>Butonlar, seçili öğeler ve ikonlar</small><div class="cgrid">${Object.entries(ACC).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.accent===k)}" data-acc="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>
       <div class="csec"><b>Kilit ekranı saati</b><small>Saatin rengi</small><div class="cgrid">${Object.entries(CLK).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.clock===k)}" data-clk="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div><div class="lprev" id="lprev">${$('#bClock').textContent}</div></div>
@@ -652,7 +652,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
   const btns=(a,big)=>{const on=isInstalled(a.id);return on?`<button class="sbtn ${big?'':'ghost'}" data-sopen="${a.id}">Aç</button>${big?`<button class="sbtn ghost" data-srm="${a.id}">Kaldır</button>`:''}`:`<button class="sbtn" data-sadd="${a.id}">Yükle</button>`};
   const sub=a=>trUI(a.hama?a.g||'':a.c);
   const tile=a=>`<div class="sht" data-sd="${a.id}" role="button" tabindex="0">${ICO(a.id)}<span class="shn"><b class="notr">${esc(a.n)}</b><small>${esc(trUI(a.d||''))}</small></span><span class="shbtns">${btns(a)}</span></div>`;
-  const hamaCard=a=>`<div class="shh2" data-sd="${a.id}" role="button" tabindex="0">${ICO(a.id)}<div><b class="notr">${esc(a.n)}</b><small>${esc(trUI(a.d))}</small><span class="shbtns">${btns(a)}</span></div></div>`;
+  const hamaCard=a=>`<div class="shh2" data-sd="${a.id}" role="button" tabindex="0">${ICO(a.id)}<div><span class="sh2t"><b class="notr">${esc(a.n)}</b><small>${esc(trUI(a.d))}</small></span><span class="shbtns">${btns(a)}</span></div></div>`;
   const featCard=a=>{const on=isInstalled(a.id);return `<div class="shf" data-sd="${a.id}" role="button" tabindex="0"><div class="bn" style="--c:${tint(a)}">${ICO(a.id)}</div><div class="bd"><b class="notr">${esc(a.n)}</b><small>${esc(trUI(a.d||''))}</small><div class="ft"><span>${esc(sub(a))}</span>${on?`<button class="sbtn ghost" data-sopen="${a.id}">Aç</button>`:`<button class="sbtn" data-sadd="${a.id}">Yükle</button>`}</div></div></div>`};
   const longOf=a=>a.long||(a.c==='Kendi'?`${a.n}, ${a.u} adresini kendi penceresinde açar.`:`${a.n} (${a.u||''}) Hama'da kendi penceresinde, ayrı bir uygulama gibi açılır. Bildirimleri Hama'nın bildirim merkezine gelir, indirdiklerin İndirilenler klasörüne kaydedilir.`);
   const featsOf=a=>a.feats||['Rafta ve başlatıcıda kendi simgesiyle durur','Hesabın açık kalır, her seferinde giriş yapman gerekmez','Bildirimler ve indirmeler Hama ile çalışır','İstediğin zaman tek tıkla kaldırılır'];
@@ -1539,7 +1539,7 @@ const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,brok
   name:'Hama',color:'#C8D1D9',pass:'',wall:'c:hama2',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
 // 2.0 duvar kağıdı: açık temada renkli, koyu temada koyu hâli
-const HAMA2=k=>`url("assets/wall/hama2-${k}.jpg") center/cover no-repeat ${k==='koyu'?'#2b2a2c':'#2e7d4a'}`;
+const HAMA2=k=>`url(assets/wall/hama2-${k}.jpg) center/cover no-repeat ${k==='koyu'?'#2b2a2c':'#2e7d4a'}`;
 const BGS={hama2:['Hama 2',HAMA2('acik')],gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
   lacivert:['Lacivert','#1B2338'],deniz:['Deniz','#1F3A4A'],orman:['Orman','#22362C'],zeytin:['Zeytin','#3B3F2E'],
   bordo:['Bordo','#3E1E2A'],grafit:['Grafit','#2A2C31'],tas:['Taş','#8E949C'],sis:['Sis','#C8D1D9'],kum:['Kum','#D6CBB3'],krem:['Krem','#ECE6DA']};
@@ -1660,7 +1660,7 @@ function applyLang(){$('#quick')._h=null;document.documentElement.lang=LANG();tr
   tick&&tick();renderLauncher&&renderLauncher();if(openPop==='quick')renderQuick();syncSettings()}
 
 const initial=()=>(st.name.trim()[0]||'H').toLocaleUpperCase('tr');
-const avStyle=()=>`background:${st.color};color:${st.color==='#C8D1D9'?'var(--ink)':'#fff'}`;
+const avStyle=()=>`background:${st.color};color:${st.color==='#C8D1D9'?'#4F3869':'#fff'}`;
 const netText=()=>st.eth&&st.eth.connected&&!st.ssid&&!st.air?(st.online?'Kablolu bağlantı':'Kablolu bağlı (internet yok)'):st.air?'Uçak modu açık':!st.cap.wifi?(st.online?'Kablolu bağlantı':'Wi-Fi kartı bulunamadı, internet yok'):!st.wifi?'Wi-Fi kapalı':st.ssid?`${esc(st.ssid)} ağına bağlı${st.online?'':' (internet yok)'}`:H?(st.online?'İnternete bağlı':'Bağlı değil, internet yok'):'Ev_5G ağına bağlı';
 const NETS=()=>st.nets||[{ssid:'Ev_5G',active:true,secure:true,signal:82},{ssid:'Kafe_Misafir',secure:false,signal:41},{ssid:'Komsu_2.4G',secure:true,signal:23}];
 // Arama motoru (st.engine): tarayıcının yeni sekme sayfasındaki arama kutusundan seçilir. [ad, Türkçe ek, arama adresi]
