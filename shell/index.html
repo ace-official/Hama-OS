@@ -1538,7 +1538,10 @@ const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,brok
   name:'Hama',color:'#C8D1D9',pass:'',wall:'c:hama2',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
 // 2.0 duvar kağıdı: açık temada renkli, koyu temada koyu hâli
-const HAMA2=k=>`url(assets/wall/hama2-${k}.jpg) center/cover no-repeat ${k==='koyu'?'#2b2a2c':'#2e7d4a'}`;
+// Vektör: her çözünürlükte keskin. Resim rafın dışında kalan alana (content-box) çizilir, dört kare eşit bölünür ve
+// logolar kendi karesinde ortada kalır; saydam rafın arkasında karelerin rengi devam eder.
+const HAMA2=k=>{const [a,b,c,d]=k==='koyu'?['#412C01','#11254A','#0D321B','#3D1323']:['#E9B60B','#1976BB','#2B7C48','#E7808D'];
+  return `url(assets/wall/hama2-${k}.svg) center/100% 100% no-repeat content-box,linear-gradient(90deg,${a} 50%,${b} 50%) top/100% 50% no-repeat,linear-gradient(90deg,${c} 50%,${d} 50%)`};
 const BGS={hama2:['Hama 2',HAMA2('acik')],gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
   lacivert:['Lacivert','#1B2338'],deniz:['Deniz','#1F3A4A'],orman:['Orman','#22362C'],zeytin:['Zeytin','#3B3F2E'],
   bordo:['Bordo','#3E1E2A'],grafit:['Grafit','#2A2C31'],tas:['Taş','#8E949C'],sis:['Sis','#C8D1D9'],kum:['Kum','#D6CBB3'],krem:['Krem','#ECE6DA']};
