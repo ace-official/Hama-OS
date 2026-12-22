@@ -32,7 +32,9 @@ svg{display:block}
 
 #desk{position:fixed;inset:0;background:#1a1230;overflow:hidden;overflow:clip}
 .wall,.lwall,.wp{background:var(--wall) center/cover no-repeat,var(--bg)}
-.wall{position:absolute;inset:0}body.wall-fx .wall{filter:saturate(var(--wall-sat,1)) blur(var(--wall-blur,0px));transform:scale(var(--wall-sc,1))}
+/* Masaüstü duvar kağıdı rafın üstündeki alana göre ortalanır: kutu rafın yüksekliği kadar ekranın dışına taşar
+   (raf altta: yukarı, raf üstte: aşağı), resmin ortası görünen masaüstünün ortasına denk gelir */
+.wall{position:absolute;inset:calc(-1 * var(--barh)) 0 0 0}body.bar-top .wall{inset:0 0 calc(-1 * var(--barh)) 0}body.wall-fx .wall{filter:saturate(var(--wall-sat,1)) blur(var(--wall-blur,0px));transform:scale(var(--wall-sc,1))}
 .wall::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--wall-dim,0);pointer-events:none}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(-12deg) scale(.7)}}
 @keyframes fade{to{opacity:.85}}
@@ -1524,3 +1526,15 @@ body.atlock #atn .atc.atm,body.atlock #atn .atc [data-a="msg"],body.atlock #atn 
 .atp-f{display:flex;justify-content:flex-end}
 .atp-box .atp-q{width:100%;box-sizing:border-box;outline:none!important}.atp-box .atp-q:focus{border-color:var(--fill)}
 body.noanim .atpick,body.noanim .atp-box,body.noanim .atp-r,body.noanim .atbd{transition:none!important;animation:none!important}
+
+/* 2.0: gerçek pencereler. Kabuktaki yer tutucu çizilmez; uygulama penceresi (html.wm) yalnızca uygulamayı gösterir,
+   başlık çubuğunu, kenarlığı ve gölgeyi ekran sunucusu çizer. */
+.win.remote{display:none!important}
+#rvbar{position:fixed;left:-9999px;top:0;width:400px;visibility:hidden;pointer-events:none}
+#rvbar .wt{display:flex}
+html.wm #lock,html.wm #welcome,html.wm #desk>.wall,html.wm #desk>.bar,html.wm #dim,html.wm #blackout{display:none!important}
+html.wm,html.wm body{background:var(--w-bg)}
+html.wm #desk .win{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0!important;box-shadow:none!important;transform:none!important;opacity:1!important;visibility:visible!important;transition:none!important}
+html.wm #desk .win>.wt,html.wm #desk .win>.rz{display:none!important}
+/* Tarayıcı: sekmeler başlık çubuğu yerine adres çubuğunun üstünde ayrı satır */
+html.wm .bwrap>.btabs{flex:0 0 40px;height:40px;background:var(--panel)}

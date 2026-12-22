@@ -40,6 +40,7 @@ struct cg_view {
 	unsigned id;
 	bool foreign, hidden, fullscreen, placed;
 	bool ssd;	       /* xdg: çerçeveyi ekran sunucusu (kabuğun başlık çubuğu) çizer */
+	bool happ;	       /* 2.0: Hama uygulama penceresi (kabuk programının "hama-app:" başlıklı ek penceresi) */
 	bool maximized;	       /* Rivo: çalışma alanını kaplıyor */
 	bool floated;	       /* Rivo: fbox geçerli (yeri ve boyutu belli) */
 	struct wlr_box fbox;   /* Rivo: yüzen pencerenin içerik kutusu (başlık çubuğu hariç) */

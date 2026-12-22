@@ -1,0 +1,14 @@
+#!/bin/sh
+# Hama OS 2.0: uykudan uyanınca Bluetooth denetleyicisi kaybolduysa ya da komutlara yanıt vermiyorsa
+# (Mac'lerdeki Broadcom çiplerinde sık) btusb sürücüsü yeniden yüklenir. Sağlam denetleyiciye dokunulmaz.
+[ "$1" = post ] || exit 0
+grep -q '^btusb ' /proc/modules 2>/dev/null || exit 0
+sleep 3
+ok=1
+ls -d /sys/class/bluetooth/hci[0-9]* >/dev/null 2>&1 || ok=0
+if [ "$ok" = 1 ] && dmesg 2>/dev/null | tail -n 80 | grep -Eq 'Bluetooth: hci[0-9]+: (command 0x[0-9a-f]+ tx timeout|Reading .* failed|setting interface failed)'; then ok=0; fi
+[ "$ok" = 1 ] && exit 0
+echo "hama-bt: Bluetooth denetleyicisi uyanmadı, btusb yeniden yükleniyor"
+modprobe -r btusb 2>/dev/null && sleep 1
+modprobe btusb 2>/dev/null || true
+exit 0

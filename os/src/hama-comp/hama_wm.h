@@ -36,6 +36,7 @@ bool hama_wm_global_filter(const struct wl_client *client, const struct wl_globa
 const char *hama_wm_xwayland_start(struct cg_server *server);
 
 /* Pencere yaşam döngüsü (view.c) */
+bool hama_wm_view_check_happ(struct cg_view *view);
 bool hama_wm_view_is_foreign(struct cg_view *view, struct wlr_surface *surface);
 void hama_wm_view_box(struct cg_view *view, struct wlr_box *box);
 void hama_wm_view_mapped(struct cg_view *view);

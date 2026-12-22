@@ -23,8 +23,22 @@ Cage'den farkları:
 
 ## Yabancı pencereler (`hama_wm.c`)
 
-> Hama Rivo 1.6.4'te kaldırıldı; kabuk artık `rivo 1` göndermez, bu bölüm çalışmaz durumda bekler.
-> Aşağısı Rivo zamanındaki tasarımdır.
+### 2.0: Hama uygulamaları (gerçek pencereler)
+
+Her Hama uygulaması kendi Electron penceresinde açılır (`runtime/main.js` `hama:winOpen`, sayfa `index.html?win=KİMLİK`).
+Başlığı `hama-app:KİMLİK:AD` olan pencereyi ekran sunucusu yabancı pencere gibi yönetir (yüzer, başlık çubuğu, taşıma,
+boyutlandırma, küçültme). Önek başlıkta gösterilmez; simge `$XDG_RUNTIME_DIR/hama-icons/KİMLİK.png` dosyasından gelir.
+
+- `occl i çapa X Y W H` / `occl end n`: kabuğun bir bölümünü gerçek pencerelerin üstünde gösterir (menüler, raf, öndeki
+  kabuk pencereleri). Çapa 0 en üst demektir. Kapanan parça kabuğun tamponunu bırakır; bırakmazsa kabuk çizemez olur.
+- `kfocus shell|top`: klavye odağı kabuğa ya da en üstteki pencereye geçer.
+- Yalnız basılan Super her zaman kabuğa bildirilir (`! key super`); uygulama donsa da başlatıcı açılır.
+- Ayarlar, Mağaza, Oh My Shell, AceTalk ve Saatler kabuğun içinde çizilmeye devam eder.
+
+### Rivo zamanından kalan bölüm
+
+> Hama Rivo 1.6.4'te kaldırıldı; kabuk artık `rivo 1` göndermez. Aşağısı o zamanki tasarımdır, pencere yönetimi 2.0'da
+> Hama uygulamaları için kullanılır.
 
 Rivo (Mağaza'dan yüklenen isteğe bağlı uygulama) Flathub programlarını Flatpak ile kurardı.
 Bu programların pencerelerini ekran sunucusu yönetir:

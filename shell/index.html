@@ -243,7 +243,9 @@ document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.sl
 
 /* ---------- Uygulamalar ---------- */
 const COL={security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',phone:'#2E9D5B',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
-const H=window.hama||null; /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
+const H=window.hama||null;
+// 2.0: bu sayfa bir uygulama penceresi mi (index.html?win=KİMLİK, runtime/main.js hama:winOpen)
+const WM=(H&&H.winSelf&&new URLSearchParams(location.search).get('win'))||null;if(WM)document.documentElement.classList.add('wm'); /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
 const WEBHOST={};
 const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
 
@@ -582,7 +584,8 @@ Object.assign(APPS,{
       el.querySelector('#rpCopy').onclick=()=>{navigator.clipboard.writeText(r.text).then(()=>hint('Rapor kopyalandı'),()=>hint('Kopyalanamadı'))}}},
 });
 I.viewer=I.photos;I.editor=I.notes;I.report=I.info;I.battery=I.batt(12,false);APPS.battery={n:'Pil',w:10,h:10,body:()=>''};COL.files=COL.files||'#E3A33A';
-function openDoc(kind,p){if(wins[kind]){wins[kind].remove();delete wins[kind];if(front===kind)front=null}APPS[kind]._p=p;openApp(kind)}
+function openDoc(kind,p){if(WM&&kind!==WM){H.winCall('openDoc',[kind,p]);return}if(rwGive(kind,p))return;
+  if(wins[kind]){wins[kind].remove();delete wins[kind];if(front===kind)front=null}APPS[kind]._p=p;openApp(kind)}
 async function openFile(p){const n=pbase(p);
   if(/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n))return openDoc('viewer',p);
   if(/\.(txt|md|log|json|conf|ini|sh)$/i.test(n))return openDoc('editor',p);
@@ -1533,9 +1536,11 @@ const LAYOUT=['browser','acetalk','files','settings','store',{f:'Sosyal',a:['lin
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
   pins:null,keys:null,lang:'',kb:'',sysLang:'',keyboard:'',keyboard2:'',kbd:null,tz:'',idle:5,btList:[],
-  name:'Hama',color:'#C8D1D9',pass:'',wall:'c:gece',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
+  name:'Hama',color:'#C8D1D9',pass:'',wall:'c:hama2',wallData:'',wallBy:'',accent:'mor',clock:'beyaz',barPos:'alt',barStyle:'acik',ssid:'',nets:null,bat:H?null:78,
   cap:{wifi:true,bt:true,audio:true,bri:true},online:H?false:navigator.onLine};
-const BGS={gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
+// 2.0 duvar kağıdı: açık temada renkli, koyu temada koyu hâli
+const HAMA2=k=>`url("assets/wall/hama2-${k}.jpg") center/cover no-repeat ${k==='koyu'?'#2b2a2c':'#2e7d4a'}`;
+const BGS={hama2:['Hama 2',HAMA2('acik')],gece:['Gece','#1E1830'],ufuk:['Ufuk','linear-gradient(180deg,#1E1830 0%,#2A2240 62%,#5E3C4A 100%)'],
   lacivert:['Lacivert','#1B2338'],deniz:['Deniz','#1F3A4A'],orman:['Orman','#22362C'],zeytin:['Zeytin','#3B3F2E'],
   bordo:['Bordo','#3E1E2A'],grafit:['Grafit','#2A2C31'],tas:['Taş','#8E949C'],sis:['Sis','#C8D1D9'],kum:['Kum','#D6CBB3'],krem:['Krem','#ECE6DA']};
 const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#234a85','#4a6a9c'],yesil:['Yeşil','#2E7D5B','#225f45','#4f7f68'],
@@ -1545,6 +1550,8 @@ const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
 const SKEY='hama:v1',KEEP=['atSeen','atIntro','atBg','engine','desks','widgets','icoMig','waMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
+// Son kaydedilen hâl: hangi ayarı bu sayfanın değiştirdiği buradan anlaşılır (kabuk ve uygulama pencereleri aynı kaydı paylaşır)
+const stSnap={},snapKey=k=>{try{return JSON.stringify(st[k])}catch{return ''}};KEEP.forEach(k=>stSnap[k]=snapKey(k));
 if(!Array.isArray(st.notes))st.notes=[];else if(st.notes.length>50)st.notes.length=50;
 // 1.0: rafın ayrı koyu rengi kalktı; raf temayı izler
 if(st.barStyle==='koyu')st.barStyle='acik';
@@ -1563,7 +1570,10 @@ if(!st.waMig){const W='w_whatsapp',rm=a=>Array.isArray(a)?a.filter(x=>x!==W):a;s
  if(Array.isArray(st.apps)&&st.apps.some(x=>G3.includes(x)))st.apps=sw(st.apps);st.pins=sw(st.pins);
  if(Array.isArray(st.layout)){let put=st.layout.some(x=>x==='gear'||(x&&Array.isArray(x.a)&&x.a.includes('gear')));st.layout=st.layout.flatMap(x=>{if(typeof x==='string'){if(!G3.includes(x))return[x];if(put)return[];put=true;return['gear']}
    if(x&&Array.isArray(x.a)){const a=x.a.flatMap(y=>{if(!G3.includes(y))return[y];if(put)return[];put=true;return['gear']});return[{...x,a}]}return[x]})}}
-let saveT;function saveNow(){clearTimeout(saveT);const o={};KEEP.forEach(k=>o[k]=st[k]);
+let saveT;function saveNow(){clearTimeout(saveT);let o={},cur={};try{cur=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch{}
+  // Uygulama penceresi yalnızca kendi değiştirdiklerini yazar; kabuk, başka pencerenin henüz gelmemiş değişikliğini ezmez
+  if(WM){o=cur;KEEP.forEach(k=>{const v=snapKey(k);if(v!==stSnap[k]){o[k]=st[k];stSnap[k]=v}})}
+  else{KEEP.forEach(k=>{if(cur[k]!==undefined&&snapKey(k)===stSnap[k]&&JSON.stringify(cur[k])!==stSnap[k]&&!(k==='wallData'&&!cur[k]))st[k]=cur[k];o[k]=st[k];stSnap[k]=snapKey(k)})}
   // Büyük arka plan resmi dosyada duruyorsa her kayıtta localStorage'a yazılmaz (açılışta dosyadan okunur)
   if(o.wallData&&st.wallFile&&o.wallData.length>3e5)o.wallData='';try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{try{o.wallData='';localStorage.setItem(SKEY,JSON.stringify(o))}catch{}}}
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
@@ -1701,10 +1711,10 @@ function wallBlobURL(){if(st.wallData===wallSrc)return wallURL;if(wallURL&&wallU
 function applyWall(){const r=document.documentElement.style;
   if((st.wall==='custom'||st.wall==='unsplash')&&!st.wallData&&st.wallFile&&H&&!wallLoading){wallLoading=true;H.fsRead(st.wallFile,'image').then(d=>{if(d){st.wallData=d;applyWall();syncSettings()}}).catch(()=>{}).finally(()=>{wallLoading=false})}
   const u=(st.wall==='custom'||st.wall==='unsplash')&&st.wallData?wallBlobURL():'';r.setProperty('--wall',u?`url("${u}")`:'none')
-  const c=BGS[(st.wall||'').replace(/^c:/,'')]||BGS.gece;r.setProperty('--bg',c[1])}
+  const k=(st.wall||'').replace(/^c:/,''),c=BGS[k]||BGS.gece;r.setProperty('--bg',k==='hama2'&&st.theme==='koyu'?HAMA2('koyu'):c[1])}
 function applyTheme(){const r=document.documentElement.style,a=st.accent==='ozel'&&/^#[0-9a-f]{6}$/i.test(st.accentHex||'')?customAcc(st.accentHex):ACC[st.accent]||ACC.mor;
   r.setProperty('--btn',a[1]);r.setProperty('--ink',a[2]);r.setProperty('--ink-2',a[3]);r.setProperty('--ink-l',a[2]);r.setProperty('--ink2-l',a[3]);const hx=a[2].replace('#','');r.setProperty('--acc-rgb',[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)).join(','));r.setProperty('--clock',(CLK[st.clock]||CLK.beyaz)[1]);
-  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust');applyLook();try{atTheme()}catch{}}
+  document.body.classList.toggle('hc',!!st.hc);document.body.dataset.bar=st.barStyle||'acik';document.body.classList.toggle('glass',!!st.glass);document.body.dataset.theme=st.theme||'acik';document.body.dataset.size=st.barSize||'normal';document.body.dataset.rad=st.radius||'normal';document.body.classList.toggle('noanim',st.anim===false);document.body.classList.toggle('bar-top',st.barPos==='ust');applyLook();if(st.wall==='c:hama2')applyWall();try{atTheme()}catch{}}
 // Oh my Shell ayarları (varsayılanda hiçbiri etkin değil)
 const FONTS={ubuntu:'"Ubuntu"',ubuntusans:'"Ubuntu Sans"',dejavu:'"DejaVu Sans"',liberation:'"Liberation Sans"',carlito:'"Carlito"'};
 const LOOKDEF={theme:'acik',accent:'mor',accentHex:'',clock:'beyaz',radius:'normal',radPx:null,barPos:'alt',barStyle:'acik',barSize:'normal',anim:true,h12:false,
@@ -1733,7 +1743,7 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
 async function pull(){if(!H)return;try{const s=await H.status();['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','comp','prevVersion','base','skipVersion','live','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel','hwvideo'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
-function browserGo(q){const w=wins.browser;if(!w)return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
+function browserGo(q){const w=wins.browser;if(!w)return;if(rwGive('browser',toUrl(q)))return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
 const BKP_SKIP=['waMig','desks','lang','kb','vol','bri','wifi','bt','air','muted','kbd','pass','hotspot','saverBri','aodBri','tablet','saver','saverAuto','icoMig','gearLast','apps','pmode'];
 async function backupSave(){const d=new Date(),n=`Hama ayarları ${d.toISOString().slice(0,10)}`;
@@ -1860,7 +1870,7 @@ const keyMap=()=>({...KEYS0,...(st.keys||{})});
 const comboOf=e=>{const k=e.key===' '?'Space':e.key.length===1?e.key.toUpperCase():e.key;if(['Control','Alt','Shift','Meta','AltGraph'].includes(k))return null;
   return [e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.metaKey&&'Meta',k].filter(Boolean).join('+')};
 const keyLabel=c=>c.split('+').map(p=>({Meta:'Win',Ctrl:'Ctrl',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Boşluk'}[p]||p)).map(p=>`<kbd class="notr">${esc(p)}</kbd>`).join('');
-function runAction(a){const f=front&&wins[front]?front:null;
+function runAction(a){if(WM&&rwWmAction(a))return;const f=front&&wins[front]?front:null;
   if(['files','browser','settings','close','minimize','maximize','fullscreen','next','deskView','deskPrev','deskNext','deskMovePrev','deskMoveNext'].includes(a))hideAll();if(a!=='deskView')closeDeskView();
   ({shotBar:()=>shotBar(),screenshot:()=>{lastDomPrint=Date.now();takeShot()},shotArea:()=>{lastDomPrint=Date.now();shotArea()},launcher:()=>show('launcher'),quick:()=>show('quick'),lock:()=>lockNow(),files:()=>openApp('files'),browser:()=>openApp('browser'),settings:()=>openApp('settings'),clip:()=>openClip('clip'),mag:()=>{st.mag=!st.mag;save();applyMag(true);syncSettings()},emoji:()=>openClip('emoji'),
     close:()=>f&&closeWin(f),minimize:()=>f&&minimize(f),maximize:()=>f&&toggleMax(f),fullscreen:()=>f&&toggleFull(f),next:()=>nextWin(),volup:()=>setVol(st.vol+5),voldown:()=>setVol(st.vol-5),
@@ -1879,6 +1889,7 @@ const gKeyDown=e=>{if(e.key==='Meta'){metaAlone=true;return}metaAlone=false;
   const c=comboOf(e);if(!c)return;const a=Object.entries(keyMap()).find(([,v])=>v===c);if(a){e.preventDefault();e.stopPropagation();runAction(a[0])}};
 document.addEventListener('keydown',gKeyDown,true);
 const gKeyUp=e=>{if(e.key!=='Meta'||!metaAlone)return;metaAlone=false;
+  if(WM)return; // yalnız Super'i ekran sunucusu kabuğa bildirir (iki kez açılıp kapanmasın)
   if(keyCapture){keyCapture('Meta');return}if(locked()||$('#welcome').classList.contains('show'))return;
   const a=Object.entries(keyMap()).find(([,v])=>v==='Meta');if(a)runAction(a[0])};
 document.addEventListener('keyup',gKeyUp,true);
@@ -2170,16 +2181,17 @@ const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
   const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,
-    setTitle:t=>{if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},onClose:fn=>{if(!hk&&win)winOff(win,fn)},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
+    setTitle:t=>{if(WM&&id===WM)H.winTitle(t||'');if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${APPN}`:APPN},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},onClose:fn=>{if(!hk&&win)winOff(win,fn)},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
-function openWithApp(id,file){if(!isInstalled(id)){suggestApp(id);return}
+function openWithApp(id,file){if(WM&&id!==WM&&!(GEAR.includes(id)&&WM==='gear')){H.winCall('openWith',[id,file]);return}if(!isInstalled(id)){suggestApp(id);return}
+  {const rid=GEAR.includes(id)?'gear':id;if(rwGive(rid,file,rid!==id?id:null))return}
   if(GEAR.includes(id)){gearGo(id,file);return}
   if(wins[id]&&wins[id]._api&&wins[id]._api.open){openApp(id);wins[id]._api.open(file);return}
   APPS[id]._p=file;openApp(id)}
 function suggestApp(id){const a=NATIVE.find(x=>x.id===(GEAR.includes(id)?'gear':id));if(!a)return;id=a.id;
   choiceBox(a.n,`${trUI('Bunu açmak için')} ${a.n} ${trUI('gerekiyor. Uygulama Mağazası\'ndan ücretsiz yükleyebilirsin.')}`,[['0','Vazgeç','ghost'],['1','Mağazada göster','']]).then(v=>{if(v==='1')openStoreAt(id)})}
-function openStoreAt(id){APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
+function openStoreAt(id){if(WM){H.winCall('openStoreAt',[id]);return}APPS.store._show=id;if(wins.store&&wins.store._show){openApp('store');wins.store._show(id)}else openApp('store')}
 for(const a of NATIVE){I[a.id]=a.ic;if(!a.circle&&!BR.includes(a.id))BR.push(a.id);COL[a.id]=a.hex;
   APPS[a.id]={n:a.n,max:1,w:a.w,h:a.h,flush:1,store:1,hama:1,body:()=>H?'<div class="ahost"></div>':`<div class="splash">${ICO(a.id)}<b>${a.n}</b><p>${a.n}, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(!H)return;const f=APPS[a.id]._p;APPS[a.id]._p=null;el._ready=runApp(a.id,el.querySelector('.ahost'),f)}}}
@@ -2203,7 +2215,7 @@ APPS.gear.init=function(el){if(!H)return;const stage=el.querySelector('.gstage')
     title();requestAnimationFrame(()=>dispatchEvent(new Event('resize')))}
   el._gear=show;el.addEventListener('click',e=>{const b=e.target.closest('[data-gt]');if(b)show(b.dataset.gt)});
   const go=APPS.gear._go;APPS.gear._go=null;if(go)show(go.id,go.file);else if(st.gearLast)show(st.gearLast)};
-function gearGo(g,file){if(!isInstalled('gear')){suggestApp('gear');return}
+function gearGo(g,file){if(!isInstalled('gear')){suggestApp('gear');return}if(rwGive('gear',file,g))return;
   if(wins.gear&&wins.gear._gear){openApp('gear');wins.gear._gear(g,file);return}
   APPS.gear._go={id:g,file};openApp('gear')}
 const brandTile=(hex,d)=>S(`<rect width="24" height="24" rx="5.5" fill="${hex}"/><path fill="#fff" transform="translate(5 5) scale(.5833)" d="${d}"/>`);
@@ -2217,7 +2229,9 @@ function appFor(url){const h=hostOf(url);if(!h)return null;let best=null,bl=0;
   for(const id of Object.keys(WEBHOST)){if(!APPS[id]||!avail(id))continue;const w=WEBHOST[id],wh=hostOf('https://'+w);if(!wh)continue;
     if(h===wh||h.endsWith('.'+wh)){const p=(w.split('/').slice(1).join('/'));const path=(()=>{try{return new URL(url).pathname.slice(1)}catch{return ''}})();const sc=wh.length+(p&&path.startsWith(p)?p.length+1:0);if(sc>bl){bl=sc;best=id}}}
   return best}
-function openAppAt(id,u){const was=!!wins[id];openApp(id);const w=wins[id]&&wins[id].querySelector('webview');if(!w)return;
+function openAppAt(id,u){if(WM&&id!==WM){H.winCall('openAt',[id,u]);return}if(rwGive(id,u))return;
+  if(!wins[id]&&!WM&&rwOk(id)){APPS[id]._p=u;openApp(id);return}
+  const was=!!wins[id];openApp(id);const w=wins[id]&&wins[id].querySelector('webview');if(!w)return;
   if(w.getAttribute('src')){try{w.loadURL(u)}catch{w.setAttribute('src',u)}}else w.dataset.src=u}
 function registerApps(){
   for(const a of STORE){if(!I[a.id])I[a.id]=brandTile(a.hex,a.p);if(!BR.includes(a.id))BR.push(a.id);
@@ -2264,7 +2278,7 @@ const SETS=[['acc','user','Hesap','hesap ad isim şifre parola profil renk parma
   ['snd','speaker','Ses','ses hoparlör mikrofon çıkış sessiz volume'],['stor','hdd','Depolama','depolama disk alan çöp önbellek storage'],
   ['cust','palette','Özelleştirme','özelleştirme tema koyu açık vurgu rengi duvar kağıdı arka plan raf ikon wallpaper'],['a11y','access','Erişilebilirlik','erişilebilirlik büyüteç yüksek kontrast yazı boyutu imleç boyutu'],
   ['keys','keyb','Kısayollar','kısayol tuş klavye kısayolları shortcut'],['upd','update','Güncellemeler','güncelleme sürüm yükselt update'],['about','info','Hakkında','yedek yedekle geri yükle backup hakkında sürüm sistem bilgisi rapor about']];
-function openSetSec(sec){openApp('settings');const w=wins.settings;if(!w)return;w.dataset.sec=sec;w.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s===sec));renderSettings(w)}
+function openSetSec(sec){if(WM){H.winCall('openSetSec',[sec]);return}openApp('settings');const w=wins.settings;if(!w)return;w.dataset.sec=sec;w.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.s===sec));renderSettings(w)}
 // Güvenli hesap: sadece sayı, + - * / % ^ ve parantez (eval kullanılmaz)
 function calcEval(src){const t=src.replace(/\s+/g,'').replace(/[×x]/gi,'*').replace(/÷/g,'/').replace(/,/g,'.');
   if(!/^[-+*/%^().\d]+$/.test(t)||!/\d/.test(t)||!/[-+*/%^]/.test(t.replace(/^[-+]/,'')))return null;let i=0;
@@ -2408,6 +2422,7 @@ $('#clear').addEventListener('click',()=>{const cs=[...$('#clist').querySelector
    kapatır (bildirim merkezinde okunmamış kalır). Verilmezse: Kapat + uygulamayı aç. */
 let toastActs=[];const NOTES_MAX=50;
 function notify(app,from,text,o={}){
+  if(WM){H.winCall('notify',[app,from,text,{auto:o.auto||0}]);return}
   const now=new Date();st.notes.unshift({app,m:`${from}: ${text}`,t:now.toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'})});if(st.notes.length>NOTES_MAX)st.notes.length=NOTES_MAX;
   if(st.dnd&&!o.force||!o.force&&(st.muted||{})[app]>Date.now()){st.unread=true;syncBell();return}
   const t=$('#toast');t.classList.toggle('dev',!!o.dev);t.classList.toggle('noart',!!o.dev&&!o.art);t.querySelector('.nart').innerHTML=o.art||'';
@@ -2431,7 +2446,7 @@ $('#tActs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if
   t.addEventListener('pointerup',()=>{if(sx===null)return;sx=null;const go=dx<=4||dx>70;reset();if(go)close()});
   t.addEventListener('pointercancel',()=>{sx=null;reset()})})();
 function openUpdSec(){openSetSec('upd')}
-function showFolder(dir){if(wins.files&&wins.files._go){openApp('files');wins.files._go(dir)}else{APPS.files._open=dir;openApp('files')}}
+function showFolder(dir){if(WM&&WM!=='files'){H.winCall('showFolder',[dir]);return}if(rwGive('files',dir))return;if(wins.files&&wins.files._go){openApp('files');wins.files._go(dir)}else{APPS.files._open=dir;openApp('files')}}
 function muteApp(app,min){st.muted=Object.assign({},st.muted,{[app]:Date.now()+min*60000});save();hint(`${trUI(APPS[app].n)}: ${trUI('bildirimler 1 saat sessiz')}`)}
 /* Mesaj gelen uygulamalar: Sessize al (1 saat) + Aç */
 const msgActs=(app,open)=>[['1 saat sessize al',()=>muteApp(app,60)],['Aç',open||(()=>openApp(app))]];
@@ -2565,7 +2580,7 @@ function atWake(){const el=wins.acetalk;if(!el||!el._bg)return;el._bg=false;el.d
 // Pencereyi animasyonsuz oluştur (açılışta arka plan için ya da tarayıcı paneli için)
 function atCreate(user){if(wins.acetalk)return wins.acetalk;const nb=document.body.classList.contains('noanim');document.body.classList.add('noanim');AT.boot=!user;
   try{openApp('acetalk')}catch{}AT.boot=false;if(!nb)setTimeout(()=>document.body.classList.remove('noanim'),60);return wins.acetalk||null}
-function atBoot(){if(wins.acetalk||!H||!isInstalled('acetalk')||!st.atSeen||st.atBg===false)return;atBgStart()}
+function atBoot(){if(WM||wins.acetalk||!H||!isInstalled('acetalk')||!st.atSeen||st.atBg===false)return;atBgStart()}
 function atBgStart(){const el=atCreate(false);if(!el)return null;
   el._bg=true;el._wantMin=true;el._shot=null;el._ca=false;el.classList.remove('opening','cahide');el.classList.add('noanim','min');if(front==='acetalk')front=null;renderPins();return el}
 function atInit(el){const wv=el.querySelector('webview');if(wv)wv.addEventListener('did-start-loading',()=>{AT.ready=false});if(AT.boot)return;if(!st.atSeen){st.atSeen=1;save()}if(!st.atIntro)atIntro(el)}
@@ -2704,9 +2719,11 @@ addEventListener('resize',()=>{if(wgReady)document.querySelectorAll('#wgs .wg').
 const wins={};let front=null,z=10,spawn=0;
 const barTop=()=>document.body.classList.contains('bar-top')?(parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60):0;
 function openApp(id){
+  if(WM&&id!==WM){hama.winCall('openApp',[id]);return} // (bu işlevde H yükseklik)
   snapPops();closeCtx();
   if(APPS[id].open)return APPS[id].open();
   if(wins[id]){focusWin(id);return}
+  if(rwOk(id)){rwOpen(id);return}
   const d=$('#desk'),W=d.clientWidth,H=d.clientHeight;
   const A=APPS[id],sz=st.wsz&&st.wsz[id],w=Math.min(sz?sz[0]:A.w||660,W-40),h=Math.min(sz?sz[1]:A.h||430,H-110);
   const el=document.createElement('section');el.className='win opening';el.dataset.desk=curDesk;el.setAttribute('aria-label',APPS[id].n);
@@ -2724,7 +2741,7 @@ function openApp(id){
     if(ev.channel==='print'){printGuest(wv.getWebContentsId());return}
     if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
     if(ev.channel==='at'){if(id==='acetalk')atOn(ev.args[0]);return}
-    if(ev.channel!=='notify')return;const [t,b]=ev.args;if(front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b),{acts:msgActs(id)})}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
+    if(ev.channel!=='notify')return;const [t,b]=ev.args;if(WM?!document.hasFocus():front!==id||wins[id].classList.contains('min'))notify(id,String(t),String(b),{acts:msgActs(id)})}));renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup');
   // Hama uygulamaları (mağazadan) dosyalarını yükleyip ilk kez çizdikten sonra açılır; çizim animasyonun ortasına denk gelip takılmasın
   if(caOn()){el.classList.add('cahide');el.classList.remove('opening');
     const go=()=>{if(!el.isConnected)return;const ic=caIcon(id);
@@ -2756,7 +2773,7 @@ let pkEl=null;function kickPaint(){if(!pkEl){pkEl=document.createElement('i');pk
    sayfayı yeniden çizmez. Açılırken ekranın eski hâli "dondurulur", pencere arkada hazırlanır, görüntüsü
    simgeden büyüyerek gelir. Soket yoksa (hama-cage) ya da bir adım olmazsa eski yol kullanılır. */
 // caSlow: animasyonlar 10 kat yavaş (Ctrl+Alt+Shift+S), hızlı geçen bir hatayı telefonla çekebilmek için
-let caN=0,caSlow=1;const caOn=()=>!!(H&&H.comp)&&!document.body.classList.contains('noanim');
+let caN=0,caSlow=1;const caOn=()=>!WM&&!!(H&&H.comp)&&!document.body.classList.contains('noanim');
 // Ekran sunucusu birimi: yerel ölçekte CSS pikseli; eski (yakınlaştırmalı) yöntemde fiziksel piksel
 const compK=()=>(H&&H.compK)||window.devicePixelRatio||1;
 const caR=r=>{const k=compK();return[r.left,r.top,r.width,r.height].map(v=>Math.round(v*k)).join(' ')};
@@ -2799,7 +2816,9 @@ async function caIn(el,show,from,a0,ms,ease){if(!caOn())return false;const f='f'
   const r=el.getBoundingClientRect();
   const fr=from(r);const ok=r.width&&r.height&&(await H.comp(`snap ${w} ${caR(r)}; set ${w} ${caEnd(fr,a0)}`).then(v=>{caTokOff();return v===true&&H.comp(`anim ${w} ${caEnd(r,1)} ${ms*caSlow} ${ease}; wait ${w}`)}).catch(()=>false))===true;
   un();await H.comp(`drop ${w}; drop ${f}`).catch(()=>{});el.classList.remove('cash');el.classList.add('shin');setTimeout(()=>el.classList.remove('shin'),220);return ok||true}
-function closeWin(id,force){const el=wins[id];if(!el)return;if(id==='acetalk'){if(!force){atToBg();return}if(AT.dock)atUndock();AT.ready=false;AT.unread=0;atBadge()}if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
+function closeWin(id,force){const el=wins[id];if(!el)return;if(id==='acetalk'){if(!force){atToBg();return}if(AT.dock)atUndock();AT.ready=false;AT.unread=0;atBadge()}if(el._remote){H.winCtl(id,force?'kill':'close');return}if(!force&&el._beforeClose){Promise.resolve(el._beforeClose()).then(ok=>{if(ok)closeWin(id,true)});return}
+  // Uygulama penceresi: kapanış animasyonunu ekran sunucusu yapar
+  if(WM&&id===WM){delete wins[id];try{winCleanup(el)}catch{}H.winDone();return}
   // Tarayıcı sekmeleri animasyon bitince kapanır (kapanırken pencere boş görünmesin)
   let after=null;if(id==='browser'&&BROWSER){const B=BROWSER;BROWSER=null;after=()=>B.closeAll()}
   el.style.pointerEvents='none';delete wins[id];
@@ -2878,7 +2897,7 @@ const ghostTo=el=>`translate(${el.style.getPropertyValue('--dx')||'0px'},${el.st
 function preShot(el){if(!el||el.classList.contains('min')||!liveWv(el))return;el._pre={t:Date.now(),p:winShot(el).then(async sh=>{if(!sh)return null;const i=new Image();i.src=sh.url;try{await i.decode();sh.img=i}catch{}return sh})}}
 document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const mn=e.target.closest('.win .wt .mn,.win .wt .mx,.win .wt .x');if(mn){preShot(mn.closest('.win'));return}
   const t=e.target.closest('#pins .ti[data-app]');if(t&&front===t.dataset.app)preShot(wins[t.dataset.app])},true);
-async function minimize(id){const el=wins[id];if(!el||el.classList.contains('min')||el._minP||el._restoring)return;el._wantMin=true;el._minP=true;
+async function minimize(id){const el=wins[id];if(el&&el._remote){rwMin(id);return}if(WM&&id===WM){H.winCall('min',[]);return}if(!el||el.classList.contains('min')||el._minP||el._restoring)return;el._wantMin=true;el._minP=true;
   if(caOn()){el._pre=null;aim(id);const ic=caIcon(id);
     const ok=await caOut(el,()=>{el._shot=null;el._ca=true;el.classList.add('noanim','min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},1,230,'.4 0 .8 .4').catch(()=>false);
     el._minP=false;if(ok){front=null;renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown');return}el._minP=true;el._ca=false}
@@ -2899,7 +2918,7 @@ async function restoreGhost(el){el._restoring=true;try{
   el.classList.remove('ghosting');
   if(!el._wantMin){requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));renderPins();focusInto(el)}else el.classList.add('min');
   kickPaint();setTimeout(()=>{g.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.finally(()=>g.remove())},90)}finally{el._restoring=false}}
-function focusWin(id){if(wins[id]&&wins[id]._bg)atWake();if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
+function focusWin(id){if(wins[id]&&wins[id]._remote){rwShow(id);return}if(wins[id]&&wins[id]._bg)atWake();if(!onDesk(id)){goDesk(deskOf(id),id);return}const el=wins[id],was=el.classList.contains('min');el._wantMin=false;if(was&&el._restoring)return;
   if(was&&el._ca&&caOn()){el._ca=false;el._restoring=true;el.style.zIndex=++z;front=id;renderPins();kick($(`#pins [data-app="${id}"]`),'tapup');
     const ic=caIcon(id);caIn(el,()=>{el.classList.remove('min')},r=>{const c=ic||{left:r.left+r.width/2,top:innerHeight,width:0,height:0};return caShrink(r,.08,c.left+c.width/2,c.top+c.height/2)},1,280,'.16 1 .3 1')
       .finally(()=>{el._restoring=false;if(el._wantMin){minimize(id);return}requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('noanim')));focusInto(el)});return}
@@ -3054,6 +3073,160 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classLi
 ['dragenter','dragover','drop'].forEach(t=>document.addEventListener(t,e=>{if(e.defaultPrevented)return;const x=e.target;if(x&&x.closest&&x.closest('input,textarea,[contenteditable],webview'))return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='none'}));
 let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show');clearTimeout(hT);hT=setTimeout(()=>h.classList.remove('show'),2200)}
 
+/* ---------- 2.0: Gerçek pencereler ----------
+   Uygulamalar kendi işletim sistemi penceresinde açılır (runtime/main.js, hama:winOpen). Pencere, bu sayfanın
+   "tek uygulama" modudur (index.html?win=KİMLİK: WM). Pencereyi ekran sunucusu yönetir (os/src/hama-comp/hama_wm.c):
+   taşır, boyutlandırır, başlık çubuğunu Hama görünümünde çizer, küçültme animasyonunu rafa doğru yapar.
+   Kabuk rafta onları gösterir; menüler, başlatıcı ve bildirimler "occl" ile pencerelerin üstüne çizilir.
+   Bir uygulama donar ya da çökerse yalnızca kendi penceresi gider, kabuk ve diğer uygulamalar etkilenmez.
+   Ekran sunucusu yoksa (eski kurulum, geliştirme) pencereler eskisi gibi kabuğun içinde açılır. */
+// Kabuğun içinde kalanlar: sistemle iç içe olanlar (Ayarlar, Mağaza), AceTalk (arka planda çalışır, rafla bütünleşik),
+// Saatler (alarmları kabuk çalar)
+const RW_IN=new Set(['settings','store','ohmyshell','acetalk','saatler']);
+// Uygulama penceresi küçültülmüş mü (içindeki siteler arka plana alınır: pil)
+let wmHidden=false;
+const RW={on:false,v:{},byApp:{},occ:'',area:'',deco:'',cover:null,ot:0,ct:0,icons:new Set(),kf:''};
+const RW_COVER='#lock.show,#welcome.show,#aod,#shotSel';
+const RW_POPS='.pop.open:not(#osd),#toast.show,#modal.show>.mbox,#ctx,#fpop,#dview,#clip,#picker,#prdlg,#shotBar,#ckRing,#atn>*,.wverr-none';
+const rwSend=c=>{if(RW.on)H.comp(c).catch(()=>{})};
+const rwOk=id=>RW.on&&!WM&&APPS[id]&&!RW_IN.has(id)&&!APPS[id].open&&!st.live;
+const rwVid=id=>{const e=wins[id];return e&&e._remote?e._vid||0:0};
+function rwIconR(id){const b=$(`#pins [data-app="${CSS.escape(id)}"]`);return b&&b.offsetWidth?' '+caR(b.getBoundingClientRect()):''}
+// Uygulamanın simgesi PNG olarak ekran sunucusuna (pencere başlığında gösterilir)
+function rwIcon(id){if(RW.icons.has(id)||!H.winIcon||!I[id])return;RW.icons.add(id);
+  const n=64,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),brand=BR.includes(id);
+  const svg=String(I[id]).replace(/<svg\b/,`<svg xmlns="http://www.w3.org/2000/svg" width="${brand?n:n*.62}" height="${brand?n:n*.62}" color="#fff" style="color:#fff"`);
+  const img=new Image();img.onload=()=>{try{if(!brand){x.fillStyle=rvHex(COL[id]||'#5a4672');x.beginPath();x.roundRect(0,0,n,n,n*.22);x.fill()}
+    const s=brand?n:n*.62;x.drawImage(img,(n-s)/2,(n-s)/2,s,s);H.winIcon(id,c.toDataURL('image/png')).catch(()=>{})}catch{}};
+  img.onerror=()=>RW.icons.delete(id);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+// Rafta görünen ama çizilmeyen yer tutucu: raf, Alt+Tab ve diğer kabuk kodu pencereyi böyle tanır
+function rwOpen(id){const A=APPS[id],g=id==='gear'?A._go:null,f=g?g.file:id==='files'?A._open:A._p;A._p=null;if(g)A._go=null;if(id==='files')A._open=null;
+  const el=document.createElement('section');el.className='win remote';el.dataset.desk=curDesk;el._remote=true;el._vid=0;el.style.zIndex=++z;
+  $('#desk').insertBefore(el,$('.bar'));wins[id]=el;front=id;rwIcon(id);
+  const sz=st.wsz&&st.wsz[id],dk=$('#desk'),W=Math.min(sz?sz[0]:A.w||660,dk.clientWidth-40),Hh=Math.min(sz?sz[1]:A.h||430,dk.clientHeight-110);
+  const bg=rvHex(getComputedStyle(document.body).getPropertyValue('--w-bg').trim()||'#ffffff').slice(0,7);
+  // Büyütülmüş açılacaksa ekran boyunda iste: ekran sunucusu alandan büyük isteyen pencereyi büyütülmüş yerleştirir
+  // (BrowserWindow boyutu kabukla aynı birimde: CSS pikseli)
+  const mx=A.max||document.body.classList.contains('tablet');
+  H.winOpen(id,{name:trName(A.n),w:Math.round(mx?innerWidth:W),h:Math.round(mx?innerHeight:Hh),file:f==null?null:String(f),gear:g?g.id:null,bg,minW:A.minW,minH:A.minH}).then(r=>{
+    if(r)return;if(wins[id]===el){delete wins[id];el.remove()}RW.on=false;if(g)A._go=g;else if(id==='files')A._open=f;else A._p=f;openApp(id);if(f&&id==='browser')openInBrowser(f)}).catch(()=>{});
+  renderPins();aim(id);kick($(`#pins [data-app="${id}"]`),'tapup')}
+// Açık gerçek pencereye dosya, klasör ya da adres ver ve öne al; pencere gerçek değilse false (çağıran kendi yolunu izler)
+function rwGive(id,file,gear,bg){const el=wins[id];if(!el||!el._remote)return false;
+  H.winOpen(id,{file:file==null?null:String(file),gear:gear||null}).catch(()=>{});if(!bg)focusWin(id);return true}
+function rwShow(id){const el=wins[id];hideAll();closeCtx();const was=el.classList.contains('min');el.classList.remove('min');el.style.zIndex=++z;front=id;
+  if(el._vid)rwSend('wshow '+el._vid+(was?rwIconR(id):''));if(was)H.winCtl(id,'msg',{vis:true}).catch(()=>{});renderPins();if(was)kick($(`#pins [data-app="${id}"]`),'tapup')}
+function rwMin(id){const el=wins[id];if(!el||el.classList.contains('min'))return;el.classList.add('min');if(front===id)front=null;
+  if(el._vid)rwSend('wmin '+el._vid+rwIconR(id));H.winCtl(id,'msg',{vis:false}).catch(()=>{});renderPins();kick($(`#pins [data-app="${id}"]`),'tapdown')}
+function rwGone(id){const el=wins[id];if(!el||!el._remote)return;delete wins[id];el.remove();if(front===id)front=null;renderPins();rvOcclSched()}
+// Ekran sunucusunun başlık çubuğu, Hama pencere başlığıyla aynı ölçü ve renkte (koyu tema, vurgu renkli başlık, tablet)
+function rvArea(){if(!RW.on)return;const b=document.querySelector('.bar'),W=innerWidth,Hh=innerHeight;let y=0,h=Hh;if(W<100||Hh<100)return;
+  if(b){const r=b.getBoundingClientRect();if(r.height>0&&getComputedStyle(b).display!=='none'){if(document.body.classList.contains('bar-top')){y=Math.min(Hh,Math.round(r.bottom));h=Hh-y}else h=Math.max(1,Math.round(r.top))}}
+  const th=Math.round(rvBarEl().firstElementChild.getBoundingClientRect().height*compK());
+  const a=caR({left:0,top:y,width:W,height:h})+' '+th;if(a!==RW.area){RW.area=a;rwSend('area '+a)}rvDeco()}
+function rvBarEl(){let e=$('#rvbar');if(e)return e;e=document.createElement('div');e.id='rvbar';e.setAttribute('aria-hidden','true');
+  e.innerHTML='<div class="wt"><span class="n">Aa</span></div>';document.body.appendChild(e);return e}
+let rvCv=null;
+function rvHex(c){if(!rvCv){rvCv=document.createElement('canvas');rvCv.width=rvCv.height=1}const x=rvCv.getContext('2d',{willReadFrequently:true});
+  x.clearRect(0,0,1,1);x.fillStyle='#000';x.fillStyle=c;x.fillRect(0,0,1,1);return '#'+[...x.getImageData(0,0,1,1).data].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function rvDeco(){if(!RW.on)return;const w=rvBarEl().firstElementChild,cs=getComputedStyle(w),ns=getComputedStyle(w.firstElementChild);
+  const rgb=getComputedStyle(document.documentElement).getPropertyValue('--acc-rgb').trim()||'90,70,114';
+  const hov=document.body.classList.contains('wt-acc')?'rgba(255,255,255,.16)':`rgba(${rgb},.12)`;
+  const fam=((ns.fontFamily||'').split(',')[0]||'Ubuntu').replace(/["']/g,'').trim().replace(/[^\w .-]/g,'').replace(/\s+/g,'+')||'Ubuntu';
+  const c='deco '+[cs.backgroundColor,cs.color,hov].map(rvHex).join(' ')+' '+fam+' '+(parseFloat(ns.fontSize)*compK()||14).toFixed(2)+' '+(parseInt(ns.fontWeight)||500);
+  if(c!==RW.deco){RW.deco=c;rwSend(c)}}
+// Kabuğun pencerelerin üstünde görünmesi gereken parçaları: açık menüler, başlatıcı, bildirim, diyaloglar (kimlik 0 = en üst)
+// ve öne gelmiş kabuk pencereleri (Ayarlar, Mağaza: önündeki gerçek pencerenin hemen üstüne). Bu kutulara tıklama kabuğa gider.
+function rvOccl(){if(!RW.on)return;RW.ot=0;const k=compK(),R=Object.values(RW.v).filter(v=>v.shown).sort((a,b)=>(a.rz||0)-(b.rz||0));
+  const box=r=>{const x=Math.floor(r.left*k),y=Math.floor(r.top*k);return {x,y,w:Math.ceil(r.right*k)-x,h:Math.ceil(r.bottom*k)-y}};
+  const out=[];
+  if(R.length){Object.entries(wins).filter(([id,el])=>el&&el.isConnected&&!el._remote&&!el.classList.contains('min')&&onDesk(id)).map(([,el])=>({z:+el.style.zIndex||0,...box(el.getBoundingClientRect())}))
+      .filter(w=>w.w>0&&w.h>0).sort((a,b)=>a.z-b.z).forEach(w=>{const below=R.filter(v=>(v.rz||0)<w.z);if(below.length)out.push([below[below.length-1].id,w])});
+    document.querySelectorAll(RW_POPS).forEach(el=>{const r=el.getBoundingClientRect();if(r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden')out.push([0,box(r)])});
+    // Rafın kendisi (yukarı kayan şerit, sürükleme) her zaman üstte
+    const b=document.querySelector('.bar');if(b){const r=b.getBoundingClientRect();if(r.height>0)out.push([0,box(r)])}}
+  const c=[...out.slice(0,30).map(([a,w],i)=>`occl ${i} ${a} ${w.x} ${w.y} ${w.w} ${w.h}`),'occl end '+Math.min(30,out.length)].join('; ');
+  if(c!==RW.occ){RW.occ=c;rwSend(c)}
+  // Klavye: menü/başlatıcı açıkken kabukta, kapanınca öndeki pencerede
+  const pop=!!document.querySelector(RW_POPS),kf=pop||(front&&wins[front]&&!wins[front]._remote)?'shell':'top';
+  if(kf!==RW.kf){RW.kf=kf;if(R.length||kf==='top')rwSend('kfocus '+kf)}}
+const rvOcclSched=()=>{if(RW.on&&!RW.ot)RW.ot=setTimeout(rvOccl,16)};
+function rvCoverCheck(){RW.ct=0;const c=document.querySelector(RW_COVER)?1:0;if(c!==RW.cover){RW.cover=c;rwSend('cover '+c)}rvOcclSched()}
+const rvSched=()=>{if(RW.on&&!RW.ct)RW.ct=setTimeout(rvCoverCheck,0)};
+function rwOn(){RW.on=true;RW.occ='';RW.area='';RW.deco='';RW.cover=null;RW.kf='';rvArea();rvCoverCheck();H.comp('wlist').catch(()=>{})}
+// Uygulama penceresinin kabuktan istekleri
+const RW_CALL={
+  openApp:id=>{if(APPS[id])openApp(id)},openWith:(id,f)=>openWithApp(id,f),openAt:(id,u)=>openAppAt(id,u),openUrl:(u,bg)=>openInBrowser(String(u),!!bg),
+  openDoc:(k,f)=>{if(APPS[k])openDoc(k,String(f))},openStoreAt:id=>openStoreAt(String(id)),openSetSec:x=>openSetSec(String(x)),
+  openFile:f=>openFile(String(f)),showFolder:d=>showFolder(String(d)),
+  notify:(app,from,text,o)=>notify(String(app),String(from),String(text),{auto:o&&+o.auto||undefined,acts:msgActs(String(app))}),
+  action:a=>runAction(String(a)),hw:k=>hwFrom('dom',String(k)),min:id=>rwMin(id),max:id=>{const v=rwVid(id);if(v)rwSend('wmax '+v)},
+};
+if(H&&H.winOpen&&!WM){
+  H.onWinCall(async d=>{let v=null;try{const f=RW_CALL[d.op];if(f){const a=d.op==='min'||d.op==='max'?[d.from]:d.args;v=await f(...a)}}catch{}try{H.winReply(d.rid,v===undefined?null:JSON.parse(JSON.stringify(v)))}catch{H.winReply(d.rid,null)}});
+  H.onWinEv(e=>{if(!e)return;
+    if(e.t==='closed'){rwGone(e.id);return}
+    if(e.t==='crashed'){rwGone(e.id);const n=APPS[e.id]?trName(APPS[e.id].n):e.id;notify(e.id,n,trUI('Uygulama beklenmedik şekilde kapandı.'),{acts:[['Kapat'],['Yeniden aç',()=>openApp(e.id)]]});return}
+    if(e.t==='hung'){const el=wins[e.id];if(!el||el._hungAsk)return;el._hungAsk=1;const n=APPS[e.id]?trName(APPS[e.id].n):e.id;
+      choiceBox(n,trUI('Uygulama yanıt vermiyor. Biraz bekleyebilir ya da kapatabilirsin.'),[['0','Bekle','ghost'],['1','Kapat','']]).then(v=>{el._hungAsk=0;if(v==='1')H.winCtl(e.id,'kill')});return}
+    if(e.t==='ok'){const el=wins[e.id];if(el&&el._hungAsk){el._hungAsk=0;const m=$('#modal');if(m._done)m._done(false)}}});
+  H.onComp(e=>{if(!e)return;
+    if(e.t==='connect'){RW.v={};for(const el of Object.values(wins))if(el._remote)el._vid=0;rwOn();return}
+    const app=v=>{const m=/^hama-app:([a-z0-9_-]+):/.exec(v&&v.title||'');return m?m[1]:null};
+    if(e.t==='view'){const old=RW.v[e.id];const v=RW.v[e.id]={id:e.id,title:e.title,shown:!!e.shown,rz:old?old.rz:++z,g:old&&old.g};const id=app(v);
+      if(id){v.app=id;const el=wins[id];if(el&&el._remote){el._vid=e.id;el.classList.toggle('min',!v.shown);renderPins();
+        // Kabuk içindeyken büyütülmüş açılan uygulamalar (ve tablet modunda hepsi) gerçek pencerede de büyütülmüş açılır
+        }}rvOcclSched();return}
+    if(e.t==='gone'){const v=RW.v[e.id];delete RW.v[e.id];rvOcclSched();return}
+    if(e.t==='geom'){const v=RW.v[e.id];if(!v)return;v.g=[e.x,e.y,e.w,e.h];rvOcclSched();
+      // İlk açılışta istemci kendi boyutunu bir kez daha gönderebilir: büyütme tutmadıysa yeniden iste
+      if(v.app&&APPS[v.app]&&e.w>200&&e.w<innerWidth*compK()-8){const k=compK(),w=Math.round(e.w/k),h=Math.round(e.h/k);if(!st.wsz)st.wsz={};const o=st.wsz[v.app];if(!o||o[0]!==w||o[1]!==h){st.wsz[v.app]=[w,h];save()}}return}
+    if(e.t==='focus'){const v=RW.v[e.id];if(v){v.shown=true;v.rz=++z;RW.occ='';if(v.app&&wins[v.app]&&wins[v.app]._remote){wins[v.app].classList.remove('min');wins[v.app].style.zIndex=v.rz;front=v.app}renderPins()}
+      else if(front&&wins[front]&&wins[front]._remote){front=null;renderPins()}rvOcclSched();return}
+    if(e.t==='minreq'){const v=RW.v[e.id];if(v&&v.app&&wins[v.app])rwMin(v.app);else rwSend('wmin '+e.id);return}
+    if(e.t==='closereq'){const v=RW.v[e.id];if(v&&v.app&&wins[v.app])closeWin(v.app);else rwSend('wclose '+e.id);return}
+    if(e.t==='key'&&e.key==='super'){if(locked()||$('#welcome').classList.contains('show'))return;const a=Object.entries(keyMap()).find(([,v])=>v==='Meta');if(a)runAction(a[0])}});
+  {const mo=new MutationObserver(()=>{rvSched()});mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden']})}
+  addEventListener('resize',()=>setTimeout(rvArea,50));
+  new MutationObserver(()=>setTimeout(()=>{rvArea();rvDeco()},0)).observe(document.body,{attributes:true,attributeFilter:['class','data-theme','data-bar','style']});
+  new MutationObserver(()=>setTimeout(rvDeco,0)).observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
+  {const b=document.querySelector('.bar');if(b&&window.ResizeObserver)new ResizeObserver(()=>rvArea()).observe(b)}
+  H.winAvail().then(ok=>{if(ok&&!RW.on)rwOn()}).catch(()=>{});
+}
+/* Ayar eşitleme: kabuk ve uygulama pencereleri aynı kaydı (localStorage) paylaşır. Her taraf yalnızca kendi
+   değiştirdiği ayarları yazar; diğer tarafın değişikliği "storage" olayıyla gelir ve uygulanır (tema, dil, vurgu rengi). */
+addEventListener('storage',e=>{if(e.key!==SKEY||!e.newValue)return;let o;try{o=JSON.parse(e.newValue)}catch{return}let ch=false;
+  for(const k of KEEP){if(o[k]===undefined||k==='wallData'&&!o[k])continue;const nv=JSON.stringify(o[k]);if(nv===stSnap[k])continue;
+    if(snapKey(k)!==stSnap[k])continue;st[k]=o[k];stSnap[k]=nv;ch=true}
+  if(!ch)return;try{applyTheme();applyNight();if(!WM){applyWall();renderPins();renderLauncher()}}catch{}});
+/* Uygulama penceresi modu */
+function rwWmAction(a){
+  if(a==='close'){closeWin(WM);return true}
+  if(a==='clip'||a==='emoji')return false;
+  if(a==='minimize'||a==='maximize'||a==='fullscreen'){H.winCall(a==='minimize'?'min':'max',[]);return true}
+  H.winCall('action',[a]);return true}
+async function rwWmBoot(){
+  document.documentElement.classList.add('wm');lock.classList.remove('show');$('#welcome').classList.remove('show');
+  // Sayfa hazırlanırken gelen iletiler sıraya girer
+  const q=[];let onMsg=m=>q.push(m);H.onWinMsg(m=>onMsg(m));
+  let me=null;try{me=await H.winSelf()}catch{}
+  // Dil: kabuk bunu sistem durumundan alır (pull); pencere yalnız dili ister, pil uyarısı gibi işleri kabuk yapar
+  try{const ss=await H.status();if(ss&&ss.sysLang)st.sysLang=ss.sysLang}catch{}
+  curLang=LANG();applyLang();
+  if(me&&me.gear&&WM==='gear')APPS.gear._go={id:me.gear,file:me.file};else if(me&&me.file!=null){if(WM==='files')APPS.files._open=me.file;else if(APPS[WM])APPS[WM]._p=me.file}
+  if(!APPS[WM]){H.winDone();return}
+  openApp(WM);const el=wins[WM];if(el){el.classList.add('max');el.classList.remove('opening','cahide')}
+  const isWeb=()=>WM!=='browser'&&!!(wins[WM]&&wins[WM].querySelector('webview'));
+  const take=f=>{const w=wins[WM];
+    if(WM==='browser'){if(BROWSER)BROWSER.open(f,{reuseBlank:true})}else if(WM==='files')showFolder(f);else if(w&&w._api&&w._api.open)w._api.open(f);
+    else if(isWeb())openAppAt(WM,f);else{openDoc(WM,f);const n=wins[WM];if(n){n.classList.add('max');n.classList.remove('opening','cahide')}}};
+  if(me&&me.file!=null&&(WM==='browser'||isWeb()))take(me.file);
+  onMsg=m=>{if(!m)return;
+    if(m.t==='close'){closeWin(WM);return}
+    if(m.t==='msg'&&m.d&&typeof m.d.vis==='boolean'){wmHidden=!m.d.vis;document.dispatchEvent(new Event('visibilitychange'));return}
+    if(m.t==='file'){if(m.gear&&WM==='gear')gearGo(m.gear,m.file);else if(m.file!=null)take(m.file)}};
+  q.splice(0).forEach(m=>onMsg(m))}
+
 /* ---------- Başlangıç ---------- */
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski kurulumlardan kalanları temizle
 if(Array.isArray(st.apps)&&st.apps.includes('hamaai'))st.apps=st.apps.filter(x=>x!=='hamaai');
@@ -3065,8 +3238,10 @@ if(Array.isArray(st.apps))st.apps=st.apps.filter(x=>x!=='rivo');if(Array.isArray
 if(Array.isArray(st.widgets))st.widgets=st.widgets.filter(w=>!['ai','ainotif','aiclip'].includes(w.t)).map(w=>{delete w.prevTxt;return w});
 try{localStorage.removeItem('hama:ai-chat')}catch{}
 save();
-registerApps();setVol(st.vol,true,false);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();refreshStatus();setTimeout(wgRender,0);
-if(H){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo" style="width:92px;height:92px"></span><div class="spin"></div></div>'}
+registerApps();if(!WM)setVol(st.vol,true,false);renderPins();renderLauncher();applyNight();applyWall();applyTheme();applyUser();if(!WM)refreshStatus();if(!WM)setTimeout(wgRender,0);
+// Sayfanın tüm tanımları yüklendikten sonra (kilit ekranı, masaüstleri... aşağıda tanımlı)
+if(WM)setTimeout(rwWmBoot,0);
+if(H&&!WM){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classList.add('show');w.innerHTML='<div class="wl-in"><span class="logo" style="width:92px;height:92px"></span><div class="spin"></div></div>'}
 /* ---------- Schnell: magnet bağlantıları ve biten indirmeler ---------- */
 if(H&&H.onMagnet)H.onMagnet(u=>openWithApp('schnell',u));
 if(H&&H.onTorEvent)H.onTorEvent(ev=>{if(!ev)return;
@@ -3080,7 +3255,7 @@ const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
 function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.t<400)return;HWSRC[k]={src,t:now};hwKey(k)}
 const DOMHW={AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle'};
-window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(!locked()||/^vol|mute|bri/.test(k))hwFrom('dom',k)},true);
+window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(WM){H.winCall('hw',[k]);return}if(!locked()||/^vol|mute|bri/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
 let pwrAt=-1e9;
 function hwKey(k){
@@ -3100,7 +3275,7 @@ function hwKey(k){
   else if(k==='briup'||k==='bridown'){if(!st.cap.bri)return;setBri(Math.max(10,Math.min(100,(st.bri||50)+(k==='briup'?5:-5))));osd(I.sun,st.bri);syncSettings()}
   else if(/^kbd/.test(k)){if(!st.cap.kbd)return;st.kbd=k==='kbdtoggle'?(st.kbd?0:60):Math.max(0,Math.min(100,(st.kbd||0)+(k==='kbdup'?10:-10)));sysSet('kbd',st.kbd);osd(I.kbdlight,st.kbd)}
   if(openPop==='quick')renderQuick()}
-if(H){pull().then(async()=>{
+if(H&&!WM){pull().then(async()=>{
   // Kilit ekranından başka hesaba geçildi (şifre orada doğrulandı): kilit bir kez atlanır
   if(!st.live&&H.authed&&await H.authed().catch(()=>false))lock.classList.remove('show');
   $('#lock').style.visibility='';loadUsers();fpRefresh();if(st.live){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs)openInstaller(rs);else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.mag)applyMag(false);if(st.saver||st.pmode==='perf')applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
@@ -3141,7 +3316,7 @@ const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{retur
 function guestPointer(wv){try{wv.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true}))}catch{}}
 function makeBrowser(el){
   // Sekme şeridi pencerenin başlık çubuğuna taşınır (Chrome/Yandex gibi); pencere düğmeleri sağda kalır
-  el.classList.add('wbrowser');const wt=el.querySelector('.wt'),bt=el.querySelector('.btabs');if(wt&&bt)wt.insertBefore(bt,wt.querySelector('.mn'));
+  el.classList.add('wbrowser');const wt=el.querySelector('.wt'),bt=el.querySelector('.btabs');if(wt&&bt&&!WM)wt.insertBefore(bt,wt.querySelector('.mn'));
   const tl=el.querySelector('.tlist'),view=el.querySelector('.bview'),url=el.querySelector('.burl'),sug=el.querySelector('.bsug'),fb=el.querySelector('.bfind'),fi=fb.querySelector('input');
   let tabs=[],cur=null,seq=0,drag=null;
   const T=()=>tabs.find(t=>t.id===cur);
@@ -3345,7 +3520,9 @@ function makeBrowser(el){
   return {permAsk,permGone,selectTab:id=>{if(tabs.some(x=>x.id===id))select(id)},open:(u,o={})=>{const t=T();if(o.reuseBlank&&t&&!t.url){go(t,u);return}add(u,o)},key,
     owns:id=>tabs.some(t=>wcid(t)===id),wvFor:id=>(tabs.find(t=>wcid(t)===id)||{}).wv,
     closeAll:()=>tabs.forEach(t=>{if(t.wv)H.browserTab(wcid(t),false)})}}
-function openInBrowser(u,bg){if(!H){window.open(u,'_blank','noopener');return}const was=!!wins.browser;if(!was)openApp('browser');else if(!bg)focusWin('browser');setTimeout(()=>{if(BROWSER)BROWSER.open(u,{reuseBlank:!was,bg:!!bg&&was})},was?0:50)}
+function openInBrowser(u,bg){if(!H){window.open(u,'_blank','noopener');return}if(WM&&WM!=='browser'){H.winCall('openUrl',[u,!!bg]);return}if(rwGive('browser',u,null,bg))return;
+  const was=!!wins.browser;if(!was&&!WM&&rwOk('browser')){APPS.browser._p=u;openApp('browser');return}
+  if(!was)openApp('browser');else if(!bg)focusWin('browser');setTimeout(()=>{if(BROWSER)BROWSER.open(u,{reuseBlank:!was,bg:!!bg&&was})},was?0:50)}
 // Web sayfalarından gelen olaylar: yeni pencere, kısayol, sağ tık
 const findWv=id=>[...document.querySelectorAll('webview')].find(w=>{try{return w.getWebContentsId()===id}catch{return false}});
 const AUTH=/(^|\.)(accounts\.google\.com|login\.microsoftonline\.com|login\.live\.com|appleid\.apple\.com|facebook\.com|github\.com|discord\.com|slack\.com|auth0\.com|okta\.com)$/;
@@ -3767,7 +3944,7 @@ async function stopRec(){if(!rec)return;const r=rec;rec=null;clearInterval(r.tic
 let lastAct=Date.now();
 let dimEl=null;
 ['pointermove','pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,()=>{lastAct=Date.now();const d=dimEl||(dimEl=$('#dim'));if(d&&d.classList.contains('show'))d.classList.remove('show')},{capture:true,passive:true}));
-setInterval(()=>{if(!st.idle||st.live||!H&&false)return;const idle=Date.now()-lastAct,lim=st.idle*60000;
+setInterval(()=>{if(WM||!st.idle||st.live||!H&&false)return;const idle=Date.now()-lastAct,lim=st.idle*60000;
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
 /* ---------- Saatler: alarm ve zamanlayıcı ----------
@@ -3825,7 +4002,7 @@ function ckTick(){const now=Date.now();let ch=false;
   if(ckD.snz&&ckD.snz.length)ckD.snz=ckD.snz.filter(z=>{if(now<z.at)return true;ch=true;const a=ckD.alarms.find(x=>x.id===z.id);if(a&&now-z.at<6e5)ckRing({kind:'alarm',a});return false});
   const T=ckD.timer;if(T&&T.end&&now>=T.end){ckD.timer=null;ch=true;ckRing({kind:'timer',label:T.label})}
   if(ch){ckSave();ckEmit()}}
-setInterval(ckTick,1000);
+if(!WM)setInterval(ckTick,1000);
 const ckSoon=()=>{const now=Date.now(),lim=now+30*60e3;return ckD.alarms.some(a=>a.on&&CKAPI.nextAt(a,now)<lim)||!!(ckD.timer&&ckD.timer.end)||!!(ckD.snz&&ckD.snz.length)};
 const CKAPI={data:()=>ckD,save(){ckSave();ckEmit()},on(f){ckL.add(f);return()=>ckL.delete(f)},
   sounds:[['marimba','Marimba'],['zil','Zil'],['dijital','Dijital'],['kus','Kuşlar']],
@@ -3866,7 +4043,7 @@ function aodShow(){if(document.body.classList.contains('aod'))return;aodEl();aod
 function aodHide(){if(!document.body.classList.contains('aod'))return;document.body.classList.remove('aod');lock.style.removeProperty('--aod-x');lock.style.removeProperty('--aod-y');clearInterval(aodTick);aodRestore()}
 function aodRestore(){if(st.aodBri==null)return;const v=st.aodBri;st.aodBri=null;st.bri=v;PEND.bri=0;sysSet('bri',v);save()}
 // AOD açıkken kapanıp açıldıysa kısılmış parlaklık geri yüklenir
-setTimeout(aodRestore,1500);
+if(!WM)setTimeout(aodRestore,1500);
 // Uyandırma: ilk dokunuş/tuş sadece ekranı açar, kilit ekranına gitmez
 ['pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,e=>{if(!document.body.classList.contains('aod'))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();lastAct=Date.now();aodHide()},{capture:true}));
 setInterval(()=>{const now=Date.now(),gap=now-aodTickT;aodTickT=now;
@@ -3961,7 +4138,7 @@ if(H&&H.perf&&window.PerformanceObserver){let ms=0,n=0;try{new PerformanceObserv
    (hızlı geçişlerde boşuna durup kalkmasın), görününce hemen devam eder. */
 (()=>{if(!H)return;let t=0;
 const send=(w,h)=>{try{w.send('hama:vis',h);w._visSent=h}catch{}};
-function sync(){t=0;const lk=locked();
+function sync(){t=0;const lk=locked()||document.hidden||wmHidden;
   for(const w of document.querySelectorAll('webview')){
     if(!w._visHook){w._visHook=1;w.addEventListener('dom-ready',()=>{w._visSent=undefined;later()})}
     let h=lk||!!w.closest('.win.min,.win.offd');if(!h)try{h=!w.checkVisibility({visibilityProperty:true})}catch{}
@@ -3974,6 +4151,7 @@ const mo=new MutationObserver(later);
 mo.observe($('#desk'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
 mo.observe(lock,{attributes:true,attributeFilter:['class']});
 setInterval(later,3000);
+document.addEventListener('visibilitychange',later);
 })();
 })();
 </script>

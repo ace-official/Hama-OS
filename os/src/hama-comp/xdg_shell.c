@@ -35,7 +35,7 @@ xdg_decoration_set_mode(struct cg_xdg_decoration *xdg_decoration)
 	}
 	wlr_xdg_toplevel_decoration_v1_set_mode(xdg_decoration->wlr_decoration, mode);
 	struct cg_xdg_shell_view *xv = toplevel && toplevel->base ? toplevel->base->data : NULL;
-	if (xv && xv->view.foreign) {
+	if (xv && xv->view.foreign && !xv->view.happ) {
 		bool ssd = mode == WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
 		if (xv->view.ssd != ssd) {
 			xv->view.ssd = ssd;
@@ -312,6 +312,7 @@ handle_xdg_toplevel_commit(struct wl_listener *listener, void *data)
 	/* Hama: Rivo programı küçültebilir ve büyütebilir (GTK küçült/büyüt tuşlarını buna göre etkinleştirir).
 	 * Dikkat: wlroots bit bayrakları (WLR_...) ister; protokolün sıra numaraları (XDG_...) değil. Eskiden
 	 * XDG_ sabitleri gidiyordu, küçültme hiç bildirilmiyordu: Sober'in küçült tuşu çalışmıyordu. */
+	hama_wm_view_check_happ(&xdg_shell_view->view);
 	bool foreign = xdg_shell_view->view.foreign;
 	wlr_xdg_toplevel_set_wm_capabilities(xdg_shell_view->xdg_toplevel,
 					     WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN |

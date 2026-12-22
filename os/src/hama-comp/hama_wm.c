@@ -173,6 +173,63 @@ hama_wm_view_is_foreign(struct cg_view *view, struct wlr_surface *surface)
 	return sandbox_state(view->server, client) || client_class(view->server, client) == HC_HELPER;
 }
 
+/* 2.0: Hama uygulama penceresi. Kabuk programının (Electron) ek pencereleri "hama-app:KİMLİK:AD" başlığıyla açılır;
+ * Rivo pencereleri gibi yönetilir (çalışma alanında yüzer, başlık çubuğunu ekran sunucusu çizer). İlk kare
+ * gelmeden (xdg ilk commit) bakılır; başlık sonradan değişse de sınıf değişmez. */
+#define HAPP_PREFIX "hama-app:"
+bool
+hama_wm_view_check_happ(struct cg_view *view)
+{
+	if (view->foreign || view->happ || view->type != CAGE_XDG_SHELL_VIEW) {
+		return view->happ;
+	}
+	struct cg_xdg_shell_view *xv = (struct cg_xdg_shell_view *)view;
+	if (!xv->xdg_toplevel || !xv->xdg_toplevel->resource || !xv->xdg_toplevel->title ||
+	    strncmp(xv->xdg_toplevel->title, HAPP_PREFIX, strlen(HAPP_PREFIX)) != 0) {
+		return false;
+	}
+	if (client_class(view->server, wl_resource_get_client(xv->xdg_toplevel->resource)) != HC_SHELL) {
+		return false;
+	}
+	view->foreign = true;
+	view->happ = true;
+	view->ssd = true;
+	return true;
+}
+
+/* Hama uygulama penceresinin kimliği (başlıktaki "hama-app:KİMLİK:"), yoksa NULL */
+static const char *
+happ_id(struct cg_view *v, char *buf, size_t len)
+{
+	const char *t = v->happ ? v->impl->get_title(v) : NULL;
+	if (!t || strncmp(t, HAPP_PREFIX, strlen(HAPP_PREFIX)) != 0) {
+		return NULL;
+	}
+	t += strlen(HAPP_PREFIX);
+	size_t i = 0;
+	for (; t[i] && t[i] != ':' && i + 1 < len; i++) {
+		unsigned char c = (unsigned char)t[i];
+		if (!isalnum(c) && c != '-' && c != '_' && c != '.') {
+			return NULL;
+		}
+		buf[i] = (char)c;
+	}
+	buf[i] = '\0';
+	return i > 0 && buf[0] != '.' ? buf : NULL;
+}
+
+/* Başlık çubuğunda görünen ad: Hama uygulamasında "hama-app:KİMLİK:" öneki atılır */
+static const char *
+display_title(struct cg_view *v)
+{
+	const char *t = v->impl->get_title(v);
+	if (v->happ && t && strncmp(t, HAPP_PREFIX, strlen(HAPP_PREFIX)) == 0) {
+		const char *c = strchr(t + strlen(HAPP_PREFIX), ':');
+		return c ? c + 1 : "";
+	}
+	return t;
+}
+
 static void
 full_box(struct cg_server *server, struct wlr_box *box)
 {
@@ -411,6 +468,7 @@ static void emit_geom(struct cg_view *v);
 static bool occl_owns(struct wlr_scene_node *node);
 static void occl_drop_anchor(unsigned id);
 static void occl_shell_commit(struct cg_server *server);
+static void occl_restack(struct cg_server *server);
 static struct cg_view *view_by_id(struct cg_server *server, unsigned id);
 
 static void
@@ -460,6 +518,7 @@ hama_wm_view_mapped(struct cg_view *view)
 	wlr_scene_node_set_enabled(&view->scene_tree->node, !view->hidden);
 	if (view_listed(view)) {
 		deco_sync(view);
+		occl_restack(view->server);
 		emit_view(view);
 		if (!view->hidden) {
 			hama_anim_view_open(view);
@@ -681,6 +740,7 @@ hama_wm_key(struct cg_seat *seat, uint32_t sym, bool pressed)
 	}
 	down = false;
 	struct cg_view *f = seat_get_focus(seat);
+	/* Hama uygulaması penceresi bu tuşu kendisi iletmez: uygulama donsa bile başlatıcı açılır */
 	if (!other && f && f->foreign) {
 		hama_anim_emit("! key super\n");
 	}
@@ -836,6 +896,18 @@ out_scale(struct cg_server *server)
 static void
 deco_icon(struct cg_view *v)
 {
+	if (v->happ) {
+		/* Kabuk, uygulamaların simgelerini PNG olarak buraya yazar */
+		char idb[64];
+		const char *hid = happ_id(v, idb, sizeof(idb));
+		const char *rt = getenv("XDG_RUNTIME_DIR");
+		char path[1200];
+		if (hid && rt && *rt == '/' && snprintf(path, sizeof(path), "%s/hama-icons/%s.png", rt, hid) < (int)sizeof(path) &&
+		    access(path, R_OK) == 0) {
+			hama_deco_set_icon(v->deco, path);
+		}
+		return;
+	}
 	const char *id = view_app_id(v);
 	if (!id || !*id || id[0] == '.' || strlen(id) > 128) {
 		return;
@@ -900,7 +972,7 @@ deco_sync(struct cg_view *v)
 		return;
 	}
 	char title[256];
-	clean(title, sizeof(title), v->impl->get_title(v));
+	clean(title, sizeof(title), display_title(v));
 	hama_deco_update(v->deco, 0, 0, w, th, h, out_scale(v->server), title, view_active(v), v->maximized);
 }
 
@@ -930,6 +1002,7 @@ raise_root(struct cg_view *root)
 			wlr_scene_node_raise_to_top(&v->scene_tree->node);
 		}
 	}
+	occl_restack(root->server);
 }
 
 static void
@@ -1574,6 +1647,17 @@ hama_wm_occluder_at(struct cg_server *server, struct wlr_scene_node *node, doubl
 }
 
 /* Parçanın görüntüsü: kabuğun o anki karesinden kutusu kadarı */
+/* Kapanan parça kabuğun tamponunu bırakır. Bırakmazsa kabuk (Chromium) o tamponu yeniden kullanamaz; birkaç
+ * parça kapanınca boş tampon kalmaz ve kabuk hiç çizmez olur (2.0 testinde rAF durdu). */
+static void
+occl_off(int i)
+{
+	if (occl[i].sb) {
+		wlr_scene_node_set_enabled(&occl[i].sb->node, false);
+		wlr_scene_buffer_set_buffer(occl[i].sb, NULL);
+	}
+}
+
 static void
 occl_paint(struct cg_server *server, int i, const pixman_region32_t *damage)
 {
@@ -1581,14 +1665,12 @@ occl_paint(struct cg_server *server, int i, const pixman_region32_t *damage)
 	struct cg_view *s = shell_view_any(server);
 	struct wlr_surface *ss = s ? s->wlr_surface : NULL;
 	if (!sb || !occl[i].on || !ss || !ss->buffer || ss->current.width <= 0 || ss->current.height <= 0) {
-		if (sb) {
-			wlr_scene_node_set_enabled(&sb->node, false);
-		}
+		occl_off(i);
 		return;
 	}
 	struct wlr_box sbox = {s->lx, s->ly, ss->current.width, ss->current.height}, c;
 	if (!wlr_box_intersection(&c, &occl[i].box, &sbox)) {
-		wlr_scene_node_set_enabled(&sb->node, false);
+		occl_off(i);
 		return;
 	}
 	double kx = (double)ss->current.buffer_width / ss->current.width;
@@ -1627,6 +1709,12 @@ occl_restack(struct cg_server *server)
 		if (!occl[i].sb || !occl[i].on) {
 			continue;
 		}
+		/* 2.0: kimlik 0 = tüm pencerelerin üstü (kabuğun menüleri, bildirimleri, öndeki kabuk penceresi) */
+		if (occl[i].anchor == 0) {
+			wlr_scene_node_set_enabled(&occl[i].sb->node, true);
+			wlr_scene_node_raise_to_top(&occl[i].sb->node);
+			continue;
+		}
 		struct cg_view *a = view_by_id(server, occl[i].anchor);
 		struct wlr_scene_node *an = a && a->scene_tree && a->foreign ? &a->scene_tree->node : NULL;
 		if (!an) {
@@ -1645,7 +1733,7 @@ occl_drop_anchor(unsigned id)
 	for (int i = 0; i < OCCL_MAX; i++) {
 		if (occl[i].sb && occl[i].on && occl[i].anchor == id) {
 			occl[i].on = false;
-			wlr_scene_node_set_enabled(&occl[i].sb->node, false);
+			occl_off(i);
 		}
 	}
 }
@@ -1674,7 +1762,7 @@ occl_end(struct cg_server *server, int n)
 	for (int i = n < 0 ? 0 : n; i < OCCL_MAX; i++) {
 		if (occl[i].sb) {
 			occl[i].on = false;
-			wlr_scene_node_set_enabled(&occl[i].sb->node, false);
+			occl_off(i);
 		}
 	}
 	occl_restack(server);
@@ -1695,11 +1783,28 @@ view_by_id(struct cg_server *server, unsigned id)
 	return NULL;
 }
 
+/* 2.0: küçültülen pencereye "askıda" denir (xdg-shell v6). Chromium/Electron bunu görünce sayfayı gizli sayar,
+ * çizimi ve zamanlayıcıları kısar: arkadaki uygulamalar pil harcamaz. Desteklemeyen istemci yok sayar. */
+static void
+set_suspended(struct cg_view *v, bool on)
+{
+	if (v->type != CAGE_XDG_SHELL_VIEW || !v->wlr_surface) {
+		return;
+	}
+	struct cg_xdg_shell_view *x = wl_container_of(v, x, view);
+	/* Eski xdg-shell sürümünde wlroots bu çağrıda assert ile çöker: önce sürüme bakılır */
+	if (x->xdg_toplevel && x->xdg_toplevel->base && x->xdg_toplevel->base->initialized &&
+	    wl_resource_get_version(x->xdg_toplevel->resource) >= XDG_TOPLEVEL_STATE_SUSPENDED_SINCE_VERSION) {
+		wlr_xdg_toplevel_set_suspended(x->xdg_toplevel, on);
+	}
+}
+
 static void
 set_hidden_ex(struct cg_view *root, bool hidden, bool raise)
 {
 	struct cg_server *server = root->server;
 	root->hidden = hidden;
+	set_suspended(root, hidden);
 	wlr_scene_node_set_enabled(&root->scene_tree->node, !hidden);
 	if (!hidden && raise) {
 		wlr_scene_node_raise_to_top(&root->scene_tree->node);
@@ -1831,6 +1936,15 @@ hama_wm_cmd(struct cg_server *server, const char *verb, int argc, char **argv, c
 			server->rivo = true;
 			const char *d = hama_wm_xwayland_start(server);
 			snprintf(out, outlen, "%s", d ? d : "");
+		}
+		return true;
+	}
+	/* 2.0: kfocus shell = klavye kabuğa (başlatıcı, arama kutusu); kfocus top = öndeki pencereye geri */
+	if (strcmp(verb, "kfocus") == 0) {
+		if (argc >= 1 && strcmp(argv[0], "shell") == 0) {
+			hama_wm_focus_shell(server);
+		} else {
+			hama_wm_focus_best(server);
 		}
 		return true;
 	}

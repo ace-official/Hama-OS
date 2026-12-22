@@ -172,9 +172,10 @@ app.on('web-contents-created', (_e, wc) => {
     wc.setWindowOpenHandler(({ url, disposition, features }) => {
       if (/^magnet:\?/i.test(url)) { if (win) win.webContents.send('hama:magnet', url.slice(0, 20000)); return { action: 'deny' }; }
       if (disposition === 'new-window' && win && popups.size < 4 && /^(https:\/\/|about:blank)/.test(url)) {
-        return { action: 'allow', createWindow: (o) => makePopup(o, url, features) };
+        return { action: 'allow', createWindow: (o) => makePopup(o, url, features, hostWin(wc)) };
       }
-      if (/^https?:\/\//.test(url) && win) win.webContents.send('hama:open-url', wc.id, url, disposition);
+      const hw = hostOf(wc);
+      if (/^https?:\/\//.test(url) && hw) hw.send('hama:open-url', wc.id, url, disposition);
       return { action: 'deny' };
     });
     // Sayfanın içine tıklanmışken de Hama ve tarayıcı kısayolları çalışsın (tuşlar normalde siteye gider)
@@ -189,19 +190,23 @@ app.on('web-contents-created', (_e, wc) => {
       const print = i.type === 'keyDown' && i.control && !i.alt && !i.meta && lower === 'p';
       // Yazdır önizlemesinde (PDF) Esc pencereyi kapatsın
       const pdfEsc = k === 'Escape' && i.type === 'keyDown' && wc.session === session.fromPartition('pdfview');
+      // Esc sayfaya da gider; açık sağ tık menüsü kapanır
+      if (k === 'Escape' && i.type === 'keyDown' && !browser && !pdfEsc) { const h = hostOf(wc); if (h) h.send('hama:guest-down'); }
       if (!hama && !browser && !print && !pdfEsc) return;
       if (i.type === 'keyUp' && k !== 'Meta') return;
       e.preventDefault();
-      win.webContents.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser, print });
+      const hw = hostOf(wc); if (!hw) return;
+      hw.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser, print });
     });
     // Tarayıcının açılır paneli açıkken sayfanın içine tıklanırsa panel kapansın (kabuk bu tıklamayı göremez)
-    wc.on('focus', () => { if (win && popOpen.has(wc.id)) win.webContents.send('hama:guest-focus', wc.id); });
+    wc.on('focus', () => { const hw = hostOf(wc); if (hw && popOpen.has(wc.id)) hw.send('hama:guest-focus', wc.id); });
     // Sağ tık: Hama'nın kendi menüsü (Electron'da varsayılan menü yok)
     wc.on('context-menu', (_e, p) => {
       if (!win) return;
       // p.x/p.y pencereye göre DIP; kabuk CSS pikseline çevir (eski yöntemde kabuk yakınlaştırılmış)
-      const zf = win.webContents.getZoomFactor() || 1;
-      win.webContents.send('hama:guest-ctx', wc.id, { x: p.x / zf, y: p.y / zf, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
+      const hw = hostOf(wc); if (!hw) return;
+      const zf = hw.getZoomFactor() || 1;
+      hw.send('hama:guest-ctx', wc.id, { x: p.x / zf, y: p.y / zf, link: p.linkURL || '', src: p.srcURL || '', media: p.mediaType, sel: (p.selectionText || '').slice(0, 200),
         edit: p.isEditable, canCut: p.editFlags.canCut, canCopy: p.editFlags.canCopy, canPaste: p.editFlags.canPaste,
         back: wc.navigationHistory.canGoBack(), fwd: wc.navigationHistory.canGoForward() });
     });
@@ -239,22 +244,23 @@ app.on('web-contents-created', (_e, wc) => {
 });
 
 // ---- Sitelerin açtığı açılır pencereler ----
-const popups = new Map(), popupWcs = new Set();
+const popups = new Map(), popupWcs = new Set(), popHost = new Map();
 let popSeq = 0;
-function makePopup(o, url, features) {
+function makePopup(o, url, features, hw) {
   const id = ++popSeq;
+  const W = hw && !hw.isDestroyed() ? hw : win; popHost.set(id, W);
   const view = new WebContentsView({ webContents: o.webContents });
   const pc = view.webContents;
   popups.set(id, view); popupWcs.add(pc.id);
   view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   view.setBackgroundColor('#ffffff');
-  win.contentView.addChildView(view);
+  W.contentView.addChildView(view);
   keepZoom(pc);
-  const send = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.send(ch, id, ...a); };
+  const send = (ch, ...a) => { if (W && !W.isDestroyed()) W.webContents.send(ch, id, ...a); };
   const gone = () => {
     if (!popups.has(id)) return;
-    popups.delete(id); popupWcs.delete(pc.id);
-    try { win.contentView.removeChildView(view); } catch { /* */ }
+    popups.delete(id); popupWcs.delete(pc.id); popHost.delete(id);
+    try { W.contentView.removeChildView(view); } catch { /* */ }
     send('hama:popup-gone');
   };
   pc.on('page-title-updated', (_e, t) => send('hama:popup-title', String(t).slice(0, 200), pc.getURL()));
@@ -264,7 +270,7 @@ function makePopup(o, url, features) {
   pc.on('render-process-gone', () => { try { pc.close(); } catch { /* */ } gone(); });
   // Açılır pencerenin açtığı yeni pencereler tarayıcıda sekme olur
   pc.setWindowOpenHandler(({ url: u, disposition }) => {
-    if (/^https?:\/\//.test(u) && win) win.webContents.send('hama:open-url', -1, u, disposition);
+    if (/^https?:\/\//.test(u) && W && !W.isDestroyed()) W.webContents.send('hama:open-url', -1, u, disposition);
     return { action: 'deny' };
   });
   pc.on('before-input-event', (e, i) => {
@@ -275,9 +281,17 @@ function makePopup(o, url, features) {
   return pc;
 }
 const handle = (name, fn) => ipcMain.handle(name, async (e, ...args) => {
-  if (!win || e.sender !== win.webContents) throw new Error('izin yok');
+  if (!win || (e.sender !== win.webContents && !appWinOf(e.sender))) throw new Error('izin yok');
   return fn(...args);
 });
+// 2.0: uygulama pencereleri (kabuğun tek uygulama modu, ?win=KİMLİK). Kabukla aynı sayfa ve aynı güven düzeyi.
+const appWins = new Map(); // kimlik -> { w, name }
+// Tarayıcının indirme listesi ve reklam sayacı: tarayıcı kendi penceresindeyse ona da
+const toAllWins = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.send(ch, ...a); for (const x of appWins.values()) if (x.w && !x.w.isDestroyed()) x.w.webContents.send(ch, ...a); };
+const appWinOf = (wc) => { for (const [id, a] of appWins) if (a.w && !a.w.isDestroyed() && a.w.webContents === wc) return id; return null; };
+// Web uygulamasının (webview) olayları onu barındıran pencereye gider: kabuk ya da uygulama penceresi
+const hostOf = (wc) => { try { const h = wc && wc.hostWebContents; if (h && !h.isDestroyed()) return h; } catch { /* */ } return win && !win.isDestroyed() ? win.webContents : null; };
+const hostWin = (wc) => { const h = hostOf(wc); return (h && BrowserWindow.fromWebContents(h)) || win; };
 // ---------------- Büyüteç (Erişilebilirlik) ----------------
 // İmlecin çevresi kabuğun görüntüsünden (web sayfaları dahil) alınıp ayrı bir katmanda büyütülerek gösterilir.
 // Mercek imlecin sağ altında durur, kenara gelince öbür yana geçer; imleç merceğin üstüne hiç gelmez.
@@ -495,7 +509,7 @@ handle('hama:display', () => {
 handle('hama:tablet', () => tabletState());
 handle('hama:log', (m) => { diag(String(m).slice(0, 300)); return true; });
 // Bir web sayfasına tıklanınca kabuk açık menüleri kapatır (tıklama kabuğa ulaşmaz)
-ipcMain.on('hama:guest-down', (e) => { if (win && !win.isDestroyed() && e.sender !== win.webContents) win.webContents.send('hama:guest-down'); });
+ipcMain.on('hama:guest-down', (e) => { const hw = hostOf(e.sender); if (hw && hw !== e.sender) hw.send('hama:guest-down'); });
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
 
@@ -641,16 +655,28 @@ function compSend(cmds, ms = 3000) {
     setTimeout(() => { if (compWait.has(id)) { compWait.delete(id); res({ st: 'timeout', msg: '' }); } }, ms);
   });
 }
+// Ekran sunucusunun olayları ("!" ile başlayan satırlar, os/src/hama-comp/hama_wm.c): pencere açıldı, başlık,
+// odak, kutu, küçültme/kapatma isteği, Super tuşu. Kabuğa "hama:compev" ile iletilir.
+const compEv = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:compev', ev); };
+function compParse(l) {
+  const m = l.match(/^! (\w+) ?(.*)$/); if (!m) return;
+  const [t, rest] = [m[1], m[2]];
+  if (t === 'view') { const [id, app, title, shown] = rest.split('\t'); compEv({ t, id: +id, app: app || '', title: title || '', shown: shown !== '0' }); }
+  else if (t === 'title') { const [id, title] = rest.split('\t'); compEv({ t, id: +id, title: title || '' }); }
+  else if (t === 'gone' || t === 'focus' || t === 'minreq' || t === 'closereq') compEv({ t, id: +rest || 0 });
+  else if (t === 'geom') { const n = rest.split(' ').map(Number); if (n.length === 5 && n.every(Number.isFinite)) compEv({ t, id: n[0], x: n[1], y: n[2], w: n[3], h: n[4] }); }
+  else if (t === 'key') compEv({ t, key: rest });
+}
 function compConnect() {
   const p = process.env.HAMA_COMP_SOCK; if (!p) return;
   const s = require('net').createConnection(p);
   s.setNoDelay(true);
-  s.on('connect', () => { comp = s; });
+  s.on('connect', () => { comp = s; compEv({ t: 'connect' }); });
   s.on('data', (d) => {
     compBuf += d;
     for (let i; (i = compBuf.indexOf('\n')) >= 0;) {
       const l = compBuf.slice(0, i); compBuf = compBuf.slice(i + 1);
-      if (l[0] === '!') continue;
+      if (l[0] === '!') { compParse(l); continue; }
       const [id, st, ...m] = l.split(' '); const r = compWait.get(id);
       if (r) { compWait.delete(id); r({ st, msg: m.join(' ') }); }
     }
@@ -660,6 +686,97 @@ function compConnect() {
 }
 compConnect();
 handle('hama:comp', async (cmds) => { const r = await compSend(cmds); return r.st === 'ok' ? true : r.st === 'err' ? (r.msg || 'hata') : false; });
+
+// ---------------- 2.0: Gerçek pencereler ----------------
+// Her uygulama kendi penceresinde açılır (kabuk sayfası tek uygulama modunda: index.html?win=KİMLİK). Pencereyi
+// ekran sunucusu yönetir (başlık "hama-app:KİMLİK:AD": yüzer, başlık çubuğunu o çizer, taşır, boyutlandırır,
+// küçültür). Bir uygulama donar ya da çökerse yalnızca kendi penceresi gider; kabuk ve diğerleri çalışmaya devam eder.
+// Ekran sunucusu yoksa (eski hama-cage, geliştirme) kabuk eskisi gibi pencereleri kendi içinde çizer.
+const okId = (id) => typeof id === 'string' && /^[a-z0-9_-]{1,40}$/.test(id);
+const safeName = (n) => String(n || '').replace(/[\x00-\x1f:]/g, ' ').slice(0, 80).trim() || 'Hama';
+const toShell = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.send(ch, ...a); };
+function appWinTitle(id) { const a = appWins.get(id); return a ? `hama-app:${id}:${a.title ? `${a.title} – ${a.name}` : a.name}` : ''; }
+// Güncellemeden sonra 2.0 öncesi ekran sunucusu hâlâ çalışıyor olabilir: "kfocus" bilmiyorsa pencereler kabuğun içinde kalır
+let winOk = false;
+handle('hama:winAvail', async () => { if (!comp) return false; try { winOk = (await compSend('kfocus shell')).st === 'ok'; } catch { winOk = false; } return winOk; });
+handle('hama:winOpen', (id, o) => {
+  if (!okId(id) || !comp || !winOk) return false;
+  const old = appWins.get(id);
+  if (old && old.w && !old.w.isDestroyed()) { if (o && (o.file != null || o.gear)) {
+      const m = { file: o.file != null ? String(o.file).slice(0, 4096) : null, gear: okId(o.gear) ? o.gear : null };
+      // Sayfa henüz yükleniyorsa ileti kaybolmasın: açılınca winSelf ile alır
+      if (old.ready) old.w.webContents.send('hama:winMsg', { t: 'file', ...m }); else Object.assign(old, m);
+    }
+    return 'open';
+  }
+  o = o && typeof o === 'object' ? o : {};
+  const W = Math.max(280, Math.min(4000, Math.round(+o.w || 800))), Hh = Math.max(200, Math.min(3000, Math.round(+o.h || 560)));
+  const a = { name: safeName(o.name), title: '', file: o.file != null ? String(o.file).slice(0, 4096) : null, gear: okId(o.gear) ? o.gear : null, w: null, closing: false };
+  const w = new BrowserWindow({
+    width: W, height: Hh, frame: false, show: false, title: `hama-app:${id}:${a.name}`, backgroundColor: /^#[0-9a-f]{6}$/i.test(o.bg || '') ? o.bg : '#ffffff',
+    minWidth: Math.max(240, Math.min(1200, +o.minW || 0)), minHeight: Math.max(160, Math.min(900, +o.minH || 0)),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: true,
+      zoomFactor: ZOOM, additionalArguments: NATIVE_SCALE ? ['--hama-native-scale'] : [], devTools: DEV, spellcheck: false,
+    },
+  });
+  a.w = w; appWins.set(id, a);
+  keepZoom(w.webContents);
+  w.on('page-title-updated', (e) => e.preventDefault());
+  // Başlık çubuğundaki kapat (ekran sunucusu xdg close yollar): pencere kendisi karar verir (kaydedilmemiş belge sorusu)
+  w.on('close', (e) => { if (a.closing) return; e.preventDefault(); if (!w.webContents.isDestroyed()) w.webContents.send('hama:winMsg', { t: 'close' }); });
+  // Pencereye geçilince kabuğun açık menüleri, pencereden çıkılınca pencerenin kendi menüleri kapanır
+  w.on('focus', () => toShell('hama:guest-down'));
+  w.on('blur', () => { if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('hama:guest-down'); });
+  w.on('closed', () => { if (appWins.get(id) === a) appWins.delete(id); toShell('hama:winEv', { t: 'closed', id }); });
+  w.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason === 'clean-exit') return;
+    diag(`uygulama penceresi çöktü: ${id} sebep=${d.reason}`);
+    toShell('hama:winEv', { t: 'crashed', id, reason: d.reason });
+    a.closing = true; try { w.destroy(); } catch { /* */ }
+  });
+  w.webContents.on('unresponsive', () => toShell('hama:winEv', { t: 'hung', id }));
+  w.webContents.on('responsive', () => toShell('hama:winEv', { t: 'ok', id }));
+  w.once('ready-to-show', () => { if (!w.isDestroyed()) w.show(); });
+  // İlk çizim gecikirse de pencere görünsün
+  setTimeout(() => { if (!w.isDestroyed() && !w.isVisible()) w.show(); }, 2500);
+  w.loadFile(SHELL, { query: { win: id } });
+  return true;
+});
+// Kabuktan: pencereyi kapat (soru sormadan da), mesaj gönder
+handle('hama:winCtl', (id, op, d) => {
+  const a = appWins.get(id); if (!a || !a.w || a.w.isDestroyed()) return false;
+  if (op === 'close') { a.w.webContents.send('hama:winMsg', { t: 'close' }); return true; }
+  if (op === 'kill') { a.closing = true; a.w.destroy(); return true; }
+  if (op === 'msg') { a.w.webContents.send('hama:winMsg', { t: 'msg', d }); return true; }
+  return false;
+});
+handle('hama:winList', () => [...appWins.keys()]);
+// Uygulama penceresinden: kim olduğu, başlık, kapanış, kabuğa istek
+ipcMain.handle('hama:winSelf', (e) => { const id = appWinOf(e.sender); if (!id) return null; const a = appWins.get(id); const r = { id, file: a.file, gear: a.gear }; a.file = null; a.gear = null; a.ready = true; return r; });
+ipcMain.handle('hama:winTitle', (e, t) => { const id = appWinOf(e.sender); if (!id) return false; const a = appWins.get(id); a.title = String(t || '').replace(/[\x00-\x1f]/g, ' ').slice(0, 60).trim(); a.w.setTitle(appWinTitle(id)); return true; });
+ipcMain.handle('hama:winDone', (e) => { const id = appWinOf(e.sender); if (!id) return false; const a = appWins.get(id); a.closing = true; setImmediate(() => { try { a.w.destroy(); } catch { /* */ } }); return true; });
+// Uygulama penceresinin kabuğa isteği (başka uygulamayı aç, bildirim, ayar değişti...): kabuk yanıtlar
+const winCalls = new Map(); let winCallSeq = 0;
+ipcMain.handle('hama:winCall', (e, op, args) => {
+  const id = appWinOf(e.sender); if (!id || !win || win.isDestroyed() || typeof op !== 'string') return null;
+  const rid = ++winCallSeq;
+  return new Promise((res) => {
+    winCalls.set(rid, res);
+    setTimeout(() => { if (winCalls.delete(rid)) res(null); }, 10 * 60000);
+    win.webContents.send('hama:winCall', { rid, from: id, op: op.slice(0, 40), args: Array.isArray(args) ? args : [] });
+  });
+});
+ipcMain.on('hama:winReply', (e, rid, v) => { if (!win || e.sender !== win.webContents) return; const r = winCalls.get(rid); if (r) { winCalls.delete(rid); r(v); } });
+// Kabuktan tüm uygulama pencerelerine (tema, dil değişti)
+handle('hama:winBcast', (d) => { for (const a of appWins.values()) if (a.w && !a.w.isDestroyed()) a.w.webContents.send('hama:winMsg', { t: 'bcast', d }); return true; });
+// Raf/pencere başlığı simgesi: kabuk SVG simgeyi PNG'ye çevirip yollar, ekran sunucusu başlık çubuğunda gösterir
+handle('hama:winIcon', (id, dataUrl) => {
+  if (!okId(id) || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 400000) return false;
+  const rt = process.env.XDG_RUNTIME_DIR; if (!rt) return false;
+  const dir = path.join(rt, 'hama-icons');
+  try { require('fs').mkdirSync(dir, { recursive: true, mode: 0o700 }); require('fs').writeFileSync(path.join(dir, id + '.png'), Buffer.from(dataUrl.slice(22), 'base64')); return true; } catch { return false; }
+});
 torrent.setOnEvent((ev) => { if (win) win.webContents.send('hama:torEvent', ev); });
 // Hone: yerel ağdaki Hama bilgisayarlarıyla eşleşme ve gönderim (runtime/hone.js)
 hone.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:honeEvent', ev); }, dirs: () => sys.userDirs() });
@@ -772,13 +889,15 @@ function permAsk(wc, origin, kinds) {
   const d = kinds.map((k) => permGet(origin, k));
   if (d.includes('block')) return Promise.resolve(false);
   if (d.every((x) => x === 'allow')) return Promise.resolve(true);
-  if (!win || win.isDestroyed()) return Promise.resolve(false);
+  const hw = hostOf(wc); // soruyu siteyi barındıran pencere sorar (kabuk ya da uygulama penceresi)
+  if (!hw) return Promise.resolve(false);
+  const ps = (m) => { if (!hw.isDestroyed()) hw.send('hama:perm-ask', m); };
   return new Promise((res) => {
     const id = ++permSeq;
-    const t = setTimeout(() => { if (permWait.delete(id)) { res(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); } }, 5 * 60000);
+    const t = setTimeout(() => { if (permWait.delete(id)) { res(false); ps({ id, gone: true }); } }, 5 * 60000);
     permWait.set(id, { origin, kinds, done: (ok) => { clearTimeout(t); res(ok); } });
-    win.webContents.send('hama:perm-ask', { id, wcid: wc.id, origin, kinds });
-    wc.once('destroyed', () => { const w = permWait.get(id); if (w) { permWait.delete(id); w.done(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); } });
+    ps({ id, wcid: wc.id, origin, kinds });
+    wc.once('destroyed', () => { const w = permWait.get(id); if (w) { permWait.delete(id); w.done(false); ps({ id, gone: true }); } });
   });
 }
 handle('hama:permReply', (id, allow) => {
@@ -796,7 +915,7 @@ ipcMain.on('hama:adblock-page', (e) => {
 const adCount = new Map(), adPage = new Map(), adSent = new Map();
 const adPush = (id) => {
   if (adSent.has(id)) return;
-  adSent.set(id, setTimeout(() => { adSent.delete(id); if (win) win.webContents.send('hama:adcount', id, adCount.get(id) || 0); }, 300));
+  adSent.set(id, setTimeout(() => { adSent.delete(id); toAllWins('hama:adcount', id, adCount.get(id) || 0); }, 300));
 };
 handle('hama:adblockGet', (id) => {
   const wc = Number.isInteger(id) ? webContents.fromId(id) : null;
@@ -1018,7 +1137,7 @@ const DLF = path.join(require('os').homedir(), '.config', 'hama', 'downloads.jso
 const dlPub = (d) => ({ id: d.id, name: d.name, file: d.file, url: d.url, total: d.total, got: d.got, state: d.state, paused: !!d.paused, speed: d.speed || 0, t: d.t, canResume: !!(d.item && d.item.canResume && d.item.canResume()) });
 const dlTimers = new Map();
 function dlPush(d, now) {
-  const send = () => { dlTimers.delete(d.id); if (win) win.webContents.send('hama:dl', dlPub(d)); };
+  const send = () => { dlTimers.delete(d.id); toAllWins('hama:dl', dlPub(d)); };
   if (now) { clearTimeout(dlTimers.get(d.id)); send(); return; }
   if (!dlTimers.has(d.id)) dlTimers.set(d.id, setTimeout(send, 400));
 }

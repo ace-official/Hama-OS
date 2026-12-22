@@ -109,6 +109,8 @@ if [ ! -e "$HAMA/.rivo-removed" ]; then
 fi
 rm -f /etc/systemd/system/hama-rivo@.service /usr/share/glib-2.0/schemas/90_hama-rivo.gschema.override "$HAMA/packages-rivo.txt"
 [ ! -x /usr/bin/glib-compile-schemas ] || glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
+# 2.0: kayıtlar diske yazılır (journald.conf.d/hama.conf), önceki açılışın kayıtları sistem raporunda görünür
+systemctl restart systemd-journald >/dev/null 2>&1 || true
 # Rust kabuk (hama-shell) ve Rust raf (hama-bar) kaldırıldı
 rm -f /usr/local/bin/hama-shell /usr/local/bin/hama-bar
 systemctl daemon-reload

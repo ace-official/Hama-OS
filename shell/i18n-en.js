@@ -274,4 +274,8 @@ Object.assign(EN,{"Görüntülü arama":"Video call","Sesli arama":"Voice call",
 "okunmamış":"unread",
 "AceTalk'a aktar":"Import to AceTalk",
 "Aktarılamadı":"Couldn't import",
-"Dosya çok büyük.":"The file is too large."});
+"Dosya çok büyük.":"The file is too large.",
+"Uygulama beklenmedik şekilde kapandı.":"The app closed unexpectedly.",
+"Yeniden aç":"Reopen",
+"Uygulama yanıt vermiyor. Biraz bekleyebilir ya da kapatabilirsin.":"The app isn't responding. You can wait a little or close it.",
+"Bekle":"Wait"});
