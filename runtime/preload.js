@@ -5,7 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 const sub = (ch, f) => { ipcRenderer.on(ch, f); return () => ipcRenderer.removeListener(ch, f); };
 
 contextBridge.exposeInMainWorld('hama', {
-  status: () => ipcRenderer.invoke('hama:status'),
+  status: (fresh) => ipcRenderer.invoke('hama:status', !!fresh),
+  onSysChange: (cb) => ipcRenderer.on('hama:sysChange', () => cb()),
   set: (key, value) => ipcRenderer.invoke('hama:set', String(key), value),
   power: (action) => ipcRenderer.invoke('hama:power', String(action)),
   unlock: (password) => ipcRenderer.invoke('hama:unlock', String(password)),
@@ -103,6 +104,7 @@ contextBridge.exposeInMainWorld('hama', {
   winReply: (rid, v) => ipcRenderer.send('hama:winReply', rid, v === undefined ? null : v),
   winSelf: () => ipcRenderer.invoke('hama:winSelf'),
   winTitle: (t) => ipcRenderer.invoke('hama:winTitle', String(t || '')),
+  winShow: () => ipcRenderer.send('hama:winShow'),
   winDone: () => ipcRenderer.invoke('hama:winDone'),
   winCall: (op, args) => ipcRenderer.invoke('hama:winCall', String(op), Array.isArray(args) ? args : []),
   onWinMsg: (cb) => sub('hama:winMsg', (_e, d) => cb(d)),

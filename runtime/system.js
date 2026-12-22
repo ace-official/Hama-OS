@@ -15,10 +15,49 @@ const webFetch = (url, opts = {}) => {
   return fetch(url, opts);
 };
 
+// ---------------- Boşta süreç başlatmama ----------------
+// Kabuk durumu birkaç saniyede bir sorar. Eskiden her soruda 7 komut (nmcli x5, wpctl, rfkill) başlıyordu; bu, hiçbir
+// şey yapılmazken bile işlemciyi uyandırıp pili yiyordu. Artık son yanıt saklanır; "nmcli monitor" ve "pactl subscribe"
+// bir değişiklik bildirince ya da Hama bir şeyi değiştirince yeniden sorulur. İzleyici yoksa eskisi gibi her seferinde.
+const HOLD = 60000, SHORT = 4000;
+// hold: yanıtın kaç ms geçerli olduğu (izleyici yoksa SHORT)
+function cached(read, hold) {
+  let at = 0, val, gen = 0, busy = null, busyGen = -1;
+  const get = (fresh) => {
+    const max = fresh ? SHORT : hold(val);
+    if (at && Date.now() - at < max) return Promise.resolve(val);
+    if (busy && busyGen === gen) return busy;
+    const g = gen; busyGen = g;
+    // Okurken bir şey değiştiyse sonuç eski sayılır: saklanmaz, sonraki soruda yeniden okunur
+    const p = read().then((v) => { if (g === gen) { val = v; at = Date.now(); } return v; }).finally(() => { if (busy === p) busy = null; });
+    busy = p; return p;
+  };
+  get.drop = () => { gen++; at = 0; };
+  return get;
+}
+let nmMon = null, nmTries = 0, onChange = () => {};
+let nmTold = null;
+function netChanged() { netState.drop(); clearTimeout(nmTold); nmTold = setTimeout(() => { netState.drop(); onChange(); }, 400); }
+function netWatch() {
+  if (nmMon) return;
+  const SP = fs.existsSync('/usr/bin/setpriv');
+  let p; try { p = spawn(SP ? 'setpriv' : 'nmcli', SP ? ['--pdeathsig', 'KILL', 'nmcli', 'monitor'] : ['monitor'], { stdio: ['ignore', 'pipe', 'ignore'], env: CMD_ENV }); } catch { return; }
+  nmMon = p; const born = Date.now();
+  p.stdout.on('data', netChanged);
+  p.on('error', () => {});
+  p.on('close', () => { nmMon = null; netState.drop(); if (Date.now() - born > 60000) nmTries = 0; if (!stopped) setTimeout(netWatch, Math.min(60000, 3000 * ++nmTries)).unref(); });
+}
+let stopped = false, volAlive = () => false;
+// volLive: ses izleyicisi (runtime/audio.js) çalışıyor mu
+function watch(change, volLive) { if (typeof change === 'function') onChange = change; if (typeof volLive === 'function') volAlive = volLive; netWatch(); }
+function unwatch() { stopped = true; if (nmMon) { try { nmMon.kill(); } catch { /* */ } } }
+function volChanged() { volState.drop(); }
+
 // nmcli -t çıktısında değerlerdeki ':' karakteri '\:' olarak kaçırılır.
 const splitTerse = (line) => line.split(/(?<!\\):/).map((x) => x.replace(/\\:/g, ':'));
 
-async function volume() {
+const volState = cached(readVolume, () => (volAlive() ? HOLD : SHORT));
+async function readVolume() {
   const o = await run('wpctl', ['get-volume', '@DEFAULT_AUDIO_SINK@']);
   const m = o && o.match(/([\d.]+)/);
   if (m) return /MUTED/.test(o) ? 0 : Math.round(parseFloat(m[1]) * 100);
@@ -99,6 +138,13 @@ async function wifi() {
 }
 
 async function rfkill() {
+  // Çekirdekten doğrudan okunur, komut gerekmez
+  const dir = '/sys/class/rfkill', rd = (n, f) => fs.readFileSync(`${dir}/${n}/${f}`, 'utf8').trim();
+  try {
+    const list = fs.readdirSync(dir).filter((n) => /^rfkill\d+$/.test(n)).map((n) => ({ type: rd(n, 'type'), soft: rd(n, 'soft') === '1', hard: rd(n, 'hard') === '1' }));
+    const bts = list.filter((d) => d.type === 'bluetooth');
+    return { bt: bts.length ? bts.some((d) => !d.soft && !d.hard) : null, air: list.length ? list.every((d) => d.soft) : null };
+  } catch { /* sysfs yok ya da aygıt okunurken çıkarıldı: komutla dene */ }
   const o = await run('rfkill', ['-J']);
   if (!o) return { bt: null, air: null };
   try {
@@ -155,16 +201,13 @@ function cursorPref() {
 }
 // Yerel uygulamalar (GTK): tam sayı ölçek ya da yazı tipi ölçeği
 // Kablolu ağ: kart var mı, bağlı mı (NetworkManager)
-async function ethernet() {
+async function netDevs() {
   const o = await run('nmcli', ['-t', '-f', 'TYPE,STATE', 'device']);
-  if (o === null) return { present: false, connected: false };
-  const eth = o.split('\n').map((l) => l.trim().split(':')).filter(([t]) => t === 'ethernet');
-  return { present: eth.length > 0, connected: eth.some(([, st]) => /^connected/.test(st || '')) };
+  const l = (o || '').split('\n').map((x) => x.trim().split(':')), eth = l.filter(([t]) => t === 'ethernet');
+  return { card: l.some(([t]) => t === 'wifi'), eth: { present: eth.length > 0, connected: eth.some(([, st]) => /^connected/.test(st || '')) } };
 }
-async function hasWifiCard() {
-  const o = await run('nmcli', ['-t', '-f', 'TYPE', 'device']);
-  return !!o && o.split('\n').some((l) => l.trim() === 'wifi');
-}
+const netState = cached(async () => { const [w, net, d] = await Promise.all([wifi(), online(), netDevs()]); return { w, net, ...d }; },
+  (v) => (!nmMon ? SHORT : v && v.net ? HOLD : 10000)); // internet yoksa daha sık bakılır
 
 // Dahili ekranın paneli: EDID'deki ad ve metinlerden OLED olup olmadığı anlaşılır (Her zaman açık ekran için)
 let panelCache = null;
@@ -203,8 +246,9 @@ function charge() {
   } catch { /* yok */ }
   return null;
 }
-async function status() {
-  const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
+// fresh: Wi-Fi listesi ekranda (hızlı ayarlar, Ayarlar > Ağ), sinyal güncel olsun
+async function status(fresh) {
+  const [vol, bri, { w, net, card, eth }, rf, sc] = await Promise.all([volState(fresh), brightness(), netState(fresh), rfkill(), scale()]);
   const kbd = kbdDevice();
   const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
@@ -219,6 +263,12 @@ async function status() {
 }
 
 async function set(key, value) {
+  // Değer yazılınca saklanan yanıt eskir (yazma bitince bir kez daha: arada okunmuş olabilir)
+  const c = key === 'vol' ? volState : key === 'wifi' || key === 'air' ? netState : null;
+  if (!c) return setNow(key, value);
+  c.drop(); try { return await setNow(key, value); } finally { c.drop(); }
+}
+async function setNow(key, value) {
   switch (key) {
     case 'vol': {
       const v = Math.max(0, Math.min(100, Number(value) | 0));
@@ -1608,5 +1658,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

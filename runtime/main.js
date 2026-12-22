@@ -461,7 +461,7 @@ handle('hama:resources', () => {
 // Uzun kullanımda kasma olursa neyin büyüdüğü (bellek, işlemci, ekran kartı, takılmalar) buradan görülür.
 const PERF = { lag: 0, shellLong: 0, shellLongN: 0, file: path.join(require('os').homedir(), '.cache', 'hama', 'perf.log') };
 global.hamaPerfFile = PERF.file;
-{ let last = Date.now(); setInterval(() => { const n = Date.now(); PERF.lag = Math.max(PERF.lag, n - last - 500); last = n; }, 500).unref(); }
+{ let last = Date.now(); setInterval(() => { const n = Date.now(); PERF.lag = Math.max(PERF.lag, n - last - 2000); last = n; }, 2000).unref(); }
 ipcMain.on('hama:perf-shell', (e, ms, n) => { if (!win || e.sender !== win.webContents) return; PERF.shellLong += +ms || 0; PERF.shellLongN += +n || 0; });
 PERF.guest = new Map();
 ipcMain.on('hama:perf-guest', (e, ms, n) => {
@@ -513,7 +513,7 @@ ipcMain.on('hama:guest-down', (e) => { const hw = hostOf(e.sender); if (hw && hw
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
 
-handle('hama:status', () => sys.status());
+handle('hama:status', (fresh) => sys.status(!!fresh));
 handle('hama:audioOuts', () => audio.outputs());
 handle('hama:audioSelect', (sink, port) => audio.select(sink, port));
 handle('hama:mic', () => audio.mic());
@@ -538,7 +538,9 @@ handle('hama:secRemove', (f) => sec.removeFile(String(f || '')));
 handle('hama:secSet', (k, on) => sec.set(String(k || ''), !!on));
 handle('hama:secUpdate', () => sec.update());
 handle('hama:authForget', () => sys.authForget());
-handle('hama:connect', (ssid, pw, hidden) => sys.connect(ssid, pw, !!hidden));
+// Ağı değiştiren işler: saklanan ağ durumu bitince atılır
+const netJob = (p) => Promise.resolve(p).finally(() => sys.netChanged());
+handle('hama:connect', (ssid, pw, hidden) => netJob(sys.connect(ssid, pw, !!hidden)));
 handle('hama:disks', () => sys.disks());
 handle('hama:install', (req) => sys.install(req));
 handle('hama:installStatus', () => sys.installStatus());
@@ -737,9 +739,11 @@ handle('hama:winOpen', (id, o) => {
   });
   w.webContents.on('unresponsive', () => toShell('hama:winEv', { t: 'hung', id }));
   w.webContents.on('responsive', () => toShell('hama:winEv', { t: 'ok', id }));
-  w.once('ready-to-show', () => { if (!w.isDestroyed()) w.show(); });
-  // İlk çizim gecikirse de pencere görünsün
-  setTimeout(() => { if (!w.isDestroyed() && !w.isVisible()) w.show(); }, 2500);
+  // Uygulama hazır olunca sayfa haber verir (hama:winShow). Wayland'de gizli pencere hiç çizilmediği için
+  // 'ready-to-show' gelmiyordu ve her uygulama aşağıdaki yedek süre kadar geç görünüyordu.
+  a.show = () => { if (!w.isDestroyed() && !w.isVisible()) w.show(); };
+  w.once('ready-to-show', a.show);
+  setTimeout(a.show, 1500);
   w.loadFile(SHELL, { query: { win: id } });
   return true;
 });
@@ -754,6 +758,7 @@ handle('hama:winCtl', (id, op, d) => {
 handle('hama:winList', () => [...appWins.keys()]);
 // Uygulama penceresinden: kim olduğu, başlık, kapanış, kabuğa istek
 ipcMain.handle('hama:winSelf', (e) => { const id = appWinOf(e.sender); if (!id) return null; const a = appWins.get(id); const r = { id, file: a.file, gear: a.gear }; a.file = null; a.gear = null; a.ready = true; return r; });
+ipcMain.on('hama:winShow', (e) => { const a = appWins.get(appWinOf(e.sender)); if (a && a.show) a.show(); });
 ipcMain.handle('hama:winTitle', (e, t) => { const id = appWinOf(e.sender); if (!id) return false; const a = appWins.get(id); a.title = String(t || '').replace(/[\x00-\x1f]/g, ' ').slice(0, 60).trim(); a.w.setTitle(appWinTitle(id)); return true; });
 ipcMain.handle('hama:winDone', (e) => { const id = appWinOf(e.sender); if (!id) return false; const a = appWins.get(id); a.closing = true; setImmediate(() => { try { a.w.destroy(); } catch { /* */ } }); return true; });
 // Uygulama penceresinin kabuğa isteği (başka uygulamayı aç, bildirim, ayar değişti...): kabuk yanıtlar
@@ -1022,9 +1027,9 @@ function cacheDirs() {
   return out;
 }
 handle('hama:netExtra', () => sys.netExtra());
-handle('hama:netForget', (u) => sys.netForget(u));
-handle('hama:hotspot', (on, s, p) => sys.hotspot(!!on, s, p));
-handle('hama:vpnUp', (u, on) => sys.vpnUp(u, !!on));
+handle('hama:netForget', (u) => netJob(sys.netForget(u)));
+handle('hama:hotspot', (on, s, p) => netJob(sys.hotspot(!!on, s, p)));
+handle('hama:vpnUp', (u, on) => netJob(sys.vpnUp(u, !!on)));
 handle('hama:vpnImport', (f) => sys.vpnImport(f));
 handle('hama:storage', () => sys.storage(cacheDirs()));
 handle('hama:clearCache', async () => {
@@ -1106,7 +1111,10 @@ function watchInput() {
     p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
-app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
+app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.unwatch(); sys.fpCancel(); });
+// Ağ ya da ses dışarıdan değişti: kabuk durumu hemen yenilesin (art arda gelen olaylar birleştirilir)
+let sysPushT = null;
+function sysPush() { clearTimeout(sysPushT); sysPushT = setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('hama:sysChange'); }, 400); }
 // Açılıştaki tablet durumu: SW_TABLET_MODE olan aygıtların anahtar durumu (EVIOCGSW) okunur.
 // Anahtar yoksa null (MacBook gibi): kabuk kullanıcının seçimini kullanır.
 function tabletState() {
@@ -1270,7 +1278,8 @@ app.whenReady().then(() => {
   createWindow();
   sec.init(sys, (ev) => { if (win && !win.isDestroyed()) win.webContents.send('hama:sec', ev); }).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
-  audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); });
+  audio.start((info) => { if (win) win.webContents.send('hama:audio', info); }, (m) => { if (win) win.webContents.send('hama:mic', m); }, () => { sys.volChanged(); sysPush(); });
+  sys.watch(sysPush, audio.alive);
   // Kulaklık, fare, klavye, oyun kolu... bağlanınca kabuk resimli bir kart gösterir
   devices.start((d) => { if (win && !win.isDestroyed()) win.webContents.send('hama:device', d); });
 });

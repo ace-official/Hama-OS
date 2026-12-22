@@ -212,14 +212,17 @@ function watch() {
   let buf = '';
   sub.stdout.on('data', (d) => {
     buf += d; const lines = buf.split('\n'); buf = lines.pop();
-    if (lines.some((l) => /on (sink|card|server) /.test(l) && !/on sink-input/.test(l))) { subTries = 0; schedule(); }
+    if (lines.some((l) => /on (sink|card|server) /.test(l) && !/on sink-input/.test(l))) { subTries = 0; volNotify(); schedule(); }
     if (lines.some((l) => /on (source|source-output|server) /.test(l))) micCheck();
   });
   sub.on('error', () => {});
-  sub.on('exit', () => { sub = null; setTimeout(watch, Math.min(30000, 2000 * ++subTries)); });
+  sub.on('exit', () => { sub = null; volNotify(); setTimeout(watch, Math.min(30000, 2000 * ++subTries)); });
 }
 
-function start(onChange, onMic) {
+let volNotify = () => {};
+const alive = () => !!sub;
+function start(onChange, onMic, onVol) {
+  if (typeof onVol === 'function') volNotify = onVol;
   if (typeof onChange === 'function') notify = onChange;
   if (typeof onMic === 'function') micNotify = onMic;
   watch();
@@ -234,4 +237,4 @@ async function select(sink, port) {
 }
 function stop() { if (sub) { sub.removeAllListeners('exit'); sub.kill(); sub = null; } clearTimeout(timer); clearTimeout(micTimer); }
 
-module.exports = { start, stop, outputs, select, check, mic, setMic };
+module.exports = { alive, start, stop, outputs, select, check, mic, setMic };
