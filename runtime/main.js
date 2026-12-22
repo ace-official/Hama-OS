@@ -700,7 +700,9 @@ const toShell = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.s
 function appWinTitle(id) { const a = appWins.get(id); return a ? `hama-app:${id}:${a.title ? `${a.title} – ${a.name}` : a.name}` : ''; }
 // Güncellemeden sonra 2.0 öncesi ekran sunucusu hâlâ çalışıyor olabilir: "kfocus" bilmiyorsa pencereler kabuğun içinde kalır
 let winOk = false;
-handle('hama:winAvail', async () => { if (!comp) return false; try { winOk = (await compSend('kfocus shell')).st === 'ok'; } catch { winOk = false; } return winOk; });
+// 2.0.0.3: kapalı. Uygulamalar yine kabuğun kendi pencerelerinde açılır (ayrı pencereler beğenilmedi)
+const REAL_WINDOWS = false;
+handle('hama:winAvail', async () => { if (!REAL_WINDOWS || !comp) return false; try { winOk = (await compSend('kfocus shell')).st === 'ok'; } catch { winOk = false; } return winOk; });
 handle('hama:winOpen', (id, o) => {
   if (!okId(id) || !comp || !winOk) return false;
   const old = appWins.get(id);
