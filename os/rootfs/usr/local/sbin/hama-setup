@@ -1,0 +1,39 @@
+#!/bin/bash
+# İlk açılış ayarı (root): karta ya da USB'ye yazılan hazır imajlarda (Raspberry Pi, Kompanio Chromebook) kurulum yoktur;
+# dil, klavye, saat dilimi, ad ve şifre ilk açılışta sorulur. Sadece /etc/hama/firstboot varken, bir kez çalışır.
+# İstek: /tmp/hama-setup-request (hama kullanıcısının yazdığı base64 KEY=değer satırları)
+set -uo pipefail
+export LC_ALL=C
+FLAG=/etc/hama/firstboot
+REQF=/tmp/hama-setup-request
+[ -f "$FLAG" ] || exit 2
+[ -f "$REQF" ] && [ ! -L "$REQF" ] && [ "$(stat -c %U "$REQF")" = hama ] || exit 3
+declare -A R
+while IFS= read -r line; do
+  k=${line%%=*}; v=${line#*=}
+  [[ $k =~ ^[A-Z0-9]+$ ]] || continue
+  R[$k]=$(printf '%s' "$v" | base64 -d 2>/dev/null)
+done < <(head -c 8192 "$REQF")
+rm -f "$REQF"
+NAME=${R[NAME]:-}; PASS=${R[PASS]:-}; LOC=${R[LANG]:-}; KBL=${R[XKBLAYOUT]:-us}; KBV=${R[XKBVARIANT]:-}; COLOR=${R[COLOR]:-}; TZONE=${R[TZ]:-UTC}
+[ ${#PASS} -ge 4 ] && [[ $PASS != *$'\n'* ]] || exit 4
+# Ad: passwd dosyasını bozacak karakterler olmasın
+[ -n "$NAME" ] && [[ $NAME != *[:,$'\n']* ]] || exit 4
+[[ $LOC =~ ^(tr_TR|en_US)\.UTF-8$ ]] || LOC=en_US.UTF-8
+[[ $KBL =~ ^[a-z]{2}$ ]] || KBL=us
+[[ $KBV =~ ^[a-z]*$ ]] || KBV=""
+[[ $COLOR =~ ^#[0-9A-Fa-f]{6}$ ]] || COLOR=""
+[[ $TZONE =~ ^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$ ]] && [ -f "/usr/share/zoneinfo/$TZONE" ] || TZONE=UTC
+
+usermod -c "$NAME" hama || exit 5
+printf 'hama:%s\n' "$PASS" | chpasswd || exit 5
+ln -sf "/usr/share/zoneinfo/$TZONE" /etc/localtime; echo "$TZONE" > /etc/timezone
+echo "LANG=$LOC" > /etc/default/locale
+sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KBL\"/; s/^XKBVARIANT=.*/XKBVARIANT=\"$KBV\"/" /etc/default/keyboard
+HC=/home/hama/.config/hama
+runuser -u hama -- mkdir -p "$HC"
+printf 'XKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\n' "$KBL" "$KBV" | runuser -u hama -- tee "$HC/keyboard" >/dev/null
+echo "LANG=$LOC" | runuser -u hama -- tee "$HC/locale" >/dev/null
+[ -z "$COLOR" ] || printf '{"color":"%s"}\n' "$COLOR" | runuser -u hama -- tee "$HC/profile.json" >/dev/null
+rm -f "$FLAG"; sync
+echo "$(date) ilk ayar bitti"

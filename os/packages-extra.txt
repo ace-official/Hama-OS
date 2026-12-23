@@ -43,3 +43,6 @@ mobile-broadband-provider-info
 plymouth-label
 # Dosyalar: zip, 7z, rar ve tar arşivleri (2.2.0)
 libarchive-tools
+# 2.7: klasik Ubuntu yazı tipi (fonts-ubuntu'nun, yani Ubuntu Sans çiziminin yerine geçer)
+fonts-ubuntu-classic
+fonts-dejavu-core

@@ -10,7 +10,7 @@ TARGET_USER=${SUDO_USER:-}
 
 [ "$(id -u)" = 0 ] || { echo "Root olarak çalıştır: sudo $0"; exit 1; }
 [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != root ] || { echo "Bu betiği normal kullanıcınla sudo ile çalıştır."; exit 1; }
-[ "$(uname -m)" = x86_64 ] || { echo "Şimdilik sadece x86_64 destekleniyor."; exit 1; }
+case "$(uname -m)" in x86_64) EARCH=x64 ;; aarch64) EARCH=arm64 ;; *) echo "Sadece x86_64 ve ARM (aarch64) destekleniyor."; exit 1 ;; esac
 
 echo "==> Paketler kuruluyor"
 apt-get update -q
@@ -19,7 +19,7 @@ pick() { for p in "$@"; do apt-cache show "$p" >/dev/null 2>&1 && { echo "$p"; r
 PKGS="cage xwayland libgl1-mesa-dri pipewire pipewire-pulse wireplumber network-manager bluez rfkill brightnessctl
 dbus-user-session libnss3 libgbm1 libxss1 libxkbcommon0 libdrm2 unzip curl
 $(pick libgtk-3-0t64 libgtk-3-0) $(pick libasound2t64 libasound2) $(pick libatk-bridge2.0-0t64 libatk-bridge2.0-0)
-$(pick libcups2t64 libcups2) $(pick polkitd policykit-1) $(pick fonts-ubuntu fonts-noto-core)"
+$(pick libcups2t64 libcups2) $(pick polkitd policykit-1) $(pick fonts-ubuntu-classic fonts-ubuntu fonts-noto-core)"
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $PKGS pulseaudio-utils xdg-user-dirs
 
 echo "==> Hama OS dosyaları /opt/hama altına kopyalanıyor"
@@ -32,6 +32,7 @@ install -m 755 "$ROOT_DIR/os/rootfs/usr/local/sbin/hama-update" /opt/hama/recove
 mkdir -p /opt/hama/state && chown "$TARGET_USER" /opt/hama/state
 # Betikler, servisler ve izinler (otomatik giriş ayrıca, kullanıcıya göre yapılır)
 tar -C "$ROOT_DIR/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' --exclude='./etc/systemd/system/hama-live-password.service' -cf - . | tar -C / --no-same-owner -xf -
+[ $EARCH = x64 ] || tar -C "$ROOT_DIR/os/rootfs-arm64" -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
 systemd-sysusers /etc/sysusers.d/hama.conf || true
 chmod 640 /etc/hama/update.conf && chgrp sudo /etc/hama/update.conf
@@ -40,7 +41,7 @@ usermod -aG sudo "$TARGET_USER"
 if [ ! -x /opt/hama/electron/electron ]; then
   echo "==> Electron $ELECTRON_VERSION indiriliyor"
   tmp=$(mktemp -d)
-  curl -fL --retry 3 -o "$tmp/e.zip" "https://github.com/electron/electron/releases/download/v$ELECTRON_VERSION/electron-v$ELECTRON_VERSION-linux-x64.zip"
+  curl -fL --retry 3 -o "$tmp/e.zip" "https://github.com/electron/electron/releases/download/v$ELECTRON_VERSION/electron-v$ELECTRON_VERSION-linux-$EARCH.zip"
   mkdir -p /opt/hama/electron && unzip -q -o "$tmp/e.zip" -d /opt/hama/electron && rm -rf "$tmp"
 fi
 chown root:root /opt/hama/electron/chrome-sandbox && chmod 4755 /opt/hama/electron/chrome-sandbox

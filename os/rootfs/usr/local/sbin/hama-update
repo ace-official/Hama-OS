@@ -61,6 +61,9 @@ NEW=$(tr -d ' \n' < "$W/x/VERSION" 2>/dev/null || true)
 for f in shell/index.html shell/style.css shell/i18n-en.js runtime/main.js runtime/preload.js runtime/system.js os/rootfs/usr/local/bin/hama-session; do
   [ -f "$W/x/$f" ] || fail "Paket eksik: $f"
 done
+# ARM bilgisayar: programların ARM derlemesi os/rootfs-arm64 içinde. 2.7'den eski sürümlerde yok, onlar ARM'da açılmaz.
+ARM=0; [ "$(uname -m)" = aarch64 ] && ARM=1
+[ $ARM = 0 ] || [ -f "$W/x/os/rootfs-arm64/usr/local/bin/hama-comp" ] || fail "Bu sürümün ARM desteği yok"
 if [ -z "$REC" ] && ! dpkg --compare-versions "$NEW" gt "$CUR"; then status done "Zaten güncel" 100 "$CUR"; exit 0; fi
 
 # Yeni paketteki güncelleyici farklıysa güncelleme onunla sürsün (yeni adımlar bu güncellemede çalışsın)
@@ -91,7 +94,9 @@ DEV0=$(DEVSUM)
 # Sistem dosyaları (betikler, servisler). Otomatik giriş ayarı kullanıcıya özel, ona dokunulmaz.
 # Kurtarmada 2.1'den eski bir kararlı sürüm kurulursa açılış menüsündeki İngilizce ad kalır (eskisi Türkçeydi)
 EX=(); [ -n "$REC" ] && [ ! -f "$W/x/os/rootfs/etc/grub.d/11_hama" ] && [ -f /etc/grub.d/42_hama_prev ] && EX=(--exclude='./etc/grub.d/42_hama_prev')
+[ $ARM = 0 ] || EX+=(--exclude='./usr/local/bin/hama-comp' --exclude='./usr/local/bin/hama-cage' --exclude='./usr/local/lib/hama/libhama-input.so')
 tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' "${EX[@]}" -cf - . | tar -C / --no-same-owner -xf -
+[ $ARM = 0 ] || tar -C "$W/x/os/rootfs-arm64" -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
 # Hama Recovery'nin kendi (yetkisiz) kullanıcısı
 command -v systemd-sysusers >/dev/null && { systemd-sysusers /etc/sysusers.d/hama.conf || echo "kurtarma kullanıcısı oluşturulamadı"; }
@@ -136,12 +141,13 @@ if [ -x /usr/local/sbin/hama-packages ]; then status running "Sistem paketleri k
 # 0.9.25 Hama Security: güvenlik duvarı bir kez açılır, virüs tanımları güncellenmeye başlar
 [ -x /usr/local/sbin/hama-security-setup ] && { /usr/local/sbin/hama-security-setup || echo "güvenlik duvarı açılamadı"; }
 systemctl enable --now clamav-freshclam.service >/dev/null 2>&1 || true
-# Tarayıcı motoru (Electron/Chromium): os/electron.txt "SÜRÜM SHA256". Paket, depodaki SHA256 ile
+# Tarayıcı motoru (Electron/Chromium): os/electron.txt "SÜRÜM SHA256(x64) SHA256(arm64)". Paket, depodaki SHA256 ile
 # doğrulanmadan kurulmaz. Eski motor prev/electron'a taşınır (geri dönüşte o kullanılır).
 # İndirme olmazsa güncelleme yine biter; motor bir sonraki güncellemede tekrar denenir.
 EF="$W/x/os/electron.txt"
 if [ -f "$EF" ]; then
-  read -r EV ESHA _ < "$EF" || true
+  read -r EV ESHA ESHAARM _ < "$EF" || true
+  EA=x64; [ $ARM = 0 ] || { EA=arm64; ESHA=${ESHAARM:-}; }
   CURE=$(tr -d ' \n' < "$HAMA/electron/version" 2>/dev/null || echo 0)
   [ -x "$HAMA/electron/electron" ] || CURE=0
   if [[ ${EV:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [[ ${ESHA:-} =~ ^[0-9a-f]{64}$ ]] && [ "$EV" != "$CURE" ]; then
@@ -150,7 +156,7 @@ if [ -f "$EF" ]; then
     else
       status running "Tarayıcı motoru indiriliyor" 87
       EZ="$W/electron.zip"
-      if curl -fsSL --retry 2 --max-time 1200 -o "$EZ" "https://github.com/electron/electron/releases/download/v$EV/electron-v$EV-linux-x64.zip" \
+      if curl -fsSL --retry 2 --max-time 1200 -o "$EZ" "https://github.com/electron/electron/releases/download/v$EV/electron-v$EV-linux-$EA.zip" \
          && echo "$ESHA  $EZ" | sha256sum -c --status; then
         status running "Tarayıcı motoru kuruluyor" 90
         rm -rf "$HAMA/electron.new"; mkdir -p "$HAMA/electron.new"

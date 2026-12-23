@@ -14,8 +14,11 @@ flock -w 3600 9 || { st error "Başka bir kurulum sürüyor"; exit 1; }
 [ -f "$L" ] || { st error "Paket listesi yok"; exit 1; }
 missing() {
   M=()
+  # Intel/AMD ekran kartı sürücüleri ARM'da yok
+  local skip=" "; [ "$(uname -m)" = aarch64 ] && skip=" intel-media-va-driver i965-va-driver mesa-va-drivers "
   for p in $(grep -v '^\s*#' "$L" | xargs); do
     [[ $p =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || continue
+    case "$skip" in *" $p "*) continue ;; esac
     dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || M+=("$p")
   done
 }

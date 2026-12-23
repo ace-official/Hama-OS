@@ -46,6 +46,45 @@ sudo dd if=build/hama-os-0.2.0-amd64.iso of=/dev/sdX bs=4M status=progress conv=
 
 Canlı sistemde kullanıcı **hama**, şifre **hama**.
 
+## ARM: Snapdragon X, Raspberry Pi, MediaTek Kompanio
+
+| Cihaz | Dosya | Nasıl |
+| --- | --- | --- |
+| Snapdragon X dizüstüler (X Elite, X Plus) | `hama-os-<sürüm>-arm64.iso` | USB'ye yazılır, x86'daki gibi denenir ve kurulur |
+| Raspberry Pi 4, 400, 5, 500 (en az 4 GB RAM) | `hama-os-<sürüm>-raspberry-pi.img.xz` | SD karta ya da USB belleğe yazılır, kurulum yok |
+| Kompanio 500, 520, 528, 820, 828, 838, 1200, 1380 Chromebook | `hama-os-<sürüm>-kompanio.img.xz` | USB belleğe ya da SD karta yazılır, kurulum yok |
+
+x86 bilgisayarda derlemek için:
+
+```bash
+sudo apt install qemu-user-static cgpt fdisk dosfstools mtools e2fsprogs xz-utils
+```
+
+```bash
+sudo ARCH=arm64 ./os/build-iso.sh
+```
+
+```bash
+sudo ./os/build-arm-image.sh pi
+```
+
+```bash
+sudo ./os/build-arm-image.sh kompanio
+```
+
+Hazır imajı yazmak için (`/dev/sdX` kart ya da bellek):
+
+```bash
+xz -dc build/hama-os-<sürüm>-raspberry-pi.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+```
+
+Hazır imajda dil, saat ve hesap ilk açılışta sorulur; disk ilk açılışta kendiliğinden tam boyuta büyür.
+
+- **Snapdragon X:** Secure Boot kapatılır. Ses, pil ve ekran kartının dosyaları üreticiye özeldir; kurulum bunları bilgisayardaki Windows'tan alır. Windows'ta **Aygıt şifrelemesi** açıksa önce kapat. Tanınan modeller: Ubuntu 26.04 çekirdeğindeki `x1e*` ve `x1p*` cihaz listesi.
+- **Kompanio:** Chromebook geliştirici moduna alınır (içindeki dosyalar silinir), ChromeOS'ta `enable_dev_usb_boot` çalıştırılır, açılışta Ctrl+U'ya basılır. Kompanio Ultra (MT8196) çekirdekte henüz yok.
+- Pi ve Chromebook'ta GRUB, Hama Recovery ve Developer seçeneği yoktur. İkisi de yeni çekirdeği bir kez dener, açılmazsa eskisine döner.
+- ARM programları `os/rootfs-arm64` içindedir (`hama-comp`, `hama-cage`, `libhama-input.so`). Kaynak değişince iki mimari için de derlenir.
+
 ## Diske kurmak
 
 Canlı USB'den açınca başlatıcıda **Diske Kur** uygulaması çıkar. Üç seçenek var:
@@ -120,7 +159,7 @@ Test ekran görüntüsü: `HAMA_SNAPSHOT=/tmp/ekran.png npx electron .`
 
 ## Bilinen eksikler
 
-- Sadece x86_64. ARM (Raspberry Pi) sonraki adım.
+- x86_64 ve ARM (Snapdragon X, Raspberry Pi 4/5, MediaTek Kompanio). Apple Silicon yok.
 - Düşük donanım için hafif mod henüz yok.
 - Wi-Fi şifreli ağa bağlanma ilk denemede test edilmeli.
 

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Kompanio Chromebook: initrd ya da çekirdek değişince açılış imajı yenilenir. Diğer bilgisayarlarda bir şey yapmaz.
+[ "$(cat /etc/hama/board 2>/dev/null)" = kompanio ] || exit 0
+grep -q cros_secure /proc/cmdline 2>/dev/null || exit 0
+# Yazılamazsa paket kurulumu takılmasın: Chromebook eski çekirdekle açılmaya devam eder
+/usr/local/sbin/hama-depthcharge install "$1" || echo "Hama OS: yeni açılış imajı yazılamadı, eski çekirdek kullanılacak" >&2
+exit 0

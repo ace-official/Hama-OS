@@ -1,0 +1,151 @@
+#!/usr/bin/python3 -I
+"""Hama OS: MediaTek Kompanio Chromebook'ların açılış imajı (depthcharge).
+
+Chromebook'ta GRUB yok: çekirdek, initrd ve aygıt ağaçları tek bir imzalı imaj olarak ayrı bir disk bölümüne yazılır.
+Ubuntu'nun çekirdeği UEFI için sıkıştırılmış geliyor; depthcharge bunu açamaz, önce ham çekirdek çıkarılır.
+
+  hama-depthcharge -o DOSYA [SÜRÜM]   imajı dosyaya yaz (os/build-arm-image.sh kullanır)
+  hama-depthcharge install [SÜRÜM]    çalışan sistemde: boştaki açılış bölümüne yaz (çekirdek güncellenince kendiliğinden).
+                                      Yeni imaj bir kez denenir; açılmazsa Chromebook eski bölüme döner.
+  hama-depthcharge bless              sistem açıldı: açık olan bölümü kalıcı yap (hama-bless.service)
+
+depthcharge-tools'un depthchargectl aracı Ubuntu 26.04'ün Python'unda çalışmıyor; bölümleri burada cgpt ile yönetiyoruz.
+"""
+import glob, gzip, lzma, os, re, struct, subprocess, sys, tempfile
+
+BOARDS = r'^mt81(83-kukui|86-corsola|88-geralt|92-asurada|95-cherry)'
+CMDLINE = '/etc/hama/cmdline'
+KERNEL_TYPE = 'fe3a2a5d-4f32-41a7-b725-accc3285a309'   # ChromeOS çekirdek bölümü
+
+
+def die(msg):
+    sys.exit('hama-depthcharge: ' + msg)
+
+
+def pe_section(b, name):
+    if b[:2] != b'MZ':
+        return None
+    pe = struct.unpack_from('<I', b, 0x3c)[0]
+    if b[pe:pe + 4] != b'PE\0\0':
+        return None
+    n, opt = struct.unpack_from('<H', b, pe + 6)[0], struct.unpack_from('<H', b, pe + 20)[0]
+    for i in range(n):
+        p = pe + 24 + opt + 40 * i
+        if b[p:p + 8].rstrip(b'\0') == name:
+            vsize, _, rsize, off = struct.unpack_from('<IIII', b, p + 8)
+            return b[off:off + min(vsize or rsize, rsize)]
+    return None
+
+
+def raw_kernel(path):
+    b = open(path, 'rb').read()
+    if b[:2] == b'\x1f\x8b':
+        b = gzip.decompress(b)
+    b = pe_section(b, b'.linux') or b            # stubble: çekirdek PE'nin .linux bölümünde
+    if b[4:8] == b'zimg':                        # EFI zboot: sıkıştırılmış çekirdek
+        off, size = struct.unpack_from('<II', b, 8)
+        kind, data = b[24:32].split(b'\0')[0], b[off:off + size]
+        if kind in (b'gzip', b'gz'):
+            b = gzip.decompress(data)
+        elif kind in (b'xz', b'lzma'):
+            b = lzma.decompress(data)
+        elif kind == b'zstd' or kind == b'zstd22':
+            b = subprocess.run(['zstd', '-dcq'], input=data, stdout=subprocess.PIPE, check=True).stdout
+        elif kind == b'lz4':
+            b = subprocess.run(['lz4', '-dcq'], input=data, stdout=subprocess.PIPE, check=True).stdout
+        else:
+            die('bilinmeyen çekirdek sıkıştırması: %r' % kind)
+    if b[56:60] != b'ARM\x64':
+        die('ham ARM çekirdeği çıkarılamadı: ' + path)
+    return b
+
+
+def latest():
+    v = subprocess.run('linux-version list | linux-version sort --reverse', shell=True, stdout=subprocess.PIPE, text=True).stdout.split()
+    return v[0] if v else die('çekirdek bulunamadı')
+
+
+def build(ver, out):
+    dtbs = [f for d in ('/usr/lib/firmware/%s/device-tree/mediatek' % ver, '/usr/lib/linux-image-%s/mediatek' % ver)
+            for f in sorted(glob.glob(d + '/*.dtb')) if re.match(BOARDS, os.path.basename(f))]
+    if not dtbs:
+        die('aygıt ağacı bulunamadı: ' + ver)
+    with tempfile.TemporaryDirectory(dir='/var/tmp') as t:
+        img = os.path.join(t, 'Image')
+        with open(img, 'wb') as f:
+            f.write(raw_kernel('/boot/vmlinuz-' + ver))
+        cmd = ['mkdepthcharge', '-A', 'arm64', '--format', 'fit', '-C', 'lz4', '-n', 'Hama OS ' + ver, '-o', out,
+               '-c', open(CMDLINE).read().strip(), '--', img, '/boot/initrd.img-' + ver] + dtbs
+        subprocess.run(cmd, check=True)
+    print('%s: %d aygıt, %.1f MiB' % (out, len(dtbs), os.path.getsize(out) / 1048576))
+
+
+def run(*c):
+    return subprocess.run(c, stdout=subprocess.PIPE, text=True, check=True).stdout
+
+
+def partitions():
+    """(disk, açık olan bölüm, diğer çekirdek bölümleri). Yalnız Hama OS'un kök diskine bakılır: ChromeOS'un kendi diskine dokunulmaz."""
+    root = run('findmnt', '-nvro', 'SOURCE', '/').strip()
+    disk = run('lsblk', '-ndpo', 'PKNAME', root).strip()
+    if not disk:
+        die('kök disk bulunamadı')
+    m = re.search(r'\bkern_guid=([0-9a-fA-F-]{36})', open('/proc/cmdline').read())
+    if not m:
+        die('hangi bölümden açıldığı bilinmiyor')
+    parts = [l.split(' ') for l in run('lsblk', '-nrpo', 'PATH,PARTN,PARTTYPE,PARTUUID', disk).splitlines()]
+    parts = [(x[0], x[1], x[3].lower()) for x in parts if len(x) == 4 and x[2].lower() == KERNEL_TYPE]
+    cur = [x for x in parts if x[2] == m.group(1).lower()]
+    if not cur:
+        die('açılış bölümü Hama OS diskinde değil')
+    return disk, cur[0], [x for x in parts if x is not cur[0]]
+
+
+def flags(disk, part, prio, tries, ok):
+    run('cgpt', 'add', '-i', part[1], '-P', str(prio), '-T', str(tries), '-S', str(ok), disk)
+
+
+def install(img):
+    disk, cur, others = partitions()
+    if not others:
+        die('ikinci açılış bölümü yok')
+    new, data = others[0], open(img, 'rb').read()
+    with open(new[0], 'r+b') as f:
+        if len(data) > f.seek(0, 2):
+            die('açılış imajı bölüme sığmıyor')
+        flags(disk, cur, 10, 0, 1)
+        flags(disk, new, 0, 0, 0)                # yarım kalırsa denenmesin
+        f.seek(0)
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+        os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+        f.seek(0)
+        if f.read(len(data)) != data:
+            die('açılış imajı doğru yazılamadı')
+    flags(disk, new, 15, 1, 0)
+    print('%s: sonraki açılışta denenecek' % new[0])
+
+
+def bless():
+    disk, cur, others = partitions()
+    flags(disk, cur, 10, 0, 1)
+    for x in others:                             # eskisi yedek olarak kalır
+        run('cgpt', 'add', '-i', x[1], '-P', '5', disk)
+
+
+def main(a):
+    if len(a) >= 2 and a[0] == '-o':
+        return build(a[2] if len(a) > 2 else latest(), a[1])
+    if a and a[0] == 'install':
+        with tempfile.TemporaryDirectory(dir='/var/tmp') as t:
+            out = os.path.join(t, 'hama.kpart')
+            build(a[1] if len(a) > 1 else latest(), out)
+            install(out)
+        return None
+    if a == ['bless']:
+        return bless()
+    sys.exit(__doc__)
+
+
+main(sys.argv[1:])

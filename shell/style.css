@@ -1659,10 +1659,6 @@ body:not(.hc) .win.gizli .wt{background:#1D1B23;color:#ECE7F5}
 .jobb{flex:1;height:4px;border-radius:2px;background:var(--w-field);overflow:hidden}.jobb i{display:block;height:100%;width:0;background:rgb(var(--acc-rgb))}
 .hvl{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto;margin:12px 0 4px}.hvl button{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;border-radius:6px;font-size:13.5px;text-align:left;color:var(--ink);cursor:default}.hvl button:hover{background:var(--w-field)}.hvl button.on{background:rgba(var(--acc-rgb),.18)}.hvl em{font-style:normal;color:var(--ink-2);font-size:12.5px}
 #mbox .hvr{flex-wrap:wrap}#mbox .hvr .sbtn{padding:8px 14px}
-/* Kilit ekranı: saat, tarih ve ipucu sol altta */
-.curtain{align-items:flex-start;justify-content:flex-end;gap:6px;padding:0 24px calc(44px + env(safe-area-inset-bottom,0px)) max(48px,env(safe-area-inset-left,0px));transform-origin:0 100%}
-.lhint{position:static;margin-top:12px}.laod{align-items:flex-start;order:-1;justify-content:flex-end;margin:0 0 10px}
-@media (max-width:560px){.curtain{padding-left:24px}}
 
 /* Takvim: saatin altındaki liste ve bileşenler */
 .cg .ev,.wkg .ev{position:relative}.cg .ev::after,.wkg .ev::after{content:"";position:absolute;bottom:4px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.7}.wkg .ev::after{bottom:2px}
@@ -1678,8 +1674,8 @@ body:not(.hc) .win.gizli .wt{background:#1D1B23;color:#ECE7F5}
 .mcd>img,.mcd>.mnoc{width:44px;height:44px;border-radius:6px;object-fit:cover;flex:none;margin-right:8px}.mcd>.mnoc{display:grid;place-items:center;background:var(--soft-h)}.mcd>.mnoc svg{width:20px;height:20px;opacity:.6}
 .mct{flex:1;min-width:0}.mct b,.mct span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mct b{font-weight:500;font-size:14px}.mct span{font-size:12.5px;opacity:.75}
 .mcd button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}.mcd button:hover{background:var(--soft-h)}.mcd button svg{width:20px;height:20px}.mcd .mx svg{width:14px;height:14px;opacity:.7}
-#lMus{order:-2;width:min(330px,100%);margin-bottom:10px}#lMus[hidden]{display:none}#lMus .mcd{background:rgba(0,0,0,.34);color:#fff;cursor:default}#lMus .mcd button:hover{background:rgba(255,255,255,.16)}#lMus .mnoc{background:rgba(255,255,255,.14)}
-body.aod #lMus .mcd{background:none;padding-left:0}body.aod #lMus button,body.aod #lMus img,body.aod #lMus .mnoc{display:none}
+#lMus{position:absolute;bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(330px,calc(100% - 48px))}#lMus[hidden]{display:none}#lMus .mcd{background:rgba(0,0,0,.34);color:#fff;cursor:default}#lMus .mcd button:hover{background:rgba(255,255,255,.16)}#lMus .mnoc{background:rgba(255,255,255,.14)}
+body.aod #lMus .mcd{background:none;text-align:center}body.aod #lMus button,body.aod #lMus img,body.aod #lMus .mnoc{display:none}
 
 /* Ekran süresi, odak modu, çocuk hesabı */
 #fam{position:fixed;inset:0;z-index:7850;display:none;align-items:center;justify-content:center;background:var(--panel);color:var(--ink);text-align:center}#fam.show{display:flex}

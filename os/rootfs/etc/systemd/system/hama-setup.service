@@ -1,0 +1,7 @@
+[Unit]
+Description=Hama OS ilk açılış ayarı (hazır imaj)
+ConditionPathExists=/etc/hama/firstboot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-setup

@@ -251,7 +251,7 @@ function charge() {
 async function status(fresh) {
   const [vol, bri, { w, net, card, eth }, rf, sc] = await Promise.all([volState(fresh), brightness(), netState(fresh), rfkill(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: RUN_VERSION, pendingVersion: pendingVersion(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
+  const o = { ...battery(), user: displayName(), version: RUN_VERSION, pendingVersion: pendingVersion(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), setup: isSetup(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel(), hwvideo: !fs.existsSync(path.join(CONF, 'hwvideo-off')) };
@@ -477,6 +477,10 @@ function isLive() {
   try { return /\bboot=casper\b/.test(fs.readFileSync('/proc/cmdline', 'utf8')); } catch { return false; }
 }
 
+// Hazır imaj (Raspberry Pi, Kompanio Chromebook) ilk kez açıldı: ad, şifre, dil henüz sorulmadı
+const SETUP_FLAG = '/etc/hama/firstboot';
+const isSetup = () => fs.existsSync(SETUP_FLAG) && !isLive();
+
 // ---------------- Diske kurulum ----------------
 const MiB = 1024 * 1024;
 const minSize = () => {
@@ -538,25 +542,40 @@ async function disks() {
   return out;
 }
 
+// Kurulumda ve ilk açılışta sorulan ayarlar, betiğin okuduğu biçimde
+function setupFields(req) {
+  const lang = ['tr', 'en'].includes(req.lang) ? req.lang : 'en';
+  const kb = LAYOUTS[req.keyboard] ? req.keyboard : 'us';
+  return { NAME: String(req.name || '').slice(0, 40), PASS: String(req.password || ''), LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8',
+    XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: /^#[0-9A-Fa-f]{6}$/.test(String(req.color || '')) ? req.color : '',
+    TZ: validTz(req.tz) ? req.tz : 'UTC' };
+}
+function writeRequest(file, f) {
+  try { fs.rmSync(file, { force: true }); } catch { /* yoksay */ }
+  fs.writeFileSync(file, Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n', { mode: 0o600, flag: 'wx' });
+}
+// Hazır imajın ilk açılışı: hesap ve ayarlar (hama-setup, bir kez)
+async function setup(req) {
+  if (!isSetup() || !req) return false;
+  const f = setupFields(req);
+  f.NAME = f.NAME.replace(/[:,\n]/g, ' ').trim();
+  if (!f.NAME || f.PASS.length < 4) return false;
+  writeRequest('/tmp/hama-setup-request', f);
+  await run('systemctl', ['start', 'hama-setup.service'], 60000);
+  return !isSetup();
+}
+
 async function install(req) {
   if (!isLive() || !req || typeof req.target !== 'string') return false;
-  const name = String(req.name || '').slice(0, 40), pw = String(req.password || '');
-  if (!name || pw.length < 4) return false;
+  const base = setupFields(req);
+  if (!base.NAME || base.PASS.length < 4) return false;
   // Hedef, şu anki disk listesinde seçilebilir olmalı
   const t = (await disks()).flatMap((d) => d.targets.map((x) => ({ ...x, disk: d.path }))).find((x) => x.id === req.target && x.ok);
   if (!t) return false;
   const [mode, a, b, c] = t.id.split(':');
-  const lang = ['tr', 'en'].includes(req.lang) ? req.lang : 'en';
-  const kb = LAYOUTS[req.keyboard] ? req.keyboard : 'us';
-  const color = /^#[0-9A-Fa-f]{6}$/.test(String(req.color || '')) ? req.color : '';
-  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', NAME: name, PASS: pw,
-    LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8', XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: color,
-    TZ: validTz(req.tz) ? req.tz : 'UTC' };
+  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', ...base };
   if (mode === 'part') f.DISK = t.disk;
-  const body = Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n';
-  const file = '/tmp/hama-install-request';
-  try { fs.rmSync(file, { force: true }); } catch { /* yoksay */ }
-  fs.writeFileSync(file, body, { mode: 0o600 });
+  writeRequest('/tmp/hama-install-request', f);
   return (await run('systemctl', ['start', '--no-block', 'hama-install.service'])) !== null;
 }
 
@@ -1737,5 +1756,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { family, familySet, familyExtend, familyUse, histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { setup, family, familySet, familyExtend, familyUse, histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

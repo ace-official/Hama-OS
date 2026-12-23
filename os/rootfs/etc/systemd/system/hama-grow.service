@@ -1,0 +1,11 @@
+[Unit]
+Description=Hama OS: diski ilk açılışta büyüt (hazır imaj)
+ConditionPathExists=/etc/hama/grow
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-grow
+
+[Install]
+WantedBy=multi-user.target

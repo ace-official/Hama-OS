@@ -553,6 +553,7 @@ handle('hama:connect', (ssid, pw, hidden) => netJob(sys.connect(ssid, pw, !!hidd
 handle('hama:disks', () => sys.disks());
 handle('hama:install', (req) => sys.install(req));
 handle('hama:installStatus', () => sys.installStatus());
+handle('hama:setup', (req) => sys.setup(req));
 handle('hama:updateCheck', () => sys.updateCheck());
 handle('hama:updateApply', () => sys.updateApply());
 handle('hama:updateStatus', () => sys.updateStatus());

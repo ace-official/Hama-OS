@@ -62,6 +62,11 @@ fi
 [ -b "$DISK" ] || fail "Disk bulunamadı: $DISK"
 [ -f "$SQ" ] || fail "Kurulum dosyası bulunamadı"
 EFI=0; [ -d /sys/firmware/efi ] && EFI=1
+GRUBT=x86_64-efi
+if [ "$(uname -m)" = aarch64 ]; then
+  GRUBT=arm64-efi
+  [ $EFI = 1 ] || fail "ARM bilgisayarda kurulum için UEFI gerekir"
+fi
 [ -n "${HAMA_TEST:-}" ] && [ -n "${HAMA_EFI:-}" ] && EFI=$HAMA_EFI   # sadece test
 partpath() { lsblk -nrpo NAME "$1" | sed -n "$(( $2 + 1 ))p"; }
 
@@ -70,6 +75,32 @@ partpath() { lsblk -nrpo NAME "$1" | sed -n "$(( $2 + 1 ))p"; }
 REC=""; KDIR=$(dirname "$SQ")
 RECMB=$(( $(stat -c %s "$SQ") / 1048576 + 700 ))
 room() { [ -f "$KDIR/vmlinuz" ] && [ -f "$KDIR/initrd" ] && [ $(( $1 / 1048576 )) -ge $(( RECMB + 20480 )) ]; }
+
+# --- Snapdragon X: ses, pil ve ekran kartının firmware'i üreticiye özel, Linux ile dağıtılamıyor. Bilgisayardaki Windows'tan
+# alınır (Ubuntu'nun qcom-firmware-extract aracı). Disk silinmeden önce yapılmalı. ---
+SNAP=0; grep -qa 'qcom,' /proc/device-tree/compatible 2>/dev/null && SNAP=1
+FWUP=/usr/lib/firmware/updates/qcom
+fwmiss() { # cihazın istediği ama sistemde olmayan firmware dosyası var mı
+  local p f
+  while IFS= read -r p; do
+    grep -qsa '^disabled' "$(dirname "$p")/status" && continue
+    while IFS= read -r -d '' f; do
+      [ -n "$f" ] || continue
+      [ -e "/usr/lib/firmware/$f" ] || [ -e "/usr/lib/firmware/$f.zst" ] || [ -e "/usr/lib/firmware/updates/$f" ] || { echo "firmware eksik: $f"; return 0; }
+    done < "$p"
+  done < <(find /sys/firmware/devicetree/base -name firmware-name 2>/dev/null)
+  return 1
+}
+if [ $SNAP = 1 ] && command -v qcom-firmware-extract >/dev/null && fwmiss; then
+  status running "Windows'tan sürücü dosyaları alınıyor" 2
+  if ! timeout 600 qcom-firmware-extract; then
+    echo "Windows'tan firmware alınamadı"
+    # Windows şifreliyse ve bu kurulum onu silecekse dosyalar bir daha alınamaz: hiçbir şeye dokunmadan dur
+    if [ "$MODE" = disk ] && lsblk -nro FSTYPE "$DISK" | grep -q BitLocker; then
+      fail "Ses ve pil için gereken dosyalar şifreli Windows'tan alınamadı. Windows'u açıp Aygıt şifrelemesini kapat, sonra tekrar dene"
+    fi
+  fi
+fi
 
 # --- Bölüm hazırla ---
 ESP=""
@@ -208,6 +239,12 @@ if [ -n "$REC" ]; then
   fi
 fi
 
+if [ $SNAP = 1 ] && [ -d "$FWUP" ]; then
+  mkdir -p "$T$FWUP"; cp -a "$FWUP/." "$T$FWUP/" || echo "firmware kopyalanamadı"
+fi
+# Snapdragon açılış seçenekleri başka ARM bilgisayarda gerekmez
+[ "$GRUBT" != arm64-efi ] || [ $SNAP = 1 ] || ch dpkg --purge ubuntu-x1e-settings >/dev/null 2>&1 || true
+
 status running "Açılış hazırlanıyor" 88
 ch update-initramfs -u -k all >/dev/null || fail "Açılış imajı oluşturulamadı"
 cat > "$T/etc/default/grub" <<'EOF'
@@ -230,8 +267,8 @@ RECU=$(sed -n 's/^UUID=//p' "$T/etc/hama/recovery" 2>/dev/null || true)
 DONE_MSG="Kurulum tamamlandı"
 if [ "$MODE" = disk ]; then
   if [ $EFI = 1 ]; then
-    ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama --removable || fail "Açılış yöneticisi kurulamadı"
-    ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama >/dev/null 2>&1 || true
+    ch grub-install --target=$GRUBT --efi-directory=/boot/efi --bootloader-id=hama --removable || fail "Açılış yöneticisi kurulamadı"
+    ch grub-install --target=$GRUBT --efi-directory=/boot/efi --bootloader-id=hama >/dev/null 2>&1 || true
   else
     ch grub-install --target=i386-pc "$DISK" || fail "Açılış yöneticisi kurulamadı"
   fi
@@ -241,10 +278,10 @@ else
   # o zaman Hama OS diğer Linux sisteminin menüsünden (update-grub) açılabilir.
   if [ $EFI = 1 ]; then
     if [ -n "$ESP" ]; then
-      # Ubuntu'nun grub-install'u EFI/BOOT/BOOTX64.EFI yedek yolunun üzerine de yazar; o yol diğer sisteme ait
+      # Ubuntu'nun grub-install'u EFI/BOOT yedek yolunun üzerine de yazar; o yol diğer sisteme ait
       FB="$T/boot/efi/EFI/BOOT"; FBK=$(mktemp -d)
       [ -d "$FB" ] && cp -a "$FB" "$FBK/BOOT"
-      ch grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=hama ${HAMA_TEST:+--no-nvram} \
+      ch grub-install --target=$GRUBT --efi-directory=/boot/efi --bootloader-id=hama ${HAMA_TEST:+--no-nvram} \
         || DONE_MSG="Kurulum tamamlandı, açılış menüsü kurulamadı"
       if [ -d "$FBK/BOOT" ]; then rm -rf "$FB"; cp -a "$FBK/BOOT" "$FB"; fi
       rm -rf "$FBK"

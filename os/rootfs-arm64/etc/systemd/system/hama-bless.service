@@ -1,0 +1,12 @@
+[Unit]
+Description=Hama OS: açılan sistemi kalıcı yap (Chromebook)
+ConditionKernelCommandLine=cros_secure
+# hama-grow bölüm tablosunu ilk açılışta yeniden yazar; aynı anda dokunulmasın
+After=local-fs.target hama-grow.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-depthcharge bless
+
+[Install]
+WantedBy=multi-user.target

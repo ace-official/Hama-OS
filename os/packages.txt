@@ -77,7 +77,10 @@ systemd-timesyncd
 # İnternet bağlantı denetimi (NetworkManager)
 network-manager-config-connectivity-ubuntu
 # Yazı tipleri
-fonts-ubuntu
+# Klasik Ubuntu yazı tipi. fonts-ubuntu paketi 23.04'ten beri "Ubuntu" adıyla Ubuntu Sans çizimini kuruyor
+fonts-ubuntu-classic
+# Ubuntu yazı tipinde olmayan işaretler (₺ ✓ ★ satranç taşları)
+fonts-dejavu-core
 fonts-liberation
 fonts-crosextra-carlito
 fonts-crosextra-caladea

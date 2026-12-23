@@ -6,6 +6,8 @@ polkit.addRule(function (action, subject) {
   var admin = here && subject.isInGroup("sudo");
   // Diske kurulum (sadece canlı USB'de çalışır) ve güncelleme: yönetici
   if (admin && ["hama-install.service", "hama-update.service"].indexOf(unit) >= 0) return polkit.Result.YES;
+  // Hazır imajın ilk açılış ayarı (sadece /etc/hama/firstboot varken çalışır)
+  if (admin && unit == "hama-setup.service") return polkit.Result.YES;
   // Şifre onayı: herkes kendi şifresini doğrulatabilir (5 dakika geçerli)
   if (here && unit == "hama-auth@" + subject.user + ".service") return polkit.Result.YES;
   // Eski sürüme dönme, sistem paketleri, Ubuntu yükseltmesi: yönetici, kendi adına; betik son 5 dakikadaki şifre onayını ister

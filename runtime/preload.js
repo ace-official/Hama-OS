@@ -39,6 +39,10 @@ contextBridge.exposeInMainWorld('hama', {
     lang: String(req && req.lang), keyboard: String(req && req.keyboard), color: String(req && req.color), tz: String(req && req.tz),
   }),
   installStatus: () => ipcRenderer.invoke('hama:installStatus'),
+  setup: (req) => ipcRenderer.invoke('hama:setup', {
+    name: String(req && req.name), password: String(req && req.password),
+    lang: String(req && req.lang), keyboard: String(req && req.keyboard), color: String(req && req.color), tz: String(req && req.tz),
+  }),
   updateCheck: () => ipcRenderer.invoke('hama:updateCheck'),
   updateApply: () => ipcRenderer.invoke('hama:updateApply'),
   updateStatus: () => ipcRenderer.invoke('hama:updateStatus'),

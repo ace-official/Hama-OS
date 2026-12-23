@@ -1,0 +1,12 @@
+#!/bin/bash
+# Hazır imaj ilk açılışta: kök bölümü kartın/diskin tamamına büyütür. Bir kez çalışır (/etc/hama/grow).
+set -uo pipefail
+export LC_ALL=C
+SRC=$(findmnt -n -o SOURCE /) || exit 1
+D=$(lsblk -no PKNAME "$SRC" | head -1); N=$(cat "/sys/class/block/$(basename "$SRC")/partition" 2>/dev/null)
+[ -n "$D" ] && [ -n "$N" ] || { echo "kök bölüm bulunamadı: $SRC"; exit 1; }
+growpart "/dev/$D" "$N"; rc=$?
+# 1: zaten büyük (NOCHANGE)
+[ $rc -le 1 ] || exit $rc
+udevadm settle
+resize2fs "$SRC" && rm -f /etc/hama/grow

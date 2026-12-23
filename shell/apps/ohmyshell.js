@@ -61,7 +61,7 @@
         + `<label class="oms-dot cus${acc === 'ozel' ? ' on' : ''}" title="${esc(t('Özel renk'))}"${acc === 'ozel' && accHex ? ` style="background:${accHex}"` : ''}><input type="color" id="omsCol" value="${accHex || '#5A4672'}" aria-label="${esc(t('Özel renk'))}"></label>`;
       const clocks = Object.entries(S.CLK).map(([k, c]) => `<button class="oms-dot${g('clock') === k ? ' on' : ''}" data-clk="${k}" style="background:${c[1]}" title="${esc(t(c[0]))}" aria-label="${esc(t(c[0]))}"></button>`).join('');
       const glass = !!g('glass');
-      const fonts = [['ubuntu', 'Ubuntu'], ['ubuntusans', 'Ubuntu Sans'], ['dejavu', 'DejaVu Sans'], ['liberation', 'Liberation Sans'], ['carlito', 'Carlito']]
+      const fonts = [['ubuntu', 'Ubuntu'], ['dejavu', 'DejaVu Sans'], ['liberation', 'Liberation Sans'], ['carlito', 'Carlito']]
         .map(([k, n]) => `<button class="${g('font') === k ? 'on' : ''}" data-k="font" data-v="${k}" style="font-family:${S.FONTS[k]},sans-serif"><b>Aa</b><small>${n}</small></button>`).join('');
       return `<div class="oms"><div class="oms-top"><small>${esc(t('Her şey anında uygulanır.'))}</small><span class="sp"></span>
         <button class="sbtn ghost" id="omsReset"><span style="display:inline-flex;width:16px;height:16px;vertical-align:-3px;margin-right:6px">${IC.geri}</span>${esc(t('Varsayılana döndür'))}</button></div>

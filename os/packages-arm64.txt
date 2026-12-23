@@ -1,0 +1,8 @@
+# ARM (arm64) ISO'suna eklenen paketler: UEFI açılışı ve Snapdragon X dizüstüler
+grub-efi-arm64-bin
+# Snapdragon X: açılış seçenekleri, modüller, pil ve ses için servis; Windows'taki firmware'i alan araç
+ubuntu-x1e-settings
+qcom-firmware-extract
+linux-firmware-qualcomm-misc
+linux-firmware-qualcomm-graphics
+linux-firmware-qualcomm-wireless

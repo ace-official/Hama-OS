@@ -53,7 +53,7 @@ if [ -n "$RID" ] && [ -e "/dev/disk/by-uuid/$RID" ]; then
   echo "	insmod part_msdos"
   echo "	insmod ext2"
   echo "	search --no-floppy --fs-uuid --set=root $RID"
-  echo "	linux	/hama-recovery/vmlinuz boot=casper live-media=/dev/disk/by-uuid/$RID live-media-path=hama-recovery nopersistent noprompt quiet loglevel=3 vt.global_cursor_default=0 hama.recovery=1 systemd.unit=hama-recovery.target"
+  echo "	linux	/hama-recovery/vmlinuz boot=casper live-media=/dev/disk/by-uuid/$RID live-media-path=hama-recovery nopersistent noprompt quiet loglevel=3 vt.global_cursor_default=0 hama.recovery=1 systemd.unit=hama-recovery.target${GRUB_CMDLINE_LINUX:+ $GRUB_CMDLINE_LINUX}"
   echo "	initrd	/hama-recovery/initrd"
   echo "}"
 elif [ $OK = 1 ] && [ -f "$H/recovery/main.js" ]; then
