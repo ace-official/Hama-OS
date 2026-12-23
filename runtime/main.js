@@ -527,8 +527,13 @@ handle('hama:micSet', (o) => { o = o && typeof o === 'object' ? o : {}; const q 
   return audio.setMic(q); });
 handle('hama:set', (k, v) => sys.set(k, v));
 handle('hama:power', (a) => { flushStore(); return sys.power(a); });
-handle('hama:unlock', (pw) => sys.checkPassword(pw));
-handle('hama:auth', (pw) => sys.authCheck(pw));
+// Doğru hesap şifresi yazılınca şifre kasası da açılır (vault.js); kilitlenince kapanır
+const vault = require('./vault');
+const vaultUse = () => { const s = sys.authState(); return !s.live && require('os').userInfo().username !== 'misafir'; };
+const vaultOpen = (pw) => { if (vaultUse()) vault.open(String(pw)).then(() => toAllWins('hama:vaultState', vault.state())).catch(() => {}); };
+handle('hama:unlock', async (pw) => { const ok = await sys.checkPassword(pw); if (ok) vaultOpen(pw); return ok; });
+handle('hama:auth', async (pw) => { const r = await sys.authCheck(pw); if (r && r.ok && vaultUse()) { vaultPw = String(pw); clearTimeout(vaultPwT); vaultPwT = setTimeout(() => { vaultPw = ''; }, 300000); await vault.open(vaultPw).catch(() => {}); toAllWins('hama:vaultState', vault.state()); } return r; });
+let vaultPw = '', vaultPwT = null; // kasa eski şifreyle kilitliyse yenisine geçirmek için, en çok 5 dakika
 handle('hama:authState', () => sys.authState());
 handle('hama:relUpStatus', () => sys.relUpStatus());
 handle('hama:relUpStart', () => sys.relUpStart());
@@ -541,7 +546,7 @@ handle('hama:secDelete', (id) => sec.qDelete(String(id || '')));
 handle('hama:secRemove', (f) => sec.removeFile(String(f || '')));
 handle('hama:secSet', (k, on) => sec.set(String(k || ''), !!on));
 handle('hama:secUpdate', () => sec.update());
-handle('hama:authForget', () => sys.authForget());
+handle('hama:authForget', () => { vault.close(); vaultPw = ''; vaultPend.clear(); return sys.authForget(); });
 // Ağı değiştiren işler: saklanan ağ durumu bitince atılır
 const netJob = (p) => Promise.resolve(p).finally(() => sys.netChanged());
 handle('hama:connect', (ssid, pw, hidden) => netJob(sys.connect(ssid, pw, !!hidden)));
@@ -599,7 +604,7 @@ handle('hama:rollback', () => sys.rollback());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
 handle('hama:setKeyboard', (id, id2) => sys.setKeyboard(id, id2));
 handle('hama:setTimezone', (tz) => sys.setTimezone(tz));
-handle('hama:changePassword', (o, n) => sys.changePassword(o, n));
+handle('hama:changePassword', async (o, n) => { const r = await sys.changePassword(o, n); if (r && r.ok && vaultUse()) await vault.rekey(String(o), String(n)).catch(() => {}); return r; });
 handle('hama:report', () => sys.report());
 handle('hama:userDirs', () => sys.userDirs());
 handle('hama:fsList', (d, h) => sys.fsList(d, h));
@@ -1052,6 +1057,65 @@ ipcMain.handle('hama:notif-req', async (e) => {
   const ok = await permAsk(wc, o, ['notifications']); const now = permGet(o, 'notifications');
   return ok ? 'granted' : now === 'block' ? 'denied' : 'default';
 });
+// ---------------- Şifre kasası (tarayıcı) ----------------
+// Site şifreyi sadece kendi alanına yazılınca bilir: kabuk (arayüz) listede adları görür, şifre ana süreçten doğrudan
+// sayfaya gider. Kaynak adresi sayfadan değil, Electron'un bildirdiği çerçeveden alınır.
+const vaultPend = new Map(); let vaultSeq = 0; // wc.id -> { id, o, u, p, at }
+const vaultUser = new Map(); // iki adımlı girişlerde ilk sayfada yazılan ad
+const vaultOrigin = (e) => { try { const f = e.senderFrame; if (!f || f !== e.sender.mainFrame) return ''; const o = originOf(f.url); return /^https:/.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : ''; } catch { return ''; } };
+const vaultWc = (id) => { const wc = Number.isInteger(id) && webContents.fromId(id); return wc && browserTabs.has(id) && wc.getType() === 'webview' ? wc : null; };
+const vaultUrlO = (wc) => { try { const o = originOf(wc.mainFrame.url); return /^https:/.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : ''; } catch { return ''; } };
+ipcMain.on('hama:vault-user', (e, u) => { const o = vaultOrigin(e); if (o && browserTabs.has(e.sender.id) && !isPriv(e.sender)) vaultUser.set(e.sender.id, { o, u: String(u || '').slice(0, 256), at: Date.now() }); });
+ipcMain.on('hama:vault-cand', (e, u, p) => {
+  const wc = e.sender, o = vaultOrigin(e); if (!o || !vaultUse() || !browserTabs.has(wc.id) || isPriv(wc) || typeof p !== 'string' || !p || p.length > 1024) return;
+  u = String(u || '').slice(0, 256); const w = vaultUser.get(wc.id); if (!u && w && w.o === o && Date.now() - w.at < 600000) u = w.u;
+  if (!vaultPend.has(wc.id)) { wc.once('destroyed', () => { vaultPend.delete(wc.id); vaultUser.delete(wc.id); }); }
+  vaultPend.set(wc.id, { id: ++vaultSeq, o, u, p, at: Date.now(), asked: false });
+  if (!wc._hamaVault) { wc._hamaVault = true; wc.on('did-navigate', () => vaultAsk(wc)); }
+});
+ipcMain.on('hama:vault-go', (e) => vaultAsk(e.sender));
+// Giriş denendi ve form kayboldu ya da sayfa değişti: kabuk sorsun (şifre kabuğa gitmez)
+function vaultAsk(wc) {
+  const c = vaultPend.get(wc.id); if (!c || c.asked || Date.now() - c.at > 20000) return;
+  const w = vault.wants(c.o, c.u, c.p); if (!w) { vaultPend.delete(wc.id); return; }
+  c.asked = true; toAllWins('hama:vaultAsk', { id: c.id, wcid: wc.id, o: c.o, u: c.u, upd: w.upd, open: vault.state().open });
+}
+handle('hama:vaultAnswer', (wcid, id, a) => {
+  const c = vaultPend.get(wcid); if (!c || c.id !== id) return { error: 'gone' };
+  if (a === 'save' && !vault.state().open) return { error: vault.state().stale ? 'stale' : 'closed' };
+  vaultPend.delete(wcid);
+  if (a === 'never') return { ok: vault.never(c.o, true) };
+  return a === 'save' ? { ok: vault.put(c.o, c.u, c.p) } : { ok: true };
+});
+handle('hama:vaultState', () => ({ ...vault.state(), use: vaultUse(), pw: !!vaultPw }));
+handle('hama:vaultList', () => ({ ...vault.state(), use: vaultUse(), items: vault.list(), never: vault.neverList() }));
+handle('hama:vaultFor', (wcid) => { const wc = vaultWc(wcid); return { ...vault.state(), use: vaultUse(), items: wc ? vault.forOrigin(vaultUrlO(wc)) : [] }; });
+handle('hama:vaultFill', (wcid, id) => {
+  const wc = vaultWc(wcid), x = vault.get(id); if (!wc || !x || vaultUrlO(wc) !== x.o) return false;
+  wc.mainFrame.send('hama:vault-fill', { o: x.o, u: x.u, p: x.p }); vault.used(id); return true;
+});
+handle('hama:vaultGen', (wcid) => { const wc = vaultWc(wcid), o = wc && vaultUrlO(wc); if (!o) return false; wc.mainFrame.send('hama:vault-fill', { o, p: vault.generate(), gen: true }); return true; });
+// Şifreyi göstermek, değiştirmek ve dışa aktarmak son 5 dakikada yazılmış hesap şifresi ister
+const vaultAuthed = () => sys.authState().ok;
+handle('hama:vaultGet', (id) => { if (!vaultAuthed()) return { error: 'auth' }; const x = vault.get(id); return x ? { ok: true, p: x.p } : { error: 'gone' }; });
+let vaultClipT = null;
+handle('hama:vaultCopy', async (id) => {
+  if (!vaultAuthed()) return { error: 'auth' }; const x = vault.get(id); if (!x) return { error: 'gone' };
+  // Pano geçmişine girmesin; 45 saniye sonra pano temizlensin
+  clipText = x.p; await clipWrite(x.p); clipText = x.p; clearTimeout(vaultClipT);
+  const p = x.p; vaultClipT = setTimeout(async () => { try { if (await clipRead() === p) { clipText = ''; await clipWrite(''); } } catch { /* pano başka programda */ } }, 45000);
+  return { ok: true };
+});
+handle('hama:vaultPut', (o, u, p) => { if (!vaultAuthed()) return { error: 'auth' }; return { ok: vault.put(String(o || ''), String(u || ''), String(p || '')) }; });
+handle('hama:vaultEdit', (id, u, p) => { if (!vaultAuthed()) return { error: 'auth' }; return { ok: vault.edit(id, String(u || ''), String(p || '')) }; });
+handle('hama:vaultDel', (id) => vault.del(id));
+handle('hama:vaultNever', (o) => vault.never(String(o || ''), false));
+handle('hama:vaultNew', () => vault.generate());
+handle('hama:vaultImport', (f) => { const p = sys.inHome(String(f || '')); try { if (!p || require('fs').statSync(p).size > 5e6) return { error: 'format' }; return vault.importCsv(require('fs').readFileSync(p, 'utf8')); } catch { return { error: 'fail' }; } });
+handle('hama:vaultExport', (f) => { if (!vaultAuthed()) return { error: 'auth' }; const p = sys.inHome(String(f || '')), t = vault.exportCsv(); if (!p || t == null) return { error: 'fail' }; try { require('fs').writeFileSync(p, t, { mode: 0o600 }); require('fs').chmodSync(p, 0o600); return { ok: true }; } catch { return { error: 'fail' }; } });
+// Kasa eski hesap şifresiyle kilitli kaldıysa (şifre başka yerden değişti)
+handle('hama:vaultRecover', async (old) => { if (!vaultPw || !vaultAuthed()) return { error: 'auth' }; const r = await vault.recover(String(old || ''), vaultPw).catch(() => 'fail'); toAllWins('hama:vaultState', vault.state()); return r === 'ok' ? { ok: true } : { error: r }; });
+handle('hama:vaultReset', async () => { if (!vaultPw || !vaultAuthed()) return { error: 'auth' }; if (!vault.reset()) return { error: 'fail' }; await vault.open(vaultPw).catch(() => {}); toAllWins('hama:vaultState', vault.state()); return { ok: true }; });
 // Pencere küçültme/açma animasyonu için pencerenin anlık görüntüsü (kabuk + içindeki site).
 // Canlı pencere ölçeklenince içindeki site her karede yeni ölçekte yeniden çiziliyor ve kasıyordu.
 handle('hama:captureWin', async (r) => {

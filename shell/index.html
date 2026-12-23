@@ -262,7 +262,7 @@ const APPS={
   discord:{n:'Discord',max:1,w:H?980:440,h:H?680:340,flush:1,body:webApp('discord','discord.com/app')},
   browser:{n:'Tarayıcı',max:1,w:H?1000:720,h:H?680:460,flush:1,body:()=>H?`<div class="bwrap"><div class="btabs"><div class="tlist" role="tablist"></div><button class="tnew" title="Yeni sekme (Ctrl+T)" aria-label="Yeni sekme">${BI.plus}</button></div>
     <div class="bbar"><button class="bb bat" title="AceTalk" aria-label="AceTalk">${I.acetalk}</button><button class="bb" data-b="back" title="Geri (Alt+←)" aria-label="Geri">${BI.back}</button><button class="bb" data-b="fwd" title="İleri (Alt+→)" aria-label="İleri">${BI.fwd}</button><button class="bb" data-b="reload" title="Yenile (F5)" aria-label="Yenile">${BI.reload}</button>
-    <form class="addr"><button type="button" class="bsec" aria-label="Site bilgileri" title="Site bilgileri ve izinler"></button><button type="button" class="bb bad" data-b="ad" title="Reklam engelleyici" aria-label="Reklam engelleyici">${BI.shield}<span class="bcnt" hidden></span></button><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><button type="button" class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${BI.star}</button><div class="bsug" hidden></div></form><button class="bb bdlb" data-b="dl" title="İndirilenler (Ctrl+J)" aria-label="İndirilenler">${BI.dl}<i class="bring"></i></button><button class="bb" data-b="menu" title="Menü" aria-label="Menü" aria-haspopup="menu">${BI.dots}</button></div>
+    <form class="addr"><button type="button" class="bsec" aria-label="Site bilgileri" title="Site bilgileri ve izinler"></button><button type="button" class="bb bad" data-b="ad" title="Reklam engelleyici" aria-label="Reklam engelleyici">${BI.shield}<span class="bcnt" hidden></span></button><input class="burl" aria-label="Adres" placeholder="Ara ya da adres yaz" autocomplete="off" spellcheck="false"><button type="button" class="bb" data-b="key" title="Kayıtlı şifreler" aria-label="Kayıtlı şifreler" hidden>${KEYI}</button><button type="button" class="bb" data-b="star" title="Yer imi (Ctrl+D)" aria-label="Yer imi">${BI.star}</button><div class="bsug" hidden></div></form><button class="bb bdlb" data-b="dl" title="İndirilenler (Ctrl+J)" aria-label="İndirilenler">${BI.dl}<i class="bring"></i></button><button class="bb" data-b="menu" title="Menü" aria-label="Menü" aria-haspopup="menu">${BI.dots}</button></div>
     <div class="bfind" hidden><input aria-label="Sayfada bul" placeholder="Sayfada bul"><span class="fcnt"></span><button class="bb" data-b="fprev" aria-label="Önceki">${BI.up}</button><button class="bb" data-b="fnext" aria-label="Sonraki">${BI.down}</button><button class="bb" data-b="fclose" aria-label="Kapat">${BI.close}</button></div>
     <div class="brow"><div class="bview"><div class="bprog"></div></div></div></div>`:`<div class="tabs"><span class="tab">${I.browser}Yeni sekme</span></div><div class="addr"><span>Ara ya da adres yaz</span></div>
     <div class="newtab"><h3>Ne arıyorsun?</h3><label class="bigsearch">${S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/>','width="18" height="18" fill="none" stroke="#6B5885" stroke-width="2.4" stroke-linecap="round"')}<input id="bq" placeholder="${engAra()}" autocomplete="off"><a id="bgo" href="${new URL(engine()[2]).origin}" target="_blank" rel="noopener">Ara</a></label>
@@ -1796,7 +1796,7 @@ const ENGINES={yandex:['Yandex',"'te",'https://yandex.com.tr/search/?text='],goo
   bing:['Bing',"'de",'https://www.bing.com/search?q='],brave:['Brave',"'de",'https://search.brave.com/search?q='],ecosia:['Ecosia',"'da",'https://www.ecosia.org/search?q='],startpage:['Startpage',"'de",'https://www.startpage.com/sp/search?query=']};
 const engine=()=>ENGINES[st.engine]||ENGINES.yandex,engAra=()=>engine()[0]+engine()[1]+' ara';
 const isSearchUrl=u=>Object.values(ENGINES).some(e=>String(u).startsWith(e[2]));
-const toUrl=v=>{v=v.trim();if(/^https?:\/\//i.test(v))return v;if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v))return 'https://'+v;return engine()[2]+encodeURIComponent(v)};
+const toUrl=v=>{{const h=/^hama:\/\/(\w+)\/?$/.exec(String(v).trim());if(h&&BRPAGES[h[1]])return 'hama://'+h[1]}v=v.trim();if(/^https?:\/\//i.test(v))return v;if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v))return 'https://'+v;return engine()[2]+encodeURIComponent(v)};
 let sysT={},dragging=false;const PEND={};
 document.addEventListener('pointerdown',e=>{if(e.target.matches&&e.target.matches('input[type=range]'))dragging=true},true);
 document.addEventListener('pointerup',()=>{dragging=false},true);
@@ -2777,7 +2777,13 @@ const CALAPI={colors:CALCOL,data:()=>calD,hm:calHM,show:null,fresh:false,on(f){c
 function calShow(k,id){const w=wins.takvim;if(w&&w._api){openApp('takvim');w._api.show(k,id);return}CALAPI.show=k;openApp('takvim');if(id){const n=wins.takvim;let i=0;const T=setInterval(()=>{if(n&&n._api){clearInterval(T);n._api.show(k,id)}else if(++i>50)clearInterval(T)},60)}}
 function calNew(k){const w=wins.takvim;if(w&&w._api){openApp('takvim');w._api.fresh(k);return}CALAPI.show=k;CALAPI.fresh=true;openApp('takvim')}
 /* ---------- Saat + takvim ---------- */
-function tick(){wgTick();const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});const bc=$('#bClock');if(st.barDate){setH(bc,`<span>${esc(t)}</span><small>${esc(n.toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}</small>`);if(!bc.classList.contains('dated'))bc.classList.add('dated')}else{if(bc._h!==undefined){bc._h=undefined;bc.textContent=''}setT(bc,t);if(bc.classList.contains('dated'))bc.classList.remove('dated')}setT($('#lClock'),t);setT($('#lDate'),n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}))}
+function tick(){wgTick();const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});const bc=$('#bClock');if(st.barDate){setH(bc,`<span>${esc(t)}</span><small>${esc(n.toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}</small>`);if(!bc.classList.contains('dated'))bc.classList.add('dated')}else{if(bc._h!==undefined){bc._h=undefined;bc.textContent=''}setT(bc,t);if(bc.classList.contains('dated'))bc.classList.remove('dated')}setT($('#lClock'),t);setT($('#lDate'),n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}));lkAlign()}
+// Kilit ekranı: rakamların solundaki boşluk farklı ("1" epey içeride başlar). Saat ve tarih, harf kutusuna göre değil görünen kenara göre hizalanır
+let lkKey='',lkCx=null;
+function lkAlign(){if(WM)return;const c=$('#lClock'),d=$('#lDate'),a=c.textContent.trim(),b=d.textContent.trim();if(!a||!b)return;const cs=getComputedStyle(c),ds=getComputedStyle(d),k=[a[0],b[0],cs.fontSize,cs.fontFamily,ds.fontSize,document.fonts.status].join('|');if(k===lkKey)return;lkKey=k;
+  lkCx=lkCx||document.createElement('canvas').getContext('2d');const ink=(s,x)=>{lkCx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;return -lkCx.measureText(x).actualBoundingBoxLeft};
+  c.style.marginLeft=(ink(ds,b[0])-ink(cs,a[0])).toFixed(1)+'px'}
+addEventListener('resize',()=>lkAlign());document.fonts.ready.then(()=>lkAlign());
 tick();if(!WM){setInterval(tick,5000);setInterval(()=>{if(!st.live||calD.evs.length)calTick()},10000)}
 let calMonth=new Date(),calSel=null;
 function renderCal(){
@@ -3509,10 +3515,52 @@ const histAdd=(u,t,f)=>{if(st.brNoHist||!/^https?:/.test(u))return;const old=his
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}};
 // Web sayfasının içine tıklandı: kabuktaki "dışarı tıklayınca kapan" dinleyicileri çalışsın diye webview üstünde olay üretilir
 function guestPointer(wv){try{wv.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,composed:true}))}catch{}}
+/* Şifre kasası sayfası (Tarayıcı > Şifreler). Şifreler burada durmaz; tek tek, hesap şifresi yazılınca istenir */
+const VERR={auth:'Hesap şifreni yaz.',gone:'Bu kayıt artık yok.',format:'Bu dosya bir şifre listesi (CSV) değil.',fail:'İşlem tamamlanamadı. Tekrar dene.',closed:'Kasa kilitli.'};
+let vaultQ='',vaultShown=new Map();
+// Şifre son 5 dakikada başka bir işlem için yazıldıysa kasa onu bilmez: kasa kapalıysa bir kez daha sorulur
+async function vaultAuth(){const q='Kayıtlı şifreler için hesap şifreni yaz.';if(!await askAuth(q))return false;const s=await H.vaultState().catch(()=>({}));if(s.open||s.pw)return true;await H.authForget().catch(()=>{});return askAuth(q)}
+async function vaultPage(m,redo){const v=await H.vaultList().catch(()=>null);m._v=v;
+  if(!v||!v.use){m.innerHTML=`<h2>Şifreler</h2><p class="bre">${st.live?'Canlı USB\'de şifre kaydedilmez.':'Bu hesapta şifre kaydedilmez.'}</p>`;return}
+  if(v.stale){m.innerHTML=`<h2>Şifreler</h2><section><div class="brs"><div><b>Kasa eski hesap şifrenle kilitli</b><small>Hesap şifresi Ayarlar dışından değişmiş. Eski şifreni bir kez yazarsan kayıtlı şifrelerin geri gelir.</small></div><button class="sbtn" data-v="recover">Eski şifreyi yaz</button></div><div class="brs"><div><b>Eski şifreyi hatırlamıyorum</b><small>Kasa boşaltılır; içindeki şifreler açılamaz.</small></div><button class="sbtn ghost" data-v="reset">Kasayı sıfırla</button></div></section>`;return}
+  if(!v.open){m.innerHTML=`<h2>Şifreler</h2><section><div class="brs"><div><b>Kasa kilitli</b><small>Hesap şifreni yazınca açılır.</small></div><button class="sbtn" data-v="open">Kasayı aç</button></div></section>`;return}
+  const n=v.items.length,bad=v.items.filter(x=>x.weak||x.same>1).length;
+  m.innerHTML=`<h2>Şifreler</h2>${n?`<div class="brq"><input class="tin" type="search" placeholder="Site ya da ad ara" aria-label="Site ya da ad ara" value="${esc(vaultQ)}"><button class="sbtn ghost" data-v="add">Ekle</button></div>`:''}${bad?`<p class="brw"><span>Zayıf ya da birden çok sitede kullanılan şifre:</span> <b class="notr">${bad}</b></p>`:''}<div class="brv"></div>
+    <h3>Taşıma</h3><section><div class="brs"><div><b>İçe aktar</b><small>Chrome, Edge, Firefox ya da Safari\'den aldığın CSV dosyası</small></div><button class="sbtn ghost" data-v="imp">Dosya seç</button></div>${n?'<div class="brs"><div><b>Dışa aktar</b><small>Dosyada şifreler açık yazılır; işin bitince sil</small></div><button class="sbtn ghost" data-v="exp">Dışa aktar</button></div>':''}</section>
+    ${v.never.length?`<h3>Şifresi sorulmayan siteler</h3><section>${v.never.map(o=>`<div class="brs"><div><b class="notr">${esc(hostOf(o))}</b></div><button class="sbtn ghost" data-vn="${esc(o)}">Kaldır</button></div>`).join('')}</section>`:''}`;
+  const box=m.querySelector('.brv'),list=()=>{const q=vaultQ.trim().toLocaleLowerCase('tr'),L=v.items.filter(x=>!q||x.o.includes(q)||x.u.toLocaleLowerCase('tr').includes(q));
+    box.innerHTML=!n?`<p class="bre">Kayıtlı şifre yok. Bir siteye giriş yapınca tarayıcı kaydetmeyi sorar.</p><button class="sbtn ghost" data-v="add">Elle ekle</button>`:!L.length?'<p class="bre">Sonuç yok.</p>':`<section>${L.map(x=>`<div class="brs vrow" data-vid="${x.id}"><div><b class="notr">${esc(hostOf(x.o))}</b><small><span class="notr">${esc(x.u||'—')}</span>${x.weak?' · <span class="vw">Zayıf</span>':''}${x.same>1?` · <span class="vw">${esc(`${x.same} ${trUI('kayıtta aynı şifre')}`)}</span>`:''}</small></div><code class="notr">${vaultShown.has(x.id)?esc(vaultShown.get(x.id)):'••••••••'}</code>
+      <button class="sbtn ghost" data-va="show">${vaultShown.has(x.id)?'Gizle':'Göster'}</button><button class="sbtn ghost" data-va="copy">Kopyala</button><button class="bb" data-va="edit" title="Düzenle" aria-label="Düzenle">${BI.pencil}</button><button class="bb" data-va="del" title="Sil" aria-label="Sil">${BI.close}</button></div>`).join('')}</section>`};
+  m._list=list;list();const i=m.querySelector('.brq input');if(i)i.oninput=()=>{vaultQ=i.value;list()}}
+// Kayıt ekleme/düzenleme kutusu
+function vaultBox(x,p,done){const m=$('#modal'),b=$('#mbox');
+  b.innerHTML=`<b>${x?'Şifreyi düzenle':'Şifre ekle'}</b><div class="iform"><label>Site<input class="tin notr" id="vS" value="${esc(x?hostOf(x.o):'')}" ${x?'disabled':''} placeholder="ornek.com" spellcheck="false"></label><label>Kullanıcı adı ya da e-posta<input class="tin notr" id="vU" value="${esc(x?x.u:'')}" autocomplete="off" spellcheck="false"></label><label>Şifre<input class="tin notr" id="vP" value="${esc(p||'')}" autocomplete="off" spellcheck="false"></label></div><div class="perr"></div><div class="row"><button class="sbtn ghost" data-m="gen">Şifre öner</button><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Kaydet</button></div>`;
+  m.classList.add('show');const q=i=>b.querySelector(i);q(x?'#vP':'#vS').focus();
+  const go=async()=>{const s=q('#vS').value.trim(),u=q('#vU').value.trim(),w=q('#vP').value;if(!x&&!/^(https?:\/\/)?[^\s/]+\.[^\s/]+/.test(s)){q('.perr').textContent='Bir site adresi yaz, örneğin github.com.';return}if(!w){q('.perr').textContent='Şifreyi yaz';return}
+    const r=await(x?H.vaultEdit(x.id,u,w):H.vaultPut(s,u,w)).catch(()=>({error:'fail'}));if(r&&r.ok){m._done=null;m.classList.remove('show');vaultShown.clear();hint('Şifre kaydedildi');done();return}q('.perr').textContent=VERR[r&&r.error]||VERR.fail};
+  m._done=v=>{if(v)return go();m._done=null;m.classList.remove('show')};
+  b.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&m._done){e.preventDefault();go()}};
+  b.onclick=async e=>{const t=e.target.closest('[data-m]');if(!t||!m._done)return;if(t.dataset.m==='gen'){q('#vP').value=await H.vaultNew();return}m._done(t.dataset.m==='ok')}}
+async function vaultClick(e,m,redo){const nv=e.target.closest('[data-vn]');if(nv){await H.vaultNever(nv.dataset.vn);redo();return}
+  const a=e.target.closest('[data-va]');if(a){const id=+a.closest('[data-vid]').dataset.vid,x=m._v.items.find(i=>i.id===id),k=a.dataset.va;
+    if(k==='show'&&vaultShown.has(id)){vaultShown.delete(id);m._list();return}
+    if(k==='del'){if(await confirmBox('Şifre silinsin mi?',`${hostOf(x.o)} · ${x.u||'—'}`,'Sil')){await H.vaultDel(id);vaultShown.delete(id);redo()}return}
+    if(!await vaultAuth())return;
+    if(k==='copy'){const r=await H.vaultCopy(id);hint(r&&r.ok?'Kopyalandı, 45 saniye sonra panodan silinir':VERR.fail);return}
+    const r=await H.vaultGet(id);if(!r||!r.ok){hint(VERR[r&&r.error]||VERR.fail);return}
+    if(k==='edit')vaultBox(x,r.p,redo);else{vaultShown.set(id,r.p);m._list();setTimeout(()=>{if(vaultShown.delete(id)&&m.isConnected&&m._list)m._list()},30000)}return}
+  const b=e.target.closest('[data-v]');if(!b)return;const k=b.dataset.v;
+  if(k==='open'){if(await vaultAuth())redo();return}
+  if(k==='add'){if(await vaultAuth())vaultBox(null,'',redo);return}
+  if(k==='recover'){if(!await vaultAuth())return;askBox('Eski şifre','Önceki hesap şifren','',async v=>{const r=await H.vaultRecover(v).catch(()=>null);if(r&&r.ok){hint('Kasa açıldı');redo()}else errBox('Kasa açılamadı',r&&r.error==='wrong'?'Bu şifreyle açılmıyor.':VERR.fail)});const i=$('#mbox input');if(i)i.type='password';return}
+  if(k==='reset'){if(!await confirmBox('Kasa sıfırlansın mı?','Kayıtlı şifrelerin hepsi gider.','Sıfırla')||!await vaultAuth())return;const r=await H.vaultReset();hint(r&&r.ok?'Kasa sıfırlandı':VERR.fail);redo();return}
+  if(k==='imp'){const f=await pickFiles({multiple:false,accept:'.csv'},'browser');const p=Array.isArray(f)?f[0]:f;if(!p)return;const r=await H.vaultImport(p);if(r&&r.ok)errBox('Şifreler aktarıldı',`${trUI('Eklenen:')} ${r.add} · ${trUI('Güncellenen:')} ${r.upd} · ${trUI('Atlanan:')} ${r.skip}. ${trUI('CSV dosyasında şifreler açık yazılıdır, artık silebilirsin.')}`,{info:1});else errBox('Aktarılamadı',VERR[r&&r.error]||VERR.fail);redo();return}
+  if(k==='exp'){if(!await confirmBox('Şifreler dışa aktarılsın mı?','Dosyayı açan herkes şifrelerini görür. İşin bitince sil.','Dışa aktar')||!await vaultAuth())return;const p=await pickSave({name:'sifreler.csv'});if(!p)return;const r=await H.vaultExport(p);hint(r&&r.ok?'Dosya kaydedildi':VERR.fail)}}
 // Tarayıcının kendi sayfaları. Solda bölümler, ortada içerik
-const BRPAGES={ayarlar:'Tarayıcı ayarları',gizlilik:'Gizlilik',izinler:'Site izinleri',gecmis:'Geçmiş',yerimleri:'Yer imleri'};
+const KEYI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2 20 3.5M16.5 7l3 3M14 9.5l2 2"/></svg>';
+const BRPAGES={ayarlar:'Tarayıcı ayarları',sifreler:'Şifreler',gizlilik:'Gizlilik',izinler:'Site izinleri',gecmis:'Geçmiş',yerimleri:'Yer imleri'};
 function brPage(box,k,api){
-  const NAV=[['ayarlar',BI.ayar,'Genel'],['gizlilik',BI.gizli,'Gizlilik'],['izinler',BI.lock,'Site izinleri'],['gecmis',BI.gecmis,'Geçmiş'],['yerimleri',BI.kitap,'Yer imleri']];
+  const NAV=[['ayarlar',BI.ayar,'Genel'],['sifreler',KEYI,'Şifreler'],['gizlilik',BI.gizli,'Gizlilik'],['izinler',BI.lock,'Site izinleri'],['gecmis',BI.gecmis,'Geçmiş'],['yerimleri',BI.kitap,'Yer imleri']];
   const row=(t,d,c)=>`<div class="brs"><div><b>${t}</b>${d?`<small>${d}</small>`:''}</div>${c}</div>`;
   const sw=(id,on,l)=>`<button class="sw" data-bs="${id}" role="switch" aria-pressed="${on}" aria-label="${l}"></button>`;
   const link=(x,i,extra)=>`<div class="brl"><button class="brg" data-bgo="${esc(x.u)}" title="${esc(x.u)}"><span class="notr">${esc(x.t||hostOf(x.u))}</span><small class="notr">${esc(hostOf(x.u))}</small></button>${extra||''}<button class="bb" data-bdel="${i}" title="Kaldır" aria-label="Kaldır">${BI.close}</button></div>`;
@@ -3523,6 +3571,7 @@ function brPage(box,k,api){
       m.innerHTML=`<h2>Genel</h2><section>${row('Arama motoru','Adres çubuğu ve yeni sekme bunu kullanır',`<select class="tin" data-bs="eng" aria-label="Arama motoru">${Object.entries(ENGINES).map(([e,x])=>`<option class="notr" value="${e}" ${ENGINES[st.engine]===x||(!ENGINES[st.engine]&&e==='yandex')?'selected':''}>${x[0]}</option>`).join('')}</select>`)}</section>
         <h3>Tarayıcı açılınca</h3><section class="brr">${[['yeni','Yeni sekme'],['son','Kaldığım yerden devam et'],['sayfa','Belirli bir sayfa']].map(([v,n])=>`<label><input type="radio" name="brst" value="${v}" ${s0===v?'checked':''}><span>${n}</span></label>`).join('')}${s0==='sayfa'?`<input class="tin" data-bs="home" value="${esc(st.brHome||'')}" placeholder="ornek.com" aria-label="Açılış sayfası" spellcheck="false">`:''}</section>
         <h3>İndirmeler</h3><section>${row('İndirilenler klasörü',`<span class="notr">${esc(d&&d.download||'~/İndirilenler')}</span>`,'<button class="sbtn ghost" data-bs="dldir">Klasörü aç</button>')}</section>`}
+    else if(k==='sifreler')await vaultPage(m,reopen);
     else if(k==='gizlilik'){const ad=await H.adblockGet(-1).catch(()=>({on:false}));
       m.innerHTML=`<h2>Gizlilik</h2><section>${row('Reklam engelleyici','Reklamları ve izleyicileri engeller',sw('ad',!!ad.on,'Reklam engelleyici'))}${row('Geçmişi kaydet','Kapatırsan gezdiğin siteler yazılmaz',sw('hist',!st.brNoHist,'Geçmişi kaydet'))}${row('Gizli sekme','Geçmiş ve çerez bırakmadan gez','<button class="sbtn ghost" data-bs="priv">Aç</button>')}</section>
         <h3>Gezinme verilerini sil</h3><section class="brr">${[['h','Geçmiş',1],['d','İndirme listesi (dosyalar kalır)',0],['k','Önbellek',1],['c','Çerezler ve site verileri (AceTalk gibi web uygulamalarından da çıkış yapılır)',0]].map(([v,n,c])=>`<label><input type="checkbox" data-bc="${v}" ${c?'checked':''}><span>${n}</span></label>`).join('')}<div><button class="sbtn" data-bs="wipe">Seçilenleri sil</button></div></section>`}
@@ -3536,7 +3585,7 @@ function brPage(box,k,api){
         if(!H0&&L.length)m.querySelector('.brls').innerHTML=`<section>${m.querySelector('.brls').innerHTML}</section>`};
       list();const i=m.querySelector('.brq input');if(i)i.oninput=()=>{q=i.value;list()}}}
   const reopen=()=>{const y=m.scrollTop;draw().then(()=>{m.scrollTop=y})};
-  box.onclick=async e=>{const n=e.target.closest('[data-bn]');if(n){api.page(n.dataset.bn);return}
+  box.onclick=async e=>{const n=e.target.closest('[data-bn]');if(n){api.page(n.dataset.bn);return}if(k==='sifreler'){vaultClick(e,m,reopen);return}
     const g=e.target.closest('[data-bgo]');if(g){api.go(g.dataset.bgo);return}
     const x=e.target.closest('[data-bdel]');if(x){const i=+x.dataset.bdel;if(k==='gecmis'){const h=histGet();h.splice(i,1);try{localStorage.setItem(HKEY,JSON.stringify(h))}catch{}}else{st.bm=(st.bm||[]).filter((_,j)=>j!==i);save();api.redraw()}reopen();return}
     const b=e.target.closest('button[data-bs]');if(!b)return;const a=b.dataset.bs;
@@ -3595,10 +3644,10 @@ function makeBrowser(el){
     w.addEventListener('page-favicon-updated',e=>{t.fav=(e.favicons||[])[0]||'';hist(t,t.fav);drawTabs()});
     w.addEventListener('did-start-loading',()=>{t.loading=true;t.id===cur?sync():drawTabs()});
     w.addEventListener('did-stop-loading',()=>{t.loading=false;t.id===cur?sync():drawTabs()});
-    const nav=e=>{if(!e.isMainFrame&&e.isMainFrame!==undefined)return;if(e.url==='about:blank')return;t.url=e.url;hist(t);if(t.id===cur){sync();adSync()}};
+    const nav=e=>{if(!e.isMainFrame&&e.isMainFrame!==undefined)return;if(e.url==='about:blank')return;t.url=e.url;hist(t);if(t.id===cur){sync();adSync();vaultKey()}};
     w.addEventListener('did-navigate',nav);w.addEventListener('did-navigate-in-page',nav);
     w.addEventListener('found-in-page',e=>{const r=e.result;fb.querySelector('.fcnt').textContent=r.matches?`${r.activeMatchOrdinal}/${r.matches}`:'0/0'});
-    w.addEventListener('ipc-message',ev=>{if(ev.channel==='hama-pd'){guestPointer(w);return}if(ev.channel==='hama-kb'){oskGuest(w,ev.args[0]);return}if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){const tid=t.id;notify('browser',String(ti||hostOf(t.url)),String(b||''),{acts:[['Kapat'],['Sekmeye git',()=>{openApp('browser');if(BROWSER)BROWSER.selectTab(tid)}]]})}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
+    w.addEventListener('ipc-message',ev=>{if(ev.channel==='hama-pd'){guestPointer(w);return}if(ev.channel==='hama-vault'){vaultField(t,ev.args[0]);return}if(ev.channel==='hama-kb'){oskGuest(w,ev.args[0]);return}if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){const tid=t.id;notify('browser',String(ti||hostOf(t.url)),String(b||''),{acts:[['Kapat'],['Sekmeye git',()=>{openApp('browser');if(BROWSER)BROWSER.selectTab(tid)}]]})}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
   function add(u,{bg=false,priv=false}={}){const t={id:++seq,url:u||'',priv:!!priv,page:'',title:'',fav:'',loading:false,wv:null,box:document.createElement('div')};t.box.className='bpane';view.appendChild(t.box);tabs.push(t);
     if(u)makeWv(t,u);else{t.box.innerHTML=priv?pntp():ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
@@ -3628,7 +3677,7 @@ function makeBrowser(el){
       const b=e.target.closest('[data-go]');if(b)go(t,b.dataset.go)};
     t.box.onkeydown=e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('npin')){e.preventDefault();go(t,e.target.dataset.go)}}}
   function go(t,u){{const m=/^hama:\/\/(\w+)/.exec(u);if(m&&BRPAGES[m[1]]){openPage(m[1]);return}}t.url=u;if(t.page){t.page='';t.title=''}if(t.wv&&t.pend)t.pend=u;else if(t.wv)t.wv.loadURL(u).catch(()=>{});else makeWv(t,u);if(t.id===cur){sync();setTimeout(()=>{try{t.wv.focus()}catch{}},0)}}
-  function select(id){cur=id;closeFind();sync();if(typeof adSync==='function'){adSync();}const t=T();if(t&&t.wv)setTimeout(()=>{try{t.wv.focus()}catch{}},0)}
+  function select(id){cur=id;closeFind();sync();vaultKey();if(typeof adSync==='function'){adSync();}const t=T();if(t&&t.wv)setTimeout(()=>{try{t.wv.focus()}catch{}},0)}
   function close(id){const i=tabs.findIndex(t=>t.id===id);if(i<0)return;const t=tabs[i];if(t.wv)H.browserTab(wcid(t),false);t.box.remove();tabs.splice(i,1);if(t.priv)privDone();
     if(!tabs.length){closeWin('browser');return}if(cur===id)select(tabs[Math.min(i,tabs.length-1)].id);else drawTabs()}
   // Tarayıcının kendi sayfaları (ayarlar, geçmiş, yer imleri): sekmede açılır
@@ -3670,7 +3719,7 @@ function makeBrowser(el){
   tl.addEventListener('pointerup',endDrag);tl.addEventListener('pointercancel',endDrag);
   tl.addEventListener('auxclick',e=>{const t=e.target.closest('[data-t]');if(t&&e.button===1)close(+t.dataset.t)});
   el.querySelector('.bbar').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const t=T();if(!t)return;const k=b.dataset.b;
-    if(k==='back'&&t.wv)t.wv.goBack();if(k==='fwd'&&t.wv)t.wv.goForward();if(k==='reload'&&t.wv)t.loading?t.wv.stop():t.wv.reload();if(k==='star')star();if(k==='dl'||k==='ad'||k==='menu')togglePop(k)});
+    if(k==='back'&&t.wv)t.wv.goBack();if(k==='fwd'&&t.wv)t.wv.goForward();if(k==='reload'&&t.wv)t.loading?t.wv.stop():t.wv.reload();if(k==='star')star();if(k==='key'){const r=b.getBoundingClientRect();vaultMenu(t,r.right-200,r.bottom+6)}if(k==='dl'||k==='ad'||k==='menu')togglePop(k)});
   // ---- İndirilenler ve reklam engelleyici panelleri ----
   let pop=null,popKind='',dlItems=[],popWc=-1;
   const bsz=b=>{b=+b||0;if(b<1024)return b+' B';const u=['KB','MB','GB','TB'];let i=-1;do{b/=1024;i++}while(b>=1024&&i<3);return b.toLocaleString(LOC(),{maximumFractionDigits:b<10?1:0})+' '+u[i]};
@@ -3718,7 +3767,7 @@ function makeBrowser(el){
     pop.setAttribute('role','menu');pop.innerHTML=it('tab',BI.plus,'Yeni sekme','Ctrl+T')+it('priv',BI.gizli,'Yeni gizli sekme','Ctrl+Shift+N')+'<hr>'
       +`<div class="bzoom"><span>Yakınlaştırma</span><button data-mi="z-" aria-label="Uzaklaştır" ${web?'':'disabled'}>−</button><button data-mi="z0" class="notr" title="${esc(trUI('Sıfırla'))}" ${web?'':'disabled'}>${fpct(web?zoom():100)}</button><button data-mi="z+" aria-label="Yakınlaştır" ${web?'':'disabled'}>+</button></div>`
       +it('find',BI.search,'Sayfada bul','Ctrl+F',!web)+it('print',BI.print,'Yazdır…','Ctrl+P',!web)+(web&&!t.priv&&/^https:/.test(t.url)?it('app',BI.app,ap?`${APPS[ap].n} uygulamasında aç`:'Uygulama olarak yükle'):'')+'<hr>'
-      +it('gecmis',BI.gecmis,'Geçmiş','Ctrl+H')+it('yerimleri',BI.kitap,'Yer imleri')+it('dl',BI.dl,'İndirilenler','Ctrl+J')+'<hr>'+it('ayarlar',BI.ayar,'Ayarlar')}
+      +it('gecmis',BI.gecmis,'Geçmiş','Ctrl+H')+it('yerimleri',BI.kitap,'Yer imleri')+it('sifreler',KEYI,'Şifreler')+it('dl',BI.dl,'İndirilenler','Ctrl+J')+'<hr>'+it('ayarlar',BI.ayar,'Ayarlar')}
   function menuGo(k){if(k[0]==='z'&&k.length===2){zoom(k[1]==='+'?1:k[1]==='-'?-1:'0');menuDraw();return}
     closePop();const t=T();if(k==='tab')add('');else if(k==='priv')add('',{priv:true});else if(k==='find')openFind();else if(k==='print'){if(t&&t.wv)printGuest(wcid(t))}
     else if(k==='app')appAction();else if(k==='dl')togglePop('dl');else openPage(k)}
@@ -3770,6 +3819,20 @@ function makeBrowser(el){
   // Site izin sorusu: sekmenin üstünde küçük balon (kamera, mikrofon, bildirim)
   const PK={camera:['kameranı',BI.cam],microphone:['mikrofonunu',BI.mic],notifications:['bildirim göndermek',BI.bell]};
   const permText=k=>k.includes('notifications')?'sana bildirim göndermek istiyor':k.map(x=>PK[x][0]).join(' ve ')+' kullanmak istiyor';
+  // Şifre kasası: "kaydedilsin mi" kartı, giriş alanının altındaki hesap menüsü, adres çubuğundaki anahtar
+  function vaultAsk(r){const t=tabs.find(x=>wcid(x)===r.wcid);if(!t)return;let b=t.box.querySelector('.pask.vk');if(!b){b=document.createElement('div');b.className='pask vk';t.box.appendChild(b)}
+    b.innerHTML=`<div class="paic">${KEYI}</div><div class="pat"><b>${r.upd?'Şifre güncellensin mi?':'Şifre kaydedilsin mi?'}</b><span class="notr">${esc(hostOf(r.o))}${r.u?' · '+esc(r.u):''}</span></div><div class="row">${r.upd?'':'<button class="sbtn ghost" data-va="never">Bu sitede sorma</button>'}<button class="sbtn" data-va="save">${r.upd?'Güncelle':'Kaydet'}</button></div><button class="pax" data-va="x" aria-label="Kapat" title="Şimdi değil">${BI.close}</button>`;
+    b.onclick=async e=>{const a=e.target.closest('[data-va]');if(!a)return;const v=a.dataset.va;let q=await H.vaultAnswer(r.wcid,r.id,v).catch(()=>null);
+      if(q&&(q.error==='closed')&&await vaultAuth())q=await H.vaultAnswer(r.wcid,r.id,v).catch(()=>null);
+      if(q&&q.error==='closed')return;b.remove();if(v==='save'){if(q&&q.ok){hint('Şifre kaydedildi');vaultKey()}else errBox('Şifre kaydedilemedi',q&&q.error==='stale'?'Kasa eski hesap şifrenle kilitli. Tarayıcı > Şifreler sayfasından aç.':VERR.fail)}}}
+  async function vaultKey(){const b=el.querySelector('[data-b=key]'),t=T();if(!b)return;if(!t||!t.wv||!/^https?:/.test(t.url||'')){b.hidden=true;return}const v=await H.vaultFor(wcid(t)).catch(()=>null);if(T()===t)b.hidden=!(v&&v.items.length)}
+  let vm=null;
+  async function vaultMenu(t,x,y,o={}){const v=await H.vaultFor(wcid(t)).catch(()=>null);if(!v||!v.use||t.id!==cur||v.stale)return;const L=v.items.map(i=>[`${KEYI}<span class="notr">${esc(i.u||hostOf(i.o))}</span>`,()=>{H.vaultFill(wcid(t),i.id);try{t.wv.focus()}catch{}}]);
+    if(o.k==='new')L.unshift([`${KEYI}<span>Güçlü şifre öner</span>`,()=>H.vaultGen(wcid(t)).then(()=>{hint('Şifre yazıldı. Kaydolunca kasaya eklenir');try{t.wv.focus()}catch{}})]);
+    if(!v.open&&!L.length&&(v.count===null&&!o.k))L.push([`${KEYI}<span>Kasayı aç</span>`,()=>vaultAuth().then(ok=>ok&&vaultMenu(t,x,y,o))]);
+    if(!L.length)return;if(!o.k||o.all)L.push([`${BI.ayar}<span>Şifreleri yönet</span>`,()=>openPage('sifreler')]);ctxMenu(x,y,L);vm=$('#ctx');if(vm)vm.classList.add('vmenu')}
+  function vaultField(t,r){if(!r){if(vm&&vm.isConnected)closeCtx();return}if(t.id!==cur||!r.e)return;const b=t.wv.getBoundingClientRect();let z=1;try{z=t.wv.getZoomFactor()/(BRZ||1)}catch{}
+    vaultMenu(t,b.left+Math.max(0,Math.min(+r.x||0,b.width))*z,b.top+Math.max(0,Math.min(((+r.y||0)+(+r.h||0))*z+4,b.height)),{k:r.k})}
   function permAsk(r){const t=tabs.find(x=>wcid(x)===r.wcid);if(!t)return false;t.perms=t.perms||[];t.perms.push(r);permDraw(t);if(t.id!==cur)drawTabs();return true}
   function permGone(id){tabs.forEach(t=>{if(t.perms&&t.perms.some(r=>r.id===id)){t.perms=t.perms.filter(r=>r.id!==id);permDraw(t)}})}
   function permDraw(t){let b=t.box.querySelector('.pask');const r=(t.perms||[])[0];if(!r){if(b){b.classList.add('out');setTimeout(()=>b.remove(),180)}return}
@@ -3787,7 +3850,7 @@ function makeBrowser(el){
     p.addEventListener('change',async ev=>{const sl=ev.target.closest('[data-sp]');if(!sl)return;await H.permSet(o,sl.dataset.sp,sl.value||null,t.priv);p.querySelector('.sinote').hidden=false});
     p.addEventListener('click',ev=>{if(ev.target.closest('[data-sre]')){try{t.wv.reload()}catch{}p.remove()}});
     setTimeout(()=>document.addEventListener('pointerdown',function x(ev){if(!p.contains(ev.target)&&!ev.target.closest('.bsec')){p.remove();document.removeEventListener('pointerdown',x,true)}},true),0)});
-  return {permAsk,permGone,selectTab:id=>{if(tabs.some(x=>x.id===id))select(id)},open:(u,o={})=>{const t=T(),f=o.from!=null&&tabs.find(x=>wcid(x)===o.from),priv=!!(o.priv||f&&f.priv);if(o.reuseBlank&&t&&!t.url&&!t.page&&t.priv===priv){go(t,u);return}add(u,{bg:!!o.bg,priv})},key,openPage,
+  return {permAsk,permGone,vaultAsk,vaultKey,selectTab:id=>{if(tabs.some(x=>x.id===id))select(id)},open:(u,o={})=>{const t=T(),f=o.from!=null&&tabs.find(x=>wcid(x)===o.from),priv=!!(o.priv||f&&f.priv);if(o.reuseBlank&&t&&!t.url&&!t.page&&t.priv===priv){go(t,u);return}add(u,{bg:!!o.bg,priv})},key,openPage,
     privOf:id=>!!(tabs.find(t=>wcid(t)===id)||{}).priv,
     owns:id=>tabs.some(t=>wcid(t)===id),wvFor:id=>(tabs.find(t=>wcid(t)===id)||{}).wv,
     closeAll:()=>{const pv=tabs.some(t=>t.priv);tabs.forEach(t=>{if(t.wv)H.browserTab(wcid(t),false)});if(pv&&H.privEnd)setTimeout(()=>H.privEnd().catch(()=>{}),400)}}}
@@ -4466,6 +4529,7 @@ function tmTick(){if(WM||st.live)return;const now=Date.now(),dt=Math.min(15000,M
   if(FAM.me)famPaint();if(now-tmSaved>30000)tmSave();
   if(now-tmPushed>60000){tmPushed=now;if(FAM.me&&H.familyUse)H.familyUse(tmD.days).catch(()=>{});if(H&&!st.admin)famLoad()}
   if(openPop==='quick'&&fcOn())renderQuick();tmFill()}
+if(H&&H.onVault)H.onVault((k,v)=>{if(!BROWSER)return;if(k==='ask')BROWSER.vaultAsk(v);else BROWSER.vaultKey()});
 setInterval(tmTick,5000);setTimeout(famLoad,1500);window.addEventListener('beforeunload',()=>{if(!WM)tmSave()});
 
 /* ---------- Her zaman açık ekran ---------- */

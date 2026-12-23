@@ -160,6 +160,45 @@ window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' &&
 // Klavye açılınca pencere küçülür; yazılan alan görünür kalsın
 ipcRenderer.on('hama:kbshown', () => { const a = kbDeep(); if (a && a.scrollIntoView) try { a.scrollIntoView({ block: 'nearest' }); } catch {} });
 
+// Şifre kasası (tarayıcı sekmeleri): giriş alanına tıklanınca kabuk kayıtlı hesapları önerir, giriş yapılınca kaydetmeyi
+// sorar. Sayfa kayıtlı şifreleri göremez; ana süreç sadece kullanıcı bir hesap seçince ve adres aynıysa doldurur.
+{
+  const vis = (el) => { try { const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 8 && getComputedStyle(el).visibility !== 'hidden' && !el.disabled; } catch { return false; } };
+  const pws = (root) => [...(root || document).querySelectorAll('input[type=password]')].filter(vis);
+  const isUser = (el) => !!el && el.tagName === 'INPUT' && /^(text|email|tel|)$/i.test(el.getAttribute('type') || '') && !el.readOnly;
+  const hintUser = (el) => isUser(el) && (/username|email/i.test(el.autocomplete || '') || el.type === 'email' || /user|e-?mail|login|eposta|kullan/i.test(`${el.name} ${el.id}`));
+  const rootOf = (el) => (el && (el.form || el.closest('form'))) || document;
+  const userFor = (pw) => { const a = [...rootOf(pw).querySelectorAll('input')].filter((x) => vis(x) && (isUser(x) || x === pw)), i = a.indexOf(pw), b = a.slice(0, i).filter(isUser); return b.reverse().find(hintUser) || b[0] || null; };
+  let last = null, sent = '', watch = null, shown = false;
+  const kind = (el) => { if (!el || el.tagName !== 'INPUT') return ''; if (el.type === 'password') { const l = pws(rootOf(el)); return /new-password/i.test(el.autocomplete || '') || l.length > 1 && el !== l[0] || l.length === 2 && l.every((x) => !x.value) && !/current/i.test(l[0].autocomplete || '') ? 'new' : 'login'; } return hintUser(el) || isUser(el) && pws(rootOf(el)).some((p) => userFor(p) === el) ? 'login' : ''; };
+  window.addEventListener('click', (e) => {
+    if (!e.isTrusted) return; const el = kbPath(e), k = kind(el);
+    if (k && vis(el)) { last = el; shown = true; const r = el.getBoundingClientRect(); ipcRenderer.sendToHost('hama-vault', { x: r.left, y: r.top, w: r.width, h: r.height, k, e: !el.value }); return; }
+    const b = el && el.closest && el.closest('button,input[type=submit],input[type=image],[role=button],a');
+    if (b && (b.form || b.closest('form') ? /^(submit|image)$/.test(b.type || '') : /^\s*(log ?in|sign ?(in|up)|continue|next|register|giriş|oturum|devam|kaydol|üye|ileri)/i.test(b.textContent || b.value || ''))) grab();
+  }, true);
+  window.addEventListener('input', (e) => { if (shown && e.isTrusted) { shown = false; ipcRenderer.sendToHost('hama-vault', null); } }, true);
+  window.addEventListener('keydown', (e) => { if (e.isTrusted && e.key === 'Enter' && kbPath(e).tagName === 'INPUT') grab(); }, true);
+  window.addEventListener('submit', () => grab(), true);
+  function grab() {
+    const P = pws().filter((x) => x.value);
+    if (!P.length) { const u = [...document.querySelectorAll('input')].find((x) => vis(x) && hintUser(x) && x.value); if (u) ipcRenderer.send('hama:vault-user', u.value.slice(0, 256)); return; }
+    const pw = P[P.length - 1]; let u = userFor(P[0]); if (!u) u = [...rootOf(pw).querySelectorAll('input[autocomplete=username],input[type=email]')].find((x) => x.value) || null; // gizli ad alanı (iki adımlı giriş)
+    if (P.length === 2 && P[0].value !== P[1].value && !/current|new/i.test(P[0].autocomplete + P[1].autocomplete)) return; // tekrar alanı tutmuyor
+    const key = `${u ? u.value : ''}\n${pw.value}`; if (key !== sent) { sent = key; ipcRenderer.send('hama:vault-cand', u ? u.value.slice(0, 256) : '', pw.value); }
+    // Sayfa değişmeden giriş yapan siteler: şifre alanı kaybolunca giriş olmuş sayılır
+    clearInterval(watch); let n = 0; watch = setInterval(() => { if (!pw.isConnected || !vis(pw)) { clearInterval(watch); ipcRenderer.send('hama:vault-go'); } else if (++n > 24) { clearInterval(watch); sent = ''; } }, 500);
+  }
+  const setV = (el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true, composed: true })); };
+  ipcRenderer.on('hama:vault-fill', (_e, m) => {
+    if (!m || m.o !== location.origin) return; shown = false;
+    const root = last && last.isConnected ? rootOf(last) : document, P = pws(root).length ? pws(root) : pws();
+    if (m.gen) { P.filter((x) => !x.value || x === last).forEach((x) => setV(x, m.p)); return; }
+    const pw = last && last.type === 'password' ? last : P[0], u = pw ? userFor(pw) : last && isUser(last) ? last : [...document.querySelectorAll('input')].find((x) => vis(x) && hintUser(x));
+    if (u && m.u) setV(u, m.u); if (pw) { setV(pw, m.p); pw.focus(); }
+  });
+}
+
 // Gizli site (küçültülmüş pencere, başka masaüstü, arka sekme, kilit ekranı) arka planda tam hızla çizmeye devam ediyordu:
 // Electron'da <webview>'i gizlemek sayfaya "gizlisin" demiyor. Kabuk haber verir; sayfa kendini arka planda sanar
 // (visibilitychange: siteler işini azaltır), animasyon kareleri ve CSS animasyonları durur, görününce kaldığı yerden devam eder.
