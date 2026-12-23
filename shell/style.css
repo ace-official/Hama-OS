@@ -1663,3 +1663,13 @@ body:not(.hc) .win.gizli .wt{background:#1D1B23;color:#ECE7F5}
 .curtain{align-items:flex-start;justify-content:flex-end;gap:6px;padding:0 24px calc(44px + env(safe-area-inset-bottom,0px)) max(48px,env(safe-area-inset-left,0px));transform-origin:0 100%}
 .lclock{margin-left:-.04em}.lhint{position:static;margin-top:12px}.laod{align-items:flex-start;order:-1;justify-content:flex-end;margin:0 0 10px}
 @media (max-width:560px){.curtain{padding-left:24px}}
+
+/* Takvim: saatin altındaki liste ve bileşenler */
+.cg .ev,.wkg .ev{position:relative}.cg .ev::after,.wkg .ev::after{content:"";position:absolute;bottom:4px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.7}.wkg .ev::after{bottom:2px}
+.cl{border-top:1px solid var(--sep);margin-top:12px;padding-top:12px}.clh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.clh b{flex:1;min-width:0;font-weight:500;font-size:14px}.clh .sbtn{height:30px;padding:0 10px;font-size:12.5px}
+.cl p{margin:6px 0 0;font-size:13px;color:var(--ink-2)}
+.cle{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 6px;border-radius:6px;font-size:13.5px}.cle:hover{background:var(--soft)}.cle::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--c);flex:none}
+.cle b{flex:1;min-width:0;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cle span{color:var(--ink-2);font-size:12.5px}
+.wg-ajanda{width:252px;padding:16px 14px 12px}.wgah{display:flex;align-items:baseline;gap:8px;margin:0 6px 8px;color:var(--wgpri)}.wgah b{font-size:28px;font-weight:500;line-height:1}.wgah span{font-size:14px;font-weight:500;text-transform:capitalize}
+.wga{display:block;width:100%;text-align:left;padding:5px 6px 5px 16px;position:relative;border-radius:8px;color:inherit}.wga:hover{background:var(--wgchip)}.wga::before{content:"";position:absolute;left:6px;top:7px;bottom:7px;width:4px;border-radius:2px;background:var(--c)}
+.wga b{display:block;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wga span{font-size:12px;color:var(--wgsub)}.wgan{margin:6px;font-size:13px;color:var(--wgsub)}

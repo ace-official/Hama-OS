@@ -78,6 +78,7 @@
 </div>
 
 <script src="i18n-en.js"></script>
+<script src="lib/takvim-core.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -154,6 +155,7 @@ const I={
   photos:S('<path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>',F),
   calc:S('<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-5.97 4.06L14.09 6l1.41 1.41L16.91 6l1.06 1.06-1.41 1.41 1.41 1.41-1.06 1.06-1.41-1.4-1.41 1.41-1.06-1.06 1.41-1.41-1.41-1.42zM6.25 7.72h5v1.5h-5v-1.5zM11.5 16h-2v2H8v-2H6v-1.5h2v-2h1.5v2h2V16zm6.5 1.25h-5v-1.5h5v1.5zm0-2.5h-5v-1.5h5v1.5z"/>',F),
   terminal:S('<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.500 17l-1.410-1.410L8.670 13 6.090 10.410 7.500 9l4 4-4 4z"/>',F),
+  takvim:S('<path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zM7 12h5v5H7z"/>',F),
   saatler:S('<path d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39 6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 0 0 0-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>',F),
   phone:S('<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>',F),
   hone:S('<path d="M4 4h12a1 1 0 0 1 1 1v3h-2V6H5v8h6v2H1.5a.5.5 0 0 1-.5-.5V15h2V5a1 1 0 0 1 1-1z"/><path d="M14 10h7a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm1 2v6h5v-6h-5z"/>',F),
@@ -242,7 +244,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={terminal:'#2B2633',security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',phone:'#2E9D5B',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',arsiv:'#8C6A3C',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={terminal:'#2B2633',security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',takvim:'#3B7DD8',hone:'#4F5BD5',phone:'#2E9D5B',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',arsiv:'#8C6A3C',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null;
 // 2.0: bu sayfa bir uygulama penceresi mi (index.html?win=KİMLİK, runtime/main.js hama:winOpen)
 const WM=(H&&H.winSelf&&new URLSearchParams(location.search).get('win'))||null;if(WM)document.documentElement.classList.add('wm'); /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
@@ -283,6 +285,7 @@ const APPS={
         else{if(e==='Hata')e='';if(ops.includes(k)&&ops.includes(e.slice(-1)))e=e.slice(0,-1);if(ops.includes(k)&&!e)return;e+=k}show()};
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
+  takvim:{n:'Takvim',w:1040,h:700,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){const f=APPS.takvim._p;APPS.takvim._p=null;el._ready=runApp('takvim',el.querySelector('.ahost'),f)}},
   saatler:{n:'Saatler',w:760,h:600,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('saatler',el.querySelector('.ahost'))}},
   terminal:{n:'Terminal',w:860,h:540,minW:380,minH:260,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('terminal',el.querySelector('.ahost'))}},
   hone:{n:'Hone',w:760,h:600,minW:380,minH:420,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('hone',el.querySelector('.ahost'))}},
@@ -554,7 +557,7 @@ Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body
   impress:{n:'Sunum',max:1,w:H?1100:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('impress')}<b>Sunum</b><p>Sunum, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.impress._p;APPS.impress._p=null;officeOpen('slides','impress',el.querySelector('.ohost'),f)}}}});
 I.lcalc=I.calcdoc;
-const FICON=n=>/\.skizze$/i.test(n)?['photos','#C2417A']:/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#7A5CC4']:/\.(mp3|ogg|flac|wav|m4a|aac|opus|oga)$/i.test(n)?['music','#D9467A']:ARC_RE.test(n)?['arsiv','#8C6A3C']:['doc','#687183'];
+const FICON=n=>/\.ics$/i.test(n)?['takvim','#3B7DD8']:/\.skizze$/i.test(n)?['photos','#C2417A']:/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#7A5CC4']:/\.(mp3|ogg|flac|wav|m4a|aac|opus|oga)$/i.test(n)?['music','#D9467A']:ARC_RE.test(n)?['arsiv','#8C6A3C']:['doc','#687183'];
 const fsize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(1)+' GB';
 const fdate=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
 const pjoin=(a,b)=>a.replace(/\/$/,'')+'/'+b,pbase=p=>p.split('/').pop(),pdir=p=>p.replace(/\/[^/]+$/,'')||'/';
@@ -603,6 +606,7 @@ async function openFile(p){const n=pbase(p);
   if(/\.pptx$/i.test(n))return openDoc('impress',p);
   if(/\.pdf$/i.test(n))return openDoc('pdf',p);
   if(ARC_RE.test(n))return openDoc('arsiv',p);
+  if(/\.ics$/i.test(n)){if(wins.takvim&&wins.takvim._api){openApp('takvim');wins.takvim._api.open(p)}else{APPS.takvim._p=p;openApp('takvim')}return}
   if(/\.torrent$/i.test(n))return openWithApp('schnell',p);
   if(/\.skizze$/i.test(n))return openWithApp('skizze',p);
   if(/\.(glb|gltf|obj|stl|ply|fbx|3mf|dae)$/i.test(n))return openWithApp('maksimumi',p);
@@ -944,7 +948,7 @@ function sysmonInit(el){
   new ResizeObserver(()=>['cpu','mem','net'].forEach(draw)).observe(el.querySelector('.smcards'))}
 // Dosyalar: çoklu seçim (Ctrl/Shift tık, boş yerden çerçeve, Ctrl+A), kes/kopyala/yapıştır, liste/ızgara, sıralama, arama, ayrıntılar
 let fClip=null;const fThumbs=new Map();let fThQ=Promise.resolve();
-const FKIND=[[/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico|heic)$/i,'Resim'],[/\.skizze$/i,'Çizim'],[/\.(mp4|mkv|webm|avi|mov|m4v)$/i,'Video'],[/\.(mp3|ogg|flac|wav|m4a|opus|aac)$/i,'Ses'],[/\.pdf$/i,'PDF'],[/\.(odt|docx?|rtf)$/i,'Belge'],[/\.(ods|xlsx?|csv)$/i,'Tablo'],[/\.(odp|pptx?)$/i,'Sunum'],[/\.(zip|tar|gz|tgz|xz|7z|rar|bz2|zst|deb|iso)$/i,'Arşiv'],[/\.(txt|md|log)$/i,'Metin'],[/\.(json|conf|ini|sh|js|mjs|py|html?|css|c|cpp|h|rs|go|ts|xml|ya?ml|toml)$/i,'Kod']];
+const FKIND=[[/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico|heic)$/i,'Resim'],[/\.skizze$/i,'Çizim'],[/\.(mp4|mkv|webm|avi|mov|m4v)$/i,'Video'],[/\.(mp3|ogg|flac|wav|m4a|opus|aac)$/i,'Ses'],[/\.pdf$/i,'PDF'],[/\.ics$/i,'Takvim dosyası'],[/\.(odt|docx?|rtf)$/i,'Belge'],[/\.(ods|xlsx?|csv)$/i,'Tablo'],[/\.(odp|pptx?)$/i,'Sunum'],[/\.(zip|tar|gz|tgz|xz|7z|rar|bz2|zst|deb|iso)$/i,'Arşiv'],[/\.(txt|md|log)$/i,'Metin'],[/\.(json|conf|ini|sh|js|mjs|py|html?|css|c|cpp|h|rs|go|ts|xml|ya?ml|toml)$/i,'Kod']];
 const fKind=f=>f.dir?'Klasör':(FKIND.find(([r])=>r.test(f.name))||[0,'Dosya'])[1];
 const fExt=n=>{const m=/\.([^.]{1,8})$/.exec(n);return m?m[1].toUpperCase():''};
 const fWhen=t=>new Date(t).toLocaleString(LOC(),{dateStyle:'medium',timeStyle:'short'});
@@ -1645,7 +1649,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=[...(DEVM?['terminal']:[]),'browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','camera','notes','hone','sysmon','security','printers','install'];
+const LAYOUT=[...(DEVM?['terminal']:[]),'browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','takvim','camera','notes','hone','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -2302,7 +2306,7 @@ const GAMEAPPS=['sudoku','solitaire','chess','mines'];
 const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))):loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
-  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,
+  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,cal:CALAPI,front:()=>(WM||front)===id&&!locked()&&!$('#modal').classList.contains('show')&&!Object.values(pops).some(x=>x.classList.contains('show')),
     setTitle:t=>{if(WM&&id===WM)H.winTitle(t||'');if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${trUI(APPN)}`:trUI(APPN)},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},onClose:fn=>{if(!hk&&win)winOff(win,fn)},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
@@ -2741,26 +2745,54 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 if(H)setTimeout(atBoot,5000);
 
 
+/* ---------- Takvim: etkinlikler ve hatırlatmalar ----------
+   Veriler hama:takvim kaydında. Hatırlatmalar Takvim kapalıyken de gelir; bilgisayar kapalıyken geçenler, etkinlik bitmediyse
+   ya da son 12 saatteyse açılınca gösterilir. */
+const CAL_KEY='hama:takvim',CALCOL=['#3B7DD8','#2B9A66','#E3A33A','#D9534F','#8A63D2','#6B7787'];
+const calD=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(CAL_KEY)||'{}')||{}}catch{}return {evs:Array.isArray(d.evs)?d.evs:[],last:+d.last||Date.now()}})();
+const calL=new Set();let calNext=0;
+const calHM=m=>new Date(2000,0,1,0,m).toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});
+const calDots=(y,m)=>{const a=HamaCal.key(new Date(y,m,1)),b=HamaCal.key(new Date(y,m+1,0)),s=new Set();for(const o of HamaCal.occ(calD.evs,a,b))for(let n=HamaCal.num(o.d<a?a:o.d);n<=HamaCal.num(o.e>b?b:o.e);n++)s.add(+HamaCal.str(n).slice(8));return s};
+const calUp=n=>{const now=Date.now(),k=HamaCal.key(new Date());return HamaCal.occ(calD.evs,k,HamaCal.str(HamaCal.num(k)+60)).filter(o=>HamaCal.stop(o)>now).slice(0,n)};
+function calWhen(o,td){const d=o.d<td?td:o.d,g=HamaCal.num(d)-HamaCal.num(td),day=g===0?trUI('Bugün'):g===1?trUI('Yarın'):new Date(HamaCal.at(d,0)).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'});return day+' · '+(o.ev.h1==null||o.d<td?trUI('Tüm gün'):calHM(o.ev.h1))}
+const calSave=()=>{try{localStorage.setItem(CAL_KEY,JSON.stringify(calD))}catch{errBox('Kaydedilemedi','Takvim kaydedilemedi.')}};
+function calChanged(){calNext=0;calSave();calL.forEach(f=>{try{f()}catch(e){console.error(e)}});if(wgReady){wgUpd('cal');wgUpd('ajanda')}if($('#cal').classList.contains('show'))renderCal()}
+function calTick(){const now=Date.now();if(now<calNext&&calD.last<=now)return;if(calD.last>now)calD.last=now;
+  const r=HamaCal.reminders(calD.evs,Math.max(calD.last,now-31*864e5),now);calNext=r.next;if(!r.due.length)return;calD.last=now;calSave();
+  const L=r.due.filter(o=>HamaCal.stop(o)>now||now-HamaCal.start(o)<12*36e5);
+  const show=(o,again)=>notify('takvim',o.ev.t||trUI('Adsız etkinlik'),calWhen(o,HamaCal.key(new Date()))+(o.ev.loc?' · '+o.ev.loc:''),{acts:[['Kapat'],...(!again&&o.ev.h1!=null&&HamaCal.start(o)-Date.now()>5*6e4?[['5 dk sonra',()=>setTimeout(show,3e5,o,true)]]:[]),['Aç',()=>calShow(o.d,o.ev.id)]]});
+  L.slice(-5).forEach(o=>show(o))}
+const CALAPI={colors:CALCOL,data:()=>calD,hm:calHM,show:null,fresh:false,on(f){calL.add(f);return()=>calL.delete(f)},
+  put(e){calTick();if(!e.id)e.id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const i=calD.evs.findIndex(x=>x.id===e.id);if(i<0)calD.evs.push(e);else calD.evs[i]=e;calD.last=Date.now();calChanged()},
+  del(id){calD.evs=calD.evs.filter(x=>x.id!==id);calChanged()},
+  // Dosyadan gelenler: aynı UID varsa yenilenir, iki kez eklenmez
+  merge(L){calTick();let n=0;for(const e of L){const o=e.uid&&calD.evs.find(x=>x.uid===e.uid||x.id+'@hama'===e.uid);if(o){const id=o.id,c=o.c;Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,e,{id,c})}else calD.evs.push({...e,id:'e'+Date.now().toString(36)+(n++).toString(36)+Math.random().toString(36).slice(2,5)})}calD.last=Date.now();calChanged();return L.length}};
+function calShow(k,id){const w=wins.takvim;if(w&&w._api){openApp('takvim');w._api.show(k,id);return}CALAPI.show=k;openApp('takvim');if(id){const n=wins.takvim;let i=0;const T=setInterval(()=>{if(n&&n._api){clearInterval(T);n._api.show(k,id)}else if(++i>50)clearInterval(T)},60)}}
+function calNew(k){const w=wins.takvim;if(w&&w._api){openApp('takvim');w._api.fresh(k);return}CALAPI.show=k;CALAPI.fresh=true;openApp('takvim')}
 /* ---------- Saat + takvim ---------- */
 function tick(){wgTick();const n=new Date(),t=n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12});const bc=$('#bClock');if(st.barDate){setH(bc,`<span>${esc(t)}</span><small>${esc(n.toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}</small>`);if(!bc.classList.contains('dated'))bc.classList.add('dated')}else{if(bc._h!==undefined){bc._h=undefined;bc.textContent=''}setT(bc,t);if(bc.classList.contains('dated'))bc.classList.remove('dated')}setT($('#lClock'),t);setT($('#lDate'),n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}))}
-tick();if(!WM)setInterval(tick,5000);
+tick();if(!WM){setInterval(tick,5000);setInterval(()=>{if(!st.live||calD.evs.length)calTick()},10000)}
 let calMonth=new Date(),calSel=null;
 function renderCal(){
-  const now=new Date(),y=calMonth.getFullYear(),m=calMonth.getMonth();
+  const now=new Date(),y=calMonth.getFullYear(),m=calMonth.getMonth(),dt=calDots(y,m);
   const first=(new Date(y,m,1).getDay()+6)%7, days=new Date(y,m+1,0).getDate(), prev=new Date(y,m,0).getDate();
   let cells='';
   for(let i=0;i<42;i++){
     const d=i-first+1;
     if(d<1)cells+=`<span class="o">${prev+d}</span>`;
     else if(d>days)cells+=`<span class="o">${d-days}</span>`;
-    else{const k=`${y}-${m}-${d}`;cells+=`<span data-d="${k}" class="${d===now.getDate()&&m===now.getMonth()&&y===now.getFullYear()?'t':''} ${calSel===k?'s':''}">${d}</span>`}
+    else{const k=`${y}-${m}-${d}`;cells+=`<span data-d="${k}" class="${d===now.getDate()&&m===now.getMonth()&&y===now.getFullYear()?'t':''} ${calSel===k?'s':''}${dt.has(d)?' ev':''}">${d}</span>`}
   }
   $('#cal').innerHTML=`<div class="cd">${now.toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})}</div>
   <div class="cw">${now.toLocaleDateString(LOC(),{weekday:'long'})}</div>
   <div class="cm"><button data-m="-1" aria-label="Önceki ay">${I.back}</button><span>${calMonth.toLocaleDateString(LOC(),{month:'long',year:'numeric'})}</span><button data-m="1" aria-label="Sonraki ay">${I.next}</button></div>
-  <div class="cg">${[0,1,2,3,4,5,6].map(i=>`<span class="h">${new Date(2024,0,1+i).toLocaleDateString(LOC(),{weekday:'short'}).slice(0,2)}</span>`).join('')}${cells}</div>`;
+  <div class="cg">${[0,1,2,3,4,5,6].map(i=>`<span class="h">${new Date(2024,0,1+i).toLocaleDateString(LOC(),{weekday:'short'}).slice(0,2)}</span>`).join('')}${cells}</div>${calBoxList()}`;
 }
-$('#cal').addEventListener('click',e=>{const dd=e.target.closest('[data-d]');if(dd){calSel=calSel===dd.dataset.d?null:dd.dataset.d;renderCal();return}const b=e.target.closest('[data-m]');if(!b)return;calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +b.dataset.m,1);renderCal()});
+// Saatin altındaki takvimde seçili günün (yoksa bugünün) etkinlikleri
+function calBoxList(){const td=HamaCal.key(new Date()),k=calSel?HamaCal.key(new Date(...calSel.split('-').map(Number))):td,L=HamaCal.occ(calD.evs,k,k);
+  return `<div class="cl"><div class="clh"><b class="notr">${k===td?esc(trUI('Bugün')):esc(new Date(HamaCal.at(k,0)).toLocaleDateString(LOC(),{day:'numeric',month:'long',weekday:'long'}))}</b><button class="sbtn ghost" data-cnew="${k}">Ekle</button><button class="sbtn ghost" data-copen="${k}">Takvimi aç</button></div>
+    ${L.slice(0,4).map(o=>`<button class="cle notr" data-cev="${esc(o.ev.id)}" data-k="${o.d}" style="--c:${CALCOL[o.ev.c]||CALCOL[0]}"><b>${esc(o.ev.t||trUI('Adsız etkinlik'))}</b><span>${o.ev.h1==null?esc(trUI('Tüm gün')):esc(calHM(o.ev.h1))}</span></button>`).join('')||'<p>Etkinlik yok</p>'}${L.length>4?`<p class="notr">+${L.length-4}</p>`:''}</div>`}
+$('#cal').addEventListener('click',e=>{const x=e.target.closest('[data-cnew],[data-copen],[data-cev]');if(x){hideAll();const d=x.dataset;if(d.cnew)calNew(d.cnew);else calShow(d.copen||d.k,d.cev);return}const dd=e.target.closest('[data-d]');if(dd){calSel=calSel===dd.dataset.d?null:dd.dataset.d;renderCal();return}const b=e.target.closest('[data-m]');if(!b)return;calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+ +b.dataset.m,1);renderCal()});
 
 /* ---------- Masaüstü bileşenleri ---------- */
 var wgEdit=false,wgDay='',wgReady=false;
@@ -2775,15 +2807,16 @@ const WXI={sun:WXS('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v
   storm:WXS('<path d="M7 15.5h9.5a4 4 0 0 0 .6-7.95A5.6 5.6 0 0 0 6.4 6.6 4.5 4.5 0 0 0 7 15.5z"/><path d="m12.5 15-2 3.5h3l-2 3.5"/>')};
 const wxKind=(c,day)=>c===0?(day?'sun':'moon'):c<=2?'part':c===3?'cloud':c<=48?'fog':c<=67||(c>=80&&c<=82)?'rain':c<=77||c===85||c===86?'snow':'storm';
 const WXN={sun:'Güneşli',moon:'Açık hava',part:'Parçalı bulutlu',cloud:'Bulutlu',fog:'Sisli',rain:'Yağmurlu',snow:'Karlı',storm:'Fırtınalı'};
-const WGT={clock:['Saat',I.clock,[248,120]],cal:['Takvim',WXS('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),[244,236]],
+const WGT={ajanda:['Yaklaşanlar',I.takvim,[252,196]],clock:['Saat',I.clock,[248,120]],cal:['Takvim',WXS('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),[244,236]],
   wx:['Hava durumu',WXI.part,[232,126]],note:['Yapışkan not',I.notes,[232,180]],bat:['Pil',I.battico,[160,126]]};
 const wgList=()=>Array.isArray(st.widgets)?st.widgets:(st.widgets=[]);
 function wgArea(){const d=$('#desk'),br=$('.bar').getBoundingClientRect(),top=barTop();
   return {W:d.clientWidth||innerWidth,top,bot:document.body.classList.contains('bar-top')?(d.clientHeight||innerHeight):br.top}}
 function wgBody(w){const n=new Date();
   if(w.t==='clock')return `<b class="wct notr">${esc(n.toLocaleTimeString(LOC(),{hour:st.h12?'numeric':'2-digit',minute:'2-digit',hour12:!!st.h12}))}</b><span class="wcd notr">${esc(n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}))}</span>`;
-  if(w.t==='cal'){const y=n.getFullYear(),m=n.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();let c='';
-    for(let i=0;i<42&&(i<first+days||i%7);i++){const d=i-first+1;c+=d<1||d>days?'<span></span>':`<span class="${d===n.getDate()?'t':''}">${d}</span>`}
+  if(w.t==='ajanda'){const td=HamaCal.key(n),L=calUp(4);return `<div class="wgah notr"><b>${n.getDate()}</b><span>${esc(n.toLocaleDateString(LOC(),{weekday:'long'}))}</span></div>${L.map(o=>`<button class="wga notr" data-wga="${esc(o.ev.id)}" data-d="${o.d}" style="--c:${CALCOL[o.ev.c]||CALCOL[0]}"><b>${esc(o.ev.t||trUI('Adsız etkinlik'))}</b><span>${esc(calWhen(o,td))}</span></button>`).join('')||'<p class="wgan">Yaklaşan etkinlik yok</p>'}`}
+  if(w.t==='cal'){const y=n.getFullYear(),m=n.getMonth(),dt=calDots(y,m),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();let c='';
+    for(let i=0;i<42&&(i<first+days||i%7);i++){const d=i-first+1;c+=d<1||d>days?'<span></span>':`<span class="${d===n.getDate()?'t':''}${dt.has(d)?' ev':''}">${d}</span>`}
     return `<div class="wkh notr">${esc(n.toLocaleDateString(LOC(),{month:'long',year:'numeric'}))}</div><div class="wkg notr">${[0,1,2,3,4,5,6].map(i=>`<span class="h">${esc(new Date(2024,0,1+i).toLocaleDateString(LOC(),{weekday:'short'}).slice(0,2))}</span>`).join('')}${c}</div>`}
   if(w.t==='bat'){const b=st.bat,p=b==null?0:b,C=2*Math.PI*30;
     return `<svg class="wbr" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30"/><circle class="v${p<=15&&!st.charging?' lo':''}" cx="36" cy="36" r="30" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p/100)}"/></svg><div class="wbt"><b class="notr">${b==null?'–':'%'+b}</b><span>${b==null?'Pil yok':st.charging?'Şarj oluyor':'Pilde'}</span></div>`}
@@ -2801,7 +2834,8 @@ function wgRender(){if(!wgReady)wgList().forEach(w=>{delete w.busy});wgReady=tru
   wgList().forEach(w=>{if(w.t==='wx')wxFetch(w)});wgDay=new Date().toDateString();renderWgTray()}
 function wgUpd(t,full){const host=$('#wgs');if(!host)return;wgList().filter(w=>w.t===t).forEach(w=>{const el=host.querySelector(`[data-wg="${w.id}"]`);if(!el)return;
   [...el.childNodes].forEach(c=>{if(!(c.classList&&c.classList.contains('wgx')))c.remove()});el.insertAdjacentHTML('beforeend',wgBody(w))})}
-function wgTick(){if(!wgReady)return;wgUpd('clock');const d=new Date().toDateString();if(d!==wgDay){wgDay=d;wgUpd('cal')}
+let wgMin=-1;
+function wgTick(){if(!wgReady)return;wgUpd('clock');const d=new Date().toDateString();if(d!==wgDay){wgDay=d;wgUpd('cal')}if(new Date().getMinutes()!==wgMin){wgMin=new Date().getMinutes();wgUpd('ajanda')}
   wgList().forEach(w=>{if(w.t==='wx')wxFetch(w)})}
 async function wxFetch(w,force){if(!w.city||w.busy)return;if(!force&&w.d&&Date.now()-w.d.at<30*60e3)return;if(!force&&w.err&&Date.now()-w.err<5*60e3)return;
   w.busy=true;try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
@@ -2827,13 +2861,13 @@ $('#desk').addEventListener('contextmenu',e=>{if(e.defaultPrevented)return;const
     ctxMenu(e.clientX,e.clientY,[...(w.t==='wx'&&w.city?[['Şehri değiştir',()=>{w.city='';w.d=null;save();wgUpd('wx');const i=g.querySelector('input');i&&i.focus()}],['Yenile',()=>wxFetch(w,true)],...(isInstalled('hava')?[['Hava\'yı aç',()=>openApp('hava')]]:[])]:[]),['Bileşenleri düzenle',()=>wgEditOn(true)],['Kaldır',()=>wgDel(w.id)]]);return}
   if(e.target.closest('.wall,#wgs')&&e.target.closest('#desk')&&!e.target.closest('.win')){e.preventDefault();ctxMenu(e.clientX,e.clientY,[['Bileşen ekle',()=>wgEditOn(true)],['Arka planı değiştir',()=>openSetSec('cust')]])}});
 $('#desk').addEventListener('pointerdown',e=>{if(wgEdit&&e.target.closest('.wall')&&e.button===0)wgEditOn(false)});
-$('#desk').addEventListener('click',e=>{const x=e.target.closest('[data-wgx]');if(x)wgDel(x.closest('.wg').dataset.wg)});
+$('#desk').addEventListener('click',e=>{const a=e.target.closest('[data-wga]');if(a&&!wgEdit){calShow(a.dataset.d,a.dataset.wga);return}const x=e.target.closest('[data-wgx]');if(x)wgDel(x.closest('.wg').dataset.wg)});
 $('#desk').addEventListener('input',e=>{const t=e.target.closest('.wnt');if(!t)return;const w=wgList().find(x=>x.id===t.closest('.wg').dataset.wg);if(w){w.txt=t.value.slice(0,4000);save()}});
 $('#desk').addEventListener('submit',e=>{const f=e.target.closest('.wxf');if(!f)return;e.preventDefault();const w=wgList().find(x=>x.id===f.closest('.wg').dataset.wg);if(w)wxCity(w,f.querySelector('input').value)});
 $('#desk').addEventListener('pointerdown',e=>{const el=e.target.closest('.wg');if(!el||e.button!==0||e.target.closest('textarea,input,button,form'))return;
   const w=wgList().find(x=>x.id===el.dataset.wg);if(!w)return;const sx=e.clientX,sy=e.clientY,ox=w.x,oy=w.y;let moved=false;
   const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!moved&&Math.hypot(dx,dy)<4)return;if(!moved){moved=true;el.classList.add('drag')}w.x=ox+dx;w.y=oy+dy;wgPlace(el,w)};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(moved){el.classList.remove('drag');save()}else if(w.t==='wx'&&w.city&&!wgEdit&&isInstalled('hava'))openApp('hava')};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(moved){el.classList.remove('drag');save()}else if(w.t==='wx'&&w.city&&!wgEdit&&isInstalled('hava'))openApp('hava');else if((w.t==='cal'||w.t==='ajanda')&&!wgEdit)openApp('takvim')};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 addEventListener('resize',()=>{if(wgReady)document.querySelectorAll('#wgs .wg').forEach(el=>{const w=wgList().find(x=>x.id===el.dataset.wg);if(w)wgPlace(el,w)})});
 
@@ -3207,7 +3241,7 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
    Ekran sunucusu yoksa (eski kurulum, geliştirme) pencereler eskisi gibi kabuğun içinde açılır. */
 // Kabuğun içinde kalanlar: sistemle iç içe olanlar (Ayarlar, Mağaza), AceTalk (arka planda çalışır, rafla bütünleşik),
 // Saatler (alarmları kabuk çalar)
-const RW_IN=new Set(['settings','store','ohmyshell','acetalk','saatler']);
+const RW_IN=new Set(['settings','store','ohmyshell','acetalk','saatler','takvim']);
 // Uygulama penceresi küçültülmüş mü (içindeki siteler arka plana alınır: pil)
 let wmHidden=false;
 const RW={on:false,v:{},byApp:{},occ:'',area:'',deco:'',cover:null,ot:0,ct:0,icons:new Set(),kf:''};
