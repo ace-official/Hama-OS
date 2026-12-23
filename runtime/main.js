@@ -187,7 +187,7 @@ app.on('web-contents-created', (_e, wc) => {
       const k = i.key, lower = k.length === 1 ? k.toLowerCase() : k;
       const hama = i.meta || k === 'Meta' || (i.alt && (k === 'F4' || k === 'Tab')) || k === 'F11' || k === 'PrintScreen';
       const browser = browserTabs.has(wc.id) && i.type === 'keyDown' && (
-        (i.control && (['t', 'w', 'l', 'r', 'f', 'd', 'j', 'Tab', 'PageUp', 'PageDown', '+', '=', '-', '0'].includes(lower) || /^[1-9]$/.test(k))) ||
+        (i.control && (['t', 'w', 'l', 'r', 'f', 'd', 'j', 'h', ...(i.shift ? ['n'] : []), 'Tab', 'PageUp', 'PageDown', '+', '=', '-', '0'].includes(lower) || /^[1-9]$/.test(k))) ||
         (i.alt && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Home')) || k === 'F5' || k === 'F6' || (k === 'Escape' && (findOpen.has(wc.id) || popOpen.has(wc.id))));
       // Ctrl+P: sayfayı Hama'nın yazdır penceresiyle yazdır (tarayıcı ve web uygulamaları)
       const print = i.type === 'keyDown' && i.control && !i.alt && !i.meta && lower === 'p';
@@ -273,7 +273,7 @@ function makePopup(o, url, features, hw) {
   pc.on('render-process-gone', () => { try { pc.close(); } catch { /* */ } gone(); });
   // Açılır pencerenin açtığı yeni pencereler tarayıcıda sekme olur
   pc.setWindowOpenHandler(({ url: u, disposition }) => {
-    if (/^https?:\/\//.test(u) && W && !W.isDestroyed()) W.webContents.send('hama:open-url', -1, u, disposition);
+    if (/^https?:\/\//.test(u) && W && !W.isDestroyed()) W.webContents.send('hama:open-url', -1, u, disposition, isPriv(pc));
     return { action: 'deny' };
   });
   pc.on('before-input-event', (e, i) => {
@@ -935,11 +935,22 @@ function permPut(o, k, v) {
   if (v === 'allow' || v === 'block') { perms[o] = perms[o] || {}; perms[o][k] = v; } else if (perms[o]) { delete perms[o][k]; if (!Object.keys(perms[o]).length) delete perms[o]; }
   permSave();
 }
+// Gizli sekme: bellekteki ayrı oturum. Kararları diske yazılmaz, kayıtlı "izin ver" geçmez; bildirim hep kapalıdır.
+const PRIV = 'gizli';
+const privSes = () => session.fromPartition(PRIV);
+const isPriv = (wc) => { try { return !!wc && wc.session === privSes(); } catch { return false; } };
+let privPerms = {};
+const permFor = (wc, o, k) => (!isPriv(wc) ? permGet(o, k) : k === 'notifications' ? 'block' : (privPerms[o] && privPerms[o][k]) || (permGet(o, k) === 'block' ? 'block' : null));
+function permStore(priv, o, k, v) {
+  if (!priv) { permPut(o, k, v); return; }
+  if (!o || !PERM_KINDS.includes(k)) return;
+  privPerms[o] = { ...privPerms[o] }; if (v === 'allow' || v === 'block') privPerms[o][k] = v; else delete privPerms[o][k];
+}
 const permWait = new Map(); let permSeq = 0;
 // Kayıtlı karar varsa hemen, yoksa kabuk sekmede sorar; cevap hatırlanır
 function permAsk(wc, origin, kinds) {
   if (!origin) return Promise.resolve(false);
-  const d = kinds.map((k) => permGet(origin, k));
+  const d = kinds.map((k) => permFor(wc, origin, k));
   if (d.includes('block')) return Promise.resolve(false);
   if (d.every((x) => x === 'allow')) return Promise.resolve(true);
   const hw = hostOf(wc); // soruyu siteyi barındıran pencere sorar (kabuk ya da uygulama penceresi)
@@ -948,18 +959,18 @@ function permAsk(wc, origin, kinds) {
   return new Promise((res) => {
     const id = ++permSeq;
     const t = setTimeout(() => { if (permWait.delete(id)) { res(false); ps({ id, gone: true }); } }, 5 * 60000);
-    permWait.set(id, { origin, kinds, done: (ok) => { clearTimeout(t); res(ok); } });
+    permWait.set(id, { origin, kinds, priv: isPriv(wc), done: (ok) => { clearTimeout(t); res(ok); } });
     ps({ id, wcid: wc.id, origin, kinds });
     wc.once('destroyed', () => { const w = permWait.get(id); if (w) { permWait.delete(id); w.done(false); ps({ id, gone: true }); } });
   });
 }
 handle('hama:permReply', (id, allow) => {
   const w = permWait.get(id); if (!w) return false; permWait.delete(id);
-  if (allow !== null) for (const k of w.kinds) permPut(w.origin, k, allow ? 'allow' : 'block');
+  if (allow !== null) for (const k of w.kinds) permStore(w.priv, w.origin, k, allow ? 'allow' : 'block');
   w.done(!!allow); return true;
 });
-handle('hama:permList', (o) => (o ? { [o]: perms[o] || {} } : perms));
-handle('hama:permSet', (o, k, v) => { permPut(String(o || ''), String(k || ''), v); return true; });
+handle('hama:permList', (o, priv) => (!o ? perms : { [o]: (priv ? privPerms : perms)[o] || {} }));
+handle('hama:permSet', (o, k, v, priv) => { permStore(!!priv, String(o || ''), String(k || ''), v); return true; });
 // Reklam engelleyici: tarayıcı sekmesindeki sayfa, gizleme kurallarını buradan alır (web uygulamaları almaz)
 ipcMain.on('hama:adblock-page', (e) => {
   const wc = e.sender;
@@ -1013,12 +1024,12 @@ ipcMain.on('hama:at-ok', (e) => { e.returnValue = isAceTalk(e.sender); });
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;
   if (!browserTabs.has(wc.id)) { e.returnValue = 'granted'; return; }
-  const v = permGet(originOf(wc.getURL()), 'notifications'); e.returnValue = v === 'allow' ? 'granted' : v === 'block' ? 'denied' : 'default';
+  const v = permFor(wc, originOf(wc.getURL()), 'notifications'); e.returnValue = v === 'allow' ? 'granted' : v === 'block' ? 'denied' : 'default';
 });
 ipcMain.handle('hama:notif-req', async (e) => {
   const wc = e.sender;
   if (!browserTabs.has(wc.id)) return 'granted';
-  const o = originOf(wc.getURL()), v = permGet(o, 'notifications');
+  const o = originOf(wc.getURL()), v = permFor(wc, o, 'notifications');
   if (v) return v === 'allow' ? 'granted' : 'denied';
   const ok = await permAsk(wc, o, ['notifications']); const now = permGet(o, 'notifications');
   return ok ? 'granted' : now === 'block' ? 'denied' : 'default';
@@ -1080,6 +1091,19 @@ handle('hama:hotspot', (on, s, p) => netJob(sys.hotspot(!!on, s, p)));
 handle('hama:vpnUp', (u, on) => netJob(sys.vpnUp(u, !!on)));
 handle('hama:vpnImport', (f) => sys.vpnImport(f));
 handle('hama:storage', () => sys.storage(cacheDirs()));
+// Tarayıcı ayarları: çerez ve site verileri / önbellek (web uygulamaları da aynı oturumu kullanır)
+handle('hama:webClear', async (o) => {
+  const s = session.fromPartition('persist:web'); let ok = true;
+  try { if (o && o.cookies) { await s.clearStorageData(); await s.clearAuthCache(); } } catch { ok = false; }
+  try { if (o && o.cache) { await s.clearCache(); await s.clearCodeCaches({}); await s.clearHostResolverCache(); } } catch { ok = false; }
+  return ok;
+});
+// Son gizli sekme kapandı: oturumdan geriye bir şey kalmasın (indirilen dosyalar durur, listeden çıkar)
+handle('hama:privEnd', async () => {
+  const s = privSes(); privPerms = {};
+  for (const [k, d] of downloads) if (d.priv && !d.item) downloads.delete(k);
+  try { await s.closeAllConnections(); await s.clearStorageData(); await s.clearCache(); await s.clearAuthCache(); await s.clearHostResolverCache(); return true; } catch { return false; }
+});
 handle('hama:clearCache', async () => {
   const parts = [session.defaultSession];
   try { for (const p of pfs.readdirSync(path.join(app.getPath('userData'), 'Partitions'))) parts.push(session.fromPartition(`persist:${p}`)); } catch { /* yok */ }
@@ -1198,7 +1222,7 @@ function dlPush(d, now) {
   if (!dlTimers.has(d.id)) dlTimers.set(d.id, setTimeout(send, 400));
 }
 function dlSave() {
-  const done = [...downloads.values()].filter((d) => !d.item).sort((a, b) => b.t - a.t).slice(0, 100).map(dlPub);
+  const done = [...downloads.values()].filter((d) => !d.item && !d.priv).sort((a, b) => b.t - a.t).slice(0, 100).map(dlPub);
   try { fs.mkdirSync(path.dirname(DLF), { recursive: true }); fs.writeFileSync(DLF, JSON.stringify(done)); } catch { /* yoksay */ }
 }
 try {
@@ -1218,7 +1242,7 @@ handle('hama:dlAct', (id, act) => {
   if (act === 'resume' && it && it.canResume()) { it.resume(); d.paused = false; dlPush(d, true); return true; }
   if (act === 'cancel' && it) { it.cancel(); return true; }
   if (act === 'remove') { if (it) it.cancel(); downloads.delete(id); dlSave(); return true; }
-  if (act === 'retry' && d.url && /^https?:/i.test(d.url) && win) { downloads.delete(id); dlSave(); session.fromPartition('persist:web').downloadURL(d.url); return true; }
+  if (act === 'retry' && d.url && /^https?:/i.test(d.url) && win) { downloads.delete(id); dlSave(); session.fromPartition(d.priv ? PRIV : 'persist:web').downloadURL(d.url); return true; }
   return false;
 });
 
@@ -1242,11 +1266,11 @@ app.whenReady().then(() => {
   setInterval(watchInput, 10000);
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
-  const web = session.fromPartition('persist:web');
+  const web = session.fromPartition('persist:web'), priv = privSes();
   // Tarayıcı kimliği: Chrome gibi (yukarıdaki CHROME_UA). İstemci ipuçlarına (sec-ch-ua) dokunulmaz: sayfanın
   // navigator.userAgentData ile gördüğüyle aynı kalmalı, ikisi tutmazsa Google ve Cloudflare tarayıcıyı şüpheli sayıyor.
   // Giriş sayfaları (isAuthUrl) Firefox kimliğiyle gider; Firefox istemci ipucu göndermez.
-  for (const s of [web, session.defaultSession]) {
+  for (const s of [web, priv, session.defaultSession]) {
     s.setUserAgent(CHROME_UA);
     s.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
@@ -1257,7 +1281,7 @@ app.whenReady().then(() => {
     });
   }
   // Tarayıcı sekmelerinde kamera, mikrofon ve bildirim izni sorulur; web uygulamaları (AceTalk, Discord...) eskisi gibi izinli
-  web.webRequest.onBeforeRequest((d, cb) => {
+  for (const s of [web, priv]) s.webRequest.onBeforeRequest((d, cb) => {
     const id = d.webContentsId;
     if (!id || !browserTabs.has(id)) { cb({}); return; }
     if (d.resourceType === 'mainFrame') { adPage.set(id, d.url); adCount.set(id, 0); adPush(id); cb({}); return; }
@@ -1272,7 +1296,7 @@ app.whenReady().then(() => {
     const wc = req.frame && webContents.fromFrame ? webContents.fromFrame(req.frame) : null;
     if (win && !win.isDestroyed() && isAceTalk(wc)) cb({ video: win.webContents.mainFrame }); else cb({});
   });
-  web.setPermissionRequestHandler((wc, perm, cb, details) => {
+  for (const s of [web, priv]) s.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
     if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) { cb(true); return; }
     let kinds = null;
@@ -1281,12 +1305,12 @@ app.whenReady().then(() => {
     if (!kinds || !kinds.length) { cb(false); return; }
     permAsk(wc, originOf((details && details.requestingUrl) || wc.getURL()), kinds).then(cb);
   });
-  web.setPermissionCheckHandler((wc, perm, origin, details) => {
+  for (const s of [web, priv]) s.setPermissionCheckHandler((wc, perm, origin, details) => {
     if (!wc || !browserTabs.has(wc.id)) return allowed.has(perm);
     if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) return true;
     const o = originOf(origin || (details && details.requestingUrl) || wc.getURL());
-    if (perm === 'media') { const k = details && details.mediaType === 'audio' ? 'microphone' : details && details.mediaType === 'video' ? 'camera' : null; return !!k && permGet(o, k) === 'allow'; }
-    if (perm === 'notifications') return permGet(o, 'notifications') === 'allow';
+    if (perm === 'media') { const k = details && details.mediaType === 'audio' ? 'microphone' : details && details.mediaType === 'video' ? 'camera' : null; return !!k && permFor(wc, o, k) === 'allow'; }
+    if (perm === 'notifications') return permFor(wc, o, 'notifications') === 'allow';
     return false;
   });
   // İndirmeler İndirilenler klasörüne; aynı adlı dosya varsa numara eklenir.
@@ -1294,7 +1318,7 @@ app.whenReady().then(() => {
   let dlDir = path.join(require('os').homedir(), 'İndirilenler');
   const dlRefresh = () => sys.userDirs().then((d) => { if (d && d.download) dlDir = d.download; }).catch(() => {});
   dlRefresh();
-  const onDownload = (_e, item) => {
+  const onDownload = (_ses) => (_e, item) => {
     try { fs.mkdirSync(dlDir, { recursive: true }); } catch { /* */ }
     const dir = dlDir;
     const base = path.basename(item.getFilename() || 'indirilen').replace(/[\/\0]/g, '_') || 'indirilen';
@@ -1302,7 +1326,7 @@ app.whenReady().then(() => {
     const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
     while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
     item.setSavePath(path.join(dir, name));
-    const d = { id: ++dlSeq, item, name, file: path.join(dir, name), url: String(item.getURL() || '').slice(0, 2000), total: item.getTotalBytes(), got: 0, state: 'progressing', paused: false, speed: 0, t: Date.now() };
+    const d = { id: ++dlSeq, item, priv: _ses === privSes(), name, file: path.join(dir, name), url: String(item.getURL() || '').slice(0, 2000), total: item.getTotalBytes(), got: 0, state: 'progressing', paused: false, speed: 0, t: Date.now() };
     let lastAt = Date.now(), lastGot = 0;
     downloads.set(d.id, d); dlPush(d, true);
     item.on('updated', (_ev, state) => {
@@ -1321,8 +1345,8 @@ app.whenReady().then(() => {
     dlRefresh();
   };
   // Bütün oturumlar: siteler, web uygulamaları, PDF görüntüleyici, kabuk
-  for (const s of [web, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload);
-  app.on('session-created', (s) => { if (![web, session.defaultSession].includes(s)) s.on('will-download', onDownload); });
+  for (const s of [web, priv, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload(s));
+  app.on('session-created', (s) => { if (![web, priv, session.defaultSession].includes(s)) s.on('will-download', onDownload(s)); });
   createWindow();
   sec.init(sys, (ev) => toAllWins('hama:sec', ev)).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt
