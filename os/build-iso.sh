@@ -181,7 +181,7 @@ menuentry "Hama OS" {
   initrd /casper/initrd
 }
 menuentry "Hama Recovery" {
-  linux /casper/vmlinuz boot=casper quiet splash loglevel=3 noprompt hama.recovery=1 systemd.unit=hama-recovery.target ---
+  linux /casper/vmlinuz boot=casper quiet loglevel=3 vt.global_cursor_default=0 noprompt hama.recovery=1 systemd.unit=hama-recovery.target ---
   initrd /casper/initrd
 }
 menuentry "Hama OS (safe graphics)" {

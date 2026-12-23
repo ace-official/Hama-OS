@@ -33,7 +33,10 @@ own() { # başlık kimlik ek-parametreler: kurulu sistemin çekirdeğiyle açıl
   head_ "$1" "$2"
   prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | grub_add_tab
   rel=$(make_system_path_relative_to_its_root /boot)
-  echo "	linux	${rel}/vmlinuz-${version} root=${ROOTDEV} ro ${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT} $3"
+  def=${GRUB_CMDLINE_LINUX_DEFAULT}
+  # Recovery açılırken animasyon yok: siyah ekran
+  case " $3 " in *" hama.recovery=1 "*) def="$(echo " $def " | sed 's/ splash / /g') vt.global_cursor_default=0" ;; esac
+  echo "	linux	${rel}/vmlinuz-${version} root=${ROOTDEV} ro ${GRUB_CMDLINE_LINUX} ${def} $3"
   echo "	initrd	${rel}/initrd.img-${version}"
   echo "}"
 }
@@ -50,7 +53,7 @@ if [ -n "$RID" ] && [ -e "/dev/disk/by-uuid/$RID" ]; then
   echo "	insmod part_msdos"
   echo "	insmod ext2"
   echo "	search --no-floppy --fs-uuid --set=root $RID"
-  echo "	linux	/hama-recovery/vmlinuz boot=casper live-media=/dev/disk/by-uuid/$RID live-media-path=hama-recovery nopersistent noprompt quiet splash loglevel=3 hama.recovery=1 systemd.unit=hama-recovery.target"
+  echo "	linux	/hama-recovery/vmlinuz boot=casper live-media=/dev/disk/by-uuid/$RID live-media-path=hama-recovery nopersistent noprompt quiet loglevel=3 vt.global_cursor_default=0 hama.recovery=1 systemd.unit=hama-recovery.target"
   echo "	initrd	/hama-recovery/initrd"
   echo "}"
 elif [ $OK = 1 ] && [ -f "$H/recovery/main.js" ]; then
