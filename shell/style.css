@@ -1657,3 +1657,9 @@ body:not(.hc) .win.gizli .wt{background:#1D1B23;color:#ECE7F5}
 .jobc{background:var(--panel);color:var(--ink);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px;font-size:13.5px}
 .jobt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px}.jobl{display:flex;align-items:center;gap:12px}.jobl .sbtn{padding:5px 12px;font-size:12.5px}
 .jobb{flex:1;height:4px;border-radius:2px;background:var(--w-field);overflow:hidden}.jobb i{display:block;height:100%;width:0;background:rgb(var(--acc-rgb))}
+.hvl{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto;margin:12px 0 4px}.hvl button{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;border-radius:6px;font-size:13.5px;text-align:left;color:var(--ink);cursor:default}.hvl button:hover{background:var(--w-field)}.hvl button.on{background:rgba(var(--acc-rgb),.18)}.hvl em{font-style:normal;color:var(--ink-2);font-size:12.5px}
+#mbox .hvr{flex-wrap:wrap}#mbox .hvr .sbtn{padding:8px 14px}
+/* Kilit ekranı: saat, tarih ve ipucu sol altta */
+.curtain{align-items:flex-start;justify-content:flex-end;gap:6px;padding:0 24px calc(44px + env(safe-area-inset-bottom,0px)) max(48px,env(safe-area-inset-left,0px));transform-origin:0 100%}
+.lclock{margin-left:-.04em}.lhint{position:static;margin-top:12px}.laod{align-items:flex-start;order:-1;justify-content:flex-end;margin:0 0 10px}
+@media (max-width:560px){.curtain{padding-left:24px}}

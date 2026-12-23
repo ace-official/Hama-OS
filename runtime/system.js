@@ -3,6 +3,7 @@
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
+const hist = (() => { try { return require('./history'); } catch (e) { console.error('hama: dosya geçmişi yüklenemedi', e.message); return { write: () => null, moved: () => {}, forget: () => {}, list: () => [], get: () => null, info: () => null, clear: () => false, set: () => false }; } })();
 
 // Komutlar her zaman İngilizce çıktı versin (çıktıdaki "full", "yes", "enabled" gibi kelimeler aranıyor)
 const CMD_ENV = { ...process.env, LC_ALL: 'C', LANG: 'C' };
@@ -1036,7 +1037,7 @@ const validName = (n) => typeof n === 'string' && n.trim() && n.length <= 200 &&
 function fsOp(op, a, b) {
   try {
     if (op === 'mkdir') { const d = inHome(a); if (!d || !validName(b)) return false; fs.mkdirSync(path.join(d, b.trim())); return true; }
-    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); return true; }
+    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); hist.moved(f, to); return true; }
     if (op === 'trash') {
       const f = inHome(a); if (!f || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false;
       const T = path.join(HOME, '.local/share/Trash'); fs.mkdirSync(path.join(T, 'files'), { recursive: true }); fs.mkdirSync(path.join(T, 'info'), { recursive: true });
@@ -1055,8 +1056,9 @@ function fsOp(op, a, b) {
       const T = path.join(HOME, '.local/share/Trash'), f = inHome(a);
       if (!f || path.dirname(f) !== path.join(fs.realpathSync(HOME), '.local/share/Trash/files')) return false;
       const info = path.join(T, 'info', path.basename(f) + '.trashinfo');
-      if (op === 'delete') { fs.rmSync(f, { recursive: true, force: true }); fs.rmSync(info, { force: true }); return true; }
       let orig = null; try { const m = /^Path=(.*)$/m.exec(fs.readFileSync(info, 'utf8')); if (m) orig = decodeURI(m[1]); } catch { /* bilgi yok */ }
+      // Kalıcı silinen dosyanın eski sürümleri de silinir (aynı yere yenisi konmadıysa)
+      if (op === 'delete') { fs.rmSync(f, { recursive: true, force: true }); fs.rmSync(info, { force: true }); if (orig && !fs.existsSync(orig)) hist.forget(orig); return true; }
       let dir = orig && inHome(path.dirname(orig)); if (!dir || !fs.existsSync(dir)) dir = fs.realpathSync(HOME);
       const base = orig ? path.basename(orig) : path.basename(f), ext = fs.statSync(f).isDirectory() ? '' : path.extname(base), stem = path.basename(base, ext);
       let name = base, i = 2; while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
@@ -1064,7 +1066,11 @@ function fsOp(op, a, b) {
       fs.rmSync(info, { force: true });
       return true;
     }
-    if (op === 'emptytrash') { const T = path.join(HOME, '.local/share/Trash'); fs.rmSync(path.join(T, 'files'), { recursive: true, force: true }); fs.rmSync(path.join(T, 'info'), { recursive: true, force: true }); return true; }
+    if (op === 'emptytrash') {
+      const T = path.join(HOME, '.local/share/Trash'), gone = [];
+      try { for (const n of fs.readdirSync(path.join(T, 'info'))) { const m = /^Path=(.*)$/m.exec(fs.readFileSync(path.join(T, 'info', n), 'utf8')); if (m) gone.push(decodeURI(m[1])); } } catch { /* boş */ }
+      gone.forEach((o) => { if (!fs.existsSync(o)) hist.forget(o); });
+      fs.rmSync(path.join(T, 'files'), { recursive: true, force: true }); fs.rmSync(path.join(T, 'info'), { recursive: true, force: true }); return true; }
   } catch { return false; }
   return false;
 }
@@ -1085,7 +1091,7 @@ async function fsXfer(src, dstDir, mode) {
     while (fs.existsSync(path.join(d, name))) name = `${stem} (${i++})${ext}`;
     const to = path.join(d, name);
     if (!copy) {
-      try { await fs.promises.rename(f, to); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
+      try { await fs.promises.rename(f, to); hist.moved(f, to); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
     }
     try { await fs.promises.cp(f, to, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true }); }
     catch (e) { await fs.promises.rm(to, { recursive: true, force: true }).catch(() => {}); throw e; }
@@ -1113,7 +1119,19 @@ function fsWrite(p, data) {
   const bin = data instanceof Uint8Array || Buffer.isBuffer(data);
   if (!bin && (typeof data !== 'string' || data.length > 20e6)) return false;
   if (bin && data.length > 200e6) return false;
-  try { fs.writeFileSync(f, bin ? Buffer.from(data.buffer ? data : data) : data); return true; } catch { return false; }
+  const buf = Buffer.from(data), h = hist.write(f, buf);
+  if (h !== null) return h;
+  try { fs.writeFileSync(f, buf); return true; } catch { return false; }
+}
+// Dosya geçmişi: sürümler, geri getirme, yanına kopyalama
+const histList = (p) => { const f = inHome(p); return f ? hist.list(f) : []; };
+function histRestore(p, id, copy) {
+  const f = inHome(p), b = f && hist.get(f, id); if (!b) return { error: 'gone' };
+  try {
+    if (!copy) { if (fs.existsSync(f)) { const h = hist.write(f, b, true); if (h === false) return { error: 'perm' }; if (h) return { ok: true, name: path.basename(f) }; } fs.writeFileSync(f, b); return { ok: true, name: path.basename(f) }; }
+    const ext = path.extname(f), stem = path.basename(f, ext); let n = `${stem} (2)${ext}`, i = 3; while (fs.existsSync(path.join(path.dirname(f), n))) n = `${stem} (${i++})${ext}`;
+    fs.writeFileSync(path.join(path.dirname(f), n), b); return { ok: true, name: n };
+  } catch (e) { return { error: e.code === 'ENOSPC' ? 'space' : 'perm' }; }
 }
 // Ekran kaydı gibi parça parça yazılan dosyalar
 function fsAppend(p, data) {
@@ -1677,5 +1695,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

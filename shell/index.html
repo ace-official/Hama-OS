@@ -469,9 +469,11 @@ function storHtml(){const head='<div class="mh">Depolama</div>';
     <div class="sth">Yer aç</div>
     <div class="set"><span>Çöp<small class="notr">${SZ(r.trash)}</small></span><button class="sbtn ghost" id="stTrash"${r.trash?'':' disabled'}>Çöpü boşalt</button></div>
     <div class="set"><span>Önbellek<small><span class="notr">${SZ(r.cache)}</span> · Tarayıcı ve uygulamaların geçici dosyaları; gerekince yeniden oluşturulur</small></span><button class="sbtn ghost" id="stCache"${r.cache?'':' disabled'}>Temizle</button></div>
+    ${r.hist?`<div class="sth">Dosya geçmişi</div><div class="set"><span>Eski sürümleri sakla<small>Bir dosyayı kaydedince önceki hâli 30 gün saklanır. Dosyalar'da sağ tıkla > Önceki sürümler. USB'deki ve gizli dosyalar saklanmaz.</small></span><button class="sw" data-hist aria-pressed="${r.hist.on}" aria-label="Aç/kapat"></button></div>
+    <div class="set"><span>Saklanan sürümler<small><span class="notr">${SZ(r.hist.size)}</span> · <span class="notr">${r.hist.files}</span> <span>dosya</span></small></span><button class="sbtn ghost" id="stHist"${r.hist.files?'':' disabled'}>Geçmişi sil</button></div>`:''}
     ${big}<div class="set"><span>Yeniden ölç<small>Son ölçüm: <span class="notr">${new Date(storAt).toLocaleTimeString(LANG()==='en'?'en-GB':'tr-TR',{hour:'2-digit',minute:'2-digit'})}</span></small></span><button class="sbtn ghost" id="stRe">Yenile</button></div>`}
 async function loadStor(force){if(!H||storBusy)return;if(!force&&storRes&&Date.now()-storAt<120000)return;
-  storBusy=true;try{const r=await H.storage();if(r){storRes=r;storAt=Date.now()}}catch{}storBusy=false;
+  storBusy=true;try{const r=await H.storage();if(r){r.hist=await H.histInfo().catch(()=>null);storRes=r;storAt=Date.now()}}catch{}storBusy=false;
   const w=wins.settings;if(w&&w.isConnected&&w.dataset.sec==='stor')renderSettings(w)}
 // Ses çıkışları (Ayarlar > Ses). Liste önbellekten çizilir, arka planda yenilenir.
 let aOuts=null,aT=0;
@@ -996,6 +998,15 @@ async function arcInit(el){const p=APPS.arsiv._p,list=el.querySelector('.flist')
   el.addEventListener('keydown',e=>{const k=e.key;if(k==='Backspace'){if(cwd)up.click()}else if(k==='Enter'&&list.contains(e.target)&&sel.size===1)open(rows.find(f=>sel.has(f.full)));else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='a'){rows.forEach(f=>sel.add(f.full));paint()}
     else if(k==='ArrowDown'||k==='ArrowUp'){const i=Math.max(0,Math.min(rows.length-1,anchor+(sel.size?(k==='ArrowDown'?1:-1):0)));if(rows[i]){sel.clear();sel.add(rows[i].full);anchor=i;paint();const x=list.children[i];x.focus({preventScroll:true});x.scrollIntoView({block:'nearest'})}}else return;e.preventDefault()});
   draw();list.tabIndex=0;list.focus({preventScroll:true})}
+// Dosya geçmişi: önceki sürümler (kaydetmeden önceki hâller)
+async function histBox(p,f,done){const m=$('#modal'),b=$('#mbox'),L=await H.histList(p).catch(()=>[]);m._done=null;let cur=0;const close=()=>{m._done=null;m.classList.remove('show')};
+  if(!L.length){errBox('Önceki sürüm yok','Bu dosya Hama uygulamalarında değiştirilip kaydedildiğinde önceki hâli burada görünür ve 30 gün saklanır.',{info:1});return}
+  b.innerHTML=`<b>Önceki sürümler</b><p class="notr">${esc(f.name)}</p><div class="hvl">${L.map((v,i)=>`<button data-i="${i}" class="${i?'':'on'}"><span class="notr">${esc(fWhen(v.time))}</span><em class="notr">${fsize(v.size)}</em></button>`).join('')}</div><div class="row hvr"><button class="sbtn ghost" data-m="look">Bak</button><button class="sbtn ghost" data-m="copy">Kopyasını çıkar</button><button class="sbtn" data-m="ok">Geri getir</button></div>`;
+  m.classList.add('show');m._done=v=>{if(!v)close()};b.querySelector('.hvl button').focus();
+  const look=()=>{close();quickLook(L[cur].path,{name:f.name,size:L[cur].size,mtime:L[cur].time},{move(){},back:()=>histBox(p,f,done).then(()=>{const x=b.querySelector(`.hvl [data-i="${cur}"]`);if(x)x.click()})})};
+  b.onclick=async e=>{const i=e.target.closest('[data-i]');if(i){cur=+i.dataset.i;b.querySelectorAll('.hvl button').forEach(x=>x.classList.toggle('on',x===i));return}
+    const t=e.target.closest('[data-m]');if(!t)return;const k=t.dataset.m;if(k==='look')return look();close();const r=await H.histRestore(p,L[cur].id,k==='copy').catch(()=>null);
+    if(r&&r.ok){hint(k==='copy'?'Kopyası çıkarıldı':'Geri getirildi');done(r.name)}else errBox('Geri getirilemedi',r&&r.error==='space'?'Yeterli boş yer yok.':'Bu konuma yazılamıyor.')}}
 /* ---------- Hızlı bakış: Boşluk tuşuyla dosyayı açmadan göster ---------- */
 let QL=null;
 function qlClose(){if(!QL)return;const q=QL;QL=null;q.gen++;if(q.free)q.free();q.ov.remove();if(q.o.back)q.o.back()}
@@ -1003,7 +1014,7 @@ function qlClose(){if(!QL)return;const q=QL;QL=null;q.gen++;if(q.free)q.free();q
 function quickLook(p,f,o){const g0=QL;if(!QL){const ov=document.createElement('div');ov.id='ql';ov.innerHTML='<div class="qlb" role="dialog" aria-label="Hızlı bakış"><div class="qlh"><b class="notr"></b><small class="notr"></small><button class="sbtn ghost" data-qo>Aç</button><button class="sq" data-qx title="Kapat" aria-label="Kapat">'+I.close+'</button></div><div class="qlc"></div></div>';document.body.appendChild(ov);
     ov.addEventListener('pointerdown',e=>{if(e.target===ov)qlClose()});ov.addEventListener('click',e=>{if(e.target.closest('[data-qx]'))qlClose();else if(e.target.closest('[data-qo]')){const op=QL.o.open;qlClose();op()}});QL={ov,gen:0}}
   const q=QL;if(q.free){q.free();q.free=null}q.o=o;q.p=p;const g=++q.gen,box=q.ov.querySelector('.qlb'),c=q.ov.querySelector('.qlc'),n=f.name,ok=()=>QL===q&&q.gen===g;
-  q.ov.querySelector('.qlh b').textContent=n;q.ov.querySelector('.qlh small').textContent=f.dir?'':fsize(f.size);c.className='qlc';box.dataset.k='';c.innerHTML='';c.scrollTop=0;
+  q.ov.querySelector('.qlh b').textContent=n;q.ov.querySelector('.qlh small').textContent=f.dir?'':fsize(f.size);q.ov.querySelector('[data-qo]').hidden=!o.open;c.className='qlc';box.dataset.k='';c.innerHTML='';c.scrollTop=0;
   const kind=k=>{box.dataset.k=k},info=(t='')=>{const [ic,col]=f.dir?['folder2','#E3A33A']:FICON(n);kind('info');c.innerHTML=`<span class="fic" style="color:${col}">${I[ic]}</span><div><b class="notr">${esc(n)}</b><span>${fKind(f)}</span><span class="notr" data-s>${f.dir?'':fsize(f.size)}</span><span class="notr">${fWhen(f.mtime)}</span>${t?`<span>${esc(trUI(t))}</span>`:''}</div>`};
   const media=(tag,k)=>{kind(k);const m=document.createElement(tag);if(tag!=='img'){m.controls=true;m.autoplay=true;m.preload='metadata'}else{m.alt='';m.draggable=false}m.onerror=()=>{if(ok())info('Önizleme yok')};m.src=fileUrl(p);c.appendChild(m);if(tag!=='img')q.free=()=>{m.pause();m.removeAttribute('src');m.load()}};
   const slow=async fn=>{kind('doc');try{const r=await fn();if(ok()&&!r)info('Önizleme yok')}catch{if(ok())info('Önizleme yok')}};
@@ -1021,7 +1032,7 @@ function quickLook(p,f,o){const g0=QL;if(!QL){const ov=document.createElement('d
   else info()}
 document.addEventListener('keydown',e=>{if(!QL||$('#modal').classList.contains('show'))return;const k=e.key;
   if(k==='Escape'||k===' '){e.preventDefault();e.stopImmediatePropagation();qlClose()}
-  else if(k==='Enter'){e.preventDefault();e.stopImmediatePropagation();const op=QL.o.open;qlClose();op()}
+  else if(k==='Enter'){e.preventDefault();e.stopImmediatePropagation();const op=QL.o.open;if(op){qlClose();op()}}
   else if(/^Arrow/.test(k)){e.preventDefault();e.stopImmediatePropagation();QL.o.move(k)}
   else if(/^Page(Up|Down)$/.test(k)){e.preventDefault();e.stopImmediatePropagation();const c=QL.ov.querySelector('.qlc');c.scrollTop+=(k==='PageDown'?1:-1)*c.clientHeight*.9}
   else if(k==='Tab'){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -1192,6 +1203,7 @@ async function filesInit(el){const D=await H.userDirs();
       if(fClip&&one&&s[0].dir)it.push([L('Bu klasöre yapıştır'),()=>paste(full(s[0].name))]);
       if(one)it.push([L('Hızlı bakış',trUI('Boşluk')),()=>look()],[L('Yeniden adlandır','F2'),renameSel]);
       if(one&&!s[0].dir&&ARC_RE.test(s[0].name))it.push([L('Buraya çıkar'),()=>unarc(cwd)],[L('Başka yere çıkar'),async()=>{const d=await pickFiles({folder:true},trUI('Dosyalar'));if(d)unarc(d[0])}]);
+      if(one&&!s[0].dir&&!driveOf(cwd))it.push([L('Önceki sürümler'),()=>histBox(full(s[0].name),s[0],n=>load([n]))]);
       it.push([L('Sıkıştır'),async()=>{const ps=paths(),n=await arcZip(ps,one?(s[0].dir?s[0].name:s[0].name.replace(/(\.tar)?\.[^.]+$/,'')||s[0].name):(cwd===D.home?trUI('Arşiv'):pbase(cwd)));if(n&&ps[0]===pjoin(cwd,pbase(ps[0])))load([n])}]);
       if(one&&!s[0].dir&&isInstalled('acetalk'))it.push([L('AceTalk ile gönder'),()=>atShare(full(s[0].name))]);
       if(one&&!s[0].dir&&isInstalled('acetalk')&&/whatsapp/i.test(s[0].name)&&/\.(zip|txt)$/i.test(s[0].name))it.push([L("AceTalk'a aktar"),()=>atWaImport(full(s[0].name))]);
@@ -1902,6 +1914,8 @@ function settingsExtra(el){
     if(el.dataset.sec==='net'&&H&&e.target.closest('#nHidden,#nHotEdit,#nVpnAdd,[data-nforget],[data-nhot],[data-vpn],[data-vdel]')){netAct(e,el);return}
     const reStor=()=>{storRes=null;renderSettings(el);loadStor(true)};
     if(e.target.id==='stRe')reStor();
+    if(e.target.id==='stHist')confirmBox('Dosya geçmişi silinsin mi?','Saklanan bütün eski sürümler silinir. Dosyalarının şimdiki hâli kalır.','Geçmişi sil').then(v=>{if(v)H.histClear().then(()=>reStor())});
+    const hs=e.target.closest('[data-hist]');if(hs){const on=hs.getAttribute('aria-pressed')!=='true';hs.setAttribute('aria-pressed',on);H.histSet(on);if(storRes&&storRes.hist)storRes.hist.on=on}
     if(e.target.id==='stTrash')confirmBox('Çöp boşaltılsın mı?','Çöpteki dosyalar kalıcı olarak silinir.','Boşalt').then(async ok=>{if(!ok)return;await H.fsOp('emptytrash','~');hint('Çöp boşaltıldı');reStor()});
     if(e.target.id==='stCache'){e.target.disabled=true;e.target.textContent='Temizleniyor...';H.clearCache().then(()=>{hint('Önbellek temizlendi');reStor()})}
     const sd=e.target.closest('[data-sdir]');if(sd)showFolder(sd.dataset.sdir);

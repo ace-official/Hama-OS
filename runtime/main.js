@@ -614,6 +614,11 @@ handle('hama:tabletSet', (o) => sys.tabletSet(o));
 handle('hama:driveOp', (op, dev) => sys.driveOp(op, dev));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
 handle('hama:fsXfer', (a, b, m) => sys.fsXfer(a, b, m));
+handle('hama:histList', (p) => sys.histList(p));
+handle('hama:histRestore', (p, id, copy) => sys.histRestore(p, String(id), !!copy));
+handle('hama:histInfo', () => sys.histInfo());
+handle('hama:histClear', () => sys.histClear());
+handle('hama:histSet', (v) => sys.histSet(!!v));
 // Arşivler: listele, çıkar, sıkıştır, içindeki dosyayı aç
 arc.clean();
 arc.setOnEvent((e) => toAllWins('hama:arc', e));

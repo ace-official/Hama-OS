@@ -7,29 +7,28 @@ body{background:#000;color:#f2eff7;font:15px/1.45 Ubuntu,"Noto Sans",sans-serif;
 button,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid #b79be0;outline-offset:2px}.list .row:focus-visible{outline-offset:-3px;border-radius:7px}
 [hidden]{display:none!important}
-.scr{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s .22s}
-.scr.on{opacity:1;visibility:visible;transition:opacity .28s ease}
+.scr{position:absolute;inset:0;opacity:0;visibility:hidden}
+.scr.on{opacity:1;visibility:visible}
 #main{background:#120e1a;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;flex:none}
 header img{width:26px;height:26px}header b{font-weight:500;font-size:15px}
 header .sp{flex:1}#hnet{color:#b5adc3;font-size:14px}#hclk{font-variant-numeric:tabular-nums;font-size:14px;min-width:44px;text-align:right}
 .mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 24px 56px}
 .pg{width:min(560px,100%);max-height:100%;display:none;flex-direction:column}
-.pg.on{display:flex;animation:in .24s cubic-bezier(.2,.8,.3,1)}
-@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.pg.on{display:flex}
 h1{font-size:26px;font-weight:500;margin:0 0 6px;letter-spacing:-.2px}
 .pg>p{margin:0 0 22px;color:#b5adc3}
 .list{border:1px solid #2e2838;border-radius:8px;overflow:hidden;background:#1a1523}
-.row{display:flex;align-items:center;gap:16px;width:100%;padding:16px 18px;border:0;background:none;text-align:left;transition:background .12s}
+.row{display:flex;align-items:center;gap:16px;width:100%;padding:16px 18px;border:0;background:none;text-align:left}
 .row+.row,.net+.net,.pwf+.net{border-top:1px solid #2e2838}
 button.row:hover,button.net:hover{background:#241e30}.row:active{background:#2b2438}
 .row svg{width:24px;height:24px;flex:none;color:#cbb6ea}.row span{flex:1;min-width:0}.row b{display:block;font-weight:500}.row small{display:block;color:#a69db6;font-size:13.5px}
 .row .go{width:16px;height:16px;color:#7d748c}
 .btns{display:flex;gap:10px;margin-top:22px}.btns .sp{flex:1}
-.b{height:40px;padding:0 20px;border-radius:7px;border:1px solid #3b3448;background:#221c2d;transition:background .12s}.b:hover{background:#2d2639}
+.b{height:40px;padding:0 20px;border-radius:7px;border:1px solid #3b3448;background:#221c2d}.b:hover{background:#2d2639}
 .b.p{background:#f2eff7;border-color:#f2eff7;color:#17121f;font-weight:500}.b.p:hover{background:#fff}.b:disabled{opacity:.45;pointer-events:none}
 #nets{overflow:auto;max-height:46vh;scrollbar-width:thin;scrollbar-color:#3b3448 transparent}
-.net{display:flex;align-items:center;gap:14px;width:100%;padding:12px 18px;border:0;background:none;text-align:left;transition:background .12s}
+.net{display:flex;align-items:center;gap:14px;width:100%;padding:12px 18px;border:0;background:none;text-align:left}
 .net span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.net small{color:#a69db6;font-size:13px}
 .net svg{width:20px;height:20px;flex:none}.net .lk{width:14px;height:14px;color:#a69db6}
 .pwf{display:flex;gap:10px;padding:4px 18px 14px 52px}
@@ -41,18 +40,17 @@ button.row:hover,button.net:hover{background:#241e30}.row:active{background:#2b2
 .note{color:#b5adc3;margin:0;font-size:14px}.note.bad{color:#ff9aa2}
 #web{background:#120e1a}
 .bar{height:52px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid #2e2838}
-.bar button{height:36px;min-width:36px;border:0;border-radius:6px;background:none;display:grid;place-items:center;transition:background .12s}.bar button:hover{background:#2a2336}.bar button:disabled{opacity:.3;pointer-events:none}.bar svg{width:20px;height:20px}
+.bar button{height:36px;min-width:36px;border:0;border-radius:6px;background:none;display:grid;place-items:center}.bar button:hover{background:#2a2336}.bar button:disabled{opacity:.3;pointer-events:none}.bar svg{width:20px;height:20px}
 .bar input{flex:1;min-width:0;height:36px;padding:0 14px;border-radius:6px;border:1px solid transparent;background:#241e30;outline:none;user-select:text}.bar input:focus{border-color:#b79be0}
 .bar .done{padding:0 16px;background:#f2eff7;color:#17121f;font-weight:500;margin-left:6px}.bar .done:hover{background:#fff}
 .webmsg{position:absolute;inset:52px 0 0;display:grid;place-items:center;color:#a69db6}
 #upd{background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:none}
 #uclk{font-size:clamp(84px,15vw,168px);font-weight:300;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums}
 #udate{color:#a69db6;margin-top:10px;font-size:17px}
-.track{width:min(300px,60vw);height:4px;border-radius:2px;background:#2a2631;margin-top:64px;overflow:hidden}.track i{display:block;height:100%;width:100%;background:#f2eff7;transform:scaleX(0);transform-origin:0 50%;transition:transform .9s cubic-bezier(.3,.7,.3,1)}
+.track{width:min(300px,60vw);height:4px;border-radius:2px;background:#2a2631;margin-top:64px;overflow:hidden}.track i{display:block;height:100%;width:100%;background:#f2eff7;transform:scaleX(0);transform-origin:0 50%}
 #ustep{margin-top:16px;color:#cfc8db;min-height:22px;text-align:center}#unote{margin-top:4px;color:#7d748c;font-size:13.5px;text-align:center}
 #upd .btns{justify-content:center}
 .sig path{opacity:.28}.sig.s1 .a,.sig.s2 .a,.sig.s2 .b1,.sig.s3 path{opacity:1}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <section class="scr" id="main">
   <header><img src="logo.png" alt=""><b>Hama Recovery</b><span class="sp"></span><span id="hnet"></span><span id="hclk"></span></header>
