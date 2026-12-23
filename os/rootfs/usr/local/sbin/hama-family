@@ -1,0 +1,61 @@
+#!/bin/bash
+# Çocuk hesabı (root). hama-family@<isteyen kullanıcı>.service başlatır.
+# İstek: /run/user/<uid>/hama-family satırları
+#   set    : işlem, base64 kendi şifresi, çocuğun kullanıcı adı, base64 kurallar (JSON)   -> yönetici
+#   off    : işlem, base64 kendi şifresi, çocuğun kullanıcı adı                           -> yönetici
+#   extend : işlem, base64 yöneticinin şifresi, yöneticinin kullanıcı adı, dakika, uygulama (boş: toplam süre) -> çocuğun kendi oturumu
+# Kurallar /var/lib/hama/aile/<çocuk>.json (root yazar, herkes okur), ek süreler <çocuk>.ek
+# Çıkış: 2 istek yok, 3 yetki yok, 4 geçersiz, 6 şifre yanlış, 8 başarısız, 9 canlı USB, 10 şifre gerekli
+set -uo pipefail
+export LC_ALL=C
+D=/var/lib/hama/aile
+LOG=/var/log/hama-users.log
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+F=/run/user/$RUID/hama-family
+[ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
+mapfile -t L < <(head -c 32768 "$F"); rm -f "$F"
+grep -qw boot=casper /proc/cmdline && exit 9
+[ "$RUID" -ge 1000 ] || exit 3
+OP=${L[0]:-}
+PW=$(printf '%s' "${L[1]:-}" | base64 -d 2>/dev/null)
+U=${L[2]:-}
+[[ $U =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || exit 4
+. /usr/local/lib/hama/auth.sh
+real() { local E; E=$(getent passwd "$1") || return 1; IFS=: read -r _ _ TUID _ <<<"$E"; [ "$TUID" -ge 1000 ] && [ "$TUID" -lt 60000 ]; }
+install -d -m 755 -o root -g root "$D"
+
+if [ "$OP" = extend ]; then
+  # Süreyi yalnızca çocuk hesabının açık oturumunda, bir yöneticinin şifresi uzatır
+  [ -f "$D/$REQ.json" ] || exit 4
+  real "$U" && [ "$U" != "$REQ" ] && hama_is_admin "$U" || exit 3
+  M=${L[3]:-}; A=${L[4]:-}
+  [[ $M =~ ^[0-9]{1,3}$ ]] && [ "$M" -ge 1 ] && [ "$M" -le 720 ] || exit 4
+  [[ $A =~ ^[a-zA-Z0-9_-]{0,64}$ ]] || exit 4
+  if ! hama_pw_ok "$U" "$PW"; then echo "$(date) $REQ: ek süre, $U şifresi yanlış" >> "$LOG"; sleep 2; exit 6; fi
+  T=$(date +%F); O=$(mktemp "$D/.ek.XXXXXX") || exit 8
+  [ -f "$D/$REQ.ek" ] && grep "^$T " "$D/$REQ.ek" > "$O"
+  printf '%s %s %s %s\n' "$T" "$(( $(date +%s) + M * 60 ))" "$M" "${A:--}" >> "$O"
+  chmod 644 "$O" && mv -f "$O" "$D/$REQ.ek" || exit 8
+  echo "$(date) $U ek süre verdi: $REQ $M dk ${A:-toplam}" >> "$LOG"
+  exit 0
+fi
+
+hama_is_admin "$REQ" || exit 3
+if [ -z "$PW" ]; then hama_auth_ok "$REQ" || exit 10
+elif hama_pw_ok "$REQ" "$PW"; then hama_auth_mark "$REQ"
+else echo "$(date) $REQ: çocuk hesabı, şifre yanlış" >> "$LOG"; sleep 2; exit 6; fi
+real "$U" && [ "$U" != "$REQ" ] || exit 4
+case "$OP" in
+  set)
+    # Yönetici olan hesap çocuk hesabı olamaz
+    hama_is_admin "$U" && exit 4
+    J=$(printf '%s' "${L[3]:-}" | base64 -d 2>/dev/null | tr -d '\n\r\000'); [ ${#J} -ge 2 ] && [ ${#J} -le 16000 ] && [[ $J == \{*\} ]] || exit 4
+    O=$(mktemp "$D/.k.XXXXXX") || exit 8
+    printf '%s\n' "$J" > "$O" && chmod 644 "$O" && mv -f "$O" "$D/$U.json" || exit 8
+    echo "$(date) $REQ çocuk hesabı kurallarını değiştirdi: $U" >> "$LOG" ;;
+  off) rm -f "$D/$U.json" "$D/$U.ek"; echo "$(date) $REQ çocuk hesabını kapattı: $U" >> "$LOG" ;;
+  *) exit 4 ;;
+esac
+exit 0

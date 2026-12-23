@@ -1305,6 +1305,48 @@ async function userAdmin(user, admin, own) {
   if (!own && !authOk()) return { error: 'auth' };
   return authed(own, rootRequest('users', ['admin', b64(own), user, '', '', admin ? '1' : '0']));
 }
+// ---------------- Çocuk hesabı ----------------
+// Kurallar /var/lib/hama/aile/<ad>.json (root yazar: hama-family), ek süreler <ad>.ek. Çocuğun kullanım süresi
+// /var/lib/hama/sure/<ad> dosyasında durur; yönetici Ayarlar'dan bakar.
+const AILE = '/var/lib/hama/aile', SURE = '/var/lib/hama/sure';
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const rootFile = (f, max) => { try { const st = fs.lstatSync(f); return st.isFile() && st.uid === 0 && st.size <= max ? fs.readFileSync(f, 'utf8') : null; } catch { return null; } };
+function famRules(user) { const t = rootFile(path.join(AILE, `${user}.json`), 20000); if (!t) return null; try { const r = JSON.parse(t); return r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch { return null; } }
+function famExtra(user) {
+  const out = { total: 0, until: 0, apps: {} }, T = dayKey();
+  for (const l of (rootFile(path.join(AILE, `${user}.ek`), 20000) || '').split('\n')) { const m = /^(\S+) (\d+) (\d+) (\S+)$/.exec(l); if (!m || m[1] !== T) continue; if (m[4] === '-') { out.total += +m[3]; out.until = Math.max(out.until, +m[2] * 1000); } else out.apps[m[4]] = (out.apps[m[4]] || 0) + +m[3]; }
+  return out;
+}
+function famUse(user) {
+  try {
+    const f = path.join(SURE, user), st = fs.lstatSync(f); if (!st.isFile() || st.size > 200000) return null;
+    const uid = parseInt((fs.readFileSync('/etc/passwd', 'utf8').split('\n').map((l) => l.split(':')).find((x) => x[0] === user) || [])[2], 10); if (st.uid !== uid) return null;
+    const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j && typeof j.days === 'object' ? j.days : null;
+  } catch { return null; }
+}
+function family() {
+  if (isLive() || isGuest()) return { me: null, kids: {} };
+  const me = isAdmin() ? null : famRules(ME), out = { me, extra: me ? famExtra(ME) : null, use: me ? famUse(ME) : null, kids: {} };
+  if (isAdmin()) for (const u of users()) if (!u.me && !u.admin && !u.guest) { const r = famRules(u.user); if (r) out.kids[u.user] = { rules: r, use: famUse(u.user) }; }
+  if (me) out.admins = users().filter((u) => u.admin).map((u) => ({ user: u.user, name: u.name }));
+  return out;
+}
+async function familySet(user, rules, own) {
+  if (isLive()) return { error: 'live' };
+  user = String(user || ''); if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
+  if (!own && !authOk()) return { error: 'auth' };
+  return authed(own, rootRequest('family', rules ? ['set', b64(own || ''), user, b64(JSON.stringify(rules))] : ['off', b64(own || ''), user]));
+}
+async function familyExtend(admin, pw, min, app) {
+  admin = String(admin || ''); min = Math.round(+min) || 0; app = String(app || '');
+  if (!USER_RE.test(admin) || min < 1 || min > 720 || !/^[\w-]{0,64}$/.test(app)) return { error: 'invalid' };
+  if (!pw) return { error: 'wrong' };
+  return rootRequest('family', ['extend', b64(pw), admin, String(min), app]);
+}
+function familyUse(days) {
+  if (!famRules(ME) || !days || typeof days !== 'object') return false; const t = JSON.stringify({ days }); if (t.length > 190000) return false;
+  try { const f = path.join(SURE, ME), tmp = `${f}.${process.pid}`; fs.writeFileSync(tmp, t, { mode: 0o644, flag: 'w' }); fs.renameSync(tmp, f); return true; } catch { return false; }
+}
 // Başka kullanıcıya geç: şifre doğruysa masaüstü kapanır, hama-login o kullanıcıyla açar
 async function switchUser(user, pw) {
   user = String(user || '');
@@ -1695,5 +1737,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { family, familySet, familyExtend, familyUse, histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

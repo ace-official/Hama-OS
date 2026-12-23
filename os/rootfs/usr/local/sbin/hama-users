@@ -63,7 +63,7 @@ if [ "$OP" = del ]; then
   userdel -r "$U" >/dev/null 2>&1
   getent passwd "$U" >/dev/null && exit 8
   [ "$(head -c 64 /var/lib/hama/last-user 2>/dev/null | tr -d ' \n')" = "$U" ] && rm -f /var/lib/hama/last-user
-  rm -f "/var/lib/hama/profiles/$U"; rm -rf "/var/lib/fprint/$U"
+  rm -f "/var/lib/hama/profiles/$U" "/var/lib/hama/aile/$U.json" "/var/lib/hama/aile/$U.ek" "/var/lib/hama/sure/$U"; rm -rf "/var/lib/fprint/$U"
   echo "$(date) $REQ kullanıcı sildi: $U" >> "$LOG"
   exit 0
 fi
@@ -97,6 +97,8 @@ if [ "$OP" = admin ]; then
   [ "$U" != "$REQ" ] || exit 4
   if [ "${L[5]:-0}" = 1 ]; then
     for g in sudo lpadmin systemd-journal; do getent group "$g" >/dev/null && { gpasswd -a "$U" "$g" >/dev/null || exit 8; }; done
+    # Yönetici olan hesapta çocuk kuralları kalmaz
+    rm -f "/var/lib/hama/aile/$U.json" "/var/lib/hama/aile/$U.ek"
     echo "$(date) $REQ yönetici yaptı: $U" >> "$LOG"
   else
     for g in sudo lpadmin systemd-journal; do id -nG "$U" | grep -qw "$g" && { gpasswd -d "$U" "$g" >/dev/null || exit 8; }; done

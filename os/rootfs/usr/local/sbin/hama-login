@@ -67,6 +67,7 @@ if [ -z "$U" ]; then
 fi
 # Kilit ekranında diğer hesapların rengi ve adı (her kullanıcı kendi dosyasını yazar)
 install -d -m 1777 /var/lib/hama/profiles 2>/dev/null
+install -d -m 1777 /var/lib/hama/sure 2>/dev/null
 # Hiç uygun kullanıcı yoksa normal giriş ekranı
 [ -n "$U" ] || exec /bin/login
 if [ -n "$AUTH" ]; then

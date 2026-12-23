@@ -125,6 +125,7 @@ install -m 755 "$ROOT_DIR/os/rootfs/usr/local/sbin/hama-update" "$CHROOT/opt/ham
 in_chroot systemd-sysusers /etc/sysusers.d/hama.conf
 mkdir -p "$CHROOT/opt/hama/state"; in_chroot chown hama:hama /opt/hama/state; chmod 1777 "$CHROOT/opt/hama/state"
 install -d -m 1777 "$CHROOT/var/lib/hama/profiles"
+install -d -m 1777 "$CHROOT/var/lib/hama/sure"
 
 # Eski bir derlemeden kalan farklı sürüm Electron silinir
 [ "$(cat "$CHROOT/opt/hama/electron/version" 2>/dev/null)" = "$ELECTRON_VERSION" ] || rm -rf "$CHROOT/opt/hama/electron"

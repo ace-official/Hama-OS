@@ -182,6 +182,7 @@ chown -R "$(stat -c %U "$HAMA/state")" "$HAMA/state"
 # Her kullanıcının masaüstü "sorunsuz açıldım" işaretini yazabilsin (/tmp gibi: herkes kendi dosyasını siler)
 chmod 1777 "$HAMA/state"
 install -d -m 1777 /var/lib/hama/profiles
+install -d -m 1777 /var/lib/hama/sure
 # Developer açılış adımı ya da açılış ekranının bileşeni değiştiyse (ilk kurulumda da) açılış imajı yenilenir. Olmazsa güncelleme yine biter.
 if [ "$(DEVSUM)" != "$DEV0" ] && command -v update-initramfs >/dev/null; then
   status running "Açılış imajı güncelleniyor" 93
