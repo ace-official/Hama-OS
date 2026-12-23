@@ -3439,11 +3439,27 @@ if(H&&!WM){$('#lock').style.visibility='hidden';const w=$('#welcome');w.classLis
 /* ---------- Schnell: magnet bağlantıları ve biten indirmeler ---------- */
 if(H&&H.onMagnet)H.onMagnet(u=>openWithApp('schnell',u));
 if(H&&H.onTorEvent)H.onTorEvent(ev=>{if(!ev)return;
-  if(ev.type==='done')notify('schnell',trUI('İndirme bitti'),ev.name,{auto:9000,acts:[['Klasörü göster',()=>showFolder(ev.file?ev.file.replace(/\/[^/]+$/,''):ev.dir)],['Aç',()=>ev.file?openFile(ev.file):showFolder(ev.dir)]]});
+  if(ev.type==='done'&&!armWarn(ev.name,ev.file?ev.file.replace(/\/[^/]+$/,''):ev.dir))notify('schnell',trUI('İndirme bitti'),ev.name,{auto:9000,acts:[['Klasörü göster',()=>showFolder(ev.file?ev.file.replace(/\/[^/]+$/,''):ev.dir)],['Aç',()=>ev.file?openFile(ev.file):showFolder(ev.dir)]]});
   if(ev.type==='error')notify('schnell','Schnell',`${ev.name}: ${ev.msg?trUI(ev.msg):trUI('indirilemedi')}`,{acts:[['Kapat'],['Schnell\'i aç',()=>openApp('schnell')]]})});
 // Yarım kalan indirmeler açılışta sürsün
 if(H&&H.tor)setTimeout(()=>{if(isInstalled('schnell'))H.tor('list').catch(()=>{})},8000);
-if(H&&H.onDownload)H.onDownload(d=>{if(d.state==='completed'&&/\.torrent$/i.test(d.name)&&d.file){notify('files','İndirilenler',`${d.name} indirildi`,{acts:[['Klasörü göster',()=>showFolder(d.dir)],[isInstalled('schnell')?'Schnell ile aç':'Torrent indiricisi bul',()=>openWithApp('schnell',d.file)]]});return}if(d.state==='completed'){notify('files','İndirilenler',`${d.name} indirildi`,{auto:8000,acts:[['Klasörü göster',()=>showFolder(d.dir)],['Aç',()=>d.file?openFile(d.file):showFolder(d.dir)]]})}else if(d.state!=='cancelled')errBox('İndirme tamamlanamadı',d.name)});
+// Hama OS'un ARM dosyalarından biri inince o cihazın uyarıları bildirilir
+const ARMDL={
+  'arm64':['Snapdragon X','Snapdragon X sürümü indi. Kurmadan önce uyarıları oku.',[
+    "Windows'u önceden silme. Ses, pil ve ekran kartı dosyaları kurulumda oradan alınır.",
+    "Windows'ta Aygıt şifrelemesi açıksa önce kapat.",
+    'Secure Boot kapatılmalı.']],
+  'raspberry-pi':['Raspberry Pi','Raspberry Pi sürümü indi. Karta yazmadan önce uyarıları oku.',[
+    'Raspberry Pi 4, 400, 5 ve 500 için. En az 4 GB RAM gerekir.',
+    'Recovery ve Developer seçenekleri bu sürümde yok.']],
+  'kompanio':['Kompanio Chromebook','Kompanio Chromebook sürümü indi. Başlamadan önce uyarıları oku.',[
+    "Geliştirici moduna geçince Chromebook'taki bütün dosyalar silinir. Önce yedek al.",
+    'Kompanio Ultra desteklenmiyor.',
+    'Recovery ve Developer seçenekleri bu sürümde yok.']]};
+function armWarn(name,dir){const k=(/^hama-os-[\d.]+-(arm64|raspberry-pi|kompanio)\b.*\.(iso|img|xz)$/i.exec(name||'')||[])[1],a=k&&ARMDL[k.toLowerCase()];if(!a)return false;
+  const lines=[...a[2],"Dosyayı yazdığın USB bellek ya da SD karttaki her şey silinir."];
+  notify('files',trUI('Uyarı'),trUI(a[1]),{acts:[['Klasörü göster',()=>showFolder(dir)],['Uyarıları oku',()=>errBox(a[0],lines.map(l=>'• '+trUI(l)).join('\n'))]]});return true}
+if(H&&H.onDownload)H.onDownload(d=>{if(d.state==='completed'&&armWarn(d.name,d.dir))return;if(d.state==='completed'&&/\.torrent$/i.test(d.name)&&d.file){notify('files',trUI('İndirilenler'),`${d.name} indirildi`,{acts:[['Klasörü göster',()=>showFolder(d.dir)],[isInstalled('schnell')?'Schnell ile aç':'Torrent indiricisi bul',()=>openWithApp('schnell',d.file)]]});return}if(d.state==='completed'){notify('files',trUI('İndirilenler'),`${d.name} indirildi`,{auto:8000,acts:[['Klasörü göster',()=>showFolder(d.dir)],['Aç',()=>d.file?openFile(d.file):showFolder(d.dir)]]})}else if(d.state!=='cancelled')errBox('İndirme tamamlanamadı',d.name)});
 if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.

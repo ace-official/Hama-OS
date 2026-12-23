@@ -54,6 +54,15 @@ Canlı sistemde kullanıcı **hama**, şifre **hama**.
 | Raspberry Pi 4, 400, 5, 500 (en az 4 GB RAM) | `hama-os-<sürüm>-raspberry-pi.img.xz` | SD karta ya da USB belleğe yazılır, kurulum yok |
 | Kompanio 500, 520, 528, 820, 828, 838, 1200, 1380 Chromebook | `hama-os-<sürüm>-kompanio.img.xz` | USB belleğe ya da SD karta yazılır, kurulum yok |
 
+> [!WARNING]
+> **İndirdikten sonra, yazmadan önce oku**
+> - Dosyayı yazdığın USB bellek ya da SD karttaki her şey silinir.
+> - **Snapdragon X:** Windows'u önceden silme; ses, pil ve ekran kartı dosyaları kurulumda oradan alınır. Windows'ta Aygıt şifrelemesi açıksa önce kapat. Secure Boot kapatılmalı.
+> - **Raspberry Pi:** Recovery ve Developer seçenekleri yok.
+> - **Kompanio:** Geliştirici moduna geçince Chromebook'taki bütün dosyalar silinir, önce yedek al. Kompanio Ultra desteklenmiyor. Recovery ve Developer seçenekleri yok.
+>
+> Dosya Hama OS'un tarayıcısıyla ya da Schnell ile indirilince bu uyarılar bildirim olarak da çıkar.
+
 x86 bilgisayarda derlemek için:
 
 ```bash
