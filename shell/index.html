@@ -181,6 +181,7 @@ const I={
   prev:S('<path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/>',F),
   skip:S('<path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>',F),
   doc:S('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/>',F),
+  arsiv:S('<path d="M20.5 5.2 19.2 3.5A1.4 1.4 0 0 0 18 3H6c-.5 0-.9.2-1.2.5L3.5 5.2C3.2 5.6 3 6 3 6.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.500c0-.5-.2-.9-.5-1.300zM6.200 5h11.600l.8 1H5.400l.8-1zM5 19V8h5.500v2h1.500v1.500h-1.500V13H12v1.500h-1.500V18h3v-3.500H12V13h1.500v-1.500H12V10h1.500V8H19v11H5z"/>',F),
   zip:S('<path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-2 6h-2v2h2v2h-2v2h-2v-2h2v-2h-2v-2h2v-2h-2V8h2v2h2v2z"/>',F),
   clock:S('<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"/>',F),
   down:S('<path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>',F),
@@ -241,7 +242,7 @@ const MUG=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M44 18c-4 5 4 
 document.querySelectorAll('[class^="ic-"]').forEach(el=>{const k=el.className.slice(3);el.outerHTML=k==='vol0'?I.vol(65):I[k]});
 
 /* ---------- Uygulamalar ---------- */
-const COL={terminal:'#2B2633',security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',phone:'#2E9D5B',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
+const COL={terminal:'#2B2633',security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8A8A',browser:'#3F6AD8',files:'#E3A33A',settings:'#687183',store:'#17907E',mail:'#2D79E0',disk:'#3A9FD6',music:'#D9467A',photos:'#EB7637',camera:'#3A3F4B',calc:'#2B9A66',saatler:'#D2663F',hone:'#4F5BD5',phone:'#2E9D5B',notes:'#7A5CC4',term:'#2B2533',linkedin:'#0A66C2',x:'#151515',instagram:'linear-gradient(45deg,#F6A33A,#E1306C 55%,#8A3AB9)',discord:'#5865F2',acetalk:'#222222',arsiv:'#8C6A3C',install:'#5A4672',writer:'#2A6FB8',lcalc:'#1E8C45',impress:'#C8501E'};
 const H=window.hama||null;
 // 2.0: bu sayfa bir uygulama penceresi mi (index.html?win=KİMLİK, runtime/main.js hama:winOpen)
 const WM=(H&&H.winSelf&&new URLSearchParams(location.search).get('win'))||null;if(WM)document.documentElement.classList.add('wm'); /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
@@ -546,18 +547,19 @@ const avail=id=>(id!=='terminal'||DEVM)&&!GEAR.includes(id)&&(id!=='install'||!H
 const GB=b=>(b/1e9).toLocaleString('tr-TR',{maximumFractionDigits:1})+' GB';
 Object.assign(APPS,{writer:{n:'Belge',max:1,w:H?980:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('writer')}<b>Belge</b><p>Belge, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.writer._p;APPS.writer._p=null;officeOpen('docs','writer',el.querySelector('.ohost'),f)}}},lcalc:{n:'Tablo',max:1,w:H?1060:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('lcalc')}<b>Tablo</b><p>Tablo, Hama OS kurulu bilgisayarda açılır.</p></div>`,
-    init(el){if(H){const f=APPS.lcalc._p;APPS.lcalc._p=null;officeOpen('sheets','lcalc',el.querySelector('.ohost'),f)}}},player:{n:'Video',max:1,w:H?900:640,h:H?600:420,flush:1,body:()=>`<div class="vplay"><video controls autoplay src="file://${encodeURI(APPS.player._p||'')}"></video></div>`,init(){APPS.player._p=null}},
+    init(el){if(H){const f=APPS.lcalc._p;APPS.lcalc._p=null;officeOpen('sheets','lcalc',el.querySelector('.ohost'),f)}}},player:{n:'Video',max:1,w:H?900:640,h:H?600:420,flush:1,body:()=>`<div class="vplay"><video controls autoplay src="${esc(fileUrl(APPS.player._p||''))}"></video></div>`,init(){APPS.player._p=null}},
   pdf:{n:'PDF',max:1,w:H?920:640,h:H?720:460,flush:1,body:()=>H?`<div class="pdfv" data-p="${esc(APPS.pdf._p||'')}"><div class="pdfbar"><button class="sbtn ghost" data-pz="-" title="Uzaklaştır (Ctrl+-)" aria-label="Uzaklaştır">−</button><span class="pzv notr">%100</span><button class="sbtn ghost" data-pz="+" title="Yakınlaştır (Ctrl++)" aria-label="Yakınlaştır">+</button><button class="sbtn ghost" data-pz="fit">Sığdır</button><span class="ppg notr"></span><button class="sbtn ghost" data-ppr title="Yazdır (Ctrl+P)">Yazdır</button></div><div class="pdfpages" tabindex="0"><div class="prempty"><span class="prspin"></span></div></div></div>`:'<div class="splash"><b>PDF</b></div>',init(el){const p=APPS.pdf._p;APPS.pdf._p=null;if(H&&p)pdfViewer(el,p)}},
   impress:{n:'Sunum',max:1,w:H?1100:720,h:H?720:480,flush:1,body:()=>H?'<div class="ohost"></div>':`<div class="splash">${ICO('impress')}<b>Sunum</b><p>Sunum, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H){const f=APPS.impress._p;APPS.impress._p=null;officeOpen('slides','impress',el.querySelector('.ohost'),f)}}}});
 I.lcalc=I.calcdoc;
-const FICON=n=>/\.skizze$/i.test(n)?['photos','#C2417A']:/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#7A5CC4']:/\.(mp3|ogg|flac|wav|m4a)$/i.test(n)?['music','#D9467A']:['doc','#687183'];
+const FICON=n=>/\.skizze$/i.test(n)?['photos','#C2417A']:/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(n)?['photos','#EB7637']:/\.(odt|docx?|rtf)$/i.test(n)?['writer','#2A6FB8']:/\.(ods|xlsx?|csv)$/i.test(n)?['calcdoc','#1E8C45']:/\.(odp|pptx?)$/i.test(n)?['impress','#C8501E']:/\.pdf$/i.test(n)?['doc','#B03F63']:/\.(txt|md|log|json|conf|ini|sh)$/i.test(n)?['notes','#7A5CC4']:/\.(mp3|ogg|flac|wav|m4a|aac|opus|oga)$/i.test(n)?['music','#D9467A']:ARC_RE.test(n)?['arsiv','#8C6A3C']:['doc','#687183'];
 const fsize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(1)+' GB';
 const fdate=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});
 const pjoin=(a,b)=>a.replace(/\/$/,'')+'/'+b,pbase=p=>p.split('/').pop(),pdir=p=>p.replace(/\/[^/]+$/,'')||'/';
 Object.assign(APPS,{
   files:{n:'Dosyalar',w:900,h:560,minW:520,minH:340,flush:1,body:()=>H?`<div class="split"><div class="side" id="fsd"></div><div class="main fm"><div class="fbar"><button class="sq" id="fBack" title="Geri" aria-label="Geri">${I.back}</button><button class="sq" id="fFwd" title="İleri" aria-label="İleri">${I.fwd}</button><button class="sq" id="fUp" title="Üst klasör" aria-label="Üst klasör">${I.up}</button><div class="fpath" id="fPath"></div><label class="fsrch">${I.search}<input id="fQ" placeholder="Ara" spellcheck="false"></label><button class="sbtn ghost" id="fNew">Yeni klasör</button><button class="sbtn ghost" id="fEmpty" hidden>Çöpü boşalt</button><button class="sq" id="fView" title="Izgara görünümü" aria-label="Izgara görünümü">${I.grid}</button><button class="sq" id="fInfo" title="Ayrıntılar" aria-label="Ayrıntılar">${I.info}</button><button class="sq" id="fMore" title="Daha fazla" aria-label="Daha fazla">${I.more}</button></div><div class="frow h" id="fHead"><span></span><span data-s="name">Ad</span><span data-s="size">Boyut</span><span data-s="type">Tür</span><span data-s="mtime">Değiştirilme</span></div><div id="fList" class="flist"></div></div><div class="fprev" id="fPrev" hidden></div></div>`:`<div class="splash">${ICO('files')}<b>Dosyalar</b><p>Dosyalar, Hama OS kurulu bilgisayarda açılır.</p></div>`,
     init(el){if(H)return filesInit(el)}},
+  arsiv:{n:'Arşiv',w:720,h:500,minW:420,minH:300,flush:1,body:()=>`<div class="main fm arcw"><div class="fbar"><button class="sq" data-up title="Üst klasör" aria-label="Üst klasör">${I.up}</button><div class="fpath"></div><button class="sbtn ghost" data-some>Seçileni çıkar</button><button class="sbtn" data-all>Hepsini çıkar</button></div><div class="frow h"><span></span><span>Ad</span><span>Boyut</span><span>Tür</span></div><div class="flist"></div></div>`,init(el){return arcInit(el)}},
   viewer:{n:'Resim',w:820,h:580,flush:1,body:()=>`<div class="iv"><img id="ivImg" alt=""><button class="sbtn ivedit" hidden>Fotografine ile düzenle</button></div>`,
     async init(el){const p=APPS.viewer._p;const eb=el.querySelector('.ivedit');eb.hidden=!isInstalled('fotografine');eb.onclick=()=>openWithApp('fotografine',p);el.querySelector('.wt .n').textContent=pbase(p);const d=await H.fsRead(p,'image');if(d)el.querySelector('#ivImg').src=d;else errBox('Resim açılamadı','Dosya okunamadı ya da çok büyük.')}},
   editor:{n:'Metin',w:660,h:480,flush:1,body:()=>`<div class="ed"><div class="fbar"><span class="fpath" id="edName"></span><span class="fine" id="edSt"></span><button class="sbtn" id="edSave">Kaydet</button></div><textarea class="note" id="edT" spellcheck="false"></textarea></div>`,
@@ -598,6 +600,7 @@ async function openFile(p){const n=pbase(p);
   if(/\.(xlsx|xlsm|xls|ods|csv)$/i.test(n))return openDoc('lcalc',p);
   if(/\.pptx$/i.test(n))return openDoc('impress',p);
   if(/\.pdf$/i.test(n))return openDoc('pdf',p);
+  if(ARC_RE.test(n))return openDoc('arsiv',p);
   if(/\.torrent$/i.test(n))return openWithApp('schnell',p);
   if(/\.skizze$/i.test(n))return openWithApp('skizze',p);
   if(/\.(glb|gltf|obj|stl|ply|fbx|3mf|dae)$/i.test(n))return openWithApp('maksimumi',p);
@@ -943,6 +946,85 @@ const FKIND=[[/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico|heic)$/i,'Resim'],[/\.skiz
 const fKind=f=>f.dir?'Klasör':(FKIND.find(([r])=>r.test(f.name))||[0,'Dosya'])[1];
 const fExt=n=>{const m=/\.([^.]{1,8})$/.exec(n);return m?m[1].toUpperCase():''};
 const fWhen=t=>new Date(t).toLocaleString(LOC(),{dateStyle:'medium',timeStyle:'short'});
+/* ---------- Arşivler: çıkar, sıkıştır, içine bak ---------- */
+const ARC_RE=/\.(zip|7z|rar|tar|tgz|txz|tbz2?|tar\.(gz|xz|bz2|zst)|jar|cbz|iso)$/i;
+const fileUrl=p=>'file://'+p.split('/').map(encodeURIComponent).join('/');
+const ARCERR={nopkg:'Arşiv desteği kurulu değil.',format:'Bu dosya bir arşiv değil ya da bozuk.',broken:'Arşiv bozuk ya da eksik indirilmiş.',enc:'Bu şifreleme türü desteklenmiyor. Şifreli zip dosyaları açılabilir, şifreli 7z ve rar açılamaz.',space:'Yeterli boş yer yok.',perm:'Bu konuma yazma izni yok.',big:'Arşiv okunamayacak kadar büyük.'};
+let arcN=0;const arcP=new Map();if(H&&H.onArc)H.onArc(e=>{const f=arcP.get(e.id);if(f)f(e.p)});
+// Yarım saniyeden uzun süren işlerde ilerleme kartı
+async function arcRun(label,name,fn){const id='a'+Date.now()+(++arcN);let c=null,last=0;
+  const show=()=>{c=document.createElement('div');c.className='jobc';c.innerHTML=`<div class="jobt"><span>${esc(trUI(label))}</span> <span class="notr">${esc(name)}</span></div><div class="jobl"><div class="jobb"><i></i></div><button class="sbtn ghost">Vazgeç</button></div>`;c.querySelector('button').onclick=()=>H.arcCancel(id);let b=$('#jobs');if(!b){b=document.createElement('div');b.id='jobs';document.body.appendChild(b)}b.appendChild(c);upd(last)};
+  const upd=p=>{last=p;if(c)c.querySelector('i').style.width=Math.round(p*100)+'%'};arcP.set(id,upd);const t=setTimeout(show,500);
+  try{return await fn(id)}catch{return {error:'fail'}}finally{clearTimeout(t);arcP.delete(id);if(c)c.remove()}}
+function arcFail(title,e){if(e==='cancel')return;
+  if(e==='nopkg'){confirmBox('Arşiv desteği kurulsun mu?','Zip, 7z ve rar dosyaları için küçük bir sistem paketi gerekiyor. İnternetten indirilir.','Kur').then(async v=>{if(!v||!await askAuth('Arşiv desteğini kurmak için şifreni yaz.',{admin:true}))return;const r=await H.printingInstall().catch(()=>null);if(r&&r.ok)hint('Kuruluyor. Birkaç dakika sonra tekrar dene.');else errBox('Kurulamadı','İnternet bağlantını kontrol edip tekrar dene.')});return}
+  errBox(title,ARCERR[e]||'İşlem tamamlanamadı. Tekrar dene.')}
+const pwBox=(title,msg,err)=>new Promise(res=>{const m=$('#modal'),b=$('#mbox');
+  b.innerHTML=`<span class="mic info">${I.lock}</span><b>${esc(title)}</b><p class="notr">${esc(msg)}</p><label class="mask"><span>Şifre</span><input class="tin" type="password" autocomplete="off"></label><div class="perr">${err?esc(trUI(err)):''}</div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Tamam</button></div>`;
+  m.classList.add('show');const i=b.querySelector('input');setTimeout(()=>i.focus(),30);
+  m._done=v=>{if(v&&!i.value){i.focus();return}m._done=null;m.classList.remove('show');res(v?i.value:null)};
+  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();m._done(true)}};b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')}});
+const arcPw=new Map(); // oturum boyunca doğru girilen arşiv şifreleri (yalnızca bellekte)
+async function arcWithPw(p,fn){let pw=arcPw.get(p)||'',tried=!!pw;for(;;){const r=await fn(pw);if(!r||r.error!=='pw'){if(r&&r.ok&&pw)arcPw.set(p,pw);return r}
+  arcPw.delete(p);pw=await pwBox('Arşiv şifreli',pbase(p),tried?'Şifre yanlış':'');if(!pw)return {error:'cancel'};tried=true}}
+async function arcExtract(p,dir,only){const r=await arcWithPw(p,pw=>arcRun('Çıkarılıyor:',pbase(p),id=>H.arcExtract({id,p,dir,pw,only})));if(r&&r.ok){hint(r.names.length===1?`${r.names[0]} ${trUI('çıkarıldı')}`:'Çıkarıldı');return r.names}arcFail('Arşiv çıkarılamadı',r&&r.error);return null}
+// Sıkıştır: ad ve biçim sorulur, arşiv aynı klasöre konur
+const arcZip=(paths,def)=>new Promise(res=>{const m=$('#modal'),b=$('#mbox');
+  b.innerHTML=`<b>Sıkıştır</b><div class="iform uform"><label>Ad<input class="tin notr" id="azN" maxlength="150" spellcheck="false" value="${esc(def)}"></label><label>Biçim<select class="tin" id="azF"><option value="zip">Zip (her yerde açılır)</option><option value="7z">7z (daha küçük, daha yavaş)</option><option value="tar.gz">tar.gz (Linux)</option></select></label></div><div class="row"><button class="sbtn ghost" data-m="no">Vazgeç</button><button class="sbtn" data-m="ok">Sıkıştır</button></div>`;
+  m.classList.add('show');const n=b.querySelector('#azN'),f=b.querySelector('#azF');n.focus();n.select();
+  m._done=async v=>{const name=n.value.trim(),fmt=f.value;if(v&&!name){n.focus();return}m._done=null;m.classList.remove('show');if(!v)return res(null);
+    const r=await arcRun('Sıkıştırılıyor:',name,id=>H.arcCreate({id,paths,name,fmt}));if(r&&r.ok){hint('Sıkıştırıldı');res(r.name)}else{arcFail('Sıkıştırılamadı',r&&r.error);res(null)}};
+  n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();m._done(true)}};b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')}});
+// Arşivin bir klasöründeki öğeler (klasör kaydı olmayan arşivlerde klasörler yollardan çıkarılır)
+function arcDir(items,cwd){const pre=cwd?cwd+'/':'',m=new Map();for(const it of items){if(!it.n.startsWith(pre)||it.n===cwd)continue;const rest=it.n.slice(pre.length),k=rest.indexOf('/'),name=k<0?rest:rest.slice(0,k);if(!name||name==='.')continue;
+    const o=m.get(name)||{name,dir:false,size:0,full:pre+name};if(k>=0||it.dir)o.dir=true;o.size+=it.size;m.set(name,o)}
+  return [...m.values()].sort((a,b)=>(b.dir-a.dir)||a.name.localeCompare(b.name,'tr',{numeric:true,sensitivity:'base'}))}
+async function arcInit(el){const p=APPS.arsiv._p,list=el.querySelector('.flist'),up=el.querySelector('[data-up]'),path=el.querySelector('.fpath'),some=el.querySelector('[data-some]'),all=el.querySelector('[data-all]');APPS.arsiv._p=null;
+  el.querySelector('.wt .n').textContent=pbase(p);list.innerHTML='<div class="empty">Yükleniyor...</div>';some.disabled=all.disabled=true;
+  const r=await H.arcList(p).catch(()=>null);if(!el.isConnected)return;if(!r||r.error){list.innerHTML=`<div class="empty">${esc(trUI(ARCERR[r&&r.error]||'Arşiv açılamadı.'))}</div>`;if(r&&r.error==='nopkg')arcFail('',r.error);return}
+  let cwd='',rows=[];const sel=new Set();let anchor=0;all.disabled=!r.items.length;
+  const paint=()=>{list.querySelectorAll('.frow').forEach((x,i)=>x.classList.toggle('sel',sel.has(rows[i].full)));some.disabled=!sel.size};
+  const draw=()=>{sel.clear();rows=arcDir(r.items,cwd);up.disabled=!cwd;path.innerHTML=`<button data-c="" class="notr">${esc(pbase(p))}</button>`+(cwd?cwd.split('/').map((x,i,a)=>`<i>›</i><button class="notr" data-c="${esc(a.slice(0,i+1).join('/'))}">${esc(x)}</button>`).join(''):'');
+    list.innerHTML=rows.length?rows.map((f,i)=>{const [ic,col]=f.dir?['folder2','#E3A33A']:FICON(f.name);return `<div class="frow" tabindex="-1" data-i="${i}"><span class="fic" style="color:${col}">${I[ic]}</span><span class="fn notr">${esc(f.name)}</span><span>${fsize(f.size)}</span><span>${fKind(f)}</span></div>`}).join(''):'<div class="empty">Bu klasör boş.</div>';paint()};
+  const open=async f=>{if(f.dir){cwd=f.full;draw();return}const x=await arcWithPw(p,pw=>H.arcPeek({p,name:f.full,pw}).catch(()=>null));if(x&&x.ok)openFile(x.path);else arcFail('Açılamadı',x&&x.error)};
+  const out=async only=>{const d=pdir(p),n=await arcExtract(p,d,only);if(n)showFolder(d)};
+  path.onclick=e=>{const b=e.target.closest('[data-c]');if(b){cwd=b.dataset.c;draw()}};up.onclick=()=>{cwd=cwd.includes('/')?pdir(cwd):'';draw()};
+  all.onclick=()=>out();some.onclick=()=>out([...sel]);
+  list.onclick=e=>{const x=e.target.closest('.frow');if(!x){sel.clear();paint();return}const i=+x.dataset.i,n=rows[i].full;if(e.ctrlKey||e.metaKey){sel.has(n)?sel.delete(n):sel.add(n);anchor=i}else if(e.shiftKey){sel.clear();for(let k=Math.min(i,anchor);k<=Math.max(i,anchor);k++)sel.add(rows[k].full)}else{sel.clear();sel.add(n);anchor=i}paint();x.focus({preventScroll:true})};
+  list.ondblclick=e=>{const x=e.target.closest('.frow');if(x)open(rows[+x.dataset.i])};
+  list.oncontextmenu=e=>{const x=e.target.closest('.frow');if(!x)return;e.preventDefault();e.stopPropagation();const f=rows[+x.dataset.i];if(!sel.has(f.full)){sel.clear();sel.add(f.full);paint()}ctxMenu(e.clientX,e.clientY,[['Aç',()=>open(f)],['Seçileni çıkar',()=>out([...sel])]])};
+  el.addEventListener('keydown',e=>{const k=e.key;if(k==='Backspace'){if(cwd)up.click()}else if(k==='Enter'&&list.contains(e.target)&&sel.size===1)open(rows.find(f=>sel.has(f.full)));else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='a'){rows.forEach(f=>sel.add(f.full));paint()}
+    else if(k==='ArrowDown'||k==='ArrowUp'){const i=Math.max(0,Math.min(rows.length-1,anchor+(sel.size?(k==='ArrowDown'?1:-1):0)));if(rows[i]){sel.clear();sel.add(rows[i].full);anchor=i;paint();const x=list.children[i];x.focus({preventScroll:true});x.scrollIntoView({block:'nearest'})}}else return;e.preventDefault()});
+  draw();list.tabIndex=0;list.focus({preventScroll:true})}
+/* ---------- Hızlı bakış: Boşluk tuşuyla dosyayı açmadan göster ---------- */
+let QL=null;
+function qlClose(){if(!QL)return;const q=QL;QL=null;q.gen++;if(q.free)q.free();q.ov.remove();if(q.o.back)q.o.back()}
+// o: {move(tuş), open(), back()}
+function quickLook(p,f,o){const g0=QL;if(!QL){const ov=document.createElement('div');ov.id='ql';ov.innerHTML='<div class="qlb" role="dialog" aria-label="Hızlı bakış"><div class="qlh"><b class="notr"></b><small class="notr"></small><button class="sbtn ghost" data-qo>Aç</button><button class="sq" data-qx title="Kapat" aria-label="Kapat">'+I.close+'</button></div><div class="qlc"></div></div>';document.body.appendChild(ov);
+    ov.addEventListener('pointerdown',e=>{if(e.target===ov)qlClose()});ov.addEventListener('click',e=>{if(e.target.closest('[data-qx]'))qlClose();else if(e.target.closest('[data-qo]')){const op=QL.o.open;qlClose();op()}});QL={ov,gen:0}}
+  const q=QL;if(q.free){q.free();q.free=null}q.o=o;q.p=p;const g=++q.gen,box=q.ov.querySelector('.qlb'),c=q.ov.querySelector('.qlc'),n=f.name,ok=()=>QL===q&&q.gen===g;
+  q.ov.querySelector('.qlh b').textContent=n;q.ov.querySelector('.qlh small').textContent=f.dir?'':fsize(f.size);c.className='qlc';box.dataset.k='';c.innerHTML='';c.scrollTop=0;
+  const kind=k=>{box.dataset.k=k},info=(t='')=>{const [ic,col]=f.dir?['folder2','#E3A33A']:FICON(n);kind('info');c.innerHTML=`<span class="fic" style="color:${col}">${I[ic]}</span><div><b class="notr">${esc(n)}</b><span>${fKind(f)}</span><span class="notr" data-s>${f.dir?'':fsize(f.size)}</span><span class="notr">${fWhen(f.mtime)}</span>${t?`<span>${esc(trUI(t))}</span>`:''}</div>`};
+  const media=(tag,k)=>{kind(k);const m=document.createElement(tag);if(tag!=='img'){m.controls=true;m.autoplay=true;m.preload='metadata'}else{m.alt='';m.draggable=false}m.onerror=()=>{if(ok())info('Önizleme yok')};m.src=fileUrl(p);c.appendChild(m);if(tag!=='img')q.free=()=>{m.pause();m.removeAttribute('src');m.load()}};
+  const slow=async fn=>{kind('doc');try{const r=await fn();if(ok()&&!r)info('Önizleme yok')}catch{if(ok())info('Önizleme yok')}};
+  if(f.dir){info();H.fsInfo(p).then(i=>{if(!ok()||!i)return;c.querySelector('[data-s]').textContent=`${(i.partial?'> ':'')+fsize(i.size)} · ${i.files} ${trUI('dosya')}, ${i.dirs} ${trUI('klasör')}`}).catch(()=>{})}
+  else if(/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i.test(n))media('img','img');
+  else if(/\.(webm|mp4|mkv|ogv|mov|m4v)$/i.test(n))media('video','vid');
+  else if(/\.(mp3|ogg|opus|oga|flac|wav|m4a|aac)$/i.test(n)){info();media('audio','aud')}
+  else if(/\.pdf$/i.test(n))slow(async()=>{const lib=await pdfjs(),buf=await H.fsRead(p,'binary');if(!buf)return false;const d=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;if(!ok()){d.destroy();return true}q.free=()=>{try{d.destroy()}catch{}};c.classList.add('pg');
+      const w=Math.min(820,c.clientWidth-40),dpr=Math.min(2,devicePixelRatio||1);for(let i=1;i<=Math.min(d.numPages,20)&&ok();i++){const pg=await d.getPage(i);if(!ok())break;const vp=pg.getViewport({scale:w/pg.getViewport({scale:1}).width*dpr}),cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);cv.style.width=w+'px';const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);c.appendChild(cv);await pg.render({canvasContext:cx,viewport:vp}).promise}return true});
+  else if(/\.docx$/i.test(n))slow(async()=>{await officeLib();await window.HamaOffice.loadLib('mammoth.browser.min.js');const b=await H.fsRead(p,'binary');if(!b)return false;const r=await window.mammoth.convertToHtml({arrayBuffer:b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)});if(ok())c.innerHTML=`<div class="qlpaper notr">${window.HamaOffice.sanitize(r.value)}</div>`;return true});
+  else if(/\.(xlsx|xlsm|xls|ods|csv)$/i.test(n))slow(async()=>{await officeLib();await window.HamaOffice.loadLib('xlsx.full.min.js');const b=await H.fsRead(p,'binary');if(!b)return false;const X=window.XLSX,wb=/csv$/i.test(n)?X.read(new TextDecoder().decode(b),{type:'string',raw:true}):X.read(b,{type:'array',sheetRows:200}),ws=wb.Sheets[wb.SheetNames[0]],a=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).slice(0,200);if(!ok())return true;
+      const cols=Math.min(40,Math.max(1,...a.map(r=>r.length)));c.innerHTML=`<table class="qlt notr">${a.map(r=>`<tr>${Array.from({length:cols},(_,i)=>`<td>${esc(String(r[i]??''))}</td>`).join('')}</tr>`).join('')}</table>`;return a.length>0});
+  else if(ARC_RE.test(n))slow(async()=>{const r=await H.arcList(p);if(!ok())return true;if(!r||r.error){info(ARCERR[r&&r.error]||'Önizleme yok');return true}const fl=r.items.filter(x=>!x.dir);c.innerHTML=`<div class="qla"><small>${r.count>=20000?'20000+':fl.length} ${trUI('dosya')}, ${trUI('açılınca')} ${fsize(r.total)}</small>${fl.slice(0,300).map(x=>`<div class="notr"><span>${esc(x.n)}</span><em>${fsize(x.size)}</em></div>`).join('')}</div>`;return true});
+  else if(f.size&&f.size<200e6&&!/\.(pptx?|docx?|odt|odp|rtf|deb|torrent|exe|msi|appimage|gz|xz|zst|bz2|glb|stl|obj|fbx|3mf)$/i.test(n))slow(async()=>{const t=await H.fsRead(p,'head');if(t==null)return false;if(ok()){const e=document.createElement('pre');e.className='notr';e.textContent=t+(f.size>200000?'\n…':'');c.appendChild(e)}return true});
+  else info()}
+document.addEventListener('keydown',e=>{if(!QL||$('#modal').classList.contains('show'))return;const k=e.key;
+  if(k==='Escape'||k===' '){e.preventDefault();e.stopImmediatePropagation();qlClose()}
+  else if(k==='Enter'){e.preventDefault();e.stopImmediatePropagation();const op=QL.o.open;qlClose();op()}
+  else if(/^Arrow/.test(k)){e.preventDefault();e.stopImmediatePropagation();QL.o.move(k)}
+  else if(/^Page(Up|Down)$/.test(k)){e.preventDefault();e.stopImmediatePropagation();const c=QL.ov.querySelector('.qlc');c.scrollTop+=(k==='PageDown'?1:-1)*c.clientHeight*.9}
+  else if(k==='Tab'){e.preventDefault();e.stopImmediatePropagation()}},true);
 const fRwx=m=>[...String(m).padStart(3,'0')].map(d=>{d=+d;return (d&4?'r':'-')+(d&2?'w':'-')+(d&1?'x':'-')}).join('');
 async function filesInit(el){const D=await H.userDirs();
   const V=st.fview=Object.assign({mode:'list',sort:'name',asc:1,hidden:0,info:0},st.fview||{});
@@ -1097,13 +1179,20 @@ async function filesInit(el){const D=await H.userDirs();
     i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};i.onblur=()=>done(true)};
   q$('#fNew').onclick=()=>newItem('mkdir');
   const copyPaths=()=>{const p=paths();if(p.length){navigator.clipboard.writeText(p.join('\n')).catch(()=>{});hint('Yol kopyalandı')}};
+  const unarc=async dir=>{const s=selItems();if(s.length!==1)return;const c0=cwd,n=await arcExtract(full(s[0].name),dir);if(n){if(dir===c0&&cwd===c0)load(n);else if(dir!==c0)showFolder(dir)}};
+  // Hızlı bakış: oklar seçimi değiştirir, içerik de değişir
+  const look=()=>{const f=itemOf(focusN)&&sel.has(focusN)?itemOf(focusN):selItems()[0];if(!f)return;
+    quickLook(full(f.name),f,{move:k=>{moveFocus(k,false,false);look()},open:()=>openRow(f),back:()=>{const r=rowOf(focusN||f.name);(r||list).focus({preventScroll:true})}})};
+  winOff(el,qlClose);
   // Menüler
   const L=(t,k)=>`<span>${t}</span>${k?`<small class="notr fk">${k}</small>`:''}`;
   const itemMenu=(x,y)=>{const s=selItems(),one=s.length===1,it=[];if(!s.length)return;
     if(inTrash())it.push([L('Geri yükle'),restoreSel],[L('Kalıcı olarak sil','Del'),trashSel]);
     else{it.push([L('Aç','Enter'),doOpen],[L('Kes','Ctrl+X'),()=>clip('cut')],[L('Kopyala','Ctrl+C'),()=>clip('copy')]);
       if(fClip&&one&&s[0].dir)it.push([L('Bu klasöre yapıştır'),()=>paste(full(s[0].name))]);
-      if(one)it.push([L('Yeniden adlandır','F2'),renameSel]);
+      if(one)it.push([L('Hızlı bakış',trUI('Boşluk')),()=>look()],[L('Yeniden adlandır','F2'),renameSel]);
+      if(one&&!s[0].dir&&ARC_RE.test(s[0].name))it.push([L('Buraya çıkar'),()=>unarc(cwd)],[L('Başka yere çıkar'),async()=>{const d=await pickFiles({folder:true},trUI('Dosyalar'));if(d)unarc(d[0])}]);
+      it.push([L('Sıkıştır'),async()=>{const ps=paths(),n=await arcZip(ps,one?(s[0].dir?s[0].name:s[0].name.replace(/(\.tar)?\.[^.]+$/,'')||s[0].name):(cwd===D.home?trUI('Arşiv'):pbase(cwd)));if(n&&ps[0]===pjoin(cwd,pbase(ps[0])))load([n])}]);
       if(one&&!s[0].dir&&isInstalled('acetalk'))it.push([L('AceTalk ile gönder'),()=>atShare(full(s[0].name))]);
       if(one&&!s[0].dir&&isInstalled('acetalk')&&/whatsapp/i.test(s[0].name)&&/\.(zip|txt)$/i.test(s[0].name))it.push([L("AceTalk'a aktar"),()=>atWaImport(full(s[0].name))]);
       it.push([L('Yolu kopyala'),copyPaths],[L('Çöpe taşı','Del'),trashSel])}
@@ -1216,7 +1305,7 @@ async function filesInit(el){const D=await H.userDirs();
     else if(e.altKey&&k==='ArrowRight')goFwd();
     else if(k==='Escape'){if(fClip&&!sel.size){fClip=null;draw()}else if(sel.size)clearSel();else h=false}
     else if(/^(Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/.test(k)&&!e.altKey)moveFocus(k,e.shiftKey,c);
-    else if(k===' '){if(c&&focusN){sel.has(focusN)?sel.delete(focusN):sel.add(focusN);anchor=focusN;paintSel()}else if(!V.info&&focusN){const f=itemOf(focusN);if(f&&!f.dir&&isImg(f.name)){paneOn=!paneOn;showPane()}}}
+    else if(k===' '){if(c&&focusN){sel.has(focusN)?sel.delete(focusN):sel.add(focusN);anchor=focusN;paintSel()}else{if(focusN&&!sel.has(focusN))selectOnly(focusN);look()}}
     else if(k.length===1&&!c&&!e.altKey){clearTimeout(taT);taT=setTimeout(()=>ta='',800);ta+=kl;
       const st0=ta.length===1?Math.max(0,shown.findIndex(f=>f.name===focusN)+1):Math.max(0,shown.findIndex(f=>f.name===focusN));
       const all=[...shown.slice(st0),...shown.slice(0,st0)],f=all.find(x=>x.name.toLocaleLowerCase('tr').startsWith(ta));if(f){selectOnly(f.name);const r=rowOf(f.name);if(r){r.focus({preventScroll:true});r.scrollIntoView({block:'nearest'})}}}
@@ -2264,7 +2353,7 @@ const miniIcons=f=>f.a.slice(0,4).map(a=>BR.includes(a)?`<span class="brand">${I
 function folderBtn(f){return `<button class="app" data-folder="${f.id}"><span class="ico folder">${miniIcons(f)}</span><span class="lbl notr">${esc(trName(f.f))}</span></button>`}
 const trName=n=>LANG()==='en'&&EN[n]?EN[n]:n;
 // Başlatıcı dizilimi kullanıcının: uygulamalar ve klasörler {id,f,a}. Yeni yüklenen uygulamalar sona eklenir.
-const HIDDEN_APPS=['viewer','editor','report','pdf','player','battery'];
+const HIDDEN_APPS=['arsiv','viewer','editor','report','pdf','player','battery'];
 function layoutDefault(){return LAYOUT.map(it=>typeof it==='string'?it:{id:'f_'+it.f.toLowerCase().replace(/[^a-z]/g,''),f:it.f,a:[...it.a]})}
 function layoutGet(){
   const src=st.layout||layoutDefault(),seen=new Set(),out=[];

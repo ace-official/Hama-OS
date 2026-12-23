@@ -23,6 +23,7 @@ const optional = (name, fallback) => { try { return require(name); } catch (e) {
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
 const adblock = optional('./adblock', { blocks: () => false, pageExtras: () => null, get: () => ({ on: false }), set: () => null });
 const devices = optional('./devices', { start: () => {} });
+const arc = optional('./archive', { list: async () => ({ error: 'nopkg' }), extract: async () => ({ error: 'nopkg' }), peek: async () => ({ error: 'nopkg' }), create: async () => ({ error: 'nopkg' }), cancel: () => false, clean: () => {}, setOnEvent: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
@@ -613,6 +614,14 @@ handle('hama:tabletSet', (o) => sys.tabletSet(o));
 handle('hama:driveOp', (op, dev) => sys.driveOp(op, dev));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
 handle('hama:fsXfer', (a, b, m) => sys.fsXfer(a, b, m));
+// Arşivler: listele, çıkar, sıkıştır, içindeki dosyayı aç
+arc.clean();
+arc.setOnEvent((e) => toAllWins('hama:arc', e));
+handle('hama:arcList', (p) => arc.list(p));
+handle('hama:arcExtract', (o) => arc.extract(o || {}));
+handle('hama:arcPeek', (o) => arc.peek(o || {}));
+handle('hama:arcCreate', (o) => arc.create(o || {}));
+handle('hama:arcCancel', (id) => arc.cancel(id));
 handle('hama:fsRead', (p, k) => sys.fsRead(p, k));
 handle('hama:fsWrite', (p, t) => sys.fsWrite(p, t));
 handle('hama:fsAppend', (p, d) => sys.fsAppend(p, d));

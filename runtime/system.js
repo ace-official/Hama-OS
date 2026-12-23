@@ -1101,6 +1101,8 @@ function fsRead(p, kind) {
   try {
     const st = fs.statSync(f);
     if (kind === 'image') { if (st.size > 60e6) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpg', 'jpeg'); return `data:image/${ext === 'svg' ? 'svg+xml' : ext};base64,` + fs.readFileSync(f).toString('base64'); }
+    // Hızlı bakış: büyük metinlerin sadece başı
+    if (kind === 'head') { const fd = fs.openSync(f, 'r'); try { const b = Buffer.alloc(Math.min(st.size, 200000)); fs.readSync(fd, b, 0, b.length, 0); return b.includes(0) ? null : b.toString('utf8'); } finally { fs.closeSync(fd); } }
     if (kind === 'text') { if (st.size > 2e6) return null; return fs.readFileSync(f, 'utf8'); }
     if (kind === 'binary') { if (st.size > 100e6) return null; return fs.readFileSync(f); }
   } catch { return null; }

@@ -41,3 +41,5 @@ modemmanager
 mobile-broadband-provider-info
 # Açılış ekranı: yazı bileşeni olmadan Plymouth çöküyor, ekrana yazı dökülüyordu
 plymouth-label
+# Dosyalar: zip, 7z, rar ve tar arşivleri (2.2.0)
+libarchive-tools
