@@ -5,7 +5,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0" stop-color="#FDF497"/><stop offset=".05" stop-color="#FDF497"/><stop offset=".45" stop-color="#FD5949"/><stop offset=".6" stop-color="#D6249F"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs></svg>
 <div id="lock" class="show" aria-label="Kilit ekranı">
   <div class="lwall"></div><div class="ldim"></div>
-  <div class="curtain" id="curtain"><div class="lclock" id="lClock">--:--</div><div class="ldate" id="lDate"></div><div class="laod" aria-hidden="true"><div class="aod-s"></div><div class="aod-n"></div></div><div class="lhint">Açmak için tıkla ya da bir tuşa bas</div></div>
+  <div class="curtain" id="curtain"><div id="lMus" hidden></div><div class="lclock" id="lClock">--:--</div><div class="ldate" id="lDate"></div><div class="laod" aria-hidden="true"><div class="aod-s"></div><div class="aod-n"></div></div><div class="lhint">Açmak için tıkla ya da bir tuşa bas</div></div>
   <form class="login" id="login" autocomplete="off">
     <div class="avatar" id="lAv">H</div><div class="uname" id="lName">Hama</div>
     <label class="pw" id="pwBox"><input id="pw" type="password" placeholder="Şifre" aria-label="Şifre"><button type="submit" aria-label="Kilidi aç"><span class="ic-next"></span></button></label>
@@ -285,6 +285,7 @@ const APPS={
         else{if(e==='Hata')e='';if(ops.includes(k)&&ops.includes(e.slice(-1)))e=e.slice(0,-1);if(ops.includes(k)&&!e)return;e+=k}show()};
       el.querySelector('.keys').addEventListener('click',x=>{const b=x.target.closest('[data-k]');b&&key(b.dataset.k)});
       el._key=x=>{const m={'*':'×','/':'÷','-':'−','+':'+','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','.':',',',':',','%':'%'};const k=/^\d$/.test(x.key)?x.key:m[x.key];if(k){x.preventDefault();key(k)}};show()}},
+  music:{n:'Müzik',w:1060,h:690,minW:380,minH:460,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('music',el.querySelector('.ahost'))}},
   takvim:{n:'Takvim',w:1040,h:700,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){const f=APPS.takvim._p;APPS.takvim._p=null;el._ready=runApp('takvim',el.querySelector('.ahost'),f)}},
   saatler:{n:'Saatler',w:760,h:600,minW:380,minH:480,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('saatler',el.querySelector('.ahost'))}},
   terminal:{n:'Terminal',w:860,h:540,minW:380,minH:260,flush:1,body:()=>'<div class="ahost"></div>',init(el){el._ready=runApp('terminal',el.querySelector('.ahost'))}},
@@ -606,6 +607,7 @@ async function openFile(p){const n=pbase(p);
   if(/\.pptx$/i.test(n))return openDoc('impress',p);
   if(/\.pdf$/i.test(n))return openDoc('pdf',p);
   if(ARC_RE.test(n))return openDoc('arsiv',p);
+  if(MUS_RE.test(n))return muFile(p);
   if(/\.ics$/i.test(n)){if(wins.takvim&&wins.takvim._api){openApp('takvim');wins.takvim._api.open(p)}else{APPS.takvim._p=p;openApp('takvim')}return}
   if(/\.torrent$/i.test(n))return openWithApp('schnell',p);
   if(/\.skizze$/i.test(n))return openWithApp('skizze',p);
@@ -1649,7 +1651,7 @@ async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
   if(rb&&rb.error==='auth'){st.upd=null;syncSettings();hint('Şifre onayının süresi doldu, tekrar dene');return}
   if(!rb||!rb.ok){st.upd={state:'error',msg:'Önceki sürüme dönülemedi'};errBox('Önceki sürüme dönülemedi','Yedek bulunamadı ya da kopyalanamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
   H.restartShell()}
-const LAYOUT=[...(DEVM?['terminal']:[]),'browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','takvim','camera','notes','hone','sysmon','security','printers','install'];
+const LAYOUT=[...(DEVM?['terminal']:[]),'browser','acetalk','files','settings','store',{f:'Sosyal',a:['linkedin','x','instagram','discord']},{f:'Ofis',a:['writer','lcalc','impress']},'calc','saatler','takvim','music','camera','notes','hone','sysmon','security','printers','install'];
 
 /* ---------- Durum ---------- */
 const st={vol:65,bri:100,wifi:true,bt:false,dnd:false,night:false,air:false,broken:false,folder:null,unread:false,notes:[],
@@ -2306,7 +2308,7 @@ const GAMEAPPS=['sudoku','solitaire','chess','mines'];
 const appLib=id=>id==='gear'?Promise.all(GEAR.map(g=>loadScript(`apps/${g}.js`))):loadScript(`apps/${GAMEAPPS.includes(id)?'oyunlar':id}.js`).then(()=>id==='maksimumi'?loadScript('lib/three-bundle.js'):null);
 async function runApp(id,host,file,hk){const win=host.closest('.win'),APPN=APPS[id].n;
   try{await appLib(id)}catch{host.innerHTML=`<div class="splash">${ICO(id)}<b>${esc(APPN)}</b><p>${esc(trUI('Uygulama dosyaları bulunamadı. Hama OS\'u güncelleyip tekrar dene.'))}</p></div>`;return}
-  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,cal:CALAPI,front:()=>(WM||front)===id&&!locked()&&!$('#modal').classList.contains('show')&&!Object.values(pops).some(x=>x.classList.contains('show')),
+  const UI={H,I,lang:LANG(),t:x=>trUI(x),esc,pickFiles:(o,w)=>pickFiles(o,w||APPN),pickSave,errBox,hint,confirm:confirmBox,choice:choiceBox,ask:askBox,ctxMenu,openFile,showFolder,auth:(why,o)=>askAuth(why,o),pmode:()=>pmode(),setPMode:m=>setPMode(m),shell:SHELLAPI,clock:CKAPI,cal:CALAPI,music:MUSAPI,front:()=>(WM||front)===id&&!locked()&&!$('#modal').classList.contains('show')&&!openPop,
     setTitle:t=>{if(WM&&id===WM)H.winTitle(t||'');if(hk)return hk.title(t);const n=win&&win.querySelector('.wt .n');if(n)n.textContent=t?`${t} – ${trUI(APPN)}`:trUI(APPN)},beforeClose:fn=>{if(hk)return hk.close(fn);if(win)win._beforeClose=fn},onClose:fn=>{if(!hk&&win)winOff(win,fn)},api:o=>{if(hk)return hk.api(o);if(win)win._api=o},lib:loadScript,close:()=>{if(wins[id])closeWin(id,true)}};
   window.HamaApps[id](host,UI,file)}
 // Dosyayı bir Hama uygulamasıyla aç (açıksa o pencereye gönder)
@@ -2460,13 +2462,14 @@ const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
   <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}${pmTile()}</div>
   <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
-  <div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>${micRow()}
+  ${muCard('q')}<div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>${micRow()}
   <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
   // Değişiklik yoksa yeniden çizme: her yoklamada baştan çizmek fare üstündeyken titremeye yol açıyordu
   if(q._h===html&&q.firstElementChild)return;q._h=html;q.innerHTML=html;
 }
 $('#quick').addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t)return;
+  if(e.target.closest('.mcd')&&!e.target.closest('[data-mu]')){hideAll();openApp('music');return}
+  const t=e.target.closest('button');if(!t)return;if(t.dataset.mu)return;
   if(t.dataset.t)toggle(t.dataset.t);
   else if(t.dataset.act==='mute'){setVol(st.vol?0:50);renderQuick()}
   else if(t.dataset.act==='micmute')micMute('toggle');
@@ -2756,7 +2759,7 @@ const calDots=(y,m)=>{const a=HamaCal.key(new Date(y,m,1)),b=HamaCal.key(new Dat
 const calUp=n=>{const now=Date.now(),k=HamaCal.key(new Date());return HamaCal.occ(calD.evs,k,HamaCal.str(HamaCal.num(k)+60)).filter(o=>HamaCal.stop(o)>now).slice(0,n)};
 function calWhen(o,td){const d=o.d<td?td:o.d,g=HamaCal.num(d)-HamaCal.num(td),day=g===0?trUI('Bugün'):g===1?trUI('Yarın'):new Date(HamaCal.at(d,0)).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'});return day+' · '+(o.ev.h1==null||o.d<td?trUI('Tüm gün'):calHM(o.ev.h1))}
 const calSave=()=>{try{localStorage.setItem(CAL_KEY,JSON.stringify(calD))}catch{errBox('Kaydedilemedi','Takvim kaydedilemedi.')}};
-function calChanged(){calNext=0;calSave();calL.forEach(f=>{try{f()}catch(e){console.error(e)}});if(wgReady){wgUpd('cal');wgUpd('ajanda')}if($('#cal').classList.contains('show'))renderCal()}
+function calChanged(){calNext=0;calSave();calL.forEach(f=>{try{f()}catch(e){console.error(e)}});if(wgReady){wgUpd('cal');wgUpd('ajanda')}if($('#cal').classList.contains('open'))renderCal()}
 function calTick(){const now=Date.now();if(now<calNext&&calD.last<=now)return;if(calD.last>now)calD.last=now;
   const r=HamaCal.reminders(calD.evs,Math.max(calD.last,now-31*864e5),now);calNext=r.next;if(!r.due.length)return;calD.last=now;calSave();
   const L=r.due.filter(o=>HamaCal.stop(o)>now||now-HamaCal.start(o)<12*36e5);
@@ -3241,7 +3244,7 @@ let hT;function hint(t){const h=$('#hint');h.textContent=t;h.classList.add('show
    Ekran sunucusu yoksa (eski kurulum, geliştirme) pencereler eskisi gibi kabuğun içinde açılır. */
 // Kabuğun içinde kalanlar: sistemle iç içe olanlar (Ayarlar, Mağaza), AceTalk (arka planda çalışır, rafla bütünleşik),
 // Saatler (alarmları kabuk çalar)
-const RW_IN=new Set(['settings','store','ohmyshell','acetalk','saatler','takvim']);
+const RW_IN=new Set(['settings','store','ohmyshell','acetalk','saatler','takvim','music']);
 // Uygulama penceresi küçültülmüş mü (içindeki siteler arka plana alınır: pil)
 let wmHidden=false;
 const RW={on:false,v:{},byApp:{},occ:'',area:'',deco:'',cover:null,ot:0,ct:0,icons:new Set(),kf:''};
@@ -3434,8 +3437,8 @@ if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
 function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.t<400)return;HWSRC[k]={src,t:now};hwKey(k)}
-const DOMHW={AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle'};
-window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(WM){H.winCall('hw',[k]);return}if(!locked()||/^vol|mute|bri/.test(k))hwFrom('dom',k)},true);
+const DOMHW={AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle',MediaPlayPause:'mplay',MediaPlay:'mplay',MediaPause:'mpause',MediaTrackNext:'mnext',MediaTrackPrevious:'mprev',MediaStop:'mstop'};
+window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(WM){H.winCall('hw',[k]);return}if(!locked()||/^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
 let pwrAt=-1e9;
 function hwKey(k){
@@ -3445,6 +3448,7 @@ function hwKey(k){
     if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide();return}
     if(aodOn()){hideAll();lastAct=0;if(!locked()){lockNow();setTimeout(()=>{if(locked()&&!lastAct)aodShow()},380)}else{toCurtain();aodShow()}return}
     power('suspend');return}
+  if(/^m(play|pause|next|prev|stop)$/.test(k)){muKey(k);return}
   lastAct=Date.now();
   if(k==='print'){setTimeout(()=>{if(Date.now()-lastDomPrint>500)takeShot()},150);return}
   if(k==='lid'){if(!st.live&&!locked()&&!$('#welcome').classList.contains('show'))lockNow();return}
@@ -4286,6 +4290,64 @@ const CKAPI={data:()=>ckD,save(){ckSave();ckEmit()},on(f){ckL.add(f);return()=>c
   timerResume(){const T=ckD.timer;if(T&&!T.end){T.end=Date.now()+T.left;ckSave();ckEmit()}},
   timerCancel(){ckD.timer=null;ckSave();ckEmit()},
   timerAdd(ms){const T=ckD.timer;if(!T)return;T.dur+=ms;if(T.end)T.end+=ms;else T.left+=ms;ckSave();ckEmit()}};
+/* ---------- Müzik çalar ----------
+   Çalma burada sürer: Müzik penceresi kapansa da çalar; hızlı menüde, kilit ekranında ve klavyenin medya tuşlarında kumandası var.
+   Kitaplık runtime/music.js'ten gelir; beğenilenler, listeler ve sıra hama:muzik kaydında. */
+const MUS_KEY='hama:muzik',MUS_RE=/\.(mp3|flac|ogg|oga|opus|m4a|m4b|aac|wav)$/i;
+const muD=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(MUS_KEY)||'{}')||{}}catch{}return Object.assign({dirs:[],fav:[],pl:[],q:[],i:0,pos:0,shuf:false,rep:0,noMain:false},d)})();
+const muL=new Set();let muA=null,muLib=new Map(),muList=[],muScan=null,muReady=false,muProg=null,muOrder=null,muOff=0,muErr=0,muSt=0;
+const muSave=()=>{clearTimeout(muSt);muSt=0;try{localStorage.setItem(MUS_KEY,JSON.stringify(muD))}catch{}};
+const muLater=()=>{if(!muSt)muSt=setTimeout(muSave,1500)};
+const muCur=()=>muD.q.length?muLib.get(muD.q[muD.i])||{p:muD.q[muD.i],t:pbase(muD.q[muD.i]||'').replace(/\.[^.]+$/,''),a:'',al:'',c:'',dur:0}:null;
+const muOn=()=>!!muA&&!muA.paused&&!muA.ended;
+const muEmit=k=>{muL.forEach(f=>{try{f(k)}catch(e){console.error(e)}});if(k!=='time'){if(openPop==='quick')renderQuick();muLock();muMeta()}};
+function muLoad(p,play,pos){if(!muA){muA=new Audio();muA.preload='auto';
+    muA.addEventListener('ended',()=>{if(muD.rep===2){muA.currentTime=0;muA.play().catch(()=>{});return}MUSAPI.next(true)});
+    muA.addEventListener('play',()=>{muOff=0;muEmit('state')});muA.addEventListener('pause',()=>{muOff=Date.now();muD.pos=muA.currentTime||0;muLater();muEmit('state')});
+    muA.addEventListener('timeupdate',()=>{if(Math.abs(muA.currentTime-muD.pos)>10){muD.pos=muA.currentTime;muLater()}muEmit('time')});muA.addEventListener('durationchange',()=>muEmit('time'));
+    muA.addEventListener('playing',()=>{muErr=0});
+    // Silinmiş ya da bozuk dosya: sıradakine geç, hepsi bozuksa dur
+    muA.addEventListener('error',()=>{if(!muA.getAttribute('src'))return;const c=muCur();if(!muA._want)return;hint(`${c?c.t:''}: ${trUI('çalınamadı')}`);if(++muErr<Math.min(6,muD.q.length)&&muD.i<muD.q.length-1)MUSAPI.next(true);else{muErr=0;muA._want=false;muOff=Date.now();muEmit('state')}})}
+  muA._want=!!play;muA.src=fileUrl(p);if(pos)muA.currentTime=pos;muD.pos=pos||0;muLater();if(play)muA.play().catch(()=>{});muEmit('track')}
+// Sıra 3000 parçayla sınırlı (kayıt şişmesin)
+function muQueue(L,i,shuf){if(L.length>3000){const a=Math.max(0,Math.min(i-200,L.length-3000));L=L.slice(a,a+3000);i-=a}muD.shuf=!!shuf;muOrder=null;if(shuf){muOrder=L.slice();const f=i>=0?L[i]:null;L=muMix(L.filter((x,j)=>j!==i));if(f)L.unshift(f);i=0}muD.q=L;muD.i=Math.max(0,i)}
+const muMix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const MUSAPI={data:()=>muD,lib:()=>muLib,list:()=>muList,cur:muCur,playing:muOn,ready:()=>muReady,prog:()=>muProg,on(f){muL.add(f);return()=>muL.delete(f)},save(){muSave();muEmit('data')},
+  time:()=>({t:muA?muA.currentTime||0:muD.pos||0,d:muA&&isFinite(muA.duration)&&muA.duration?muA.duration:(muCur()||{}).dur||0}),
+  play(L,i=0,shuf=muD.shuf){if(!L.length)return;muQueue(L,i,shuf);muLoad(muD.q[muD.i],true)},
+  toggle(){const c=muCur();if(!c)return;if(!muReady&&!muLib.has(c.p))MUSAPI.scan();if(muOn()){muA.pause();return}if(!muA||!muA.getAttribute('src')||muA.error){muLoad(c.p,true,muD.pos);return}muA._want=true;muA.play().catch(()=>{})},
+  pause(){if(muA)muA.pause()},
+  next(auto){if(!muD.q.length)return;if(muD.i<muD.q.length-1)muD.i++;else if(muD.rep===1||!auto)muD.i=0;else{muD.i=0;muLoad(muD.q[0],false);muOff=Date.now();return}muLoad(muD.q[muD.i],true)},
+  prev(){if(!muD.q.length)return;if(muA&&muA.currentTime>4){muA.currentTime=0;return}muD.i=muD.i>0?muD.i-1:muD.rep===1?muD.q.length-1:0;muLoad(muD.q[muD.i],true)},
+  jump(i){if(!muD.q[i])return;muD.i=i;muLoad(muD.q[i],true)},
+  seek(t){if(!muA||!muA.getAttribute('src')){const c=muCur();if(c)muLoad(c.p,false,t);return}muA.currentTime=t;muD.pos=t;muLater();muEmit('time')},
+  shuffle(){const c=muD.q[muD.i];if(muD.shuf){if(muOrder){muD.q=muOrder;muD.i=Math.max(0,muOrder.indexOf(c))}muD.shuf=false}else{muOrder=muD.q.slice();muD.q=c?[c,...muMix(muD.q.filter((x,j)=>j!==muD.i))]:[];muD.i=0;muD.shuf=true}muLater();muEmit('data')},
+  repeat(){muD.rep=(muD.rep+1)%3;muLater();muEmit('data')},
+  add(L,nextUp){if(!muD.q.length){MUSAPI.play(L,0,false);return}muD.q.splice(nextUp?muD.i+1:muD.q.length,0,...L);if(muOrder)muOrder.push(...L);muLater();muEmit('data')},
+  drop(i){if(i===muD.i||!muD.q[i])return;const [p]=muD.q.splice(i,1);if(muOrder){const j=muOrder.indexOf(p);if(j>=0)muOrder.splice(j,1)}if(i<muD.i)muD.i--;muLater();muEmit('data')},
+  stop(){if(muA){muA._want=false;muA.pause();muA.removeAttribute('src');muA.load()}muD.q=[];muD.i=0;muD.pos=0;muOrder=null;muSave();muEmit('track')},
+  fav(p){const i=muD.fav.indexOf(p);if(i<0)muD.fav.unshift(p);else muD.fav.splice(i,1);muSave();muEmit('data');return i<0},
+  async scan(){if(!H||!H.musScan)return;if(muScan)return muScan;muScan=(async()=>{try{const D=await H.userDirs(),r=await H.musScan([...(muD.noMain?[]:[D.music]),...muD.dirs]);if(r&&r.tracks){const old=muLib;muList=r.tracks;muLib=new Map(muList.map(x=>[x.p,x]));for(const p of muD.q)if(!muLib.has(p)&&old.has(p)&&old.get(p).ext)muLib.set(p,old.get(p))}}catch(e){console.error(e)}muReady=true;muScan=null;muProg=null;muEmit('lib')})();return muScan}};
+function muKey(k){if(!muD.q.length)return;
+  // Müzik duruyorken bir sitede ses varsa tuş o siteye aittir
+  if(!muOn()&&[...document.querySelectorAll('webview')].some(w=>{try{return w.isCurrentlyAudible()}catch{return false}}))return;
+  if(k==='mplay')MUSAPI.toggle();else if(k==='mpause'||k==='mstop')MUSAPI.pause();else if(k==='mnext')MUSAPI.next();else MUSAPI.prev()}
+// Dosyalar'dan açılan şarkı: aynı klasördeki kitaplık şarkılarıyla birlikte sıraya girer
+async function muFile(p){if(WM){H.winCall('muFile',[p]);return}if(!muLib.has(p)){const i=await H.musInfo(p);if(i)muLib.set(p,{...i,ext:1})}
+  const d=p.replace(/\/[^/]+$/,''),L=muList.filter(x=>x.p.replace(/\/[^/]+$/,'')===d).sort((a,b)=>a.d-b.d||a.n-b.n||a.p.localeCompare(b.p)).map(x=>x.p);if(!L.includes(p))L.splice(0,L.length,p);
+  MUSAPI.play(L,L.indexOf(p),false);openApp('music')}
+const muCover=(c,cls='')=>c&&c.c?`<img class="${cls}" src="${esc(fileUrl(c.c))}" alt="" draggable="false">`:`<span class="mnoc ${cls}">${I.music}</span>`;
+function muCard(w){const c=muCur();if(!c||(w==='l'?!muOn()&&!(muOff&&Date.now()-muOff<6e5):!muA))return '';
+  return `<div class="mcd notr" data-w="${w}">${muCover(c)}<div class="mct"><b>${esc(c.t)}</b><span>${esc(c.a||c.al||trUI('Bilinmeyen sanatçı'))}</span></div><button data-mu="prev" aria-label="${esc(trUI('Önceki'))}">${MUI.prev}</button><button class="pp" data-mu="toggle" aria-label="${esc(trUI(muOn()?'Duraklat':'Çal'))}">${muOn()?I.pause:I.play}</button><button data-mu="next" aria-label="${esc(trUI('Sonraki'))}">${MUI.next}</button>${w==='q'?`<button class="mx" data-mu="stop" aria-label="${esc(trUI('Kapat'))}">${I.close}</button>`:''}</div>`}
+const MUI={prev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z"/></svg>',next:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>'};
+function muLock(){const e=$('#lMus'),h=muCard('l');if(e._h===h)return;e._h=h;e.innerHTML=h;e.hidden=!h}
+if(!WM)setInterval(()=>{if(!$('#lMus').hidden)muLock()},30000);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mu]');if(!b||!b.closest('.mcd'))return;e.stopPropagation();e.preventDefault();MUSAPI[b.dataset.mu]()},true);
+// Kulaklık düğmeleri ve sistem için
+let muMetaP='';function muMeta(){const m=navigator.mediaSession;if(!m)return;const c=muCur();if(!muA||!c){m.metadata=null;muMetaP='';return}m.playbackState=muOn()?'playing':'paused';if(muMetaP===c.p)return;muMetaP=c.p;
+  try{m.metadata=new MediaMetadata({title:c.t,artist:c.a,album:c.al});for(const [k,f] of [['play',()=>MUSAPI.toggle()],['pause',()=>MUSAPI.pause()],['nexttrack',()=>MUSAPI.next()],['previoustrack',()=>MUSAPI.prev()]])m.setActionHandler(k,f)}catch{}}
+if(H&&H.onMusProg)H.onMusProg(p=>{muProg=p;muL.forEach(f=>f('prog'))});
+addEventListener('pagehide',()=>{if(muA){muD.pos=muA.currentTime||muD.pos}if(muA||muSt)muSave()});
 /* ---------- Her zaman açık ekran ---------- */
 // Kilitliyken bir süre dokunulmazsa kararmış kilit ekranında saat, tarih, pil ve bildirimler görünür. OLED'de siyah pikseller yanmaz,
 // bu yüzden pil harcamaz. İçerik her dakika biraz yer değiştirir (iz kalmasın), parlaklık düşürülür; dokununca kilit ekranı gelir.
@@ -4317,7 +4379,7 @@ if(!WM)setInterval(()=>{const now=Date.now(),gap=now-aodTickT;aodTickT=now;
   if(gap>30000&&document.body.classList.contains('aod')){lastAct=now;aodHide();return}
   if(!aodOn()||!locked()||lock.classList.contains('auth')||$('#welcome').classList.contains('show')||bo.classList.contains('show')){aodHide();return}
   if(now-lastAct>20000)aodShow();
-  if(document.body.classList.contains('aod')){if(st.charging||st.bat==null)aodSince=now;else if(now-aodSince>AOD_SLEEP&&H&&!ckSoon()){aodSince=now;H.power('suspend').catch(()=>{})}}},2000);
+  if(document.body.classList.contains('aod')){if(st.charging||st.bat==null)aodSince=now;else if(now-aodSince>AOD_SLEEP&&H&&!ckSoon()&&!muOn()){aodSince=now;H.power('suspend').catch(()=>{})}}},2000);
 /* ---------- Kilit ---------- */
 // Gerçek sistemde dil, sistemden gelince uygulanır (önce yanlış dile çevrilmesin)
 if(!H||st.lang){curLang=LANG();applyLang()}

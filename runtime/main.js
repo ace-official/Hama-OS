@@ -614,6 +614,10 @@ handle('hama:tabletSet', (o) => sys.tabletSet(o));
 handle('hama:driveOp', (op, dev) => sys.driveOp(op, dev));
 handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
 handle('hama:fsXfer', (a, b, m) => sys.fsXfer(a, b, m));
+const music = require('./music');
+music.init({ onEvent: (ev) => toAllWins('hama:musProg', ev) });
+handle('hama:musScan', (dirs) => music.scan((Array.isArray(dirs) ? dirs : []).filter((d) => typeof d === 'string' && sys.inHome(d)).slice(0, 40)));
+handle('hama:musInfo', (p) => (sys.inHome(String(p)) ? music.info(String(p)) : null));
 handle('hama:histList', (p) => sys.histList(p));
 handle('hama:histRestore', (p, id, copy) => sys.histRestore(p, String(id), !!copy));
 handle('hama:histInfo', () => sys.histInfo());
@@ -1145,7 +1149,7 @@ handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power' };
+const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power', 163: 'mnext', 164: 'mplay', 165: 'mprev', 166: 'mstop', 200: 'mplay', 201: 'mpause', 207: 'mplay' };
 const { spawn } = require('child_process');
 const watching = new Map();
 const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
