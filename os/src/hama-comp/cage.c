@@ -740,6 +740,7 @@ main(int argc, char *argv[])
 	hama_anim_finish(&server);
 	wl_display_destroy_clients(server.wl_display);
 
+	hama_layer_finish();
 	wl_list_remove(&server.new_virtual_pointer.link);
 	wl_list_remove(&server.new_virtual_keyboard.link);
 	wl_list_remove(&server.output_manager_apply.link);

@@ -76,7 +76,7 @@ global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
 // Ekran ölçeği (HiDPI). hama-comp ile (HAMA_NATIVE_SCALE=1) ölçeği ekran sunucusu verir: Chromium her şeyi
 // ekranın gerçek pikselinde ve doğru ölçekte (1,75 gibi küsuratlıda da) vektörel çizer, yakınlaştırma yok.
 // Eski ekran sunucularında (cage) küsuratlı ölçek yok; orada sayfa yakınlaştırmasıyla uygulanır.
-const SCALE = Math.min(3, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
+const SCALE = Math.min(4, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
 const NATIVE_SCALE = process.env.HAMA_NATIVE_SCALE === '1';
 const PAGE_ARGS = [...(NATIVE_SCALE ? ['--hama-native-scale'] : []), ...(DEVMODE ? ['--hama-dev'] : [])];
 const ZOOM = NATIVE_SCALE ? 1 : SCALE;

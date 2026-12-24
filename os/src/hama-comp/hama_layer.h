@@ -12,6 +12,7 @@
  * Yalnızca kabuk sınıfı programlar (izin listesindekiler) bu arayüzü görür. */
 
 bool hama_layer_init(struct cg_server *server);
+void hama_layer_finish(void);
 
 /* Düğüm bir panel yüzeyine mi ait */
 bool hama_layer_owns_node(struct cg_server *server, struct wlr_scene_node *node);

@@ -301,7 +301,7 @@ handle_output_destroy(struct wl_listener *listener, void *data)
 	output_destroy(output);
 }
 
-/* HAMA_NATIVE_SCALE=1 iken HAMA_SCALE (1 ile 3 arası, 1/8 adımlara yuvarlanır: wp_fractional_scale
+/* HAMA_NATIVE_SCALE=1 iken HAMA_SCALE (1 ile 4 arası, 1/8 adımlara yuvarlanır: wp_fractional_scale
  * 120'de bir hassasiyetle çalışır, 1/8 adımlar tam bölünür ve piksel kayması olmaz). */
 static double
 output_env_scale(void)
@@ -312,7 +312,7 @@ output_env_scale(void)
 		return 1.0;
 	}
 	double s = strtod(v, NULL);
-	if (!(s >= 1.0 && s <= 3.0)) {
+	if (!(s >= 1.0 && s <= 4.0)) {
 		return 1.0;
 	}
 	return (double)(long)(s * 8.0 + 0.5) / 8.0;

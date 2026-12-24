@@ -234,3 +234,13 @@ hama_layer_init(struct cg_server *server)
 	wl_signal_add(&layer_shell->events.new_surface, &new_surface);
 	return true;
 }
+
+/* wlroots, ekran kapanırken dinleyici kalmış mı diye bakar; bırakılmazsa her kapanış çöküş sayılıyordu */
+void
+hama_layer_finish(void)
+{
+	if (layer_shell) {
+		wl_list_remove(&new_surface.link);
+		layer_shell = NULL;
+	}
+}

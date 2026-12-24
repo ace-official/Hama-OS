@@ -1,42 +1,29 @@
 #!/bin/sh
-# Ekran ölçeği (HiDPI). Çıktı: 1, 1.25, 1.5, 1.75, 2, 2.5 ya da 3
+# Ekran ölçeği. Çıktı: 1 ile 4 arası, çeyrek adımlarla
 #   hama-scale          kullanıcının seçimi (~/.config/hama/scale), yoksa otomatik
 #   hama-scale --auto   sadece otomatik değer
-# Otomatik: bağlı ekranın EDID'sindeki fiziksel genişlik (cm) ve çözünürlükten DPI hesaplanır.
+# Otomatik: arayüz uzaktan okunsun diye ekran, boyutu ne olursa olsun yaklaşık 1050-1150 birim genişliğinde
+# (en az 600 birim yüksekliğinde) olur. 1366x768 1.25, 1080p 1.75, 2560x1600 2.5, 4K 3.5.
 if [ "$1" != "--auto" ] && [ -r "$HOME/.config/hama/scale" ]; then
   v=$(tr -dc '0-9.' < "$HOME/.config/hama/scale")
-  case "$v" in 1|1.25|1.5|1.75|2|2.5|3) echo "$v"; exit 0 ;; esac
+  case "$v" in 1|1.25|1.5|1.75|2|2.25|2.5|2.75|3|3.5|4) echo "$v"; exit 0 ;; esac
 fi
-best=""; tv=0
-for c in /sys/class/drm/card*-*; do
+best=""
+for c in "${HAMA_DRM:-/sys/class/drm}"/card*-*; do
   [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
-  mode=$(head -n1 "$c/modes" 2>/dev/null); w=${mode%%x*}
-  cm=$(od -An -tu1 -j21 -N1 "$c/edid" 2>/dev/null | tr -d ' ')
-  case "$w" in ''|*[!0-9]*) continue ;; esac
-  case "$cm" in ''|0|*[!0-9]*) continue ;; esac
-  # Dizüstü dahili ekranı (eDP/LVDS) önceliklidir
-  case "$c" in *eDP*|*LVDS*|*DSI*) best="$w $cm"; tv=0; break ;; esac
-  # Televizyon: 70 cm'den geniş ekran. Bazıları gerçek boyut yerine en-boy oranını (16x9) yazar.
-  hcm=$(od -An -tu1 -j22 -N1 "$c/edid" 2>/dev/null | tr -d ' ')
-  if [ -z "$best" ]; then best="$w $cm"; tv=0; { [ "$cm" -ge 70 ] || [ "$cm:$hcm" = 16:9 ]; } && tv=1; fi
+  mode=$(head -n1 "$c/modes" 2>/dev/null)
+  case "$mode" in [1-9]*x[1-9]*) ;; *) continue ;; esac
+  w=${mode%%x*}; h=${mode#*x}; h=${h%%[!0-9]*}
+  case "$w" in *[!0-9]*) continue ;; esac
+  # Dizüstünün kendi ekranı önceliklidir
+  case "$c" in *eDP*|*LVDS*|*DSI*) best="$w $h"; break ;; esac
+  [ -n "$best" ] || best="$w $h"
 done
 [ -n "$best" ] || { echo 1; exit 0; }
 set -- $best
-# Televizyona birkaç metreden bakılır: ekran yaklaşık 1280 birim genişliğinde olur (1080p 1.5, 4K 3)
-if [ "$tv" = 1 ]; then
-  if   [ "$1" -ge 3800 ]; then echo 3
-  elif [ "$1" -ge 3200 ]; then echo 2.5
-  elif [ "$1" -ge 2560 ]; then echo 2
-  elif [ "$1" -ge 1900 ]; then echo 1.5
-  elif [ "$1" -ge 1600 ]; then echo 1.25
-  else echo 1; fi
-  exit 0
-fi
-# dpi = piksel / (cm / 2.54)
-dpi=$(( $1 * 254 / ($2 * 100) ))
-if   [ "$dpi" -lt 140 ]; then echo 1
-elif [ "$dpi" -lt 165 ]; then echo 1.25
-elif [ "$dpi" -lt 190 ]; then echo 1.5
-elif [ "$dpi" -lt 215 ]; then echo 1.75
-else echo 2
-fi
+[ "$1" -ge "$2" ] || set -- "$2" "$1"
+q=$(( $1 * 4 / 1020 )); y=$(( $2 * 4 / 600 ))
+[ "$y" -lt "$q" ] && q=$y
+[ "$q" -lt 4 ] && q=4
+[ "$q" -gt 16 ] && q=16
+case $((q % 4)) in 0) echo $((q / 4)) ;; 1) echo $((q / 4)).25 ;; 2) echo $((q / 4)).5 ;; 3) echo $((q / 4)).75 ;; esac
