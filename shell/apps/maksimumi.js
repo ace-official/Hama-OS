@@ -8,7 +8,7 @@ body.tablet .mx-ib{height:44px;min-width:44px}body.tablet .mx-tabs button{paddin
 .mxv{display:grid;grid-template-rows:auto 1fr;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:13.5px;outline:none}
 .mx-top{display:flex;align-items:center;gap:4px;padding:8px 12px;background:var(--w-bar);border-bottom:1px solid var(--w-line);flex-wrap:wrap}
 .mx-top .sp{flex:1}.mx-top .sep{width:1px;height:22px;background:var(--w-line);margin:0 5px}
-.mx-ib{height:34px;min-width:34px;padding:0 8px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--w-fg)}
+.mx-ib{height:34px;min-width:34px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--w-fg)}
 .mx-ib:hover:not(:disabled){background:var(--w-field)}.mx-ib:disabled{opacity:.35;cursor:default}.mx-ib svg{width:18px;height:18px;flex:none}
 .mx-ib.on{background:var(--btn);color:var(--btn-fg)}
 .mx-body{display:grid;grid-template-columns:1fr 290px;min-height:0}
@@ -21,25 +21,25 @@ body.tablet .mx-ib{height:44px;min-width:44px}body.tablet .mx-tabs button{paddin
 .mx-empty .sbtn.ghost{color:#f1eef8;border-color:rgba(255,255,255,.3)}
 .mx-msg{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(20,16,32,.82);color:#fff;padding:8px 16px;border-radius:var(--r);font-size:12.5px;backdrop-filter:blur(8px);display:flex;gap:10px;align-items:center}
 .mx-msg i{display:block;width:120px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.mx-msg i b{display:block;height:100%;background:#fff;width:0;transition:width .2s}
-.mx-views{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;background:rgba(20,16,32,.6);backdrop-filter:blur(8px);padding:5px;border-radius:10px}
-.mx-views button{width:34px;height:30px;border-radius:7px;color:#fff;font-size:11.5px;font-weight:500}.mx-views button:hover{background:rgba(255,255,255,.15)}
-.mx-anim{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;background:rgba(20,16,32,.72);backdrop-filter:blur(8px);color:#fff;padding:7px 12px;border-radius:10px}
-.mx-anim button{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff}.mx-anim button:hover{background:rgba(255,255,255,.15)}.mx-anim button svg{width:18px;height:18px}
-.mx-anim input[type=range]{flex:1}.mx-anim select{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:7px;padding:5px 8px;max-width:170px}
+.mx-views{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;background:rgba(20,16,32,.6);backdrop-filter:blur(8px);padding:5px;border-radius:4px}
+.mx-views button{width:34px;height:30px;border-radius:3px;color:#fff;font-size:11.5px;font-weight:500}.mx-views button:hover{background:rgba(255,255,255,.15)}
+.mx-anim{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;background:rgba(20,16,32,.72);backdrop-filter:blur(8px);color:#fff;padding:7px 12px;border-radius:4px}
+.mx-anim button{width:32px;height:32px;border-radius:4px;display:grid;place-items:center;color:#fff}.mx-anim button:hover{background:rgba(255,255,255,.15)}.mx-anim button svg{width:18px;height:18px}
+.mx-anim input[type=range]{flex:1}.mx-anim select{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:3px;padding:5px 8px;max-width:170px}
 .mx-anim select option{color:#000}.mx-anim span{font-variant-numeric:tabular-nums;font-size:12px;opacity:.85;min-width:74px;text-align:right}
-.mx-meas{position:absolute;pointer-events:none;background:#FFD60A;color:#1b1826;font-weight:500;font-size:12px;padding:3px 8px;border-radius:10px;transform:translate(-50%,-140%);white-space:nowrap}
-.mx-tip{position:absolute;left:12px;top:12px;background:rgba(20,16,32,.72);color:#fff;padding:7px 12px;border-radius:10px;font-size:12.5px;max-width:60%}
+.mx-meas{position:absolute;pointer-events:none;background:#FFD60A;color:#1b1826;font-weight:500;font-size:12px;padding:3px 8px;border-radius:4px;transform:translate(-50%,-140%);white-space:nowrap}
+.mx-tip{position:absolute;left:12px;top:12px;background:rgba(20,16,32,.72);color:#fff;padding:7px 12px;border-radius:4px;font-size:12.5px;max-width:60%}
 .mx-panel{border-left:1px solid var(--w-line);background:var(--w-card);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .mx-tabs{display:flex;gap:2px;padding:8px 10px;border-bottom:1px solid var(--w-line)}
-.mx-tabs button{flex:1;padding:7px 4px;border-radius:7px;font-size:12.5px;opacity:.75}.mx-tabs button.on{background:var(--w-field);opacity:1;font-weight:500}
+.mx-tabs button{flex:1;padding:7px 4px;border-radius:3px;font-size:12.5px;opacity:.75}.mx-tabs button.on{background:var(--w-field);opacity:1;font-weight:500}
 .mx-pb{flex:1;overflow:auto;padding:8px 14px 16px}
 .mx-pb h4{margin:14px 0 6px;font-size:13px;font-weight:500;opacity:.7}
 .mx-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}.mx-kv dt{opacity:.65}.mx-kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mx-seg{display:flex;gap:4px;flex-wrap:wrap}.mx-seg button{padding:6px 10px;border-radius:8px;background:var(--w-bg);font-size:12.5px}.mx-seg button.on{background:var(--btn);color:var(--btn-fg)}
+.mx-seg{display:flex;gap:4px;flex-wrap:wrap}.mx-seg button{padding:6px 10px;border-radius:4px;background:var(--w-bg);font-size:12.5px}.mx-seg button.on{background:var(--btn);color:var(--btn-fg)}
 .mx-sl{display:grid;grid-template-columns:1fr 46px;gap:2px 8px;align-items:center;margin:8px 0}.mx-sl output{text-align:right;font-size:12px;opacity:.75}.mx-sl input{grid-column:1/3;width:100%}
 .mx-chk{display:flex;align-items:center;gap:8px;margin:7px 0}
 .mx-parts{display:flex;flex-direction:column;gap:2px;margin-top:6px}
-.mx-parts>div{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.mx-parts>div{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-radius:3px;cursor:pointer;font-size:12.5px}
 .mx-parts>div:hover{background:var(--w-field)}.mx-parts>div.on{background:color-mix(in srgb,var(--btn) 18%,transparent)}.mx-parts>div.off{opacity:.45}
 .mx-parts .dot{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
 .mx-parts .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mx-parts small{opacity:.55;font-variant-numeric:tabular-nums}

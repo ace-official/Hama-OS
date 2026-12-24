@@ -9,11 +9,11 @@
 body.tvos #tv{display:block}
 #tv button,#tvs button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
 #tv svg,#tvs svg,#tvc svg{display:block;width:100%;height:100%}
-#tvs *{border-radius:calc(.8*var(--u))}#tvs .pan,#tvs .dim{border-radius:0}
+#tvs *{border-radius:calc(.3*var(--u))}#tvs .pan,#tvs .dim{border-radius:0}
 .htv-side{position:absolute;left:0;top:0;bottom:0;width:calc(var(--w)*var(--u));box-sizing:border-box;background:rgba(0,0,0,.2);padding:calc(3.2*var(--u)) calc(1.8*var(--u)) calc(2.2*var(--u));display:flex;flex-direction:column;z-index:2}
 .htv-clk{font-weight:300;font-size:calc(3.9*var(--u));line-height:1.2;font-variant-numeric:tabular-nums;padding:0 calc(1.7*var(--u)) calc(2.6*var(--u));white-space:nowrap}
 .htv-side nav{display:flex;flex-direction:column;gap:calc(.4*var(--u));flex:1}
-#tv .htv-side nav button{display:flex;align-items:center;gap:calc(.9*var(--u));font-size:calc(1.95*var(--u));padding:calc(1.2*var(--u)) calc(1.7*var(--u));border-radius:calc(.8*var(--u));color:rgba(255,255,255,.72);transition:background-color .16s,color .16s;white-space:nowrap}
+#tv .htv-side nav button{display:flex;align-items:center;gap:calc(.9*var(--u));font-size:calc(1.95*var(--u));padding:calc(1.2*var(--u)) calc(1.7*var(--u));border-radius:calc(.3*var(--u));color:rgba(255,255,255,.72);transition:background-color .16s,color .16s;white-space:nowrap}
 #tv .htv-side nav button.on{color:#fff;font-weight:500;background:rgba(255,255,255,.09)}#tv .htv-side nav button.f{color:#fff;background:var(--sel)}
 #tv .htv-side nav .mn{margin-top:auto}.htv-side nav .mn span{flex:1}.htv-side nav i{width:calc(2*var(--u));height:calc(2*var(--u));flex:none}
 .htv-main{position:absolute;left:calc(var(--w)*var(--u));right:0;top:0;bottom:calc(6*var(--u));overflow:hidden auto;scrollbar-width:none;touch-action:pan-y;overscroll-behavior:none}
@@ -21,13 +21,13 @@ body.tvos #tv{display:block}
 .htv-lab{font-size:calc(2.2*var(--u));font-weight:500;padding:0 calc(1.4*var(--u));margin:0 0 calc(1.4*var(--u));white-space:nowrap}.htv-g+.htv-lab{margin-top:calc(2.6*var(--u))}
 .htv-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(1.2*var(--u))}
 /* Seçimin zemini tektir ve kutudan kutuya kayar */
-.htv-sel{position:absolute;left:0;top:0;border-radius:calc(1*var(--u));background:var(--sel);opacity:0;transition:transform .2s var(--e),width .2s var(--e),height .2s var(--e),opacity .16s}
+.htv-sel{position:absolute;left:0;top:0;border-radius:calc(.3*var(--u));background:var(--sel);opacity:0;transition:transform .2s var(--e),width .2s var(--e),height .2s var(--e),opacity .16s}
 #tv.grid .htv-sel{opacity:1}
-#tv .htv-t{position:relative;height:calc(17.4*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.5*var(--u));border-radius:calc(1*var(--u));outline:none;transition:opacity .12s}
+#tv .htv-t{position:relative;height:calc(17.4*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.5*var(--u));border-radius:calc(.3*var(--u));outline:none;transition:opacity .12s}
 .htv-t .ic{position:relative;width:calc(8.6*var(--u));height:calc(8.6*var(--u));flex:none;transition:transform .2s var(--e)}
-.htv-t.box .ic{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:calc(.6*var(--u));overflow:hidden;background:rgba(255,255,255,.1) center/cover}.htv-t.box.vid .ic{width:calc(16.2*var(--u));height:calc(9.1*var(--u))}.htv-t.box:not(.vid):not(.cv) .ic{background:none;overflow:visible}
+.htv-t.box .ic{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:calc(.3*var(--u));overflow:hidden;background:rgba(255,255,255,.1) center/cover}.htv-t.box.vid .ic{width:calc(16.2*var(--u));height:calc(9.1*var(--u))}.htv-t.box:not(.vid):not(.cv) .ic{background:none;overflow:visible}
 .htv-t .ic>svg,.htv-t .ic>img{position:absolute;inset:0;width:100%;height:100%}.htv-t.vid .ic>svg{inset:30%;width:40%;height:40%}
-#tv.grid .htv-t.f .ic{transform:scale(1.12)}#tv.grid .htv-t.box.f .ic{transform:scale(1.06)}.htv-t.press .ic{transform:scale(.96)!important;transition-duration:.08s}
+.htv-t.press .ic{transform:scale(.96)!important;transition-duration:.08s}
 .htv-t .tn{font-size:calc(1.75*var(--u));line-height:1.3;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.86);transition:color .16s}#tv.grid .htv-t.f .tn{color:#fff}
 .htv-t .run{position:absolute;left:50%;bottom:calc(.9*var(--u));width:calc(2.4*var(--u));margin-left:calc(-1.2*var(--u));height:calc(.4*var(--u));border-radius:calc(.2*var(--u));background:#fff;opacity:0}.htv-t.open .run{opacity:.85}
 .htv-t .pr{position:absolute;left:0;bottom:0;height:calc(.6*var(--u));width:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}
@@ -37,8 +37,8 @@ body.tvos #tv{display:block}
 .htv-info{flex:1;min-width:0;font-size:calc(1.75*var(--u));color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .htv-hint{display:flex;gap:calc(2.4*var(--u));flex:none}
 #tv .htv-hint button{display:flex;align-items:center;gap:calc(.8*var(--u));font-size:calc(1.6*var(--u));padding:calc(.4*var(--u)) 0;white-space:nowrap;color:#DDE3E6}
-.htv-hint kbd{font:500 calc(1.35*var(--u))/1 inherit;font-family:inherit;min-width:calc(2.5*var(--u));height:calc(2.5*var(--u));display:grid;place-items:center;padding:0 calc(.6*var(--u));border-radius:calc(.5*var(--u));background:rgba(255,255,255,.17);color:#fff;border:0;box-shadow:none;box-sizing:border-box}
-.htv-hint.dok{gap:calc(1.4*var(--u))}.htv-hint.dok kbd{display:none}#tv .htv-hint.dok button{background:rgba(255,255,255,.12);border-radius:calc(.8*var(--u));padding:calc(.9*var(--u)) calc(1.8*var(--u))}
+.htv-hint kbd{font:500 calc(1.35*var(--u))/1 inherit;font-family:inherit;min-width:calc(2.5*var(--u));height:calc(2.5*var(--u));display:grid;place-items:center;padding:0 calc(.6*var(--u));border-radius:calc(.3*var(--u));background:rgba(255,255,255,.17);color:#fff;border:0;box-shadow:none;box-sizing:border-box}
+.htv-hint.dok{gap:calc(1.4*var(--u))}.htv-hint.dok kbd{display:none}#tv .htv-hint.dok button{background:rgba(255,255,255,.12);border-radius:calc(.3*var(--u));padding:calc(.9*var(--u)) calc(1.8*var(--u))}
 /* Dik ekranda bölümler üste geçer */
 @media (orientation:portrait){.htv-side{right:0;bottom:auto;width:auto;height:calc(15*var(--u));padding:calc(2*var(--u)) calc(1.6*var(--u)) 0}.htv-clk{font-size:calc(3*var(--u));padding-bottom:calc(1*var(--u))}.htv-side nav{flex-direction:row;flex:none;align-items:center}#tv .htv-side nav button{padding:calc(1*var(--u)) calc(1*var(--u));font-size:calc(1.75*var(--u))}#tv .htv-side nav .mn{margin:0 0 0 auto}.htv-side nav .mn span{display:none}.htv-main{top:calc(15*var(--u))}.htv-g{grid-template-columns:repeat(3,minmax(0,1fr))}.htv-rows{padding-left:calc(1.6*var(--u));padding-right:calc(1.6*var(--u))}.htv-foot{padding:0 calc(2.6*var(--u))}}
 /* Yandan gelen hızlı menü */
@@ -48,7 +48,7 @@ body.tvos #tv{display:block}
 #tvs .pan{position:absolute;top:0;bottom:0;right:0;width:min(calc(42*var(--u)),92vw);background:var(--b1);transform:translateX(102%);transition:transform .34s var(--e);padding:calc(3*var(--u)) calc(2.4*var(--u));overflow:hidden auto;scrollbar-width:none;box-sizing:border-box}
 #tvs.on .pan{transform:none}
 #tvs h2{font-weight:300;font-size:calc(3.2*var(--u));line-height:1.2;margin:0 calc(1.4*var(--u)) calc(1.4*var(--u))}
-#tvs .r{display:grid;grid-template-columns:calc(2.5*var(--u)) minmax(0,1fr) auto;align-items:center;gap:0 calc(1.6*var(--u));padding:calc(1.05*var(--u)) calc(1.3*var(--u));font-size:calc(1.85*var(--u));line-height:1.3;width:100%;box-sizing:border-box;transition:scale .16s var(--e)}
+#tvs .r{display:grid;grid-template-columns:calc(2.5*var(--u)) minmax(0,1fr) auto;align-items:center;gap:0 calc(1.6*var(--u));padding:calc(1.05*var(--u)) calc(1.3*var(--u));font-size:calc(1.85*var(--u));line-height:1.3;width:100%;box-sizing:border-box}
 #tvs .r.f{background:rgba(255,255,255,.15)}
 #tvs .r>i{width:calc(2.7*var(--u));height:calc(2.7*var(--u))}
 #tvs .r>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -67,19 +67,19 @@ body.tvos #tv{display:block}
 #tvp{--u:min(calc(100vw/128),calc(100vh/80));position:absolute;left:0;top:0;width:calc(3*var(--u));height:calc(3*var(--u));z-index:99996;pointer-events:none;display:none;will-change:transform}
 #tvp svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 /* Köşeler hafif yumuşak: kutu ve düğmelerde 6-8 px. Yuvarlak simge düğmeleri de aynı köşeyi alır */
-body.tvos{--r:8px;--r-s:6px;--r-m:8px;--r-x:8px;--barh:0px}
+body.tvos{--r:4px;--r-s:3px;--r-m:4px;--r-x:3px;--barh:0px}
 body.tvos .bar{transform:translateY(110%);visibility:hidden;transition:transform .45s cubic-bezier(.2,.85,.2,1),visibility 0s .45s}body.tvos.bar-top .bar{transform:translateY(-110%)}
-body.tvos :is(.bb,.ped,.ppx,.mic,.dvx,.wgx,.atc-x,.atc-r button,.atc-acts i,.mcd button,.hv-chip .x,.hv-ib,.mz-fv,.secsh,.ckr-ic,.ico,.tx,.bsec,.ck-days button,.tv-days button,.tv-day .n){border-radius:7px!important}
+body.tvos :is(.bb,.ped,.ppx,.mic,.dvx,.wgx,.atc-x,.atc-r button,.atc-acts i,.mcd button,.hv-chip .x,.hv-ib,.mz-fv,.secsh,.ckr-ic,.ico,.tx,.bsec,.ck-days button,.tv-days button,.tv-day .n){border-radius:3px!important}
 /* Doğası gereği yuvarlak olanlar yuvarlak kalır: deklanşör, kayıt noktası, oynat düğmesi, telefon tuşları, kişi resimleri, satranç işaretleri */
 body.tvos :is(#lock,#fam,#atn,#toast,.win) :is(.camshut,.camshut i,.camb,.camrec i,.pp,.ck-play,.ck-x,.ph-key,.ph-call,.ph-av,.avatar,.av,.atc-av,.sk-knob,.prdot,.ch-turn i,.ch-think,.badge),body.tvos :is(#lock,.win) .ch-sq:is(.dot,.cap)::after,body.tvos :is(#lock,.win) .mz-ar .cv,body.tvos #recInd i{border-radius:50%!important}
 body.tvos :is(#lock,.win) .cam.recording .camshut i{border-radius:3px!important}
-body.tvos :is(#lock,.win) :is(.kc,.kt-slot){border-radius:7px!important}
+body.tvos :is(#lock,.win) :is(.kc,.kt-slot){border-radius:3px!important}
 /* Anahtarlar yuvarlak; kaydırıcılar sade, köşesi hafif yumuşak */
 body.tvos .sw,body.tvos .sw::after,body.tvos .sw::before{border-radius:99px!important}
 body.tvos .win input[type=range]::-webkit-slider-thumb{width:8px;height:24px;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.35);background:#fff}body.tvos .win input[type=range]{border-radius:4px}
 body.tvos .win .wt>svg{width:24px;height:24px;flex:none}
 body.tvgrow .win{opacity:0!important}
-#tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:8px;background:rgba(255,255,255,.2);transition:opacity .6s,transform .16s cubic-bezier(.2,.85,.2,1),width .16s cubic-bezier(.2,.85,.2,1),height .16s cubic-bezier(.2,.85,.2,1)}#tvf.acik{background:rgba(20,24,27,.13)}
+#tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:4px;background:rgba(255,255,255,.2);transition:opacity .6s,transform .16s cubic-bezier(.2,.85,.2,1),width .16s cubic-bezier(.2,.85,.2,1),height .16s cubic-bezier(.2,.85,.2,1)}#tvf.acik{background:rgba(20,24,27,.13)}
 body.noanim #tvf,#tvf.now{transition:none}#tvf.idle{opacity:0}
 .htv-t video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 body.tvos .win .wt{height:48px;padding:0 0 0 14px;gap:10px;box-shadow:none}
@@ -98,18 +98,21 @@ body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
 #tv.serit{--w:0;--sel:var(--ps);--sh:15;--en:15.4;color:var(--pi);background:#C9DBE6}
 #tv.serit .htv-side,#tv.serit .htv-bg,#tv.serit .htv-lab{display:none}
 #tv.serit .htv-ph{display:block;position:absolute;inset:0}.htv-ph i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s linear}.htv-ph i.on{opacity:1}
-#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--pan);transition:transform .34s var(--e)}
+#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--pan);transition:transform .18s ease-out}
 #tv.serit .htv-rows{display:inline-block;vertical-align:top;padding:calc(1*var(--u)) calc(1.8*var(--u)) 0}
 #tv.serit .htv-g{display:flex;gap:calc(.6*var(--u))}
-#tv.serit .htv-t{width:calc(13*var(--u));height:calc(13*var(--u));flex:none;gap:calc(1*var(--u))}#tv.serit .htv-t:not(.box) .ic{width:calc(7.4*var(--u));height:calc(7.4*var(--u))}#tv.serit .htv-t.yok .ic{opacity:.42}
+#tv.serit .htv-t{width:calc(17*var(--u));height:calc(13*var(--u));flex:none;gap:calc(.7*var(--u))}#tv.serit .htv-t:not(.box) .ic{width:calc(15.4*var(--u));height:calc(8.7*var(--u));border-radius:calc(.3*var(--u));overflow:hidden}
+/* Uygulamanın yüzü: kendi renginde geniş dikdörtgen, ortasında işareti */
+.htv-yuz{position:absolute;inset:0;overflow:hidden}#tv .htv-yuz svg,#tvc .htv-yuz svg{position:absolute;left:50%;top:50%;width:auto;height:50%;aspect-ratio:1;transform:translate(-50%,-50%)}#tv .htv-yuz.dl svg,#tvc .htv-yuz.dl svg{height:122%}#tv .htv-yuz.rs svg,#tvc .htv-yuz.rs svg{height:104%}#tvc .htv-yuz{inset:22% 0;border-radius:calc(.3*var(--u))}
+body.tvserit:not([data-theme=acik]) .htv-yuz::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}#tv.serit .htv-t .ic .htv-yuz{border-radius:inherit}#tv.serit .htv-t.yok .ic{opacity:.42}
 #tv.serit .htv-t .tn,#tv.serit.grid .htv-t.f .tn{color:var(--pi)}
 #tv.serit .htv-t .run{background:var(--pi);bottom:calc(.35*var(--u))}
 #tv.serit .htv-foot{display:none}
 /* Barın en sağı: hep duran "..." düğmesi, altında saat */
-.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--pan);transition:transform .34s var(--e)}
+.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--pan);transition:transform .18s ease-out}
 .htv-end::before{content:"";position:absolute;left:0;top:calc(2.6*var(--u));bottom:calc(2.6*var(--u));width:1px;background:var(--pl)}
-#tv .htv-dots{position:absolute;left:calc(1.2*var(--u));top:calc(1*var(--u));width:calc(13*var(--u));height:calc(13*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1*var(--u));border-radius:calc(1*var(--u));outline:none}#tv .htv-dots.f{background:var(--ps)}
-.htv-dots b{width:calc(7.4*var(--u));height:calc(7.4*var(--u));border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center;gap:calc(.75*var(--u));transition:transform .2s var(--e)}.htv-dots.f b{transform:scale(1.12);background:var(--pan)}.htv-dots b i{width:calc(.95*var(--u));height:calc(.95*var(--u));border-radius:50%;background:var(--pi)}
+#tv .htv-dots{position:absolute;left:calc(1.2*var(--u));top:calc(1*var(--u));width:calc(13*var(--u));height:calc(13*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.7*var(--u));border-radius:calc(.3*var(--u));outline:none}#tv .htv-dots.f{background:var(--ps)}
+.htv-dots b{width:calc(10.4*var(--u));height:calc(8.7*var(--u));border-radius:calc(.3*var(--u));background:var(--pl);display:flex;align-items:center;justify-content:center;gap:calc(.75*var(--u))}.htv-dots.f b{background:var(--pan)}.htv-dots b i{width:calc(.95*var(--u));height:calc(.95*var(--u));border-radius:50%;background:var(--pi)}
 #tv.serit .htv-st{display:flex;align-items:center;gap:calc(.6*var(--u));font-size:calc(1.75*var(--u));line-height:1.3;font-variant-numeric:tabular-nums}.htv-st i{width:calc(1.7*var(--u));height:calc(1.7*var(--u))}
 /* Uygulama açıkken aynı bar alttan çekilir; kapalıyken yalnızca küçük bir çentik durur */
 #tv.serit.cek{z-index:5650;background:none;pointer-events:none}#tv.serit.cek :is(.htv-ph,.htv-tv){display:none}#tv.cek :is(.htv-main,.htv-end){pointer-events:auto}
@@ -118,31 +121,31 @@ body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
 body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:none}body.tvserit{--barh:10px}body.tvserit .win:is(.wyt,:has(.vplay)){--barh:0px}
 :is(#tvn,#osd)[popover]{margin:0;border:0;padding:0;overflow:visible}#tvn[popover]{inset:auto 0 0 0;width:auto;pointer-events:none}#osd[popover]{padding:0 max(32px,calc(50% - 300px))}
 #tvd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:none;overflow:hidden;outline:none}#tvd::backdrop{background:none}#tv .htv-main{outline:none}
-#tv.serit .htv-tv{--g:calc(2.6*var(--u));display:block;position:absolute;z-index:1;top:var(--g);height:calc(100% - var(--sh)*var(--u) - 2*var(--g));left:var(--g);width:calc(100% - 2*var(--g));overflow:hidden;background:#20282D;color:#fff;border-radius:calc(1*var(--u));box-shadow:0 calc(.4*var(--u)) calc(2*var(--u)) rgba(20,30,38,.22);transition:scale .22s var(--e),width .34s var(--e),height .34s var(--e),top .34s var(--e),left .34s var(--e),border-radius .34s}
-#tv.serit .htv-tv.f{scale:1.018}
+#tv.serit .htv-tv{--g:calc(2.6*var(--u));display:block;position:absolute;z-index:1;top:var(--g);height:calc(100% - var(--sh)*var(--u) - 2*var(--g));left:var(--g);width:calc(100% - 2*var(--g));overflow:hidden;outline:none;background:rgba(24,31,36,.72);color:#fff;border-radius:calc(.3*var(--u));transition:scale .12s ease-out,width .2s ease-out,height .2s ease-out,top .2s ease-out,left .2s ease-out}
+#tv.serit .htv-tv.f{scale:1.01}#tv.serit .htv-sel{transition:transform .12s ease-out,width .12s ease-out,height .12s ease-out,opacity .1s}#tv.serit .htv-t .ic{transition:transform .12s ease-out}
 .htv-tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0}.htv-tv.play video{opacity:1}
 .htv-tv .ns{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.5*var(--u));text-align:center}.htv-tv.play .ns{display:none}
-.htv-tv .ns b{font-weight:400;font-size:calc(1.9*var(--u));line-height:1.25;color:rgba(255,255,255,.42)}.htv-tv .ns small{font-size:calc(1.6*var(--u));color:rgba(255,255,255,.42);max-width:80%}.htv-tv:not(.f) .ns.bos small{visibility:hidden}
-.htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.7*var(--u));background:rgba(20,26,30,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
+.htv-tv .ns b{font-weight:400;font-size:calc(1.9*var(--u));line-height:1.25;color:rgba(255,255,255,.55)}.htv-tv .ns small{font-size:calc(1.6*var(--u));color:rgba(255,255,255,.55);max-width:80%}#tv:not(.tam) .htv-tv .ns.bos small{display:none}
+.htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.3*var(--u));background:rgba(20,26,30,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
 #tv.serit.tam .htv-tv{top:0;left:0;width:100%;height:100%;border-radius:0;scale:1;z-index:3}
 /* Hızlı menü: barın üstünde açılan yeni alan. Her küme bir satırdır */
-body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);overflow:hidden;transition:visibility 0s .34s,bottom .34s var(--e)}body.tvserit #tvs.on{transition:bottom .34s var(--e)}body.tvserit #tvs .dim{background:rgba(16,24,30,.3)}
-body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--pan);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(100%)}body.tvserit #tvs.on .pan{transform:none}
+body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);overflow:hidden;transition:visibility 0s .18s,bottom .18s ease-out}body.tvserit #tvs.on{transition:bottom .18s ease-out}body.tvserit #tvs .dim{background:rgba(16,24,30,.3)}
+body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--pan);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(100%);transition:transform .18s ease-out}body.tvserit #tvs.on .pan{transform:none}
 #tvs .g{display:flex;flex-wrap:wrap;gap:calc(.6*var(--u));margin-bottom:calc(.6*var(--u))}#tvs .g .r{flex:1 1 calc(16*var(--u));width:auto;min-height:calc(5.4*var(--u));gap:0 calc(1.2*var(--u));font-size:calc(1.75*var(--u))}#tvs .g .r.sl{grid-template-columns:calc(2.5*var(--u)) calc(11*var(--u)) minmax(0,1fr) calc(5*var(--u));min-height:calc(4.6*var(--u))}#tvs .g .sl .s{grid-column:3;grid-row:1;margin:0;height:calc(1*var(--u))}#tvs .g .sl em{grid-column:4;grid-row:1;text-align:right}
 #tvs .g em:empty:not(.sw){display:none}#tvs .g .r:has(em:empty:not(.sw)){grid-template-columns:calc(2.5*var(--u)) minmax(0,1fr);padding-right:calc(.4*var(--u))}
 body.tvserit #tvs .r.f{background:var(--ps)}body.tvserit #tvs :is(.r small,.r em){color:var(--p2)}body.tvserit #tvs .s{background:var(--pl)}body.tvserit #tvs .sw{background:var(--p3)}body.tvserit #tvs .sw.on{background:var(--fill)}
 /* Ses, parlaklık, bildirimler: yine barın üstünde ince bir alan */
-body.tvserit #osd{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;height:54px;box-sizing:border-box;padding:0 max(32px,calc(50% - 300px));border-radius:0;box-shadow:none;background:var(--pan);color:var(--pi);border-bottom:1px solid var(--pl);z-index:6600;transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .28s cubic-bezier(.2,.85,.2,1),visibility 0s .28s}body.tvserit #osd.open{clip-path:inset(0);transition:clip-path .28s cubic-bezier(.2,.85,.2,1)}body.tvserit #osd .track{height:10px;background:var(--pl)}body.tvserit #osd.txt{justify-content:center}body.tvserit #osd.txt #osdTxt{flex:none;font-size:17px;font-weight:500}body.tvmen #osd{display:none}
-body.tvserit #toast{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;box-sizing:border-box;padding:18px max(32px,calc(50% - 380px));border-radius:0;box-shadow:none;background:var(--pan);border-bottom:1px solid var(--pl);transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .32s cubic-bezier(.2,.85,.2,1),visibility 0s .32s}body.tvserit #toast.open{clip-path:inset(0);transition:clip-path .32s cubic-bezier(.2,.85,.2,1)}
+body.tvserit #osd{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;height:54px;box-sizing:border-box;padding:0 max(32px,calc(50% - 300px));border-radius:0;box-shadow:none;background:var(--pan);color:var(--pi);border-bottom:1px solid var(--pl);z-index:6600;transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .16s ease-out,visibility 0s .16s}body.tvserit #osd.open{clip-path:inset(0);transition:clip-path .16s ease-out}body.tvserit #osd .track{height:10px;background:var(--pl)}body.tvserit #osd.txt{justify-content:center}body.tvserit #osd.txt #osdTxt{flex:none;font-size:17px;font-weight:500}body.tvmen #osd{display:none}
+body.tvserit #toast{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;box-sizing:border-box;padding:18px max(32px,calc(50% - 380px));border-radius:0;box-shadow:none;background:var(--pan);border-bottom:1px solid var(--pl);transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .18s ease-out,visibility 0s .18s}body.tvserit #toast.open{clip-path:inset(0);transition:clip-path .18s ease-out}
 body.tvserit #toast:not(.dev){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:center}body.tvserit #toast:not(.dev) .nt{font-size:18px;font-weight:500;margin:0}body.tvserit #toast:not(.dev) .nt svg{width:28px;height:28px}body.tvserit #toast:not(.dev) .nb{margin:0;grid-column:1}body.tvserit #toast:not(.dev) #tActs{grid-column:2;grid-row:1/3;margin:0}body.tvserit #tActs .sbtn{font-size:16px;padding:10px 20px}
 body.tvmen #toast,body.tvserit:has(#osd.open) #toast{clip-path:inset(100% 0 0 0)!important}
 /* Sorular, şifreler ve hatalar: ortada kutu açılmaz, şerit yukarı doğru genişler (uygulamadayken ekranın altından gelir) */
 body.tvserit{--pan:#1B2125;--pi:#EDF1F3;--ps:#323B41;--pl:#30393F;--p2:#A9B4BA;--p3:#4C575E}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
-body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(16,24,30,.3);transition:opacity .2s,visibility 0s .34s,bottom .24s cubic-bezier(.2,.85,.2,1)}body.tvserit #modal.show{transition:opacity .2s,bottom .24s cubic-bezier(.2,.85,.2,1)}
+body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(16,24,30,.3);transition:opacity .2s,visibility 0s .2s,bottom .18s ease-out}body.tvserit #modal.show{transition:opacity .2s,bottom .18s ease-out}
 body.tvserit.osk #modal{bottom:max(var(--sb,0px),var(--oskh,0px))}
-body.tvserit #modal .mbox{width:100%;max-width:none;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--pan);border-radius:0;box-shadow:none;border-bottom:1px solid var(--pl);padding:26px max(32px,calc(50% - 380px)) 22px;gap:12px;transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.85,.2,1)}body.tvserit #modal.show .mbox{transform:none}
+body.tvserit #modal .mbox{width:100%;max-width:none;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--pan);border-radius:0;box-shadow:none;border-bottom:1px solid var(--pl);padding:26px max(32px,calc(50% - 380px)) 22px;gap:12px;transform:translateY(100%);transition:transform .18s ease-out}body.tvserit #modal.show .mbox{transform:none}
 body.tvserit #modal .mbox b{font-size:20px}body.tvserit #modal .mbox p{font-size:16px}body.tvserit #modal .mbox .tin{font-size:17px;padding-top:11px;padding-bottom:11px}body.tvserit #modal .mbox .row .sbtn{font-size:16px;padding:10px 20px}
-body.tvserit .hint{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);transform:none;height:0;padding:0 32px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:0;background:var(--pan);color:var(--ink);font-size:17px;opacity:1;transition:height .3s cubic-bezier(.2,.85,.2,1)}body.tvserit .hint.show{height:54px}
+body.tvserit .hint{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);transform:none;height:0;padding:0 32px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:0;background:var(--pan);color:var(--ink);font-size:17px;opacity:1;transition:height .18s ease-out}body.tvserit .hint.show{height:54px}
 body.noanim :is(#modal .mbox,.hint,#osd,#toast){transition:none!important}
 body.tvserit[data-theme=acik] #tvc{background:#F1F3F5}
 @media (orientation:portrait){#tv.serit .htv-main{top:auto}#tv.serit .htv-tv{top:calc(8*var(--u));height:calc((100vw - 2*var(--g))*9/16)}}
@@ -228,6 +231,12 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       const c = CAT.get(id); return t(SUB[id] || (c && c.d) || '');
     }
     const appArt = (id) => S.icon(id);
+    // Şerit düzeninde uygulamanın yüzü: resimdeki daire/kare zeminle aynı renkte olduğu için yalnızca işaret görünür
+    const RS = { chess: '#6B4E37', sudoku: '#3272C4', mines: '#868E9B', solitaire: '#23804F', hava: '#0F2A5C', gear: '#2E3138', fotografine: '#0A0A0A', skizze: '#C2417A', maksimumi: '#2563C9', schnell: '#E8572A' }, DL = { videolar: '#3A3F4B', player: '#3A3F4B', nota: '#D9467A', klasor: '#E3A33A', viewer: '#EB7637', editor: '#7A5CC4', pdf: '#C9372C', report: '#1F8A8A' };
+    const face = (id, art) => {
+      const h = art || appArt(id), im = (/assets\/apps\/(\w+)\.svg/.exec(h) || [])[1], c = RS[im] || DL[im] || S.color(im || id), bg = /^#[\da-f]{6}$/i.test(c) ? c : '#3A3F4B', n = parseInt(bg.slice(1), 16), Y = .299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255);
+      return `<span class="htv-yuz${RS[im] ? ' rs' : im ? ' dl' : ''}" style="background:${bg};color:${Y > 186 ? '#14181B' : '#fff'}">${im ? h : S.glyph(id) || h}</span>`;
+    };
     const appTile = (id) => ({ k: 'app', id, n: t(APPS[id].n), art: () => appArt(id), s: () => (S.isInstalled(id) || !APPS[id].store ? appSub(id) : t(CAT.get(id) ? CAT.get(id).d : '')) });
     const need = (id) => !!APPS[id] && !!APPS[id].store && !S.isInstalled(id);
 
@@ -285,11 +294,11 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const main = $('.htv-main'), por = () => innerHeight > innerWidth, cols = () => (lv() ? 1e6 : por() ? 3 : 5), menuAt = () => SEC.length;
     let sig = '';
     function draw(turn) {
-      const k = sec + S.lang() + SEC[sec][1].map(([l, L_]) => l + L_.map((a) => a.k + a.id + a.n + (a.img || '')).join()).join('|'), R = $('.htv-rows');
+      const k = sec + S.lang() + lv() + SEC[sec][1].map(([l, L_]) => l + L_.map((a) => a.k + a.id + a.n + (a.img || '')).join()).join('|'), R = $('.htv-rows');
       if (k === sig && !turn) { lay(true); marks(); return; } // içerik aynıysa ekran yeniden kurulmaz
       sig = k; R.innerHTML = '<div class="htv-sel"></div>'; rows = SEC[sec][1].map(([l, items], r) => {
         const e = document.createElement('div'), G = document.createElement('div'); e.className = 'htv-lab notr'; e.textContent = l; G.className = 'htv-g'; R.append(e, G);
-        const els = items.map((a, n) => { const b = document.createElement('button'); b.className = 'htv-t' + (a.box ? ' box' : '') + (a.vid ? ' vid' : a.img ? ' cv' : ''); b.tabIndex = -1; b.dataset.r = r; b.dataset.n = n; b.setAttribute('aria-label', a.n); b.innerHTML = `<span class="ic"></span><span class="tn notr">${esc(a.n)}</span><span class="run"></span>`; const s = b.firstChild; if (a.img) s.style.backgroundImage = `url("${a.img.replace(/"/g, '%22')}")`; else s.innerHTML = a.vid ? `<video muted preload="metadata" src="${esc(a.vid)}#t=12"></video>` : a.art(); s.insertAdjacentHTML('beforeend', '<span class="pr"></span>'); G.append(b); return b; });
+        const els = items.map((a, n) => { const b = document.createElement('button'); b.className = 'htv-t' + (a.box ? ' box' : '') + (a.vid ? ' vid' : a.img ? ' cv' : ''); b.tabIndex = -1; b.dataset.r = r; b.dataset.n = n; b.setAttribute('aria-label', a.n); b.innerHTML = `<span class="ic"></span><span class="tn notr">${esc(a.n)}</span><span class="run"></span>`; const s = b.firstChild; if (a.img) s.style.backgroundImage = `url("${a.img.replace(/"/g, '%22')}")`; else s.innerHTML = a.vid ? `<video muted preload="metadata" src="${esc(a.vid)}#t=12"></video>` : lv() && a.k === 'app' ? face(a.id, a.art()) : a.art(); s.insertAdjacentHTML('beforeend', '<span class="pr"></span>'); G.append(b); return b; });
         return { lab: e, els, items };
       });
       if (turn) main.scrollTop = main.scrollLeft = 0; lay(true); marks();
@@ -401,8 +410,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function name_() { const c = ch(); if (!c) return; box.querySelector('.ch').textContent = `${chs.i + 1}  ${c.n}`; box.classList.add('name'); clearTimeout(nameT); nameT = setTimeout(() => box.classList.remove('name'), 3000); }
     function chan(d) { const n = chs.L.length; if (n < 2) return; chs.i = (chs.i + d + n) % n; bad = 0; stop(); clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); name_(); info(); }
     function setFull(v) { if (full === v) return; full = v; root.classList.toggle('tam', v); if (v) name_(); else if (dock) dock_(false, true); edge(); cen(); }
-    const boxOk = () => { if (!chs.L.length) TV.chAdd(); else setFull(!full); };
-    box.addEventListener('click', () => { if (busy) return; if (menu || dock) return side_(false); zone = 'tv'; lay(true, true); boxOk(); });
+    const boxOk = (add) => { if (full && add && !chs.L.length) TV.chAdd(); else setFull(!full); }; // kanal yokken: önce tam ekran, orada Tamam ya da yazı liste ekler
+    box.addEventListener('click', (e) => { if (busy) return; if (menu || dock) return side_(false); zone = 'tv'; lay(true, true); boxOk(!!e.target.closest('small')); });
 
     /* ---------- Arkadaki fotoğraf: her gün başka biri, son inenler internetsiz de görünsün diye saklanır ---------- */
     const pdb = new Promise((r) => { try { const q = indexedDB.open('hama-anaekran', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
@@ -443,7 +452,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function dock_(v, now) {
       if (dock === v) return; dock = v; clearTimeout(dockT); const f = S.front();
       if (v) { ptrOff(); const T = f && tileOf(f); if (T) { row = T.r; idx[sec][row] = T.n; } zone = 'grid'; root.classList.toggle('cek', !!f); if (document.fullscreenElement) { dlg.append(root, side); dlg.showModal(); dlg.focus(); } marks(); lay(true); void main.offsetWidth; root.classList.add('acik'); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
-      else { root.classList.remove('acik'); const end = () => { root.classList.remove('cek'); if (dlg.open) { dlg.close(); S.desk.append(root, side); if (S.front() === f && f && !now) S.focusInto(f); } }; if (now || noanim()) end(); else dockT = setTimeout(end, 340); if (full && !f) zone = 'tv'; else zone = 'grid'; lay(true, true); if (f && !now) S.focusInto(f); }
+      else { root.classList.remove('acik'); const end = () => { root.classList.remove('cek'); if (dlg.open) { dlg.close(); S.desk.append(root, side); if (S.front() === f && f && !now) S.focusInto(f); } }; if (now || noanim()) end(); else dockT = setTimeout(end, 200); if (full && !f) zone = 'tv'; else zone = 'grid'; lay(true, true); if (f && !now) S.focusInto(f); }
       edge(); cen();
     }
     { let y0 = null; notch.addEventListener('pointerdown', (e) => { y0 = e.clientY; notch.setPointerCapture(e.pointerId); }); notch.addEventListener('pointermove', (e) => { if (y0 !== null && y0 - e.clientY > 24) { y0 = null; dock_(true); } }); notch.addEventListener('pointerup', () => { if (y0 !== null) { y0 = null; dock_(true); } }); }
@@ -457,18 +466,21 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function tileOf(id) { for (const [r, R] of rows.entries()) for (const [n, a] of R.items.entries()) if ((a.k === 'app' && a.id === id) || (id === 'player' && a.id === lastVid)) return { r, n, e: R.els[n], a }; return null; }
     function rectOf(id) { const f = geo(), T = tileOf(id), b = T && T.e.getBoundingClientRect(), i = b && T.e.querySelector('.ic').getBoundingClientRect(), v = main.getBoundingClientRect(); return b && b.width && b.bottom > v.top + 20 && b.top < v.bottom - 20 ? { left: b.left, top: b.top, width: b.width, height: b.height, i } : { left: f.w / 2 - 90, top: f.h / 2 - 90, width: 180, height: 180, i: { left: f.w / 2 - 50, top: f.h / 2 - 50, width: 100, height: 100 } }; }
     function frames(b) { const f = geo(), i = b.i, k = Math.min(i.width, i.height) / f.M; return [{ transform: `translate(${i.left + (i.width - f.M * k) / 2}px,${i.top + (i.height - f.M * k) / 2}px) scale(${k})` }, { transform: `translate(${f.x}px,${f.y}px)` }]; }
-    function clips(b) { const f = geo(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px round 10px)`, backgroundColor: bgOf()[1] }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: lv() && st.theme !== 'koyu' ? '#F1F3F5' : '#1C2125' }]; }
-    function fill(id) { const f = geo(); inner.innerHTML = appArt(id); inner.style.width = inner.style.height = f.M + 'px'; cov.style.visibility = 'visible'; cov.style.opacity = 1; cov.getAnimations().forEach((a) => a.cancel()); }
+    function clips(b) { const f = geo(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px round 4px)`, backgroundColor: bgOf()[1] }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: lv() && st.theme !== 'koyu' ? '#F1F3F5' : '#1C2125' }]; }
+    function fill(id) { const f = geo(); inner.innerHTML = lv() ? face(id) : appArt(id); inner.style.width = inner.style.height = f.M + 'px'; cov.style.visibility = 'visible'; cov.style.opacity = 1; cov.getAnimations().forEach((a) => a.cancel()); }
     const EASE = 'cubic-bezier(.2,.85,.2,1)';
+    function flat() { const f = geo(); inner.getAnimations().forEach((a) => a.cancel()); inner.style.transform = `translate(${f.x}px,${f.y}px) scale(.5)`; cov.style.backgroundColor = st.theme !== 'koyu' ? '#F1F3F5' : '#1C2125'; }
     // Kutu büyür ve ekranı örter; pencere hazır olunca örtü kalkar
     TV.cover = (id) => {
       if (!TV.on || S.front() === id || covId === id) return; fullOut(); setFull(false); stop(); use(id); if (dock) dock_(false, true); side_(false); if (noanim()) return; S.osk.hide(); ringTo(null); covId = id; busy = 1; const b = rectOf(id); fill(id); document.body.classList.add('tvgrow'); const o = { duration: 440, easing: EASE, fill: 'both' };
-      inner.animate(frames(b), o); const a = cov.animate(clips(b), o);
+      // Şerit düzeninde kutu büyümez: düz zemin ve ortada duran ikon kısa sürede belirir
+      if (lv()) flat(); else inner.animate(frames(b), o); const a = lv() ? cov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: 'both' }) : cov.animate(clips(b), o);
       const w = () => S.wins()[id], rdy = new Promise((r) => { const t0 = performance.now(); (function f() { const e = w(); if (!e) { if (performance.now() - t0 > 900) return r(); return setTimeout(f, 40); } const wv = e.querySelector('webview[data-src]'); if (wv && !wv.getAttribute('src')) { wv.addEventListener('dom-ready', () => setTimeout(r, 60), { once: true }); return setTimeout(r, 1800); } Promise.race([e._ready || 0, new Promise((x) => setTimeout(x, 900))]).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(r))); })(); });
       const grown = a.finished.catch(() => {}).then(() => document.body.classList.remove('tvgrow'));
       Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; cov.style.visibility = 'hidden'; } }); edge(); cen(); });
     };
     function shrink(id, done) {
+      if (lv()) { busy = 1; cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' }).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { cov.style.visibility = 'hidden'; cov.getAnimations().forEach((a) => a.cancel()); } done && done(); }); return; }
       const b = rectOf(id), o = { duration: 380, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' }; busy = 1; inner.getAnimations().forEach((a) => a.cancel()); inner.animate(frames(b).reverse(), o);
       cov.animate(clips(b).reverse(), o).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { cov.style.visibility = 'hidden'; cov.getAnimations().forEach((a) => a.cancel()); } done && done(); });
     }
@@ -477,8 +489,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       const w = id && S.win(id) || shut, H = !!(w && w.isConnected); if (noanim() || !H) { back(); return; }
       covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); cov.style.visibility = 'hidden'; busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
       // Uygulama küçülüp ana ekrandaki kendi yerine girer. Yol boyunca donuktur; yalnızca yerine varırken kaybolur.
-      const f = geo(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${10 * q / (1 + (k - 1) * q)}px)`;
-      w.style.transformOrigin = '0 0'; const a = w.animate([{ transform: 'none', clipPath: cl(0), opacity: 1 }, { transform: at(.8), clipPath: cl(.8), opacity: 1, offset: .55 }, { transform: T, clipPath: cl(1), opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' });
+      const f = geo(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${4 * q / (1 + (k - 1) * q)}px)`;
+      w.style.transformOrigin = '0 0'; const a = lv() ? w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'both' }) : w.animate([{ transform: 'none', clipPath: cl(0), opacity: 1 }, { transform: at(.8), clipPath: cl(.8), opacity: 1, offset: .55 }, { transform: T, clipPath: cl(1), opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' });
       a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); edge(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
     }
     // Pencere arka planda açık kalır; kutusunun köşesindeki beyaz üçgen bunu gösterir
@@ -542,7 +554,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     };
     let tick = 0, offMu = null;
     // Ekran koruyucudan dönüş: ana ekran hafifçe yerine oturur
-    TV.wake = () => { if (TV.on && !S.front() && !noanim()) root.animate([{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 420, easing: EASE }); };
+    TV.wake = () => { if (TV.on && !lv() && !S.front() && !noanim()) root.animate([{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 420, easing: EASE }); };
     // Ayarlar > Özelleştirme: arka plan seçimi
     TV.bgs = [['uyg', 'Uygulamaya göre'], ['dalga', 'Dalga'], ['tepe', 'Tepeler'], ['halka', 'Halkalar']]; TV.bg = () => bgDraw(); TV.bgNow = () => (BG[st.tvBg] ? st.tvBg : 'uyg');
     TV.bgArt = (k) => (k === 'uyg' ? `<svg viewBox="0 0 128 72" aria-hidden="true">${['files', 'browser', 'calc', 'music'].map((id, n) => `<g transform="translate(${n * 32})" color="#fff"><rect width="32.5" height="72" fill="${shade(S.color(id))[0]}"/><g transform="translate(6 26) scale(.84)" opacity=".5">${S.glyph(id).replace('<svg ', '<svg width="24" height="24" ')}</g></g>`).join('')}</svg>` : `<svg viewBox="0 0 128 72" aria-hidden="true"><rect width="128" height="72" fill="${BG[k][0]}"/>${BG[k][3]}</svg>`);
@@ -557,7 +569,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (full && !dock && (k === 'back' || k === 'home')) return setFull(false);
       if (dock && k === 'home') { dock_(false, true); setFull(false); return TV.home(); }
       if (lv() && zone === 'grid' && (k === 'lb' || k === 'rb')) { idx[sec][row] = Math.max(0, Math.min(rows[row].items.length - 1, idx[sec][row] + (k === 'lb' ? -7 : 7))); return lay(); }
-      ({ left: () => mv(-1, 0), right: () => mv(1, 0), up: () => mv(0, -1), down: () => mv(0, 1), ok: () => (zone === 'dots' ? side_(true) : zone === 'tv' ? boxOk() : zone === 'grid' ? open() : nf === menuAt() ? side_(true) : toGrid()), back: () => { if (zone === 'tv' || zone === 'dots') toGrid(); else if (lv()) { idx[sec][row] = 0; lay(); } else if (zone === 'grid') toNav(); }, lb: () => go(sec - 1), rb: () => go(sec + 1), kill: () => zone === 'grid' && kill() }[k] || (() => {}))();
+      ({ left: () => mv(-1, 0), right: () => mv(1, 0), up: () => mv(0, -1), down: () => mv(0, 1), ok: () => (zone === 'dots' ? side_(true) : zone === 'tv' ? boxOk(true) : zone === 'grid' ? open() : nf === menuAt() ? side_(true) : toGrid()), back: () => { if (zone === 'tv' || zone === 'dots') toGrid(); else if (lv()) { idx[sec][row] = 0; lay(); } else if (zone === 'grid') toNav(); }, lb: () => go(sec - 1), rb: () => go(sec + 1), kill: () => zone === 'grid' && kill() }[k] || (() => {}))();
     }
     const KM = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', Delete: 'kill', ContextMenu: 'menu', m: 'menu', M: 'menu', q: 'lb', Q: 'lb', e: 'rb', E: 'rb', PageUp: 'lb', PageDown: 'rb' };
     const DIR = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -570,40 +582,27 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const hasKb = () => typed || st.bat != null, typing = () => S.typing();
     // Çerçeve bir süre yerinden oynamazsa yavaşça kaybolur; tuşa basılınca animasyonsuz geri gelir
     let idleT = 0; function awake() {
-      if (ring.classList.contains('idle')) { ring.classList.add('now'); ring.classList.remove('idle'); if (tgt) grow(tgt, 0); requestAnimationFrame(() => requestAnimationFrame(() => ring.classList.remove('now'))); }
-      clearTimeout(idleT); idleT = setTimeout(() => { ring.classList.add('idle'); grow(null, 500); }, 4000);
-    }
-    // Seçili öğe hafifçe büyür. Kaydırma çubuğu çıkarmasın diye içinde durduğu kutudan taşmaz.
-    let big = null; const scaleOf = (e) => parseFloat(getComputedStyle(e).scale) || 1;
-    const bare = (e) => { const b = e.getBoundingClientRect(), k = scaleOf(e), w = b.width / k, h = b.height / k; return { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, width: w, height: h }; };
-    function factor(e) {
-      const b = bare(e); let x = Math.min(b.left, innerWidth - b.left - b.width), y = Math.min(b.top, innerHeight - b.top - b.height);
-      for (let q = e.parentElement; q && q !== document.body; q = q.parentElement) if (getComputedStyle(q).overflowX !== 'visible') { const a = q.getBoundingClientRect(); x = Math.min(x, b.left - a.left, a.left + q.clientWidth - b.left - b.width); y = Math.min(y, b.top - a.top, a.bottom - b.top - b.height); }
-      const m = Math.max(b.width, b.height); return m > 170 ? 1 : 1 + Math.max(0, Math.min(.07, 2 * x / b.width, 2 * y / b.height));
-    }
-    function grow(e, ms) {
-      if (big === e && ms === undefined) return; const T = document.body.classList.contains('noanim') || ms === 0 ? 'none' : `scale ${ms || 160}ms cubic-bezier(.2,.85,.2,1)`;
-      if (big && big !== e) { const o = big; o.style.transition = T; o.style.scale = ''; setTimeout(() => { if (big !== o) o.style.transition = ''; }, (ms || 160) + 60); }
-      big = e; if (e) { e.style.transition = T; e.style.scale = factor(e).toFixed(4); }
+      if (ring.classList.contains('idle')) { ring.classList.add('now'); ring.classList.remove('idle'); requestAnimationFrame(() => requestAnimationFrame(() => ring.classList.remove('now'))); }
+      clearTimeout(idleT); idleT = setTimeout(() => { ring.classList.add('idle'); }, 4000);
     }
     function tone() { let c = null; for (let q = tgt.parentElement; q; q = q.parentElement) { const t = getComputedStyle(q).backgroundColor, m = t.match(/[\d.]+/g); if (m && /^color\(/.test(t)) for (let i = 0; i < 3; i++) m[i] *= 255; if (m && /^okl|^la?[bc]h?\(/.test(t)) m[0] = m[1] = m[2] = m[0] * (/^okl/.test(t) ? 255 : 2.55); if (m && (m[3] === undefined || +m[3] > .5)) { c = m; break; } } ring.classList.toggle('acik', !!c && .3 * c[0] + .59 * c[1] + .11 * c[2] > 140); }
     const okEl = (e) => { if (!e.isConnected || e.disabled || e.closest('[inert]')) return false; const b = e.getBoundingClientRect(); return b.width > 5 && b.height > 5 && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !(e.matches('[tabindex]:not(button,a,input,select,textarea,.frow,.sd-c)') && b.width * b.height > innerWidth * innerHeight * .4); };
     const cands = () => { const z = S.scope(); return z ? [...z.querySelectorAll(z.id === 'osk' ? '.ok' : SEL)].filter(okEl) : []; };
-    function ringTo(e) { if (e && e !== tgt) awake(); document.body.classList.toggle('tvn', !!e); tgt = e; tz = S.scope(); if (!e) { grow(null); ring.style.display = 'none'; clearInterval(fT); fT = 0; return; } reveal(e); tone(); grow(e); place_(); if (!fT) fT = setInterval(track, 160); }
+    function ringTo(e) { if (e && e !== tgt) awake(); document.body.classList.toggle('tvn', !!e); tgt = e; tz = S.scope(); if (!e) { ring.style.display = 'none'; clearInterval(fT); fT = 0; return; } reveal(e); tone(); place_(); if (!fT) fT = setInterval(track, 160); }
     // Yalnızca kaydırılabilen kutular kayar; scrollIntoView gizli taşan sayfayı da kaydırıyordu
     function reveal(e) { for (let q = e.parentElement; q && q !== document.body; q = q.parentElement) { const c = getComputedStyle(q), b = e.getBoundingClientRect(), a = q.getBoundingClientRect(); if (/auto|scroll/.test(c.overflowY) && q.scrollHeight > q.clientHeight) q.scrollTop += b.top < a.top + 12 ? b.top - a.top - 12 : b.bottom > a.bottom - 12 ? b.bottom - a.bottom + 12 : 0; if (/auto|scroll/.test(c.overflowX) && q.scrollWidth > q.clientWidth) q.scrollLeft += b.left < a.left + 8 ? b.left - a.left - 8 : b.right > a.right - 8 ? b.right - a.right + 8 : 0; } }
     // Pencere (iletişim kutusu, hızlı menü) kapanınca seçim eski yerine döner
     const mem = new WeakMap();
     function back_(L, z) { const b = z.id !== 'modal' && z.id !== 'osk' && mem.get(z); if (!b || !tz || tz.id !== 'modal') return first(L, z); const x = b.left + b.width / 2, y = b.top + b.height / 2; return L.reduce((m, e) => (far(e, x, y) < far(m, x, y) ? e : m)); }
     function place_() {
-      const b = bare(tgt), k = parseFloat(tgt.style.scale) || 1, w = b.width * k, h = b.height * k, x = b.left - (w - b.width) / 2, y = b.top - (h - b.height) / 2, was = ring.style.display === 'block'; tr = b; mem.set(tz, b); if (!was) { ring.style.transition = 'none'; ring.style.display = 'block'; }
-      ring.style.borderRadius = getComputedStyle(tgt).borderRadius === '0px' ? '6px' : getComputedStyle(tgt).borderRadius; ring.style.width = w + 'px'; ring.style.height = h + 'px'; ring.style.transform = `translate(${x}px,${y}px)`; if (!was) { void ring.offsetWidth; ring.style.transition = ''; }
+      const b = tgt.getBoundingClientRect(), w = b.width, h = b.height, x = b.left, y = b.top, was = ring.style.display === 'block'; tr = b; mem.set(tz, b); if (!was) { ring.style.transition = 'none'; ring.style.display = 'block'; }
+      ring.style.borderRadius = getComputedStyle(tgt).borderRadius === '0px' ? '4px' : getComputedStyle(tgt).borderRadius; ring.style.width = w + 'px'; ring.style.height = h + 'px'; ring.style.transform = `translate(${x}px,${y}px)`; if (!was) { void ring.offsetWidth; ring.style.transition = ''; }
     }
     // Ekran yenilenince (Ayarlar gibi) çerçeve aynı yerdeki yeni düğmeye geçer
     function track() {
       const z = S.scope(); if (!z || !tgt) return ringTo(null); if (z !== tz) { const L = cands(); return ringTo(L.length ? back_(L, z) : null); }
       if (!okEl(tgt)) { const L = cands(), x = tr.left + tr.width / 2, y = tr.top + tr.height / 2; L.sort((a, b) => far(a, x, y) - far(b, x, y)); return ringTo(L[0] || null); }
-      const b = bare(tgt); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > .6)) place_();
+      const b = tgt.getBoundingClientRect(); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > .6)) place_();
     }
     const far = (e, x, y) => { const b = e.getBoundingClientRect(); return Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y); };
     function first(L, z) { const a = document.activeElement; if (z.id === 'osk') return L.find((e) => e.dataset.k === 'g') || L[Math.floor(L.length / 2)]; if (L.includes(a)) return a; const M = L.filter((e) => !e.closest('.wt')); return (M.length ? M : L).reduce((m, e) => { const p = e.getBoundingClientRect(), q = m.getBoundingClientRect(); return p.top < q.top - 8 || (Math.abs(p.top - q.top) <= 8 && p.left < q.left) ? e : m; }); }

@@ -33,7 +33,7 @@
 .ck-dlg h3{margin:0 0 14px;font-size:18px;font-weight:500}
 .ck-time{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 16px}
 .ck-num{display:flex;flex-direction:column;align-items:center}
-.ck-num button{width:64px;height:28px;border:0;border-radius:10px;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.7}
+.ck-num button{width:64px;height:28px;border:0;border-radius:4px;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.7}
 .ck-num button:hover{background:var(--w-field);opacity:1}.ck-num button svg{width:18px;height:18px}
 .ck-num input{width:84px;height:68px;border:0;border-radius:var(--r);background:var(--w-field);color:inherit;font:inherit;font-size:44px;font-weight:300;text-align:center;font-variant-numeric:tabular-nums;outline:none}
 .ck-num input:focus{box-shadow:inset 0 0 0 2px var(--fill)}

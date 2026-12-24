@@ -5,18 +5,18 @@
   const CSS = `
 .tm{height:100%;display:flex;flex-direction:column;background:#171b1e;color:#e6e9eb}
 .tm-tabs{display:flex;align-items:center;gap:2px;height:36px;padding:0 6px;flex:none;background:#1d2225;overflow-x:auto;scrollbar-width:none}
-.tm-tab{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 12px;border:0;border-radius:5px;background:none;color:#b9b2c6;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .14s,color .14s}
+.tm-tab{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 12px;border:0;border-radius:3px;background:none;color:#b9b2c6;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .14s,color .14s}
 .tm-tab:hover{background:#2a2534;color:#e6e9eb}.tm-tab.on{background:#35303f;color:#fff}
 .tm-x{width:20px;height:20px;display:grid;place-items:center;border-radius:4px;opacity:.7}.tm-x:hover{background:#ffffff1f;opacity:1}
 .tm-x svg{width:12px;height:12px}
-.tm-add{width:28px;height:28px;flex:none;border:0;border-radius:5px;background:none;color:#b9b2c6;display:grid;place-items:center;cursor:pointer}.tm-add:hover{background:#2a2534;color:#fff}
+.tm-add{width:28px;height:28px;flex:none;border:0;border-radius:3px;background:none;color:#b9b2c6;display:grid;place-items:center;cursor:pointer}.tm-add:hover{background:#2a2534;color:#fff}
 .tm-add svg{width:16px;height:16px}
 .tm-body{flex:1;min-height:0;position:relative}
 .tm-pane{position:absolute;inset:0;padding:10px 4px 6px 12px;visibility:hidden}.tm-pane.on{visibility:visible}
 .tm-pane .xterm{height:100%}.tm-pane .xterm-viewport{background:transparent!important}
 .tm-pane .xterm-viewport{scrollbar-color:#ffffff2e transparent}
 .tm-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-size:14px;color:#cfc8db}
-.tm-msg button{height:34px;padding:0 18px;border:0;border-radius:6px;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer}`;
+.tm-msg button{height:34px;padding:0 18px;border:0;border-radius:3px;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer}`;
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   const THEME = { background: '#171b1e', foreground: '#e6e9eb', cursor: '#e6e9eb', cursorAccent: '#171b1e', selectionBackground: '#46525a',

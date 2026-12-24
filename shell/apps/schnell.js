@@ -5,22 +5,22 @@
 body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{width:44px;height:44px}body.tablet .sch-dtabs button{padding:11px 16px}
 .sch{display:flex;height:100%;background:var(--w-bg);color:var(--w-fg);font-size:14px}
 .sch-side{width:196px;flex:none;background:var(--w-side);padding:14px 10px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--w-line)}
-.sch-side button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-align:left;color:var(--w-fg)}
+.sch-side button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:4px;text-align:left;color:var(--w-fg)}
 .sch-side button:hover{background:color-mix(in srgb,var(--btn) 12%,transparent)}
 .sch-side button.on{background:var(--btn);color:var(--btn-fg)}
 .sch-side svg{width:18px;height:18px;flex:none}
 .sch-side button b{font-weight:400;flex:1}.sch-side button small{opacity:.75;font-size:12px;min-width:18px;text-align:right}
 .sch-side .sp{flex:1}
-.sch-speed{padding:12px;border-radius:10px;background:var(--w-card);border:1px solid var(--w-line);display:grid;gap:6px;font-size:13px}
+.sch-speed{padding:12px;border-radius:4px;background:var(--w-card);border:1px solid var(--w-line);display:grid;gap:6px;font-size:13px}
 .sch-speed div{display:flex;justify-content:space-between}.sch-speed span{opacity:.7}
 .sch-main{flex:1;display:flex;flex-direction:column;min-width:0}
 .sch-bar{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--w-line);background:var(--w-bar)}
 .sch-bar .sp{flex:1}
 .sch-bar .sbtn{display:flex;align-items:center;gap:7px}.sch-bar svg{width:17px;height:17px}
 .sch-list{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.sch-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--w-card);border:1px solid var(--w-line);cursor:default}
+.sch-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:4px;background:var(--w-card);border:1px solid var(--w-line);cursor:default}
 .sch-row.sel{border-color:var(--btn);box-shadow:0 0 0 1px var(--btn) inset}
-.sch-ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,#F26B3A 16%,var(--w-card));color:#E0592A}
+.sch-ic{width:40px;height:40px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,#F26B3A 16%,var(--w-card));color:#E0592A}
 .sch-ic svg{width:22px;height:22px}
 .sch-row.st-seeding .sch-ic,.sch-row.st-complete .sch-ic{background:color-mix(in srgb,#2B9A66 16%,var(--w-card));color:#2B9A66}
 .sch-row.st-error .sch-ic{background:color-mix(in srgb,#D9463A 16%,var(--w-card));color:#D9463A}
@@ -33,11 +33,11 @@ body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{widt
 .sch-row.st-error .sch-pb i{background:#D9463A}
 .sch-info{font-size:12.5px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sch-acts{display:flex;gap:4px}
-.sch-acts button{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--w-ic)}
+.sch-acts button{width:34px;height:34px;border-radius:4px;display:grid;place-items:center;color:var(--w-ic)}
 .sch-acts button:hover{background:var(--w-field)}.sch-acts svg{width:18px;height:18px}
 .sch-det{border-top:1px solid var(--w-line);background:var(--w-card);max-height:42%;display:flex;flex-direction:column}
 .sch-det .sch-dtabs{display:flex;gap:4px;padding:8px 14px 0}
-.sch-det .sch-dtabs button{padding:7px 12px;border-radius:8px 8px 0 0;opacity:.7}.sch-det .sch-dtabs button.on{opacity:1;background:var(--w-bg);font-weight:500}
+.sch-det .sch-dtabs button{padding:7px 12px;border-radius:4px 4px 0 0;opacity:.7}.sch-det .sch-dtabs button.on{opacity:1;background:var(--w-bg);font-weight:500}
 .sch-det .dbody{overflow:auto;padding:10px 16px 14px;background:var(--w-bg);flex:1;font-size:13px}
 .sch-det table{width:100%;border-collapse:collapse}.sch-det td,.sch-det th{padding:6px 8px;text-align:left;border-bottom:1px solid var(--w-line)}
 .sch-det th{font-weight:500;opacity:.7;font-size:12px}.sch-det td.n{text-align:right;white-space:nowrap}

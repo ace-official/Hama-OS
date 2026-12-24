@@ -26,10 +26,10 @@
 .ph-conv{flex:1;min-height:0;display:flex;flex-direction:column}
 .ph-ch{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;flex:none}
 .ph-ch b{flex:1;font-weight:500;font-size:16px}
-.ph-ib{width:36px;height:36px;border-radius:10px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.ph-ib{width:36px;height:36px;border-radius:4px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
 .ph-ib:hover{background:var(--w-field)}.ph-ib svg{width:19px;height:19px}
 .ph-msgs{flex:1;min-height:0;overflow:auto;padding:6px 18px 12px;display:flex;flex-direction:column;gap:6px}
-.ph-m{max-width:78%;padding:9px 13px;border-radius:10px;background:var(--w-card);white-space:pre-wrap;word-break:break-word;line-height:1.4;align-self:flex-start;position:relative}
+.ph-m{max-width:78%;padding:9px 13px;border-radius:4px;background:var(--w-card);white-space:pre-wrap;word-break:break-word;line-height:1.4;align-self:flex-start;position:relative}
 .ph-m.out{align-self:flex-end;background:var(--fill);color:var(--fill-fg)}
 .ph-m small{display:block;font-size:11px;opacity:.65;margin-top:3px}
 .ph-m.fail{outline:1.5px solid #D9534F}
@@ -38,7 +38,7 @@
 .ph-comp textarea{flex:1;min-height:40px;max-height:140px;resize:none;border-radius:var(--r);border:0;background:var(--w-field);color:inherit;font:inherit;padding:10px 14px;outline:none}
 .ph-comp .ph-btn{height:40px;border-radius:var(--r)}
 .ph-to{display:flex;gap:8px;align-items:center;padding:0 16px 8px;flex:none}
-.ph-to input,.ph-in{flex:1;height:38px;border-radius:10px;border:0;background:var(--w-field);color:inherit;font:inherit;padding:0 12px;outline:none;min-width:0}
+.ph-to input,.ph-in{flex:1;height:38px;border-radius:4px;border:0;background:var(--w-field);color:inherit;font:inherit;padding:0 12px;outline:none;min-width:0}
 .ph-dial{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 22px 22px}
 .ph-num{font-size:30px;font-weight:400;min-height:42px;text-align:center;letter-spacing:.04em;width:100%;border:0;background:none;color:inherit;font-family:inherit;outline:none}
 .ph-keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px}

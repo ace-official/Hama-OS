@@ -342,36 +342,23 @@ if (!TVPAGE) {
     if (!box) {
       box = document.createElement('div'); box.setAttribute('popover', 'manual'); box.setAttribute('aria-hidden', 'true');
       const s = box.attachShadow({ mode: 'closed' }); ring = document.createElement('div'); s.append(ring);
-      Object.assign(ring.style, { position: 'absolute', left: '0', top: '0', borderRadius: '8px', transition: 'transform .13s cubic-bezier(.2,.85,.2,1),width .13s cubic-bezier(.2,.85,.2,1),height .13s cubic-bezier(.2,.85,.2,1),opacity .6s' });
+      Object.assign(ring.style, { position: 'absolute', left: '0', top: '0', borderRadius: '4px', transition: 'transform .13s cubic-bezier(.2,.85,.2,1),width .13s cubic-bezier(.2,.85,.2,1),height .13s cubic-bezier(.2,.85,.2,1),opacity .6s' });
       const I = { position: 'fixed', inset: '0', width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none', margin: '0', padding: '0', border: '0', background: 'transparent', 'pointer-events': 'none', overflow: 'hidden', 'z-index': '2147483647', transform: 'none', opacity: '1' };
       for (const k in I) box.style.setProperty(k, I[k], 'important');
     }
     if (!box.isConnected) document.documentElement.append(box);
     const was = tgt && box._on; tgt = e; miss = 0;
     try { if (box.matches(':popover-open')) { if (!was || modal() !== box._m) { box.hidePopover(); box.showPopover(); } } else box.showPopover(); } catch { /* eski sayfa */ }
-    box._m = modal(); box._on = true; box.style.setProperty('display', 'block', 'important'); vis = gut(e); tone(e); grow(vis); place(!was); follow();
+    box._m = modal(); box._on = true; box.style.setProperty('display', 'block', 'important'); vis = gut(e); tone(e); place(!was); follow();
     if (!timer) timer = setInterval(track, 200); awake();
   }
   // Bir süre yerinden oynamazsa yavaşça kaybolur; tuşa basılınca animasyonsuz geri gelir
   let idle = 0, faded = false;
-  function awake() { if (!ring) return; if (faded) { faded = false; if (vis) grow(vis, 0); ring.style.transitionDuration = '0s'; ring.style.opacity = '1'; void ring.offsetWidth; requestAnimationFrame(() => { ring.style.transitionDuration = ''; }); } clearTimeout(idle); idle = setTimeout(() => { if (!box || !box._on) return; faded = true; ring.style.opacity = '0'; grow(null, 500); }, 4000); }
-  function ringOff() { grow(null); if (box) { box._on = false; box.style.setProperty('display', 'none', 'important'); } clearInterval(timer); timer = 0; }
-  // Seçili öğe hafifçe büyür; içinde durduğu kutudan taşmaz ki sayfada kaydırma çubuğu çıkmasın
-  let vis = null, bigE = null, bigT = '';
-  // Satır içi bağlantı büyütülemez; içinde resim ya da kutu varsa o büyür
+  function awake() { if (!ring) return; if (faded) { faded = false; ring.style.transitionDuration = '0s'; ring.style.opacity = '1'; void ring.offsetWidth; requestAnimationFrame(() => { ring.style.transitionDuration = ''; }); } clearTimeout(idle); idle = setTimeout(() => { if (!box || !box._on) return; faded = true; ring.style.opacity = '0'; }, 4000); }
+  function ringOff() { if (box) { box._on = false; box.style.setProperty('display', 'none', 'important'); } clearInterval(timer); timer = 0; }
+  // Satır içi bağlantının içinde resim ya da kutu varsa çerçeve onu sarar
+  let vis = null;
   const gut = (e) => { const c = e.firstElementChild; return getComputedStyle(e).display === 'inline' && c && (/^(IMG|PICTURE|VIDEO|SVG)$/i.test(c.tagName) || getComputedStyle(c).display !== 'inline') && c.getBoundingClientRect().height > 20 ? c : e; };
-  const scaleOf = (e) => parseFloat(getComputedStyle(e).scale) || 1;
-  function bare(e) { const b = rect(e), k = e === bigE ? scaleOf(e) : 1, w = b.width / k, h = b.height / k, l = b.left + (b.width - w) / 2, t = b.top + (b.height - h) / 2; return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h }; }
-  function factor(e) {
-    if (/^(IFRAME|CANVAS)$/.test(e.tagName) || (getComputedStyle(e).display === 'inline' && e.tagName !== 'IMG')) return 1; const b = bare(e), W = document.documentElement.clientWidth; let x = Math.min(b.left, W - b.right), y = 1e4;
-    for (let q = up1(e); q && q !== document.body && q !== document.documentElement; q = up1(q)) if (getComputedStyle(q).overflowX !== 'visible') { const a = q.getBoundingClientRect(); x = Math.min(x, b.left - a.left, a.left + q.clientWidth - b.right); y = Math.min(y, b.top - a.top, a.bottom - b.bottom); }
-    const m = Math.max(b.width, b.height); return 1 + Math.max(0, Math.min(0.12, 16 / m, (2 * x) / b.width, (2 * y) / b.height));
-  }
-  function grow(e, ms) {
-    if (bigE === e && ms === undefined) return; const T = still.matches || ms === 0 ? 'none' : `scale ${ms || 150}ms cubic-bezier(.2,.85,.2,1)`;
-    if (bigE && bigE !== e) { const o = bigE, was = bigT; o.style.transition = T; o.style.scale = ''; setTimeout(() => { if (bigE !== o) { o.style.transition = was; if (!o.getAttribute('style')) o.removeAttribute('style'); } }, (ms || 150) + 60); }
-    if (e && bigE !== e) bigT = e.style.transition; bigE = e; if (e) { e.style.transition = T; e.style.scale = factor(e).toFixed(4); }
-  }
   // Açık renkli sayfada koyu, koyu sayfada açık tonla belirginleşir
   function tone(e) {
     let q = e.matches('a,video,iframe,canvas') ? e : up1(e), c = null; for (; q; q = up1(q)) { const m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/.exec(getComputedStyle(q).backgroundColor); if (m && (m[4] === undefined || +m[4] > 0.5)) { c = m; break; } }
@@ -379,13 +366,13 @@ if (!TVPAGE) {
     ring.style.background = light && !img ? 'rgba(20,24,27,.13)' : 'rgba(255,255,255,.17)'; ring.style.boxShadow = light ? '0 6px 22px rgba(20,24,27,.45)' : '0 6px 22px rgba(0,0,0,.6)';
   }
   function place(jump) {
-    const b = tr = bare(vis), k = vis === bigE ? parseFloat(vis.style.scale) || 1 : 1, p = getComputedStyle(vis).display === 'inline' && vis.tagName !== 'IMG' ? 4 : 0, w = b.width * k + p * 2, h = b.height * k + p * 2, l = b.left - (w - b.width) / 2, t = b.top - (h - b.height) / 2;
+    const b = tr = rect(vis), p = getComputedStyle(vis).display === 'inline' && vis.tagName !== 'IMG' ? 4 : 0, w = b.width + p * 2, h = b.height + p * 2, l = b.left - (w - b.width) / 2, t = b.top - (h - b.height) / 2;
     if (jump) ring.style.transitionDuration = '0s';
-    ring.style.width = w + 'px'; ring.style.height = h + 'px'; ring.style.transform = `translate(${l}px,${t}px)`; const q = getComputedStyle(vis).borderRadius; ring.style.borderRadius = q && !/^0px/.test(q) ? q : '6px';
+    ring.style.width = w + 'px'; ring.style.height = h + 'px'; ring.style.transform = `translate(${l}px,${t}px)`; const q = getComputedStyle(vis).borderRadius; ring.style.borderRadius = q && !/^0px/.test(q) ? q : '4px';
     if (jump) { void ring.offsetWidth; if (!faded) ring.style.transitionDuration = ''; }
   }
   // Sayfa kayarken çerçeve öğeyle birlikte gider
-  function follow() { cancelAnimationFrame(raf); const t0 = performance.now(); const f = () => { if (!box || !box._on || !tgt || !tgt.isConnected) return; if (!vis.isConnected) { vis = gut(tgt); grow(vis); } const b = bare(vis); if (Math.abs(b.left - tr.left) > 0.5 || Math.abs(b.top - tr.top) > 0.5) place(true); if (performance.now() - t0 < 700) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
+  function follow() { cancelAnimationFrame(raf); const t0 = performance.now(); const f = () => { if (!box || !box._on || !tgt || !tgt.isConnected) return; if (!vis.isConnected) { vis = gut(tgt); } const b = rect(vis); if (Math.abs(b.left - tr.left) > 0.5 || Math.abs(b.top - tr.top) > 0.5) place(true); if (performance.now() - t0 < 700) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
   addEventListener('scroll', () => { if (box && box._on) follow(); }, { capture: true, passive: true });
   const dist = (b, x, y) => Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y);
   // Sayfa yenilenince (liste değişince) çerçeve aynı yerdeki yeni öğeye geçer
@@ -393,7 +380,7 @@ if (!TVPAGE) {
     if (!box || !box._on) return; if (document.fullscreenElement) return ringOff();
     const m = modal(); if (m && tgt && !has(m, tgt)) { const f = first(cands()); if (f) return ringOn(f); }
     // Üstüne pencere açıldıysa seçim onun içine geçer (dialog diye işaretlenmemiş olsa da)
-    if (tgt && ok(tgt) && !covered(tgt, rect(tgt))) { miss = 0; if (!vis.isConnected) { vis = gut(tgt); grow(vis); } const b = bare(vis); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > 0.6)) place(false); return; }
+    if (tgt && ok(tgt) && !covered(tgt, rect(tgt))) { miss = 0; if (!vis.isConnected) { vis = gut(tgt); } const b = rect(vis); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > 0.6)) place(false); return; }
     if (++miss < 2) return; const x = tr.left + tr.width / 2, y = tr.top + tr.height / 2, L = cands().filter((c) => c.b.bottom > 0 && c.b.top < innerHeight).sort((a, b) => dist(a.b, x, y) - dist(b.b, x, y));
     if (L[0]) ringOn(L[0].e); else { tgt = null; ringOff(); }
   }
