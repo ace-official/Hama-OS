@@ -994,6 +994,9 @@ function permPut(o, k, v) {
 // Gizli sekme: bellekteki ayrı oturum. Kararları diske yazılmaz, kayıtlı "izin ver" geçmez; bildirim hep kapalıdır.
 const PRIV = 'gizli';
 const privSes = () => session.fromPartition(PRIV);
+// Televizyon arayüzlü uygulamaların (shell/index.html TVAPP) oturumu tarayıcıdan ayrıdır: tarayıcıdaki hesabın çerezleri
+// ve service worker'ı karışınca YouTube masaüstü sitesine atıyordu
+const TVPARTS = ['persist:tvyoutube', 'persist:tvtwitch'];
 const isPriv = (wc) => { try { return !!wc && wc.session === privSes(); } catch { return false; } };
 let privPerms = {};
 const permFor = (wc, o, k) => (!isPriv(wc) ? permGet(o, k) : k === 'notifications' ? 'block' : (privPerms[o] && privPerms[o][k]) || (permGet(o, k) === 'block' ? 'block' : null));
@@ -1212,10 +1215,17 @@ handle('hama:vpnImport', (f) => sys.vpnImport(f));
 handle('hama:storage', () => sys.storage(cacheDirs()));
 // Tarayıcı ayarları: çerez ve site verileri / önbellek (web uygulamaları da aynı oturumu kullanır)
 handle('hama:webClear', async (o) => {
-  const s = session.fromPartition('persist:web'); let ok = true;
-  try { if (o && o.cookies) { await s.clearStorageData(); await s.clearAuthCache(); } } catch { ok = false; }
-  try { if (o && o.cache) { await s.clearCache(); await s.clearCodeCaches({}); await s.clearHostResolverCache(); } } catch { ok = false; }
+  let ok = true;
+  for (const s of ['persist:web', ...TVPARTS].map((p) => session.fromPartition(p))) {
+    try { if (o && o.cookies) { await s.clearStorageData(); await s.clearAuthCache(); } } catch { ok = false; }
+    try { if (o && o.cache) { await s.clearCache(); await s.clearCodeCaches({}); await s.clearHostResolverCache(); } } catch { ok = false; }
+  }
   return ok;
+});
+// Televizyon arayüzü ısrarla açılmıyorsa kendi oturumu sıfırlanır (tarayıcıdaki hesaplara dokunulmaz)
+handle('hama:tvReset', async (p) => {
+  if (!TVPARTS.includes(p)) return false;
+  const s = session.fromPartition(p); try { await s.clearStorageData(); await s.clearCache(); return true; } catch { return false; }
 });
 // Son gizli sekme kapandı: oturumdan geriye bir şey kalmasın (indirilen dosyalar durur, listeden çıkar)
 handle('hama:privEnd', async () => {
@@ -1398,11 +1408,11 @@ app.whenReady().then(() => {
   setInterval(watchInput, 10000);
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
-  const web = session.fromPartition('persist:web'), priv = privSes();
+  const web = session.fromPartition('persist:web'), priv = privSes(), tvs = TVPARTS.map((p) => session.fromPartition(p));
   // Tarayıcı kimliği: Chrome gibi (yukarıdaki CHROME_UA). İstemci ipuçlarına (sec-ch-ua) dokunulmaz: sayfanın
   // navigator.userAgentData ile gördüğüyle aynı kalmalı, ikisi tutmazsa Google ve Cloudflare tarayıcıyı şüpheli sayıyor.
   // Giriş sayfaları (isAuthUrl) Firefox kimliğiyle gider; Firefox istemci ipucu göndermez.
-  for (const s of [web, priv, session.defaultSession]) {
+  for (const s of [web, priv, ...tvs, session.defaultSession]) {
     s.setUserAgent(CHROME_UA);
     s.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
@@ -1431,7 +1441,7 @@ app.whenReady().then(() => {
     const wc = req.frame && webContents.fromFrame ? webContents.fromFrame(req.frame) : null;
     if (win && !win.isDestroyed() && isAceTalk(wc)) cb({ video: win.webContents.mainFrame }); else cb({});
   });
-  for (const s of [web, priv]) s.setPermissionRequestHandler((wc, perm, cb, details) => {
+  for (const s of [web, priv, ...tvs]) s.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
     if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) { cb(true); return; }
     let kinds = null;
@@ -1440,7 +1450,7 @@ app.whenReady().then(() => {
     if (!kinds || !kinds.length) { cb(false); return; }
     permAsk(wc, originOf((details && details.requestingUrl) || wc.getURL()), kinds).then(cb);
   });
-  for (const s of [web, priv]) s.setPermissionCheckHandler((wc, perm, origin, details) => {
+  for (const s of [web, priv, ...tvs]) s.setPermissionCheckHandler((wc, perm, origin, details) => {
     if (!wc || !browserTabs.has(wc.id)) return allowed.has(perm);
     if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) return true;
     const o = originOf(origin || (details && details.requestingUrl) || wc.getURL());
@@ -1480,8 +1490,8 @@ app.whenReady().then(() => {
     dlRefresh();
   };
   // Bütün oturumlar: siteler, web uygulamaları, PDF görüntüleyici, kabuk
-  for (const s of [web, priv, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload(s));
-  app.on('session-created', (s) => { if (![web, priv, session.defaultSession].includes(s)) s.on('will-download', onDownload(s)); });
+  for (const s of [web, priv, ...tvs, session.defaultSession, session.fromPartition('pdfview')]) s.on('will-download', onDownload(s));
+  app.on('session-created', (s) => { if (![web, priv, ...tvs, session.defaultSession].includes(s)) s.on('will-download', onDownload(s)); });
   createWindow();
   sec.init(sys, (ev) => toAllWins('hama:sec', ev)).catch(() => {});
   // Ses çıkışı: kulaklık / Bluetooth bağlanınca ona geç, "çıkış yok"a düşerse düzelt

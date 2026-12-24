@@ -253,14 +253,15 @@ const WM=(H&&H.winSelf&&new URLSearchParams(location.search).get('win'))||null;i
 const WEBHOST={};
 // YouTube televizyon arayüzüyle açılır: kumanda için yapılmış, yön tuşlarıyla gezilir. Tarayıcıda normal site kalır.
 const YTV='Mozilla/5.0 (Linux) Cobalt/26.lts.0-qa (unlike Gecko) v8/8.8 gles Starboard/16, HamaOS_TV_x64_2026/2 (Hama, TV, Wireless)';
-// Kendi televizyon arayüzü olan uygulamalar: [adres, tarayıcı kimliği]
-const TVAPP={w_youtube:()=>[`www.youtube.com/tv?hl=${LANG()==='en'?'en':'tr'}`,YTV],w_twitch:()=>['android.tv.twitch.tv/','']};
-// TV arayüzü masaüstü sitesine dönerse bir kez geri çağrılır; yine dönerse normal site üst çubuğuyla, normal kimlikle açılır
-const tvGuard=(id,el,w)=>{let n=0;w.addEventListener('close',()=>closeWin(id));w.addEventListener('did-navigate',e=>{const [u,ua]=tvApp(id)||[];if(!u||!el.classList.contains('wyt'))return;let a,b;try{a=new URL(e.url);b=new URL('https://'+u)}catch{return}
+// Kendi televizyon arayüzü olan uygulamalar: [adres, tarayıcı kimliği, ayrı oturum]
+const TVAPP={w_youtube:()=>[`www.youtube.com/tv?hl=${LANG()==='en'?'en':'tr'}`,YTV,'persist:tvyoutube'],w_twitch:()=>['android.tv.twitch.tv/','','persist:tvtwitch']};
+// TV arayüzü masaüstü sitesine dönerse önce geri çağrılır, yine dönerse kendi oturumu sıfırlanıp açılır;
+// o da olmazsa normal site üst çubuğuyla, normal kimlikle açılır
+const tvGuard=(id,el,w)=>{let n=0,at=0;w.addEventListener('close',()=>closeWin(id));w.addEventListener('did-navigate',e=>{const [u,ua,part]=tvApp(id)||[];if(!u||!el.classList.contains('wyt'))return;let a,b;try{a=new URL(e.url);b=new URL('https://'+u)}catch{return}
   if(!/(^|\.)(youtube|twitch)\.(com|tv)$/.test(a.hostname)||/^consent\./.test(a.hostname)||(a.hostname===b.hostname&&a.pathname.startsWith(b.pathname)))return;
-  setTimeout(()=>{if(!w.isConnected)return;if(n++<1)w.loadURL('https://'+u).catch(()=>{});else{el.classList.remove('wyt');if(ua)w.setUserAgent(navigator.userAgent);w.loadURL('https://'+WEBHOST[id]).catch(()=>{})}},0)})};
+  if(Date.now()-at>60000)n=0;at=Date.now();n++;setTimeout(async()=>{if(n===2)await H.tvReset(part).catch(()=>{});if(!w.isConnected)return;if(n<3)w.loadURL('https://'+u).catch(()=>{});else{el.classList.remove('wyt');if(ua)w.setUserAgent(navigator.userAgent);w.loadURL('https://'+WEBHOST[id]).catch(()=>{})}},0)})};
 const tvApp=id=>!WM&&TVAPP[id]?TVAPP[id]():null;
-const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${(tvApp(id)||[host])[0]}"${(tvApp(id)||[])[1]?` useragent="${tvApp(id)[1]}"`:''} partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
+const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${(tvApp(id)||[host])[0]}"${(tvApp(id)||[])[1]?` useragent="${tvApp(id)[1]}"`:''} partition="${(tvApp(id)||[])[2]||'persist:web'}" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
 
 const APPS={
   store:{n:'Uygulama Mağazası',w:980,h:680,flush:1,body:()=>`<div class="shop"><div class="shbar"><input class="tin" id="shQ" placeholder="Uygulama ara" aria-label="Uygulama ara" autocomplete="off"><span class="seg" id="shCat"></span></div><div class="shlist" id="shList"></div></div>`,init(el){storeInit(el)}},

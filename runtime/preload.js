@@ -154,6 +154,7 @@ contextBridge.exposeInMainWorld('hama', {
   vpnUp: (u, on) => ipcRenderer.invoke('hama:vpnUp', u, on),
   vpnImport: (f) => ipcRenderer.invoke('hama:vpnImport', f),
   storage: () => ipcRenderer.invoke('hama:storage'),
+  tvReset: (p) => ipcRenderer.invoke('hama:tvReset', String(p)),
   clearCache: () => ipcRenderer.invoke('hama:clearCache'),
   profileSave: (o) => ipcRenderer.invoke('hama:profileSave', { color: String((o && o.color) || ''), name: String((o && o.name) || '') }),
   fpStatus: () => ipcRenderer.invoke('hama:fpStatus'),
