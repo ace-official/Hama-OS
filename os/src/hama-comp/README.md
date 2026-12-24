@@ -64,6 +64,8 @@ Bu programların pencerelerini ekran sunucusu yönetir:
   simgenin yeri; animasyon oraya küçülür/oradan büyür), `wclose ID|all`, `rivo 1` (yanıt: X11
   DISPLAY), `wlist` (olaylara abone ol), `wmax ID [0|1]` (büyüt/geri al), `deco ARKA YAZI ÜZERİNE
   YAZI-TİPİ PX KALINLIK` (başlık çubuğunun görünümü: renkler `#rrggbbaa`, yazı tipinde boşluk yerine `+`).
+- İmleç (`seat.c`): açılışta gizlidir; fare, dokunmatik yüzey ya da kalem gerçekten oynayınca görünür, 4 sn dokunulmazsa ya da
+  ok/OK/Geri tuşuna basılınca gizlenir. `cursor` komutu bu özelliğin varlığını sorar, `cursor hide` hemen gizler.
 - Olaylar (`!` ile başlar): `view ID\tAPPID\tBAŞLIK\tGÖRÜNÜR\t0` (son alan eskiden kabuğun çubuk
   çizip çizmeyeceğiydi, artık hep 0), `title ID\tBAŞLIK`, `gone ID`,
   `focus ID|0`, `minreq ID` (program küçültülmek istedi), `key super` (yabancı pencere odaktayken

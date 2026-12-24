@@ -135,6 +135,131 @@ press_cursor_button(struct cg_seat *seat, struct wlr_input_device *device, uint3
 	}
 }
 
+/* Hama: imlecin görünürlüğü.
+ * Televizyonda imleç ancak fare ya da touchpad oynayınca çıkar. Ok tuşlarına (kumanda çoğu zaman klavye olarak
+ * bağlanır) basılınca, kabuk "cursor hide" deyince (oyun kolu, HDMI kumandası) ya da CUR_IDLE_MS boyunca
+ * oynamayınca gizlenir. Gizliyken programların istediği imleç saklanır, görününce o çizilir. */
+#define CUR_IDLE_MS 4000
+#define CUR_MIN_MOVE 4.0
+
+static void
+cursor_apply(struct cg_seat *seat)
+{
+	if (seat->cur_hidden || (seat->seat->capabilities & WL_SEAT_CAPABILITY_POINTER) == 0) {
+		wlr_cursor_unset_image(seat->cursor);
+	} else if (seat->cur_name) {
+		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, seat->cur_name);
+	} else {
+		wlr_cursor_set_surface(seat->cursor, seat->cur_surface, seat->cur_hx, seat->cur_hy);
+	}
+}
+
+static void
+cursor_store_surface(struct cg_seat *seat, struct wlr_surface *surface)
+{
+	if (seat->cur_surface == surface) {
+		return;
+	}
+	if (seat->cur_surface) {
+		wl_list_remove(&seat->cur_surface_destroy.link);
+	}
+	seat->cur_surface = surface;
+	if (surface) {
+		wl_signal_add(&surface->events.destroy, &seat->cur_surface_destroy);
+	}
+}
+
+static void
+handle_cur_surface_destroy(struct wl_listener *listener, void *data)
+{
+	struct cg_seat *seat = wl_container_of(listener, seat, cur_surface_destroy);
+	cursor_store_surface(seat, NULL);
+}
+
+void
+seat_cursor_set_name(struct cg_seat *seat, const char *name)
+{
+	cursor_store_surface(seat, NULL);
+	seat->cur_name = name;
+	cursor_apply(seat);
+}
+
+static bool
+cursor_busy(struct cg_seat *seat)
+{
+	return seat->seat->pointer_state.button_count > 0 || !wl_list_empty(&seat->drag_icons) ||
+	       hama_wm_grabbing();
+}
+
+/* leave: imleç altındaki programa "çıktı" denir, üstünde kaldığı öğe seçili gibi görünmez */
+void
+seat_cursor_hide(struct cg_seat *seat, bool leave)
+{
+	if (cursor_busy(seat)) {
+		return;
+	}
+	if (!seat->cur_hidden) {
+		seat->cur_hidden = true;
+		cursor_apply(seat);
+	}
+	seat->cur_moved = 0;
+	if (leave && !hama_wm_pointer_locked(seat) && seat->seat->pointer_state.focused_surface) {
+		wlr_seat_pointer_clear_focus(seat->seat);
+		wlr_seat_pointer_notify_frame(seat->seat);
+	}
+}
+
+static int
+handle_cur_timer(void *data)
+{
+	struct cg_seat *seat = data;
+	if (cursor_busy(seat)) {
+		wl_event_source_timer_update(seat->cur_timer, CUR_IDLE_MS);
+	} else {
+		seat_cursor_hide(seat, false);
+	}
+	return 0;
+}
+
+static void
+cursor_show(struct cg_seat *seat)
+{
+	if (seat->cur_hidden) {
+		seat->cur_hidden = false;
+		cursor_apply(seat);
+	}
+	wl_event_source_timer_update(seat->cur_timer, CUR_IDLE_MS);
+}
+
+/* Masadaki titreşim imleci çıkarmasın: 300 ms içinde birkaç piksellik gerçek hareket aranır */
+static void
+cursor_moved(struct cg_seat *seat, uint32_t time_msec, double dx, double dy)
+{
+	if (seat->cur_hidden) {
+		if (time_msec - seat->cur_moved_at > 300) {
+			seat->cur_moved = 0;
+		}
+		seat->cur_moved_at = time_msec;
+		seat->cur_moved += fabs(dx) + fabs(dy);
+		if (seat->cur_moved < CUR_MIN_MOVE) {
+			return;
+		}
+	}
+	cursor_show(seat);
+}
+
+static bool
+is_remote_key(uint32_t code)
+{
+	switch (code) {
+	case KEY_UP: case KEY_DOWN: case KEY_LEFT: case KEY_RIGHT: case KEY_ENTER: case KEY_KPENTER:
+	case KEY_OK: case KEY_SELECT: case KEY_BACK: case KEY_EXIT: case KEY_HOMEPAGE: case KEY_MENU:
+		return true;
+	default:
+		return false;
+	}
+}
+
 static void
 update_capabilities(struct cg_seat *seat)
 {
@@ -151,12 +276,8 @@ update_capabilities(struct cg_seat *seat)
 	}
 	wlr_seat_set_capabilities(seat->seat, caps);
 
-	/* Hide cursor if the seat doesn't have pointer capability. */
-	if ((caps & WL_SEAT_CAPABILITY_POINTER) == 0) {
-		wlr_cursor_unset_image(seat->cursor);
-	} else {
-		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
-	}
+	/* Cihaz takılıp çıkınca (uyanan Bluetooth kumanda gibi) gizli imleç geri gelmez */
+	cursor_apply(seat);
 }
 
 static void
@@ -305,6 +426,10 @@ static void
 handle_key_event(struct wlr_keyboard *keyboard, struct cg_seat *seat, void *data)
 {
 	struct wlr_keyboard_key_event *event = data;
+
+	if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED && is_remote_key(event->keycode)) {
+		seat_cursor_hide(seat, true);
+	}
 
 	/* Translate from libinput keycode to an xkbcommon keycode. */
 	xkb_keycode_t keycode = event->keycode + 8;
@@ -607,7 +732,11 @@ handle_tool_set_cursor(struct wl_listener *listener, void *data)
 	if (tool->emulating) {
 		return;
 	}
-	wlr_cursor_set_surface(tool->seat->cursor, ev->surface, ev->hotspot_x, ev->hotspot_y);
+	cursor_store_surface(tool->seat, ev->surface);
+	tool->seat->cur_name = NULL;
+	tool->seat->cur_hx = ev->hotspot_x;
+	tool->seat->cur_hy = ev->hotspot_y;
+	cursor_apply(tool->seat);
 }
 
 static void
@@ -722,7 +851,7 @@ tablet_tool_move(struct cg_seat *seat, struct cg_tablet *tablet, struct cg_table
 		if (!tool->emulating) {
 			wlr_tablet_v2_tablet_tool_notify_proximity_out(tool->v2);
 			tool->emulating = true;
-			wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
+			seat_cursor_set_name(seat, DEFAULT_XCURSOR);
 		}
 		process_cursor_motion(seat, time_msec, 0, 0, 0, 0);
 		wlr_seat_pointer_notify_frame(seat->seat);
@@ -739,6 +868,7 @@ handle_tablet_tool_axis(struct wl_listener *listener, void *data)
 	if (!tool) {
 		return;
 	}
+	cursor_show(seat);
 	bool rel = ev->tool->type == WLR_TABLET_TOOL_TYPE_MOUSE || ev->tool->type == WLR_TABLET_TOOL_TYPE_LENS;
 	if (ev->updated_axes & WLR_TABLET_TOOL_AXIS_X) {
 		tool->x = ev->x;
@@ -924,7 +1054,11 @@ handle_request_set_cursor(struct wl_listener *listener, void *data)
 	/* This can be sent by any client, so we check to make sure
 	 * this one actually has pointer focus first. */
 	if (focused_client == event->seat_client->client) {
-		wlr_cursor_set_surface(seat->cursor, event->surface, event->hotspot_x, event->hotspot_y);
+		cursor_store_surface(seat, event->surface);
+		seat->cur_name = NULL;
+		seat->cur_hx = event->hotspot_x;
+		seat->cur_hy = event->hotspot_y;
+		cursor_apply(seat);
 	}
 }
 
@@ -1042,6 +1176,16 @@ handle_cursor_button(struct wl_listener *listener, void *data)
 	struct cg_seat *seat = wl_container_of(listener, seat, cursor_button);
 	struct wlr_pointer_button_event *event = data;
 
+	/* İmleç gizliyken tıklandı: önce görünür ve altındaki programa girer, tıklama boşa gitmez */
+	if (event->state == WL_POINTER_BUTTON_STATE_PRESSED) {
+		bool was = seat->cur_hidden;
+		cursor_show(seat);
+		if (was && !seat->seat->pointer_state.focused_surface && !hama_wm_pointer_locked(seat)) {
+			process_cursor_motion(seat, event->time_msec, 0, 0, 0, 0);
+			wlr_seat_pointer_notify_frame(seat->seat);
+		}
+	}
+
 	wlr_seat_pointer_notify_button(seat->seat, event->time_msec, event->button, event->state);
 	/* Hama: Rivo başlık çubuğu / kenarı ise odak ve sürüklemeyi hama_wm yapar */
 	if (!hama_wm_pointer_button(seat, event->button, event->state == WL_POINTER_BUTTON_STATE_PRESSED,
@@ -1074,7 +1218,7 @@ process_cursor_motion(struct cg_seat *seat, uint32_t time_msec, double dx, doubl
 	struct cg_view *view = desktop_view_at(seat->server, seat->cursor->x, seat->cursor->y, &surface, &sx, &sy);
 	/* Raf imleç seçmez: üstüne gelince normal ok (pencere kenarındaki boyutlandırma imleci kalmasın) */
 	if (view == hama_layer_view_marker() && wlr_seat->pointer_state.focused_surface != surface) {
-		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
+		seat_cursor_set_name(seat, DEFAULT_XCURSOR);
 	}
 	if (!view) {
 		wlr_seat_pointer_clear_focus(wlr_seat);
@@ -1111,6 +1255,7 @@ handle_cursor_motion_absolute(struct wl_listener *listener, void *data)
 	double dy = ly - seat->cursor->y;
 
 	wlr_cursor_warp_absolute(seat->cursor, &event->pointer->base, event->x, event->y);
+	cursor_moved(seat, event->time_msec, dx, dy);
 	process_cursor_motion(seat, event->time_msec, dx, dy, dx, dy);
 	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
 }
@@ -1132,6 +1277,7 @@ handle_cursor_motion_relative(struct wl_listener *listener, void *data)
 	double mx = event->delta_x, my = event->delta_y;
 	hama_wm_pointer_clamp(seat, &mx, &my);
 	wlr_cursor_move(seat->cursor, &event->pointer->base, mx, my);
+	cursor_moved(seat, event->time_msec, event->delta_x, event->delta_y);
 	process_cursor_motion(seat, event->time_msec, event->delta_x, event->delta_y, event->unaccel_dx,
 			      event->unaccel_dy);
 	wlr_idle_notifier_v1_notify_activity(seat->server->idle, seat->seat);
@@ -1269,6 +1415,10 @@ handle_destroy(struct wl_listener *listener, void *data)
 	}
 	wl_list_remove(&seat->new_input.link);
 
+	cursor_store_surface(seat, NULL);
+	if (seat->cur_timer) {
+		wl_event_source_remove(seat->cur_timer);
+	}
 	wlr_xcursor_manager_destroy(seat->xcursor_manager);
 	if (seat->cursor) {
 		wlr_cursor_destroy(seat->cursor);
@@ -1303,6 +1453,10 @@ seat_create(struct cg_server *server, struct wlr_backend *backend)
 		return NULL;
 	}
 	wlr_cursor_attach_output_layout(seat->cursor, server->output_layout);
+	seat->cur_hidden = true;
+	seat->cur_name = DEFAULT_XCURSOR;
+	seat->cur_surface_destroy.notify = handle_cur_surface_destroy;
+	seat->cur_timer = wl_event_loop_add_timer(wl_display_get_event_loop(server->wl_display), handle_cur_timer, seat);
 
 	if (!seat->xcursor_manager) {
 		seat->xcursor_manager = wlr_xcursor_manager_create(NULL, XCURSOR_SIZE);

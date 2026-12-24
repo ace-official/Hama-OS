@@ -253,7 +253,14 @@ const WM=(H&&H.winSelf&&new URLSearchParams(location.search).get('win'))||null;i
 const WEBHOST={};
 // YouTube televizyon arayüzüyle açılır: kumanda için yapılmış, yön tuşlarıyla gezilir. Tarayıcıda normal site kalır.
 const YTV='Mozilla/5.0 (Linux) Cobalt/26.lts.0-qa (unlike Gecko) v8/8.8 gles Starboard/16, HamaOS_TV_x64_2026/2 (Hama, TV, Wireless)';
-const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${host}${id==='w_youtube'&&!WM?`/tv?hl=${LANG()==='en'?'en':'tr'}" useragent="${YTV}`:''}" partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
+// Kendi televizyon arayüzü olan uygulamalar: [adres, tarayıcı kimliği]
+const TVAPP={w_youtube:()=>[`www.youtube.com/tv?hl=${LANG()==='en'?'en':'tr'}`,YTV],w_twitch:()=>['android.tv.twitch.tv/','']};
+// TV arayüzü masaüstü sitesine dönerse bir kez geri çağrılır; yine dönerse normal site üst çubuğuyla, normal kimlikle açılır
+const tvGuard=(id,el,w)=>{let n=0;w.addEventListener('close',()=>closeWin(id));w.addEventListener('did-navigate',e=>{const [u,ua]=tvApp(id)||[];if(!u||!el.classList.contains('wyt'))return;let a,b;try{a=new URL(e.url);b=new URL('https://'+u)}catch{return}
+  if(!/(^|\.)(youtube|twitch)\.(com|tv)$/.test(a.hostname)||/^consent\./.test(a.hostname)||(a.hostname===b.hostname&&a.pathname.startsWith(b.pathname)))return;
+  setTimeout(()=>{if(!w.isConnected)return;if(n++<1)w.loadURL('https://'+u).catch(()=>{});else{el.classList.remove('wyt');if(ua)w.setUserAgent(navigator.userAgent);w.loadURL('https://'+WEBHOST[id]).catch(()=>{})}},0)})};
+const tvApp=id=>!WM&&TVAPP[id]?TVAPP[id]():null;
+const webApp=(id,host)=>(WEBHOST[id]=host,()=>H?`<webview data-src="https://${(tvApp(id)||[host])[0]}"${(tvApp(id)||[])[1]?` useragent="${tvApp(id)[1]}"`:''} partition="persist:web" allowpopups></webview>`:`<div class="splash">${ICO(id)}<b>${APPS[id].n}</b><p>${host} bir web uygulaması. Tarayıcıda açılır.</p><a class="sbtn" href="https://${host}" target="_blank" rel="noopener">Tarayıcıda aç</a></div>`);
 
 const APPS={
   store:{n:'Uygulama Mağazası',w:980,h:680,flush:1,body:()=>`<div class="shop"><div class="shbar"><input class="tin" id="shQ" placeholder="Uygulama ara" aria-label="Uygulama ara" autocomplete="off"><span class="seg" id="shCat"></span></div><div class="shlist" id="shList"></div></div>`,init(el){storeInit(el)}},
@@ -2907,10 +2914,13 @@ const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaT
   isText:e=>oskEd(e),inSite:()=>!!document.activeElement&&document.activeElement.tagName==='WEBVIEW',site:()=>{if(!front||!wins[front]||tvOver()||OSK.on)return null;const v=[...wins[front].querySelectorAll('webview')].find(x=>x.getAttribute('src')&&x.checkVisibility({visibilityProperty:true,opacityProperty:true}));return v&&v.clientHeight>60&&!(v.parentElement&&v.parentElement.querySelector('.wverr'))?v:null},win:id=>wins[id],tapped:()=>tvTapAt,
   tap(e,x,y,n){tvTapAt=Date.now();if(!H){e.click();return}for(let i=1;i<=n;i++){H.padInput({t:'down',x,y,n:i}).catch(()=>{});H.padInput({t:'up',x,y,n:i}).catch(()=>{})}},
   // Geri: site önce kendi önceki sayfasına döner
-  siteBack(id){const w=wins[id]&&[...wins[id].querySelectorAll('webview')].find(v=>v.checkVisibility());try{if(w&&w.canGoBack()){w.goBack();return true}}catch{}return false},
+  siteBack(id){if(wins[id]&&wins[id].matches('.wyt'))return false;const w=wins[id]&&[...wins[id].querySelectorAll('webview')].find(v=>v.checkVisibility());try{if(w&&w.canGoBack()){w.goBack();return true}}catch{}return false},
   // Esc'i kendi işi için kullanan uygulamalarda (çizim, tarayıcı, siteler) Esc ana ekrana dönmez
   escHome:id=>!['gear','browser','terminal','writer','lcalc','impress'].includes(id)&&!(wins[id]&&wins[id].querySelector('webview')),typing:()=>oskEd(document.activeElement),
-  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;curHide()}});if(H&&H.onMouse){H.onMouse(()=>TV.mouse());H.onRemote(v=>TV.hasRemote(v));H.hasRemote().then(v=>TV.hasRemote(v)).catch(()=>{})}return TV}).catch(e=>{tvLoad=null;throw e}));
+  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;if(curComp){if(!v)H.comp('cursor hide').catch(()=>{});return}curHide()}});if(H&&H.comp){
+  // İmleci ekran sunucusu gizleyip gösterir (hama-comp, seat.c); bu komutu bilmiyorsa (hama-cage) sayfa kendisi gizler
+  const ask=()=>H.comp('cursor').then(r=>{curComp=r===true;curHide()}).catch(()=>{});ask();H.onComp&&H.onComp(e=>{if(e&&e.t==='connect')ask()})}
+  if(H&&H.onMouse){H.onMouse(()=>TV.mouse());H.onRemote(v=>TV.hasRemote(v));H.hasRemote().then(v=>TV.hasRemote(v)).catch(()=>{})}return TV}).catch(e=>{tvLoad=null;throw e}));
 async function tvEnter(){if(WM||tvOn())return;try{await tvLib();TV.enter()}catch(e){console.error(e)}document.body.classList.remove('tvwait')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-tvhome]')){e.stopPropagation();if(tvOn())TV.home()}});
 // Kısayollar: Super ana ekrana döner, Super+A yandaki hızlı menüyü açar; masaüstüne özgü olanlar bu modda yok
@@ -2931,7 +2941,7 @@ function openApp(id){
   const d=$('#desk'),W=d.clientWidth,H=d.clientHeight;
   const A=APPS[id],sz=st.wsz&&st.wsz[id],bh=parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60,AH=H-bh, // görev çubuğu dışında kalan yükseklik
     w=Math.min(sz?sz[0]:A.w||660,W-40),h=Math.min(sz?sz[1]:A.h||430,AH-24);
-  const el=document.createElement('section');el.className='win opening';if(id==='w_youtube')el.classList.add('wyt');el.dataset.desk=curDesk;el.setAttribute('aria-label',APPS[id].n);
+  const el=document.createElement('section');el.className='win opening';if(tvApp(id))el.classList.add('wyt');el.dataset.desk=curDesk;el.setAttribute('aria-label',APPS[id].n);
   el.style.cssText=`width:${w}px;height:${h}px;left:${Math.max(10,Math.min((W-w)/2-60+spawn*28,W-w-10))}px;top:${Math.max(10,Math.min((AH-h)/2-40+spawn*28,AH-h-12))+barTop()}px`;
   spawn=(spawn+1)%5;
   el.innerHTML=`<div class="wt">${appIc(id)}<span class="n">${APPS[id].n}</span>${tv?tvBtn():''}<button class="mn" aria-label="Küçült" title="Küçült">${I.minus}</button><button class="mx" aria-label="Tam ekran" title="Tam ekran">${I.maxi}</button><button class="x" aria-label="Kapat" title="Kapat">${I.close}</button></div><div class="wb ${A.flush?'flush':''}">${A.body()}</div>`;
@@ -2962,7 +2972,7 @@ function openApp(id){
   if(el._ready)Promise.race([el._ready.catch(()=>{}),new Promise(r=>setTimeout(r,350))]).then(()=>requestAnimationFrame(go));else go();}
   // Sayfa, pencere açılış animasyonu bittikten sonra yüklenir (animasyon sırasında yeni süreç başlatılmaz)
   const lazy=[...el.querySelectorAll('webview[data-src]')];
-  if(lazy.length)setTimeout(()=>lazy.forEach(w=>{if(!w.isConnected||w.getAttribute('src'))return;w.addEventListener('did-finish-load',()=>kickPaint(),{once:true});if(id==='w_youtube')w.addEventListener('close',()=>closeWin(id));w.setAttribute('src',w.dataset.src);if(front===id)setTimeout(()=>{try{w.focus()}catch{}},50)}),WM?0:tv?460:300);
+  if(lazy.length)setTimeout(()=>lazy.forEach(w=>{if(!w.isConnected||w.getAttribute('src'))return;w.addEventListener('did-finish-load',()=>kickPaint(),{once:true});if(tvApp(id))tvGuard(id,el,w);w.setAttribute('src',w.dataset.src);if(front===id)setTimeout(()=>{try{w.focus()}catch{}},50)}),WM?0:tv?460:300);
   el.addEventListener('pointerdown',()=>focusWin(id));
   el.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();closeWin(id)});
   el.querySelector('.mx').addEventListener('click',e=>{e.stopPropagation();toggleMax(id)});
@@ -4120,7 +4130,7 @@ if(H&&H.display){const ld=()=>H.display().then(d=>{if(d&&d.w)DISP=d}).catch(()=>
 /* ---------- Tablet modu ---------- */
 // İmleç tablet modunda ve elde kumanda varken gizlidir. Kumandada sitenin stiline dokunulmaz (sayfa neyin tıklanabildiğini
 // imleçten anlar, runtime/webview-preload.js): site fareyi almaz, imleç arkasındaki kabukta görünmez olur (style.css .nocur)
-let curOff=false;const curHide=()=>{document.body.classList.toggle('nocur',curOff);if(H&&H.hideCursor)H.hideCursor(!curOff&&!!st.tablet).catch(()=>{})};
+let curOff=false,curComp=false;const curHide=()=>{document.body.classList.toggle('nocur',curOff&&!curComp);if(H&&H.hideCursor)H.hideCursor(!curOff&&!!st.tablet).catch(()=>{})};
 function applyTablet(){const on=!!st.tablet,was=document.body.classList.contains('tablet');document.body.classList.toggle('tablet',on);save();
   if(on&&!was)Object.values(wins).forEach(w=>w.classList.add('max'));if(!on)oskHide();curHide()}
 /* ---------- Ekran klavyesi (tablet modu) ---------- */

@@ -242,14 +242,15 @@ if (window.PerformanceObserver) {
   setInterval(() => { if (n) { ipcRenderer.send('hama:perf-guest', Math.round(ms), n); ms = 0; n = 0; } }, 30000);
 }
 
-// YouTube'un televizyon arayüzü kumandayı kendisi kullanır: tuşlar olduğu gibi ona gider, çerçeve gezmez
-const TVPAGE = location.hostname === 'www.youtube.com' && /^\/tv(\/|$)/.test(location.pathname);
+// YouTube ve Twitch'in televizyon arayüzleri kumandayı kendisi kullanır: tuşlar olduğu gibi ona gider, çerçeve gezmez
+const TVPAGE = (location.hostname === 'www.youtube.com' && /^\/tv(\/|$)/.test(location.pathname)) || /\.tv\.twitch\.tv$/.test(location.hostname)
+  || (/ Cobalt\//.test(navigator.userAgent) && location.hostname === 'accounts.google.com');
 if (TVPAGE) {
   const K = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', ok: 'Enter', back: 'Escape' };
   ipcRenderer.on('hama:nav', (_e, k) => { if (!K[k]) return; ipcRenderer.send('hama:nav-key', K[k]);
     // Sayfa boşsa (internet yok, hâlâ yükleniyor) geri tuşu yanıtsız kalır: kabuk uygulamadan çıkarır
     if (k === 'back' && document.body && document.body.innerText.trim()) ipcRenderer.sendToHost('hama-nav', 'done'); });
-  addEventListener('keydown', (e) => { if (e.isTrusted) ipcRenderer.sendToHost('hama-nav', 'key'); }, true);
+  addEventListener('keydown', (e) => { if (!e.isTrusted) return; ipcRenderer.sendToHost('hama-nav', 'key'); if (e.key === 'Escape' && ((/twitch/.test(location.hostname) && location.pathname === '/') || !(document.body && document.body.innerText.trim()))) ipcRenderer.sendToHost('hama-nav', 'back'); }, true);
   let mvAt = 0; addEventListener('mousemove', (e) => { if (e.isTrusted && (e.movementX || e.movementY) && Date.now() - mvAt > 500) { mvAt = Date.now(); ipcRenderer.sendToHost('hama-nav', 'mouse'); } }, true);
 }
 // Sitelerde ok tuşlarıyla gezinme: televizyonda fare ve dokunmatik yüzey yok. Ok tuşu seçimi sayfadaki en yakın bağlantıya
@@ -464,12 +465,12 @@ if (!TVPAGE) {
   }
   function leave() { const e = inside; inside = null; host('in', false); if (e && e.isConnected) { const a = document.activeElement; if (a && a !== document.body) a.blur(); window.focus(); ringOn(e); } }
   function nav(k) {
+    if (k === 'back') { host(nav('exit') ? 'done' : 'back'); return true; } // önce bu: tam ekran videodan da Geri ile çıkılır
     const v = film(); if (v) {
       if (k === 'ok') toggle(v); else if (k === 'left' || k === 'right') { if (Number.isFinite(v.duration)) v.currentTime = Math.max(0, Math.min(v.duration - 0.5, v.currentTime + (k === 'left' ? -10 : 10))); } else if (k === 'up' || k === 'down') host('vol', k === 'up' ? 5 : -5); else if (k === 'exit') { document.exitFullscreen().catch(() => {}); return true; } else return false; return true; }
     if (k === 'exit') { if (inside) { leave(); return true; } if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return true; } return false; }
     if (document.fullscreenElement || inside) return false;
     if (k === 'show') { if (!(box && box._on) && !text(kbDeep())) { const f = tgt && ok(tgt) ? tgt : first(cands()); if (f) ringOn(f); } return true; }
-    if (k === 'back') { host(nav('exit') ? 'done' : 'back'); return true; }
     if (k === 'ok') return press(); if (KEYS['Arrow' + k[0].toUpperCase() + k.slice(1)]) { move(k); return true; } return false;
   }
   const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); eaten.add(e.key); };

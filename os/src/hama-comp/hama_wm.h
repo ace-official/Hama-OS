@@ -71,6 +71,7 @@ bool hama_wm_can_focus(struct cg_view *view);
 void hama_wm_focused(struct cg_view *view);
 void hama_wm_key(struct cg_seat *seat, uint32_t sym, bool pressed);
 bool hama_wm_pointer_locked(struct cg_seat *seat);
+bool hama_wm_grabbing(void);
 /* İmleç hareketi / tuşu: başlık çubuğu, kenardan boyutlandırma, sürükleme. true: pencereye gönderilmez
  * (tuş için: odak değişikliğini biz yaptık) */
 bool hama_wm_pointer_motion(struct cg_seat *seat, uint32_t time);

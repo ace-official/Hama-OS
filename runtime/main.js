@@ -197,6 +197,11 @@ app.on('web-contents-created', (_e, wc) => {
       // Yazdır önizlemesinde (PDF) Esc pencereyi kapatsın
       const pdfEsc = k === 'Escape' && i.type === 'keyDown' && wc.session === session.fromPartition('pdfview');
       // Esc sayfaya da gider; açık sağ tık menüsü kapanır
+      // Esc basılı tutulursa sayfa ne yaparsa yapsın ana ekrana dönülür
+      if (k === 'Escape' && i.type === 'keyDown') {
+        if (!i.isAutoRepeat) escAt = Date.now();
+        else { e.preventDefault(); if (escAt && Date.now() - escAt > 700) { escAt = 0; const h = hostOf(wc); if (h) h.send('hama:hwkey', 'home'); } return; }
+      }
       if (k === 'Escape' && i.type === 'keyDown' && !browser && !pdfEsc) { const h = hostOf(wc); if (h) h.send('hama:guest-down'); }
       if (!hama && !browser && !print && !pdfEsc) return;
       if (i.type === 'keyUp' && k !== 'Meta') return;
@@ -225,6 +230,8 @@ app.on('web-contents-created', (_e, wc) => {
   }
 });
 
+let escAt = 0, tvLang = '';
+const isTvWc = (wc) => / Cobalt\//.test(wc.getUserAgent());
 const browserTabs = new Set(), findOpen = new Set(), popOpen = new Set();
 
 // Giriş sayfasına geçerken sayfanın kimliği Firefox'a çevrilir. Sayfa yüklenirken kimlik değişirse Chromium sayfayı
@@ -232,7 +239,8 @@ const browserTabs = new Set(), findOpen = new Set(), popOpen = new Set();
 // pencerelerde gidiş başlamış olur, o zaman hemen ardından yeniden açılır; window.opener bağı korunur).
 // Girişten çıkarken gidiş bozulmasın diye (giriş sonucu POST ile dönebilir) Chrome kimliğine sayfa yüklenince dönülür.
 app.on('web-contents-created', (_e, wc) => {
-  const shellWin = () => win && !win.isDestroyed() && wc.id === win.webContents.id;
+  // Televizyon arayüzüyle açılan YouTube girişte de kendi kimliğinde kalır: değişirse dönüşte masaüstü sitesine atılır
+  const shellWin = () => (win && !win.isDestroyed() && wc.id === win.webContents.id) || isTvWc(wc);
   const enter = (e, url, main) => {
     if (e.defaultPrevented || !main || shellWin() || !isAuthUrl(url) || wc.getUserAgent() === FIREFOX_UA) return;
     e.preventDefault(); wc.setUserAgent(FIREFOX_UA); wc.loadURL(url).catch(() => {});
@@ -1262,7 +1270,7 @@ const sysRead = (n, f) => { try { return fs.readFileSync(`/sys/class/input/${n}/
 const hasBit = (map, bit) => { const w = map.split(/\s+/).reverse()[bit >> 6]; return !!w && ((BigInt('0x' + w) >> BigInt(bit & 63)) & 1n) === 1n; };
 const isRemote = (n) => { try { return parseInt(sysRead(n, 'id/bustype'), 16) === 0x1e || (hasBit(sysRead(n, 'capabilities/key'), 304) && (parseInt(sysRead(n, 'capabilities/ev'), 16) & 8) !== 0); } catch { return false; } };
 const isPad = (n) => { try { return hasBit(sysRead(n, 'capabilities/key'), 325); } catch { return false; } }; // touchpad: parmak algılar, dokunmatik ekranda yoktur
-const remotes = new Set(); let lastMouse = 0;
+const remotes = new Set(); let lastMouse = 0, backAt = 0;
 const remotePush = () => { if (win && !win.isDestroyed()) win.webContents.send('hama:remote', remotes.size > 0); };
 handle('hama:hasRemote', () => remotes.size > 0);
 function holdPowerKey() {
@@ -1292,6 +1300,8 @@ function watchInput() {
         if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
         // Güç tuşu basılı tutulunca tekrar gelmesin (value 2): bir basış = bir olay
         if (type === 1 && value > 0 && HWKEYS[code] && win && !(value !== 1 && (code === 116 || /^(back|home|ok|tvmenu)$/.test(HWKEYS[code])))) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        // Kumandanın Geri tuşu basılı tutulursa ana ekrana dönülür
+        if (type === 1 && HWKEYS[code] === 'back' && win) { if (value === 1) backAt = Date.now(); else if (value === 0) backAt = 0; else if (backAt && Date.now() - backAt > 700) { backAt = 0; win.webContents.send('hama:hwkey', 'home'); } }
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
@@ -1398,7 +1408,7 @@ app.whenReady().then(() => {
       const h = d.requestHeaders;
       // YouTube TV sayfası televizyon kimliğiyle açılır (shell/index.html YTV); başlık da aynı kimliği söylemeli, yoksa normal siteye atar
       const own = (d.webContents && !d.webContents.isDestroyed() && d.webContents.getUserAgent()) || '';
-      if (/ Cobalt\//.test(own)) { if (h['User-Agent']) h['User-Agent'] = own; for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k]; cb({ requestHeaders: h }); return; }
+      if (/ Cobalt\//.test(own)) { if (h['User-Agent']) h['User-Agent'] = own; const hl = /[?&]hl=([a-z]{2})/.exec(d.url); if (hl && d.resourceType === 'mainFrame' && /youtube\.com\/tv/.test(d.url)) tvLang = hl[1]; if (tvLang) h['Accept-Language'] = tvLang; /* girişten dönünce adreste dil olmaz */ for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k]; cb({ requestHeaders: h }); return; }
       const ua = d.resourceType === 'mainFrame' ? (isAuthUrl(d.url) ? FIREFOX_UA : CHROME_UA) : ((d.webContents && d.webContents.getUserAgent()) || CHROME_UA);
       if (h['User-Agent']) h['User-Agent'] = ua === FIREFOX_UA ? FIREFOX_UA : CHROME_UA;
       if (ua === FIREFOX_UA) for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];

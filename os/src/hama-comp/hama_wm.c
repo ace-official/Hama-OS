@@ -1074,6 +1074,12 @@ static struct {
 	bool moved;
 } grab;
 
+bool
+hama_wm_grabbing(void)
+{
+	return grab.kind != G_NONE;
+}
+
 static struct cg_view *hover_view;
 static const char *cur_shape; /* imleci şu an biz çiziyorsak adı */
 static uint32_t last_title_click;
@@ -1084,7 +1090,7 @@ set_shape(struct cg_seat *seat, const char *name)
 {
 	if (cur_shape != name) {
 		cur_shape = name;
-		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, name);
+		seat_cursor_set_name(seat, name);
 	}
 }
 
@@ -1936,6 +1942,13 @@ hama_wm_cmd(struct cg_server *server, const char *verb, int argc, char **argv, c
 			server->rivo = true;
 			const char *d = hama_wm_xwayland_start(server);
 			snprintf(out, outlen, "%s", d ? d : "");
+		}
+		return true;
+	}
+	/* cursor hide: oyun kolu ya da HDMI kumandası kullanılıyor; cursor: yalnızca bu komut var mı diye sorar */
+	if (strcmp(verb, "cursor") == 0) {
+		if (argc >= 1 && strcmp(argv[0], "hide") == 0) {
+			seat_cursor_hide(server->seat, true);
 		}
 		return true;
 	}

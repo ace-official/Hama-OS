@@ -54,6 +54,16 @@ struct cg_seat {
 	struct wl_listener start_drag;
 
 	struct wl_listener request_set_cursor;
+
+	/* Hama: imleç yalnızca fare ya da touchpad oynayınca görünür (seat_cursor_*) */
+	bool cur_hidden;
+	const char *cur_name;            // imleci biz çiziyorsak adı, program çiziyorsa NULL
+	struct wlr_surface *cur_surface; // programın verdiği imleç; NULL = program imleci gizledi
+	int32_t cur_hx, cur_hy;
+	struct wl_listener cur_surface_destroy;
+	struct wl_event_source *cur_timer;
+	double cur_moved;
+	uint32_t cur_moved_at;
 	struct wl_listener request_set_selection;
 	struct wl_listener request_set_primary_selection;
 };
@@ -101,5 +111,7 @@ struct cg_view *seat_get_focus(struct cg_seat *seat);
 void seat_set_focus(struct cg_seat *seat, struct cg_view *view);
 void seat_pointer_refresh(struct cg_seat *seat);
 void seat_center_cursor(struct cg_seat *seat);
+void seat_cursor_set_name(struct cg_seat *seat, const char *name);
+void seat_cursor_hide(struct cg_seat *seat, bool leave);
 
 #endif

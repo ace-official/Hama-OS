@@ -327,7 +327,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
     }
     // Pencere arka planda açık kalır; kutusunun köşesindeki beyaz üçgen bunu gösterir
-    TV.home = () => { side_(false); const id = S.front(); if (!id || busy) return; if (id === 'player') return S.close(id); leaveApp(id, () => S.hideAll()); };
+    // Site tam ekrandaysa önce o kapanır, yoksa ana ekran onun arkasında kalır
+    const fullOut = () => { const v = document.fullscreenElement; if (!v) return; try { if (v.tagName === 'WEBVIEW') v.executeJavaScript('document.fullscreenElement&&document.exitFullscreen()').catch(() => {}); } catch { /* sayfa kapandı */ } document.exitFullscreen().catch(() => {}); };
+    TV.home = () => { side_(false); fullOut(); const id = S.front(); if (!id || busy) return; if (id === 'player') return S.close(id); leaveApp(id, () => S.hideAll()); };
     TV.closing = (id, end, el) => leaveApp(id, end, el);
     TV.changed = () => { if (TV.on) { marks(); info(); } };
     function use(id) { if (!APPS[id] || !S.avail(id)) return; st.tvUse = { ...(st.tvUse || {}), [id]: Date.now() }; S.save(); }
@@ -486,7 +488,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     addEventListener('keydown', (e) => {
       if (!TV.on) return; const now = Date.now(); if (synth[e.key] && now - synth[e.key] < 700) { synth[e.key] = 0; return; }
       if (e.isTrusted && e.key.length === 1 && e.key !== ' ' && !S.osk.recent()) { typed = true; if (S.osk.on()) S.osk.hide(); }
-      if (e.ctrlKey || e.metaKey || e.altKey) return; const d = DIR[e.key]; if (d && hasRc()) curHid(true);
+      if (e.ctrlKey || e.metaKey || e.altKey) return; const d = DIR[e.key]; if (d) curHid(true);
       if (S.osk.on()) { if (d) { eat(e); nav(d); } else if (e.key === 'Enter' && tgt) { eat(e); if (!e.repeat) press(); } else if (e.key === 'Escape') { eat(e); S.osk.hide(); } return; }
       if (S.locked()) { if (d && !hasKb()) { eat(e); if (typing()) kbd(); else if (!nav(d)) setTimeout(kbd, 220); } else if (e.key === 'Enter' && !hasKb()) { if (!typing()) setTimeout(kbd, 220); else { eat(e); kbd(); } } return; }
       const f = S.front(), over = S.blocked();
@@ -522,8 +524,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
        Kumandadan da açılabilir (Hızlı menü > İmleç): yön tuşları götürür, Tamam tıklar, Geri kapatır. */
     let rc = false, dev = false, curT = 0, hidC = false, pm = false, pmT = 0, pmF = 0, pmL = 0, pmS = 0; const held = {};
     const hasRc = () => rc || dev || pads().length > 0;
-    function curHid(v) { clearTimeout(curT); if (v && !hasRc()) v = false; if (v === hidC) return; hidC = v; S.cursor(!v); }
-    TV.mouse = () => { if (!hasRc()) return; if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
+    function curHid(v) { clearTimeout(curT); if (v === hidC) return; hidC = v; S.cursor(!v); }
+    TV.mouse = () => { const w = S.wins()[S.front()]; if (w && (w.matches('.wyt') || S.front() === 'player')) showBar(); if (!hasRc()) { curHid(false); return; } if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
     TV.hasRemote = (v) => { dev = v; if (!v) rc = false; curHid(v); };
     addEventListener('gamepaddisconnected', () => { if (!hasRc()) curHid(false); });
     // Aygıt okunamıyorsa kabuğun kendi fare olayları yeter; oyun kolunun ürettikleri sayılmaz
