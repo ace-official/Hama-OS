@@ -159,6 +159,8 @@ const kbSend = (v) => { try { ipcRenderer.sendToHost('hama-kb', v); } catch { /*
 window.addEventListener('focusin', (e) => { if (!kbEditable(kbPath(e))) return; clearTimeout(kbT); if (!kbOn) { kbOn = true; kbSend('on'); } }, true);
 window.addEventListener('focusout', () => { clearTimeout(kbT); kbT = setTimeout(() => { if (kbOn && !kbEditable(kbDeep())) { kbOn = false; kbSend('off'); } }, 150); }, true);
 window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && kbEditable(kbPath(e))) { kbOn = true; kbSend('tap'); } }, true);
+// Kumandanın imleciyle tıklandı: yazı alanına denk geldiyse kabuk ekran klavyesini açar
+ipcRenderer.on('hama:kbask', () => { const a = kbDeep(); if (a && a.tagName && kbEditable(a)) { kbOn = true; kbSend('tap'); } });
 // Klavye açılınca pencere küçülür; yazılan alan görünür kalsın
 ipcRenderer.on('hama:kbshown', () => { const a = kbDeep(); if (a && a.scrollIntoView) try { a.scrollIntoView({ block: 'nearest' }); } catch {} });
 

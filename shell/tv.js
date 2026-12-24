@@ -32,8 +32,8 @@ body.tvos #tv{display:block}
 .htv-t .run{position:absolute;left:50%;bottom:calc(.9*var(--u));width:calc(2.4*var(--u));margin-left:calc(-1.2*var(--u));height:calc(.4*var(--u));border-radius:calc(.2*var(--u));background:#fff;opacity:0}.htv-t.open .run{opacity:.85}
 .htv-t .pr{position:absolute;left:0;bottom:0;height:calc(.6*var(--u));width:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}
 .htv-foot{position:absolute;left:calc(var(--w)*var(--u));right:0;bottom:0;height:calc(6*var(--u));box-sizing:border-box;padding:0 calc(5.4*var(--u)) 0 calc(5*var(--u));display:flex;align-items:center;gap:calc(3*var(--u))}
-/* Arka plan: koyu düz renk üstünde aynı tonda büyük bir şekil. Rengi seçili uygulamadan gelir ya da Ayarlar'dan sabitlenir */
-.htv-bg{position:absolute;inset:0;z-index:0;pointer-events:none}.htv-bg i{position:absolute;inset:0;opacity:0;transition:opacity .45s linear}#tv .htv-bg svg{position:absolute;inset:0;z-index:2;width:100%;height:100%}.htv-main,.htv-foot{z-index:1}
+/* Arka plan: koyu düz renk üstünde aynı tonda büyük bir şekil. Sabittir, seçime göre değişmez; Ayarlar'dan seçilir */
+.htv-bg{position:absolute;inset:0;z-index:0;pointer-events:none}#tv .htv-bg svg{position:absolute;inset:0;width:100%;height:100%}.htv-main,.htv-foot{z-index:1}
 .htv-info{flex:1;min-width:0;font-size:calc(1.75*var(--u));color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .htv-hint{display:flex;gap:calc(2.4*var(--u));flex:none}
 #tv .htv-hint button{display:flex;align-items:center;gap:calc(.8*var(--u));font-size:calc(1.6*var(--u));padding:calc(.4*var(--u)) 0;white-space:nowrap;color:#DDE3E6}
@@ -55,7 +55,7 @@ body.tvos #tv{display:block}
 #tvs .r small{display:block;font-size:calc(1.5*var(--u));color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tvs .r em{font-style:normal;color:rgba(255,255,255,.7);font-size:calc(1.6*var(--u));font-variant-numeric:tabular-nums}
 #tvs .r.na{opacity:.45}
-#tvs .s,#tvs .s b{border-radius:calc(.5*var(--u))}#tvs .s{grid-column:2/4;height:calc(.8*var(--u));background:rgba(255,255,255,.18);margin-top:calc(.6*var(--u));overflow:hidden}
+#tvs .s{border-radius:calc(.25*var(--u))}#tvs .s b{border-radius:0}#tvs .s{grid-column:2/4;height:calc(.8*var(--u));background:rgba(255,255,255,.18);margin-top:calc(.6*var(--u));overflow:hidden}
 #tvs .s b{display:block;height:100%;background:var(--fill);transform-origin:0 0;transition:transform .12s}
 #tvs .sep{height:1px;background:rgba(255,255,255,.13);margin:calc(.8*var(--u)) calc(1.4*var(--u))}
 #tvs .sw{width:calc(4.4*var(--u));height:calc(2.4*var(--u));background:rgba(255,255,255,.26);position:relative;transition:background .15s;display:block}#tvs .sw,#tvs .sw::after{border-radius:calc(1.2*var(--u))}#tvs .sw::after{content:"";position:absolute;left:calc(.3*var(--u));top:calc(.3*var(--u));width:calc(1.8*var(--u));height:calc(1.8*var(--u));background:#fff;transition:transform .18s var(--e)}
@@ -74,9 +74,9 @@ body.tvos :is(.bb,.ped,.ppx,.mic,.dvx,.wgx,.atc-x,.atc-r button,.atc-acts i,.mcd
 body.tvos :is(#lock,#fam,#atn,#toast,.win) :is(.camshut,.camshut i,.camb,.camrec i,.pp,.ck-play,.ck-x,.ph-key,.ph-call,.ph-av,.avatar,.av,.atc-av,.sk-knob,.prdot,.ch-turn i,.ch-think,.badge),body.tvos :is(#lock,.win) .ch-sq:is(.dot,.cap)::after,body.tvos :is(#lock,.win) .mz-ar .cv,body.tvos #recInd i{border-radius:50%!important}
 body.tvos :is(#lock,.win) .cam.recording .camshut i{border-radius:3px!important}
 body.tvos :is(#lock,.win) :is(.kc,.kt-slot){border-radius:7px!important}
-/* Anahtarlar ve kaydırıcı uçları yuvarlak */
+/* Anahtarlar yuvarlak; kaydırıcılar sade, köşesi hafif yumuşak */
 body.tvos .sw,body.tvos .sw::after,body.tvos .sw::before{border-radius:99px!important}
-body.tvos .win input[type=range]::-webkit-slider-thumb{width:20px;height:20px;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.35);background:#fff}
+body.tvos .win input[type=range]::-webkit-slider-thumb{width:8px;height:24px;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.35);background:#fff}body.tvos .win input[type=range]{border-radius:4px}
 body.tvos .win .wt>svg{width:24px;height:24px;flex:none}
 body.tvgrow .win{opacity:0!important}
 #tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:8px;background:rgba(255,255,255,.2);transition:opacity .6s,transform .16s cubic-bezier(.2,.85,.2,1),width .16s cubic-bezier(.2,.85,.2,1),height .16s cubic-bezier(.2,.85,.2,1)}#tvf.acik{background:rgba(20,24,27,.13)}
@@ -101,6 +101,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     isik: I.sun, wifi: I.wifi, bt: I.bt, ay: I.dnd, pil: I.batt, ayar: I.settings, kisi: I.user, kilit: I.photos, uyku: I.moon, tekrar: I.reboot, kapat: I.power, carpi: I.close, cal: I.play, dur: I.pause, ileri: I.skip, zil: I.bell,
     kablo: L('<rect x="8.5" y="2.5" width="7" height="6" rx="1.6"/><rect x="2" y="15.5" width="7" height="6" rx="1.6"/><rect x="15" y="15.5" width="7" height="6" rx="1.6"/><path d="M12 8.5V12M5.5 15.5V14a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1.5"/>'),
     gece: L('<path d="M9.2 17.5h5.6M10.2 21h3.6M12 3a6.3 6.3 0 0 0-3.9 11.25c.7.6 1.1 1.4 1.1 2.25v1h5.6v-1c0-.85.4-1.65 1.1-2.25A6.3 6.3 0 0 0 12 3z"/>'),
+    imlec: L('<path d="M5.6 4.3 18.9 9.6c.9.4.9 1.6 0 1.9l-5.2 1.9-1.9 5.2c-.3.9-1.6.9-1.9 0L4.3 5.6c-.3-.8.5-1.6 1.3-1.3z"/>'),
     ev: L('<path d="M3.5 11.3 10.7 4.9a2 2 0 0 1 2.6 0l7.2 6.4M5.7 9.6V18a2 2 0 0 0 2 2h8.6a2 2 0 0 0 2-2V9.6"/>'),
   });
 
@@ -112,8 +113,6 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     tepe: ['#10252E', '#364850', '#14262D', '<path fill="#143039" d="M0 30C22 14 44 20 64 33s42 16 64-6v45H0z"/><path fill="#183B45" d="M0 50c18-12 36-9 54 0s46 14 74-10v32H0z"/><path fill="#1D4852" d="M0 66c20-9 40-6 60-1s44 4 68-11v18H0z"/>'],
   };
 
-  const WAVE = `<g transform="translate(-14 -22) scale(.62)" fill="#fff" opacity=".05"><path fill-rule="evenodd" d="${DALGA}"/></g>`;
-
   window.HamaTV = function (S) {
     const { st, APPS, I } = S, IC = icons(I), t = S.t, esc = S.esc, MU = S.music;
     const $ = (s, r = root) => r.querySelector(s), en = () => S.lang() === 'en';
@@ -121,27 +120,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; S.desk.appendChild(e); return e; };
     const ring = document.createElement('div'); ring.id = 'tvf'; document.body.appendChild(ring);
     const root = mk('tv', `<div class="htv-bg" aria-hidden="true"></div><div class="htv-side"><div class="htv-clk notr"></div><nav role="tablist"></nav></div><div class="htv-main"><div class="htv-rows"></div></div><div class="htv-foot"><div class="htv-info notr" aria-live="polite"></div><div class="htv-hint"></div></div>`);
-    // Renk, üstünde durulan uygulamadan gelir: kendi renginin çok koyu hâli. Gri ve siyah markalarda nötr kalır.
-    const shade = (hex) => {
-      const m = /^#([\da-f]{6})$/i.exec(hex || ''); if (!m) return null; const [r, g, b] = [16, 8, 0].map((s) => ((parseInt(m[1], 16) >> s) & 255) / 255);
-      const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b), H = !d ? 215 : 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4), s = d < .1 ? 14 : H > 28 && H < 62 && d > .4 ? 88 : 34 + 24 * Math.min(1, d); // koyu sarı doygun kalmazsa çamur rengine döner
-      const dim = H > 40 && H < 190 ? 11.5 : 15.5, c = (l, q) => `hsl(${H.toFixed(0)} ${(s * q).toFixed(0)}% ${l}%)`; return [c(dim, 1), c(dim + 13, .6), c(dim - .5, .6)];
-    };
-    const appBg = () => !BG[st.tvBg];
-    let bgNow = BG.dalga, bgK = '', bgT = 0, bgL = 0;
-    const bgOf = () => (appBg() ? bgNow : BG[st.tvBg]);
-    function bgVars(b) { document.body.style.setProperty('--b0', b[0]); document.body.style.setProperty('--b1', b[2]); }
-    function bgDraw(first) {
-      const b = bgOf(), ap = appBg(); bgVars(b); bgK = b[0];
-      $('.htv-bg').innerHTML = `<i></i><i></i><svg viewBox="0 0 128 72" preserveAspectRatio="xMidYMid slice">${ap ? WAVE : b[3]}</svg>`; if (ap && !first) bgTint(true);
-    }
-    // İki düz renk katmanı birbirinin üstünde solar; şekil yerinden oynamaz. Hızlı gezerken her durakta değil, durunca değişir.
-    function bgTint(now) {
-      if (!appBg()) return; const a = rows.length ? it() : null, b = (a && a.k === 'app' && shade(S.color(a.id))) || BG.dalga; clearTimeout(bgT); if (b[0] === bgK) return;
-      const go = () => { bgNow = b; bgK = b[0]; const [x, y] = root.querySelectorAll('.htv-bg i'), n = bgL ? x : y, o = bgL ? y : x; if (!n) return; bgL = 1 - bgL; n.style.transition = 'none'; n.style.opacity = 0; n.style.backgroundColor = b[0]; o.style.zIndex = 0; n.style.zIndex = 1; void n.offsetWidth; n.style.transition = now ? 'none' : ''; n.style.opacity = 1; document.body.style.setProperty('--b1', b[2]); };
-      if (now) go(); else bgT = setTimeout(go, 110);
-    }
-    bgDraw(true);
+    const bgOf = () => BG[st.tvBg] || BG.dalga;
+    function bgDraw() { const b = bgOf(); document.body.style.setProperty('--b0', b[0]); document.body.style.setProperty('--b1', b[2]); $('.htv-bg').innerHTML = `<svg viewBox="0 0 128 72" preserveAspectRatio="xMidYMid slice">${b[3]}</svg>`; }
+    bgDraw();
     const side = mk('tvs', '<div class="dim"></div><div class="pan" role="dialog"></div>'), cov = mk('tvc', '<div></div>'), ptr = mk('tvp', '<svg viewBox="0 0 24 24"><path d="M3 2v18l5-4.5 3.5 7 3.5-1.8-3.5-6.7H18.5z" fill="#fff" stroke="#14181B" stroke-width="1.6" stroke-linejoin="miter"/></svg>');
     const noanim = () => document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -249,7 +230,6 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     }
     function navDraw() { $('.htv-side nav').querySelectorAll('button').forEach((b, k) => { const m = k === menuAt(); b.classList.toggle('on', !m && k === sec); b.classList.toggle('f', zone === 'nav' && k === nf); if (!m) b.setAttribute('aria-selected', k === sec); }); }
     function info() {
-      bgTint();
       const a = it(), s = zone === 'nav' ? '' : a._s || (need(a.id) && a.k === 'app' ? [a.s(), t('Yüklemek için seç')].filter(Boolean).join(' · ') : a.s()), e = $('.htv-info'); if (e.textContent !== s) e.textContent = s; hints();
     }
     function marks() { const w = S.wins(); rows.forEach((R) => R.els.forEach((e, n) => { const a = R.items[n]; e.classList.toggle('open', a.k === 'app' && !!w[a.id] && !w[a.id]._bg); })); prog(); }
@@ -319,7 +299,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       cov.animate(clips(b).reverse(), o).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { cov.style.visibility = 'hidden'; cov.getAnimations().forEach((a) => a.cancel()); } done && done(); });
     }
     function leaveApp(id, hide, shut) {
-      S.osk.hide(); ringTo(null); ptr.style.display = 'none'; const back = () => { hide(); refresh(); };
+      S.osk.hide(); ringTo(null); ptrOff(); const back = () => { hide(); refresh(); };
       const w = id && S.win(id) || shut, H = !!(w && w.isConnected); if (noanim() || !H) { back(); return; }
       covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); cov.style.visibility = 'hidden'; busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
       // Uygulama küçülüp ana ekrandaki kendi yerine girer. Yol boyunca donuktur; yalnızca yerine varırken kaybolur.
@@ -340,7 +320,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function menuRows() {
       const f = S.front(), c = MU.cur(), wn = st.cap && !st.cap.wifi, bn = st.cap && !st.cap.bt, net = st.eth && st.eth.connected ? t('Kablolu') : st.wifi ? st.ssid || t('Bağlı değil') : t('Kapalı');
       return [
-        ...(f ? [['ev', 'Ana ekran', { go: () => TV.home() }], ['carpi', 'Uygulamayı kapat', { sub: t(APPS[f].n), go: () => { side_(false); S.close(f); } }], 0] : []),
+        ...(f ? [['ev', 'Ana ekran', { go: () => TV.home() }], ['carpi', 'Uygulamayı kapat', { sub: t(APPS[f].n), go: () => { side_(false); S.close(f); } }], ...(hasRc() ? [['imlec', 'İmleç', { sub: t('Yön tuşlarıyla gezer, Geri kapatır'), go: ptrOn }]] : []), 0] : []),
         ...(c ? [[MU.playing() ? 'dur' : 'cal', c.t, { raw: 1, sub: c.a, keep: 1, go: () => MU.toggle(), adj: (d) => (d > 0 ? MU.next() : MU.prev()) }], 0] : []),
         [st.vol ? 'ses' : 'sus', 'Ses', { v: () => st.vol, set: (v) => S.vol(v), min: 0, na: st.cap && st.cap.audio === false }], ...(st.cap && st.cap.bri === false ? [] : [['isik', 'Parlaklık', { v: () => st.bri, set: (v) => S.bri(v), min: 10 }]]), 0,
         ['wifi', 'Wi-Fi', { sub: net, on: () => st.wifi, keep: 1, na: wn, go: () => S.toggle('wifi') }], ['bt', 'Bluetooth', { on: () => st.bt, keep: 1, na: bn, go: () => S.toggle('bt') }], ['ay', 'Rahatsız etme', { on: () => st.dnd, keep: 1, go: () => S.toggle('dnd') }], ['gece', 'Gece ışığı', { on: () => st.night, keep: 1, go: () => S.toggle('night') }],
@@ -354,7 +334,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (P._h !== h) { const y = P.scrollTop; P._h = h; P.innerHTML = h; P.scrollTop = y; }
       const F = P.querySelector('.f'); if (F && kind !== 'fare' && kind !== 'dok') { if (mf === 0) P.scrollTop = 0; else F.scrollIntoView({ block: 'nearest' }); }
     }
-    function side_(v) { if (menu === v || (v && (!TV.on || busy))) return; menu = v; side.classList.toggle('on', v); if (v) { mf = 0; side.querySelector('.pan').scrollTop = 0; S.pull(); menuDraw(); clearInterval(navT); navT = setInterval(menuDraw, 700); if (document.activeElement && document.activeElement.tagName === 'WEBVIEW') document.activeElement.blur(); } else { clearInterval(navT); const f = S.front(); if (f) S.focusInto(f); } }
+    function side_(v) { if (menu === v || (v && (!TV.on || busy))) return; menu = v; if (v) ptrOff(); side.classList.toggle('on', v); if (v) { mf = 0; side.querySelector('.pan').scrollTop = 0; S.pull(); menuDraw(); clearInterval(navT); navT = setInterval(menuDraw, 700); if (document.activeElement && document.activeElement.tagName === 'WEBVIEW') document.activeElement.blur(); } else { clearInterval(navT); const f = S.front(); if (f) S.focusInto(f); } }
     TV.menu = side_; TV.isMenu = () => menu;
     function act(k) { const o = mrows[k][2]; if (o.na || !o.go) return; if (!o.keep) side_(false); o.go(); if (menu) setTimeout(menuDraw, 30); }
     function adj(d) { const o = mrows[mf][2]; if (o.na) return; if (o.set) { o.set(Math.max(o.min, Math.min(100, o.v() + d * 5))); menuDraw(); } else if (o.adj) o.adj(d); else if (o.on && (d > 0) !== !!o.on()) act(mf); }
@@ -375,8 +355,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     // Ekran koruyucudan dönüş: ana ekran hafifçe yerine oturur
     TV.wake = () => { if (TV.on && !S.front() && !noanim()) root.animate([{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 420, easing: EASE }); };
     // Ayarlar > Özelleştirme: arka plan seçimi
-    TV.bgs = [['uyg', 'Uygulamaya göre'], ['dalga', 'Dalga'], ['tepe', 'Tepeler'], ['halka', 'Halkalar']]; TV.bg = () => bgDraw(); TV.bgNow = () => (BG[st.tvBg] ? st.tvBg : 'uyg');
-    TV.bgArt = (k) => (k === 'uyg' ? `<svg viewBox="0 0 128 72" aria-hidden="true">${['#E3A33A', '#3F6AD8', '#2B9A66', '#D9467A'].map((c, n) => `<rect x="${n * 32}" width="32.5" height="72" fill="${shade(c)[0]}"/>`).join('')}${WAVE}</svg>` : `<svg viewBox="0 0 128 72" aria-hidden="true"><rect width="128" height="72" fill="${BG[k][0]}"/>${BG[k][3]}</svg>`);
+    TV.bgs = [['dalga', 'Dalga'], ['tepe', 'Tepeler'], ['halka', 'Halkalar']]; TV.bg = bgDraw; TV.bgNow = () => (BG[st.tvBg] ? st.tvBg : 'dalga');
+    TV.bgArt = (k) => `<svg viewBox="0 0 128 72" aria-hidden="true"><rect width="128" height="72" fill="${BG[k][0]}"/>${BG[k][3]}</svg>`;
     TV.relang = () => { if (!TV.on) return; libN = -1; build(); tabs(); draw(); $('.htv-hint')._k = ''; hints(); if (menu) menuDraw(); };
 
     /* ---------- Klavye, fare, dokunma ---------- */
@@ -456,7 +436,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       const e = tgt, b = e.getBoundingClientRect(); S.tap(e, b.left + b.width / 2, b.top + (e.matches('.kc') ? Math.min(b.height / 2, 9) : b.height / 2), e.matches('.frow') ? 2 : 1); if (S.isText(e)) setTimeout(kbd, 60); return true;
     }
     // Yazı alanı: klavye yoksa (ya da elde oyun kolu varsa) ekran klavyesi gelir
-    function kbd() { if (typing() && !S.osk.on() && (kind === 'kol' || !hasKb())) { S.osk.show(document.activeElement); setTimeout(() => { if (S.osk.on()) ringTo(first(cands(), S.scope())); }, 300); } }
+    function kbd(v) { if (typing() && !S.osk.on() && (v === true || kind === 'kol' || !hasKb())) { S.osk.show(document.activeElement); setTimeout(() => { if (S.osk.on()) ringTo(first(cands(), S.scope())); }, 300); } }
     /* Siteler: çerçeve sayfanın içinde gezer (runtime/webview-preload.js). Yukarı çıkınca pencerenin düğmelerine, aşağı inince siteye geçilir. */
     let siteAt = 0, backT = 0;
     function toSite(k) { const v = S.site(); if (!v) return false; siteAt = Date.now(); try { if (document.activeElement !== v) v.focus(); v.send('hama:nav', k); return true; } catch { return false; } }
@@ -479,16 +459,17 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     addEventListener('pointermove', () => { if (TV.on && S.front() === 'player') showBar(); });
     function vkey(k) { const v = S.front() === 'player' && !S.blocked() && !menu && S.wins().player.querySelector('video'); if (!v) return false; if (k === 'ok') { v.paused ? v.play().catch(() => {}) : v.pause(); } else if (k === 'left' || k === 'right') v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - .5, v.currentTime + (k === 'left' ? -10 : 10))); else if (k === 'up' || k === 'down') S.volStep(k === 'up' ? 5 : -5); else return false; showBar(); return true; }
     // Kumandanın kendi tuşları (Geri, Ana ekran, Menü, Tamam)
-    TV.remote = (k) => { if (!TV.on) return; if (S.asleep()) return; S.awake(); if (S.wake()) return; if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') side_(!menu); else if (k === 'ok') { if (menu || (!S.front() && !S.blocked())) key('ok'); else if (!vkey('ok') && !press() && !toSite('ok')) S.pad({ t: 'key', k: 'Enter' }); } };
+    TV.remote = (k) => { if (!TV.on) return; rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') side_(!menu); else if (k === 'ok') { if (menu || (!S.front() && !S.blocked())) key('ok'); else if (!vkey('ok') && !press() && !toSite('ok')) S.pad({ t: 'key', k: 'Enter' }); } };
     function lockOk() { if (S.osk.on() || (tgt && okEl(tgt) && !typing())) return press(); if (!typing()) S.pad({ t: 'key', k: 'Enter' }); setTimeout(kbd, 220); }
     const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
     addEventListener('keydown', (e) => {
       if (!TV.on) return; const now = Date.now(); if (synth[e.key] && now - synth[e.key] < 700) { synth[e.key] = 0; return; }
       if (e.isTrusted && e.key.length === 1 && e.key !== ' ' && !S.osk.recent()) { typed = true; if (S.osk.on()) S.osk.hide(); }
-      if (e.ctrlKey || e.metaKey || e.altKey) return; const d = DIR[e.key];
+      if (e.ctrlKey || e.metaKey || e.altKey) return; const d = DIR[e.key]; if (d && hasRc()) curHid(true);
       if (S.osk.on()) { if (d) { eat(e); nav(d); } else if (e.key === 'Enter' && tgt) { eat(e); if (!e.repeat) press(); } else if (e.key === 'Escape') { eat(e); S.osk.hide(); } return; }
       if (S.locked()) { if (d && !hasKb()) { eat(e); if (typing()) kbd(); else if (!nav(d)) setTimeout(kbd, 220); } else if (e.key === 'Enter' && !hasKb()) { if (!typing()) setTimeout(kbd, 220); else { eat(e); kbd(); } } return; }
       const f = S.front(), over = S.blocked();
+      if (pm && !menu) { if (d) { eat(e); ptrGo(d, true); return; } if (e.key === 'Enter') { eat(e); if (!e.repeat) ptrTap(); return; } if (e.key === 'Escape' || e.key === 'Backspace') { eat(e); ptrOff(); return; } }
       if (menu || (!f && !over)) { const k = KM[e.key]; if (!k) return; eat(e); if (e.repeat && /ok|menu|kill|back/.test(k)) return; setKind('tus'); key(k); return; }
       // Uygulamada ya da bir pencerede
       const T = e.target, txt = typing();
@@ -516,31 +497,66 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
        Ana ekranda yön tuşları gezer. Uygulamada yön tuşları çerçeveyi, sol çubuk imleci götürür; A tıklar, X sağ tıklar, sağ çubuk kaydırır,
        B geri gider, Menü hızlı menüyü, Hama tuşu (Xbox/PS) ana ekranı açar. */
     let raf = 0, ps = {}, pt = {}, px = 0, py = 0, lt = 0, down = false, wheelT = 0;
+    /* İmleç: kumanda ya da oyun kolu varken gizlidir. Fareye ya da touchpad'e dokununca gelir, bırakınca gider.
+       Kumandadan da açılabilir (Hızlı menü > İmleç): yön tuşları götürür, Tamam tıklar, Geri kapatır. */
+    let rc = false, dev = false, curT = 0, hidC = false, pm = false, pmT = 0, pmF = 0, pmL = 0, pmS = 0; const held = {};
+    const hasRc = () => rc || dev || pads().length > 0;
+    function curHid(v) { clearTimeout(curT); if (v && !hasRc()) v = false; if (v === hidC) return; hidC = v; S.cursor(!v); }
+    TV.mouse = () => { if (!hasRc()) return; if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
+    TV.hasRemote = (v) => { dev = v; if (!v) rc = false; curHid(v); };
+    addEventListener('gamepaddisconnected', () => { if (!hasRc()) curHid(false); });
+    // Aygıt okunamıyorsa kabuğun kendi fare olayları yeter; oyun kolunun ürettikleri sayılmaz
+    addEventListener('pointermove', (e) => { if (e.isTrusted && e.pointerType === 'mouse' && (e.movementX || e.movementY) && Date.now() - padAt > 400) TV.mouse(); }, true);
+    let padAt = 0; const pad = (o) => { padAt = Date.now(); S.pad(o); };
+    const blurSite = () => { const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); };
+    const ptrIdle = (ms) => { clearTimeout(pmT); pmT = setTimeout(ptrOff, ms); };
+    function ptrOn() { if (busy || (!S.front() && !S.blocked())) return; S.osk.hide(); pm = true; ringTo(null); px = innerWidth / 2; py = innerHeight / 2; hid = true; place(); ptr.style.display = 'block'; curHid(true); setTimeout(blurSite, 60); ptrIdle(20000); }
+    function ptrOff() { clearTimeout(pmT); cancelAnimationFrame(pmF); pmF = 0; for (const k in held) delete held[k]; ptr.style.display = 'none'; const f = pm && !menu && S.front(); pm = false; if (f && !typing() && !S.osk.on()) S.focusInto(f); }
+    // Basılı tuttukça hızlanır; ekranın üst ya da alt kenarında sayfayı kaydırır
+    function ptrGo(d, v) { if (!v) { delete held[d]; return; } ptrIdle(20000); if (held[d]) return; held[d] = 1; if (!pmF) { pmL = pmS = performance.now(); pmF = requestAnimationFrame(ptrRun); } }
+    const edgeRoll = (dy, now) => { if (((dy < 0 && py <= 2) || (dy > 0 && py >= innerHeight - 3)) && now - wheelT > 30) { wheelT = now; pad({ t: 'wheel', x: px, y: dy < 0 ? innerHeight * .3 : innerHeight * .7, dx: 0, dy: -Math.sign(dy) * 40 }); } };
+    function ptrRun(now) {
+      const dx = (held.right ? 1 : 0) - (held.left ? 1 : 0), dy = (held.down ? 1 : 0) - (held.up ? 1 : 0); pmF = 0; if (!pm || (!dx && !dy)) return;
+      const dt = Math.min(50, now - pmL), v = innerHeight * (.00025 + .00085 * Math.min(1, (now - pmS) / 900)) * dt; pmL = now;
+      edgeRoll(dy, now);
+      px = Math.max(1, Math.min(innerWidth - 2, px + dx * v)); py = Math.max(1, Math.min(innerHeight - 2, py + dy * v)); place(); pad({ t: 'move', x: px, y: py }); pmF = requestAnimationFrame(ptrRun);
+    }
+    // Yazı alanına tıklanınca imlecin işi biter, ekran klavyesi gelir
+    function ptrTap() { ptrIdle(20000); pad({ t: 'down', x: px, y: py }); pad({ t: 'up', x: px, y: py }); tapped(); }
+    function tapped() {
+      setTimeout(() => { if (typing()) { if (pm) ptrOff(); kbd(true); return; } const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') try { a.send('hama:kbask'); } catch { /* sayfa hazır değil */ } }, 90);
+      setTimeout(() => { if (!pm) return; if (S.osk.on()) ptrOff(); else blurSite(); }, 380);
+    }
+    addEventListener('keyup', (e) => { const d = DIR[e.key]; if (d) ptrGo(d, false); }, true);
+    addEventListener('blur', () => { for (const k in held) delete held[k]; });
     const pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((g) => g && g.connected);
     function padOn() { if (!raf && pads().length) { lt = performance.now(); raf = requestAnimationFrame(poll); } }
-    addEventListener('gamepadconnected', () => { if (TV.on) padOn(); });
+    addEventListener('gamepadconnected', () => { if (TV.on) { padOn(); curHid(true); } });
     const dz = (v) => (Math.abs(v || 0) < .18 ? 0 : (v - Math.sign(v) * .18) / .82);
     function poll(now) {
       raf = 0; const G = pads(); if (!TV.on || !G.length) { ps = {}; return; } raf = requestAnimationFrame(poll); const dt = Math.min(50, now - lt); lt = now;
-      const b = (n) => G.some((g) => g.buttons[n] && g.buttons[n].pressed), ax = (n) => G.reduce((m, g) => (Math.abs(g.axes[n] || 0) > Math.abs(m) ? g.axes[n] : m), 0), app = !menu && (!!S.front() || S.blocked()), lx = dz(ax(0)), ly = dz(ax(1)), dirs = !app;
+      const b = (n) => G.some((g) => g.buttons[n] && g.buttons[n].pressed), ax = (n) => G.reduce((m, g) => (Math.abs(g.axes[n] || 0) > Math.abs(m) ? g.axes[n] : m), 0), app = !menu && (!!S.front() || S.blocked()), sx = dz(ax(0)), sy = dz(ax(1)), dirs = !app, lx = sx || (pm && app ? .75 * (b(15) - b(14)) : 0), ly = sy || (pm && app ? .75 * (b(13) - b(12)) : 0);
       const s = { ok: b(0), back: b(1), kill: b(2), y: b(3), lb: b(4), rb: b(5), menu: b(9) || b(8), home: b(16), up: b(12) || (dirs && ly < -.45), down: b(13) || (dirs && ly > .45), left: b(14) || (dirs && lx < -.45), right: b(15) || (dirs && lx > .45) };
-      const any = Object.values(s).some(Boolean) || lx || ly || dz(ax(2)) || dz(ax(3)); if (any) { const z = S.asleep(); S.awake(); setKind('kol'); if (S.locked() && (z || (Object.keys(s).some((k) => s[k] && !ps[k]) && S.wake()))) { ps = s; return; } }
+      const any = Object.values(s).some(Boolean) || lx || ly || dz(ax(2)) || dz(ax(3)); if (any) { const z = S.asleep(); S.awake(); setKind('kol'); curHid(true); if (pm) ptrIdle(20000); else if (lx || ly || b(0)) stickT = now; if (S.locked() && (z || (Object.keys(s).some((k) => s[k] && !ps[k]) && S.wake()))) { ps = s; return; } }
       for (const k in s) { const edge = s[k] && !ps[k], arrow = /up|down|left|right/.test(k), rep = s[k] && ps[k] && arrow && now > pt[k]; if (edge) pt[k] = now + 380; else if (rep) pt[k] = now + 120;
         if (!app) { if (edge || rep) key(k); }
-        else if (k === 'ok') { if (edge && vkey('ok')) { /* video */ } else if (edge) { if (fT && ptr.style.display !== 'block') { if (S.locked()) lockOk(); else press(); } else if (ptr.style.display !== 'block' && toSite('ok')) { /* site */ } else { down = true; S.pad({ t: 'down', x: px, y: py }); } } else if (!s.ok && ps.ok && down) { down = false; S.pad({ t: 'up', x: px, y: py }); setTimeout(kbd, 60); } }
-        else if (edge && k === 'kill') { if (S.osk.on()) { synth.Backspace = Date.now(); S.osk.press('~bs'); } else { const q = fT && tr ? [tr.left + tr.width / 2, tr.top + tr.height / 2] : [px, py]; S.pad({ t: 'down', x: q[0], y: q[1], b: 'right' }); S.pad({ t: 'up', x: q[0], y: q[1], b: 'right' }); } }
-        else if (edge && k === 'back') goBack();
+        else if (k === 'ok') { if (edge && !pm && vkey('ok')) { /* video */ } else if (edge) { if (fT && ptr.style.display !== 'block') { if (S.locked()) lockOk(); else press(); } else if (ptr.style.display !== 'block' && toSite('ok')) { /* site */ } else { down = true; pad({ t: 'down', x: px, y: py }); } } else if (!s.ok && ps.ok && down) { down = false; pad({ t: 'up', x: px, y: py }); tapped(); } }
+        else if (edge && k === 'kill') { if (S.osk.on()) { synth.Backspace = Date.now(); S.osk.press('~bs'); } else { const q = fT && tr ? [tr.left + tr.width / 2, tr.top + tr.height / 2] : [px, py]; pad({ t: 'down', x: q[0], y: q[1], b: 'right' }); pad({ t: 'up', x: q[0], y: q[1], b: 'right' }); } }
+        else if (edge && k === 'back') { if (pm) ptrOff(); else goBack(); }
         else if (edge && (k === 'menu' || k === 'home') && !S.blocked()) { if (k === 'menu') side_(true); else { if (S.osk.on()) S.osk.hide(); TV.home(); } }
+        else if (pm && arrow) { /* imleci aşağıda götürür */ }
         else if ((edge || rep) && arrow) { if (vkey(k)) { ps[k] = s[k]; continue; } ptr.style.display = 'none'; hid = true; if (!fT && toSite(k)) { /* çerçeve sitede */ } else if (S.locked() && !tgt && !typing()) lockOk(); else nav(k); }
         ps[k] = s[k]; }
       if (app && !busy) {
         // Sol çubuk oynayınca imleç gelir, yön tuşlarına basınca çerçeveye dönülür
         if (lx || ly) { if (ptr.style.display !== 'block') { ptr.style.display = 'block'; if (fT && tr) { px = tr.left + tr.width / 2; py = tr.top + tr.height / 2; } else if (!hid) { px = innerWidth / 2; py = innerHeight / 2; } ringTo(null); lt = now; }
-          const v = innerHeight * .00095 * dt, q = (n) => n * Math.abs(n); px = Math.max(1, Math.min(innerWidth - 2, px + q(lx) * v)); py = Math.max(1, Math.min(innerHeight - 2, py + q(ly) * v)); place(); S.pad({ t: 'move', x: px, y: py, d: down }); }
-        const wx = dz(ax(2)), wy = dz(ax(3)); if ((wx || wy) && now - wheelT > 30) { wheelT = now; const q = ptr.style.display === 'block' ? [px, py] : [innerWidth / 2, innerHeight / 2]; S.pad({ t: 'wheel', x: q[0], y: q[1], dx: -wx * 46, dy: -wy * 46 }); }
-      } else if (ptr.style.display === 'block') ptr.style.display = 'none';
+          const v = innerHeight * .00095 * dt, q = (n) => n * Math.abs(n); px = Math.max(1, Math.min(innerWidth - 2, px + q(lx) * v)); py = Math.max(1, Math.min(innerHeight - 2, py + q(ly) * v)); place(); if (pm) edgeRoll(ly, now); pad({ t: 'move', x: px, y: py, d: down }); }
+        const wx = dz(ax(2)), wy = dz(ax(3)); if ((wx || wy) && now - wheelT > 30) { wheelT = now; const q = ptr.style.display === 'block' ? [px, py] : [innerWidth / 2, innerHeight / 2]; pad({ t: 'wheel', x: q[0], y: q[1], dx: -wx * 46, dy: -wy * 46 }); }
+        // Çubukla gelen imleç bırakınca gider, yeri unutulmaz
+        if (!pm && !down && ptr.style.display === 'block' && now - stickT > 4000) { ptr.style.display = 'none'; hid = true; }
+      } else if (ptr.style.display === 'block') ptrOff();
     }
-    let hid = false;
+    let hid = false, stickT = 0;
     const place = () => { ptr.style.transform = `translate(${px}px,${py}px)`; };
     return TV;
   };

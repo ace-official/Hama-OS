@@ -1254,6 +1254,15 @@ const hasKeys = (n) => { try { return (parseInt(fs.readFileSync(`/sys/class/inpu
 // Güç tuşunu kabuk yönetsin: logind'in varsayılanı (kapat) devre dışı kalır. Kabuk OLED'de AOD'ye geçer,
 // değilse uyutur. Kilit süreç yaşadıkça geçerli; kabuk ölürse (pdeathsig) logind eski davranışına döner.
 let powerHold = null;
+// Kumanda ve oyun kolu takılınca tanınır (tuşa basılması beklenmez): kabuk imleci gizler.
+// 304: oyun kolunun A tuşu; 0x1e: HDMI üzerinden gelen TV kumandası (CEC)
+const sysRead = (n, f) => { try { return fs.readFileSync(`/sys/class/input/${n}/device/${f}`, 'utf8').trim(); } catch { return ''; } };
+const hasBit = (map, bit) => { const w = map.split(/\s+/).reverse()[bit >> 6]; return !!w && ((BigInt('0x' + w) >> BigInt(bit & 63)) & 1n) === 1n; };
+const isRemote = (n) => { try { return parseInt(sysRead(n, 'id/bustype'), 16) === 0x1e || (hasBit(sysRead(n, 'capabilities/key'), 304) && (parseInt(sysRead(n, 'capabilities/ev'), 16) & 8) !== 0); } catch { return false; } };
+const isPad = (n) => { try { return hasBit(sysRead(n, 'capabilities/key'), 325); } catch { return false; } }; // touchpad: parmak algılar, dokunmatik ekranda yoktur
+const remotes = new Set(); let lastMouse = 0;
+const remotePush = () => { if (win && !win.isDestroyed()) win.webContents.send('hama:remote', remotes.size > 0); };
+handle('hama:hasRemote', () => remotes.size > 0);
 function holdPowerKey() {
   if (powerHold || !['/usr/bin/systemd-inhibit', '/bin/systemd-inhibit'].some((f) => fs.existsSync(f))) return;
   const args = ['--what=handle-power-key', '--who=Hama OS', '--why=Güç tuşunu Hama OS yönetiyor', '--mode=block', 'sleep', 'infinity'];
@@ -1270,7 +1279,7 @@ function watchInput() {
     // setpriv --pdeathsig: kabuk ölürse (çökme, yeniden başlatma) okuyucular da ölür. Yoksa öksüz kalan bu süreçler
     // cage'in "uygulama kapandı" bilgisini engelliyor, ekran son görüntüde donup kalıyordu.
     try { p = spawn(HAS_SETPRIV ? 'setpriv' : 'cat', HAS_SETPRIV ? ['--pdeathsig', 'KILL', 'cat', '/dev/input/' + n] : ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
-    watching.set(n, p);
+    watching.set(n, p); const pad = isPad(n); if (isRemote(n)) { remotes.add(n); remotePush(); }
     global.hamaInput.watching = [...watching.keys()];
     let buf = Buffer.alloc(0);
     p.stdout.on('data', (d) => {
@@ -1285,11 +1294,13 @@ function watchInput() {
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
         if (type === 5 && code === 1 && win) win.webContents.send('hama:hwkey', value ? 'tablet-on' : 'tablet-off');
+        // Gerçek fare ya da touchpad'e dokunuldu: kabuk imleci gösterir
+        if (win && Date.now() - lastMouse > 300 && ((type === 2 && (code < 2 || code === 8 || code === 11)) || (type === 1 && value === 1 && code >= 272 && code <= 279) || (pad && (type === 3 || (type === 1 && value === 1))))) { lastMouse = Date.now(); win.webContents.send('hama:mouse'); }
         // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
       }
     });
-    p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
+    p.on('exit', () => { watching.delete(n); if (remotes.delete(n)) remotePush(); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
 app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.unwatch(); sys.fpCancel(); });

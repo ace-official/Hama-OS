@@ -2893,7 +2893,7 @@ const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaT
   layout:layoutGet,avail:id=>avail(id)&&!HIDDEN_APPS.includes(id),isInstalled,wins:()=>wins,front:()=>front,open:id=>openApp(id),close:id=>closeWin(id),install:async id=>{const a=NATIVE.find(x=>x.id===id)||STORE.find(x=>x.id===id);return !!a&&appAdd(a)},
   vol:v=>setVol(v,true),volStep:n=>setVol(Math.max(0,Math.min(100,st.vol+n))),bri:v=>setBri(v),toggle:k=>toggle(k),power:a=>power(a),pull:()=>pull(),save,focusInto:id=>wins[id]&&focusInto(wins[id]),
   hideAll(){hideAll();closeCtx();closeDeskView();Object.keys(wins).forEach(tvHide);front=null;const a=document.activeElement;if(a&&a!==document.body)a.blur();renderPins()},
-  locked:()=>locked(),icon:appIc,color:id=>{const a=STORE.find(x=>x.id===id)||NATIVE.find(x=>x.id===id);return a&&a.hex||COL[id]||''},users:()=>H&&!st.live?(st.users||[]).length:0,switchUser(){lockNow();toAuth()},asleep:()=>document.body.classList.contains('aod'),wake(){if(!locked()||lock.classList.contains('auth'))return false;lockWake();return true},blocked:()=>!!tvOver(),
+  locked:()=>locked(),icon:appIc,users:()=>H&&!st.live?(st.users||[]).length:0,switchUser(){lockNow();toAuth()},asleep:()=>document.body.classList.contains('aod'),wake(){if(!locked()||lock.classList.contains('auth'))return false;lockWake();return true},blocked:()=>!!tvOver(),
   // Kumanda çerçevesinin gezeceği yer: en üstteki kutu, yoksa öndeki uygulama
   scope:()=>OSK.on?$('#osk'):tvOver()||(front&&wins[front])||null,
   osk:{on:()=>OSK.on,recent:()=>performance.now()-(OSK.lastKey||0)<300,press(k){OSK.lastKey=performance.now();oskPress(k)},show(el){OSK.dis=false;oskShow({el,id:0})},hide(){OSK.dis=true;oskHide()}},
@@ -2903,7 +2903,7 @@ const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaT
   siteBack(id){const w=wins[id]&&[...wins[id].querySelectorAll('webview')].find(v=>v.checkVisibility());try{if(w&&w.canGoBack()){w.goBack();return true}}catch{}return false},
   // Esc'i kendi işi için kullanan uygulamalarda (çizim, tarayıcı, siteler) Esc ana ekrana dönmez
   escHome:id=>!['gear','browser','terminal','writer','lcalc','impress'].includes(id)&&!(wins[id]&&wins[id].querySelector('webview')),typing:()=>oskEd(document.activeElement),
-  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad});return TV}).catch(e=>{tvLoad=null;throw e}));
+  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;curHide()}});if(H&&H.onMouse){H.onMouse(()=>TV.mouse());H.onRemote(v=>TV.hasRemote(v));H.hasRemote().then(v=>TV.hasRemote(v)).catch(()=>{})}return TV}).catch(e=>{tvLoad=null;throw e}));
 async function tvEnter(){if(WM||tvOn())return;try{await tvLib();TV.enter()}catch(e){console.error(e)}document.body.classList.remove('tvwait')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-tvhome]')){e.stopPropagation();if(tvOn())TV.home()}});
 // Kısayollar: Super ana ekrana döner, Super+A yandaki hızlı menüyü açar; masaüstüne özgü olanlar bu modda yok
@@ -4111,8 +4111,10 @@ let DISP=null;
 const resText=()=>{const d=DISP||{w:Math.round(screen.width*devicePixelRatio),h:Math.round(screen.height*devicePixelRatio),hz:0};const k=st.scale&&st.scale.cur&&+st.scale.cur!==1?` · %${Math.round(st.scale.cur*100)} ${LANG()==="en"?"scale":"ölçek"}`:'';return `${d.w} × ${d.h}${d.hz?` · ${d.hz} Hz`:''}${k}`};
 if(H&&H.display){const ld=()=>H.display().then(d=>{if(d&&d.w)DISP=d}).catch(()=>{});ld();addEventListener('resize',ld)}
 /* ---------- Tablet modu ---------- */
+// İmleç tablet modunda ve elde kumanda varken gizlidir
+let curOff=false;const curHide=()=>{document.body.classList.toggle('nocur',curOff);if(H&&H.hideCursor)H.hideCursor(curOff||!!st.tablet).catch(()=>{})};
 function applyTablet(){const on=!!st.tablet,was=document.body.classList.contains('tablet');document.body.classList.toggle('tablet',on);save();
-  if(on&&!was)Object.values(wins).forEach(w=>w.classList.add('max'));if(!on)oskHide();if(H&&H.hideCursor)H.hideCursor(on).catch(()=>{})}
+  if(on&&!was)Object.values(wins).forEach(w=>w.classList.add('max'));if(!on)oskHide();curHide()}
 /* ---------- Ekran klavyesi (tablet modu) ---------- */
 // Tablet modunda bir yazı alanına dokununca alttan açılır. Harfler odaktaki alana doğrudan yazılır
 // (kabukta da, uygulama ve tarayıcı sayfalarında da); özel tuşlar gerçek tuş basışı olarak gider.

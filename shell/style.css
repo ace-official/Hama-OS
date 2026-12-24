@@ -1137,7 +1137,7 @@ body.ico-sq .ico:not(.brand):not(.folder){border-radius:28%}
 body.osk:not(.bar-top) .win.max{height:calc(100% - var(--oskh,0px))!important}
 body.osk.bar-top .win.max{height:calc(100% - var(--barh) - var(--oskh,0px))!important}
 /* Tablet modunda imleç yok */
-body.tablet,body.tablet *,body.tablet *::before,body.tablet *::after{cursor:none!important}
+body.tablet,body.tablet *,body.tablet *::before,body.tablet *::after,body.nocur,body.nocur *,body.nocur *::before,body.nocur *::after{cursor:none!important}
 body.osk-lock.osk #lock .login{transform:translateY(calc(var(--oskh,0px) / -2.2));transition:opacity .2s,transform .24s}
 /* Hama Gear: solda araç çubuğu, sağda seçili araç */
 .gear{display:flex;height:100%;min-height:0}
@@ -1708,4 +1708,4 @@ body.aod #lMus .mcd{background:none;text-align:center}body.aod #lMus button,body
 body.tvwait #desk>*{visibility:hidden}
 
 /* Özelleştirme: ana ekran arka planı */
-.tvbgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:760px;margin-top:4px}.tvbgs button{display:block;text-align:center;padding:6px 6px 8px;border-radius:9px;font-size:14px;color:inherit}.tvbgs button:hover{background:rgba(var(--acc-rgb),.08)}.tvbgs button.on{background:rgba(var(--acc-rgb),.24);font-weight:500}.tvbgs svg{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px;margin-bottom:7px}
+.tvbgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:640px;margin-top:4px}.tvbgs button{display:block;text-align:center;padding:6px 6px 8px;border-radius:9px;font-size:14px;color:inherit}.tvbgs button:hover{background:rgba(var(--acc-rgb),.08)}.tvbgs button.on{background:rgba(var(--acc-rgb),.24);font-weight:500}.tvbgs svg{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px;margin-bottom:7px}
