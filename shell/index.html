@@ -433,6 +433,7 @@ function formBox(title,fields,okLabel,act){const m=$('#modal'),b=$('#mbox');
     const r=await act(v).catch(()=>({msg:'Olmadı. Tekrar dene.'}));if(!m._done)return;k.disabled=false;
     if(r&&r.ok){m._done=null;m.classList.remove('show');return}pe.textContent=(r&&r.msg)||'Olmadı. Tekrar dene.'};
   m._done=v=>{if(v)return go();m._done=null;m.classList.remove('show')};
+  b.onclick=e=>{const t=e.target.closest('[data-m]');if(t&&m._done)m._done(t.dataset.m==='ok')};
   ins.forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}})}
 const HOTERR={name:'Ağ adı 1-32 karakter olmalı.',pw:'Şifre en az 8 karakter olmalı.',nodev:'Wi-Fi kartı bulunamadı.',noap:'Bu bilgisayarın Wi-Fi kartı erişim noktası olamıyor.',fail:'Erişim noktası açılamadı. Wi-Fi açık mı?'};
 const VPNERR={file:'Dosya okunamadı.',type:'Sadece .conf (WireGuard) ve .ovpn (OpenVPN) dosyaları eklenebilir.',plugin:'OpenVPN desteği henüz kurulu değil. Hama OS güncellendikten sonra kurulur; bilgisayarı yeniden başlatıp tekrar dene.',bad:'Bu dosya içe aktarılamadı. Geçerli bir VPN yapılandırması olduğundan emin ol.'};
