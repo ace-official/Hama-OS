@@ -1,13 +1,13 @@
 #!/bin/sh
-# Ekran ölçeği (HiDPI). Çıktı: 1, 1.25, 1.5, 1.75 ya da 2
+# Ekran ölçeği (HiDPI). Çıktı: 1, 1.25, 1.5, 1.75, 2, 2.5 ya da 3
 #   hama-scale          kullanıcının seçimi (~/.config/hama/scale), yoksa otomatik
 #   hama-scale --auto   sadece otomatik değer
 # Otomatik: bağlı ekranın EDID'sindeki fiziksel genişlik (cm) ve çözünürlükten DPI hesaplanır.
 if [ "$1" != "--auto" ] && [ -r "$HOME/.config/hama/scale" ]; then
   v=$(tr -dc '0-9.' < "$HOME/.config/hama/scale")
-  case "$v" in 1|1.25|1.5|1.75|2) echo "$v"; exit 0 ;; esac
+  case "$v" in 1|1.25|1.5|1.75|2|2.5|3) echo "$v"; exit 0 ;; esac
 fi
-best=""
+best=""; tv=0
 for c in /sys/class/drm/card*-*; do
   [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
   mode=$(head -n1 "$c/modes" 2>/dev/null); w=${mode%%x*}
@@ -15,11 +15,23 @@ for c in /sys/class/drm/card*-*; do
   case "$w" in ''|*[!0-9]*) continue ;; esac
   case "$cm" in ''|0|*[!0-9]*) continue ;; esac
   # Dizüstü dahili ekranı (eDP/LVDS) önceliklidir
-  case "$c" in *eDP*|*LVDS*|*DSI*) best="$w $cm"; break ;; esac
-  [ -z "$best" ] && best="$w $cm"
+  case "$c" in *eDP*|*LVDS*|*DSI*) best="$w $cm"; tv=0; break ;; esac
+  # Televizyon: 70 cm'den geniş ekran. Bazıları gerçek boyut yerine en-boy oranını (16x9) yazar.
+  hcm=$(od -An -tu1 -j22 -N1 "$c/edid" 2>/dev/null | tr -d ' ')
+  if [ -z "$best" ]; then best="$w $cm"; tv=0; { [ "$cm" -ge 70 ] || [ "$cm:$hcm" = 16:9 ]; } && tv=1; fi
 done
 [ -n "$best" ] || { echo 1; exit 0; }
 set -- $best
+# Televizyona birkaç metreden bakılır: ekran yaklaşık 1280 birim genişliğinde olur (1080p 1.5, 4K 3)
+if [ "$tv" = 1 ]; then
+  if   [ "$1" -ge 3800 ]; then echo 3
+  elif [ "$1" -ge 3200 ]; then echo 2.5
+  elif [ "$1" -ge 2560 ]; then echo 2
+  elif [ "$1" -ge 1900 ]; then echo 1.5
+  elif [ "$1" -ge 1600 ]; then echo 1.25
+  else echo 1; fi
+  exit 0
+fi
 # dpi = piksel / (cm / 2.54)
 dpi=$(( $1 * 254 / ($2 * 100) ))
 if   [ "$dpi" -lt 140 ]; then echo 1

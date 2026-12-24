@@ -2,7 +2,7 @@
 
 Kod adı: **Project 2** · Arayüz: **Orbit**
 
-HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüstü (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 26.04 tabanı (eski kurulumlar 24.04'te kalır, Ayarlar > Güncellemeler'den isteğe bağlı yükseltilir), Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
+Televizyon için hafif bir işletim sistemi. Kumanda, oyun kolu, klavye, fare ve dokunmatikle kullanılır; x64 dizüstü ve masaüstü bilgisayarlarda, Intel Mac'lerde de çalışır. Arayüz (kabuk) tamamen HTML/CSS/JS ile yazılmıştır; altında Ubuntu 26.04 tabanı (eski kurulumlar 24.04'te kalır, Ayarlar > Güncellemeler'den isteğe bağlı yükseltilir), Wayland kiosk sunucusu [cage](https://github.com/cage-kiosk/cage) ve Electron çalışır.
 
 **Sürüm 1.0 (Ivy Isle).** İlk kararlı sürüm.
 
@@ -10,7 +10,7 @@ HTML masaüstüne sahip, Chrome OS benzeri hafif bir işletim sistemi. Masaüst�
 
 | Klasör | Ne var |
 |---|---|
-| `shell/` | Masaüstü: kilit ekranı, raf (taskbar), başlatıcı, hızlı ayarlar, takvim, bildirimler, pencereler ve yerleşik uygulamalar |
+| `shell/` | Arayüz: ana ekran ve hızlı menü (`tv.js`), kutu resimleri (`tv-art.js`), kilit ekranı, bildirimler ve yerleşik uygulamalar |
 | `runtime/` | Electron kabuğu ve sistem köprüsü (`window.hama`): ses, parlaklık, Wi-Fi, Bluetooth, uçak modu, pil, kapatma, şifre doğrulama |
 | `os/` | Canlı ISO derleyici (`build-iso.sh`), paket listesi ve sisteme kopyalanan dosyalar |
 | `install.sh` | Hama OS'u kurulu bir Ubuntu 24.04 / Debian 12 sistemine kurar |
@@ -25,6 +25,17 @@ açılış → tty1'de otomatik giriş → /etc/profile.d/hama-session.sh
 - Kabuk `window.hama` köprüsünü görürse gerçek sistemi kullanır; tarayıcıda açılırsa örnek verilerle çalışır (önizleme modu).
 - Web uygulamaları (AceTalk, LinkedIn, X, Instagram, Discord, Tarayıcı) Electron `<webview>` içinde, kendi pencerelerinde açılır. Webview'lar sistem köprüsüne erişemez.
 - Sistem komutları `runtime/system.js` içinde sabit argümanlarla çalışır: `wpctl`, `brightnessctl`, `nmcli`, `rfkill`, `bluetoothctl`, `systemctl`, `unix_chkpwd`.
+
+## Kullanım
+
+| | Kumanda / klavye | Oyun kolu |
+|---|---|---|
+| Gez | Ok tuşları | Yön tuşları ya da sol çubuk |
+| Aç, tıkla | Tamam / Enter | A |
+| Geri | Geri / Esc | B |
+| Ana ekran | Ana ekran / Super | Hama (Xbox, PS) tuşu |
+| Hızlı menü | Menü / M, uygulamada Super+A | Menü |
+| Bölüm değiştir | Q, E | LB, RB |
 
 ## Canlı ISO derlemek
 

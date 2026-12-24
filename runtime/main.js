@@ -76,7 +76,7 @@ global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
 // Ekran ölçeği (HiDPI). hama-comp ile (HAMA_NATIVE_SCALE=1) ölçeği ekran sunucusu verir: Chromium her şeyi
 // ekranın gerçek pikselinde ve doğru ölçekte (1,75 gibi küsuratlıda da) vektörel çizer, yakınlaştırma yok.
 // Eski ekran sunucularında (cage) küsuratlı ölçek yok; orada sayfa yakınlaştırmasıyla uygulanır.
-const SCALE = Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
+const SCALE = Math.min(3, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
 const NATIVE_SCALE = process.env.HAMA_NATIVE_SCALE === '1';
 const PAGE_ARGS = [...(NATIVE_SCALE ? ['--hama-native-scale'] : []), ...(DEVMODE ? ['--hama-dev'] : [])];
 const ZOOM = NATIVE_SCALE ? 1 : SCALE;
@@ -437,6 +437,16 @@ handle('hama:typeKey', (target, key) => {
   wc.sendInputEvent({ type: 'keyDown', keyCode: key });
   if (key === 'Enter') wc.sendInputEvent({ type: 'char', keyCode: '\r' });
   wc.sendInputEvent({ type: 'keyUp', keyCode: key });
+  return true;
+});
+// Tam ekran mod: oyun kolunun imleci ve tuşları kabuğa gerçek girdi olarak gelir (siteler kabukta webview.sendInputEvent ile)
+const PAD_KEYS = new Set(['Up', 'Down', 'Left', 'Right', 'Escape', 'Enter']);
+handle('hama:padInput', (o) => {
+  if (!win || !o || typeof o !== 'object') return false; const wc = win.webContents;
+  if (o.t === 'key') { if (!PAD_KEYS.has(o.k)) return false; wc.sendInputEvent({ type: 'keyDown', keyCode: o.k }); wc.sendInputEvent({ type: 'keyUp', keyCode: o.k }); return true; }
+  const x = Math.round(+o.x), y = Math.round(+o.y), type = { move: 'mouseMove', down: 'mouseDown', up: 'mouseUp', wheel: 'mouseWheel' }[o.t]; if (!type || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  if (type === 'mouseWheel') wc.sendInputEvent({ type, x, y, deltaX: +o.dx || 0, deltaY: +o.dy || 0, canScroll: true });
+  else wc.sendInputEvent({ type, x, y, button: o.b === 'right' ? 'right' : 'left', clickCount: type === 'mouseMove' ? 0 : o.n === 2 ? 2 : 1, modifiers: o.d ? ['leftButtonDown'] : [] });
   return true;
 });
 handle('hama:popupBounds', (id, r) => {
@@ -1218,7 +1228,7 @@ handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power', 163: 'mnext', 164: 'mplay', 165: 'mprev', 166: 'mstop', 200: 'mplay', 201: 'mpause', 207: 'mplay' };
+const HWKEYS = { 158: 'back', 174: 'back', 172: 'home', 139: 'tvmenu', 618: 'tvmenu', 352: 'ok', 353: 'ok', 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power', 163: 'mnext', 164: 'mplay', 165: 'mprev', 166: 'mstop', 200: 'mplay', 201: 'mpause', 207: 'mplay' };
 const { spawn } = require('child_process');
 const watching = new Map();
 const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
@@ -1258,7 +1268,7 @@ function watchInput() {
         buf = buf.subarray(24);
         if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
         // Güç tuşu basılı tutulunca tekrar gelmesin (value 2): bir basış = bir olay
-        if (type === 1 && value > 0 && HWKEYS[code] && win && !(code === 116 && value !== 1)) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        if (type === 1 && value > 0 && HWKEYS[code] && win && !(value !== 1 && (code === 116 || /^(back|home|ok|tvmenu)$/.test(HWKEYS[code])))) win.webContents.send('hama:hwkey', HWKEYS[code]);
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)

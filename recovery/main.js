@@ -6,7 +6,7 @@ const { execFile, spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
 
 const DEV = !!process.env.HAMA_DEV;
-const ZOOM = process.env.HAMA_NATIVE_SCALE === '1' ? 1 : Math.min(2, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
+const ZOOM = process.env.HAMA_NATIVE_SCALE === '1' ? 1 : Math.min(3, Math.max(1, parseFloat(process.env.HAMA_SCALE) || 1));
 const ENV = { ...process.env, LC_ALL: 'C' };
 const INFO = '/run/hama-recovery-info/info.json', STATUS = '/run/hama-update/status.json';
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };

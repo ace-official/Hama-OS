@@ -1695,3 +1695,6 @@ body.aod #lMus .mcd{background:none;text-align:center}body.aod #lMus button,body
 .vrow{gap:10px}.vrow code{font:13.5px/1.3 var(--mono,monospace);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2);user-select:text}.vrow .bb{width:28px;height:28px;flex:none}.vrow .bb svg{width:15px;height:15px}.vw{color:#C4453A}body[data-theme=koyu] .vw{color:#F08A80}
 .brw{font-size:13.5px;color:var(--ink-2);margin-top:0}.brv>section{max-width:none}.fmenu.vmenu button{display:flex;align-items:center;gap:10px;min-width:210px}.fmenu.vmenu svg{width:17px;height:17px;flex:none}.fmenu.vmenu span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
 .pask.vk{left:auto;right:12px}
+
+/* Ana ekran (tv.js) yüklenene kadar yedek masaüstü görünmesin */
+body.tvwait #desk>*{visibility:hidden}

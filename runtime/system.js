@@ -187,7 +187,7 @@ async function online() {
   return ok;
 }
 // Ekran ölçeği: cur = şu an kullanılan, auto = ekrana göre önerilen, pref = kullanıcının seçimi ('auto' ya da sayı)
-const SCALES = ['1', '1.25', '1.5', '1.75', '2'];
+const SCALES = ['1', '1.25', '1.5', '1.75', '2', '2.5', '3'];
 let autoScale = null;
 async function scale() {
   if (autoScale === null) autoScale = ((await run('hama-scale', ['--auto'])) || '1').trim() || '1';
