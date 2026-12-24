@@ -80,6 +80,8 @@ if (atOk) {
     },
     onAction: (cb) => { if (typeof cb !== 'function') return; actCb = cb; for (const a of acts.splice(0)) { try { cb(a); } catch { /* yoksay */ } } },
   });
+  // Hama'nın kendi ekran koruyucusu var; AceTalk'ınki burada hiç açılmaz (kapatma çağrısı bekleyen sayacı da yeniler)
+  document.addEventListener('DOMContentLoaded', () => webFrame.executeJavaScript("if (typeof openAceScreener === 'function') { window.openAceScreener = () => {}; try { closeAceScreener(); } catch { } }").catch(() => {}));
 }
 
 // Sayfaya tıklanınca kabuk açık menüleri (hızlı ayarlar, başlatıcı...) kapatabilsin

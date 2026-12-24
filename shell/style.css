@@ -882,8 +882,9 @@ body.noanim .scr{animation:none;transition:none}
 #login .perr:empty,#login .lnote:empty{display:none}#login .perr{min-height:0}
 .lback{font-size:13px;color:var(--btn-fg);opacity:.8;padding:6px 12px;border-radius:6px;margin-top:-4px}
 .lback:hover{opacity:1;background:rgba(238,233,245,.12)}
-.ltray{position:absolute;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:16px;padding:0 12px 0 20px;font-size:14px;background:rgba(20,20,20,.95);transform:translateY(-101%);transition:transform .5s cubic-bezier(.16,1,.3,1)}
-#lock.mv .ltray,#lock.auth .ltray{transform:none}.ltray .lhint{margin-right:auto}#lock.auth .lhint{visibility:hidden}
+.ltray{position:absolute;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:16px;padding:0 12px 0 20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+/* Ekran koruyucuda çubuk yoktur; ağ, pil ve güç yalnızca şifre ekranının köşesinde görünür */
+#lock.auth .ltray{opacity:1;pointer-events:auto}.ltray .lhint{margin-right:auto;visibility:hidden}
 .ltray span{display:flex;align-items:center;gap:6px}
 .ltray svg{width:18px;height:18px}
 

@@ -10,7 +10,7 @@ Televizyon için hafif bir işletim sistemi. Kumanda, oyun kolu, klavye, fare ve
 
 | Klasör | Ne var |
 |---|---|
-| `shell/` | Arayüz: ana ekran ve hızlı menü (`tv.js`), uygulama ikonları (`assets/apps`, kendi çizimlerimiz), ekran koruyucu, bildirimler ve yerleşik uygulamalar |
+| `shell/` | Arayüz: ana ekran ve hızlı menü (`tv.js`), uygulama ikonları (`assets/apps`), ekran koruyucu, bildirimler ve yerleşik uygulamalar |
 | `runtime/` | Electron kabuğu ve sistem köprüsü (`window.hama`): ses, parlaklık, Wi-Fi, Bluetooth, uçak modu, pil, kapatma, şifre doğrulama |
 | `os/` | Canlı ISO derleyici (`build-iso.sh`), paket listesi ve sisteme kopyalanan dosyalar |
 | `install.sh` | Hama OS'u kurulu bir Ubuntu 24.04 / Debian 12 sistemine kurar |

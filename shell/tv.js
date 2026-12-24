@@ -4,40 +4,41 @@
 (function () {
   'use strict';
   const CSS = `
-#tv{--u:min(calc(100vw/128),calc(100vh/80));--m:5.6;--e:cubic-bezier(.2,.85,.2,1);position:absolute;inset:0;z-index:8;display:none;overflow:hidden;color:#fff;font-size:calc(1.7*var(--u));line-height:1.35;user-select:none;touch-action:none}
-@media (orientation:portrait){#tv,#tvs,#tvc,#tvp{--u:min(calc(100vw/50),calc(100vh/92))!important}#tv{--m:3}}
+#tv{--u:min(calc(100vw/128),calc(100vh/72));--e:cubic-bezier(.2,.85,.2,1);--sel:#3D4A52;--w:25;position:absolute;inset:0;z-index:8;display:none;overflow:hidden;color:#fff;background:#15191B;font-size:calc(1.7*var(--u));line-height:1.35;user-select:none}
+@media (orientation:portrait){#tv,#tvs,#tvc,#tvp{--u:min(calc(100vw/50),calc(100vh/92))!important}#tv{--w:0}}
 body.tvos #tv{display:block}
 #tv button,#tvs button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
 #tv svg,#tvs svg,#tvc svg{display:block;width:100%;height:100%}
-#tv *,#tvs *{border-radius:calc(.35*var(--u))}#tv .htv-top *,#tv .htv-bg *,#tvs .pan,#tvs .dim{border-radius:0}#tv .htv-bar{border-radius:calc(.2*var(--u))}
-.htv-bg{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;background:#15181B}.htv-rows,.htv-old{position:absolute;inset:0;z-index:1}.htv-old{pointer-events:none;will-change:transform,opacity}#tv .htv-info{z-index:2;pointer-events:none}
-/* Arkada, seçili uygulamanın kendi ikonu: renksiz, ekranın sağından taşar */
-.htv-q{position:absolute;right:calc(-16*var(--u));top:50%;width:calc(86*var(--u));height:calc(86*var(--u));margin-top:calc(-46*var(--u));opacity:0;filter:grayscale(1);transition:opacity .3s}
-.htv-q.on{opacity:.13}
-.htv-top{position:absolute;left:calc(var(--m)*var(--u));right:calc(var(--m)*var(--u));top:calc(3.4*var(--u));display:flex;align-items:center;z-index:3}
-.htv-top nav{display:flex;gap:calc(3.2*var(--u));position:relative}
-#tv .htv-top nav button{font-size:calc(2.3*var(--u));color:rgba(255,255,255,.66);padding:calc(.6*var(--u)) 0;transition:color .2s;white-space:nowrap}
-#tv .htv-top nav button.on{color:#fff}
-.htv-bar{position:absolute;left:0;bottom:0;width:100px;height:calc(.35*var(--u));background:#fff;transform-origin:0 0;transition:transform .42s var(--e)}
-.htv-stat{margin-left:auto;display:flex;align-items:center;gap:calc(1.5*var(--u));font-size:calc(2.3*var(--u));font-variant-numeric:tabular-nums}
-.htv-stat i{width:calc(2.3*var(--u));height:calc(2.3*var(--u))}
-.htv-lab{position:absolute;left:0;top:0;font-size:calc(1.7*var(--u));color:rgba(255,255,255,.8);white-space:nowrap;transition:transform .42s var(--e),opacity .25s}
-#tv .htv-t{position:absolute;left:0;top:0;width:calc(30*var(--u));height:calc(30*var(--u));transform-origin:0 0;transition:transform .42s var(--e),opacity .25s,visibility .42s;outline:none}
-.htv-t>span{position:absolute;inset:0;transition:transform .12s}.htv-t.box>span{overflow:hidden;background:#262C31 center/cover}#tv .htv-t>span>svg{position:absolute;left:4%;top:4%;width:92%;height:92%}#tv .htv-t.box>span>svg{left:22%;top:30%;width:56%;height:56%}
-.htv-t.press>span{transform:scale(.95)}
-#tv .htv-t,#tv .htv-t>span{border-radius:calc(.8*var(--u))}#tvs .r{border-radius:calc(.7*var(--u))}#tv .htv-hint.dok button{border-radius:calc(.7*var(--u))}
-.htv-t .pr{position:absolute;left:0;bottom:0;height:calc(1*var(--u));width:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}
-.htv-t .run{position:absolute;left:36%;right:36%;bottom:calc(-1.9*var(--u));height:calc(.7*var(--u));background:#fff;opacity:0}
-.htv-t.open .run{opacity:1}
-.htv-t .nm{position:absolute;left:8%;right:8%;top:7%;font-size:calc(3*var(--u));line-height:1.15;color:#fff;text-shadow:0 0 6px rgba(0,0,0,.35);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.htv-info{position:absolute;left:calc(var(--m)*var(--u));right:calc(var(--m)*var(--u));top:0;transition:transform .42s var(--e)}
-.htv-info h1{margin:0;font-weight:300;font-size:calc(4.8*var(--u));line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.htv-info p{margin:calc(.4*var(--u)) 0 0;color:rgba(255,255,255,.84);font-size:calc(1.9*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.35em}
-.htv-hint{position:absolute;right:calc(var(--m)*var(--u));bottom:calc(1.6*var(--u));display:flex;gap:calc(2.6*var(--u));z-index:3}
-#tv .htv-hint button{display:flex;align-items:center;gap:calc(.8*var(--u));font-size:calc(1.6*var(--u));padding:calc(.4*var(--u)) 0;white-space:nowrap}
-.htv-hint kbd{font:500 calc(1.35*var(--u))/1 inherit;font-family:inherit;min-width:calc(2.5*var(--u));height:calc(2.5*var(--u));display:grid;place-items:center;padding:0 calc(.6*var(--u));background:#fff;color:#14181B;border:0;box-shadow:none;box-sizing:border-box}
-.htv-hint.dok{gap:calc(1.4*var(--u))}.htv-hint.dok kbd{display:none}#tv .htv-hint.dok button{background:rgba(255,255,255,.16);padding:calc(1*var(--u)) calc(1.8*var(--u))}
-@media (orientation:portrait){.htv-top nav{gap:calc(1.7*var(--u))}#tv .htv-top nav button,.htv-stat{font-size:calc(1.95*var(--u))}.htv-stat i{display:none}.htv-hint{left:calc(var(--m)*var(--u));justify-content:space-between}}
+#tvs *{border-radius:calc(.35*var(--u))}#tvs .pan,#tvs .dim{border-radius:0}
+.htv-side{position:absolute;left:0;top:0;bottom:0;width:calc(var(--w)*var(--u));box-sizing:border-box;background:#1C2225;padding:calc(3.2*var(--u)) calc(1.8*var(--u)) calc(2.2*var(--u));display:flex;flex-direction:column;z-index:2}
+.htv-clk{font-weight:300;font-size:calc(3.9*var(--u));line-height:1.2;font-variant-numeric:tabular-nums;padding:0 calc(1.7*var(--u)) calc(2.6*var(--u));white-space:nowrap}
+.htv-side nav{display:flex;flex-direction:column;gap:calc(.4*var(--u));flex:1}
+#tv .htv-side nav button{display:flex;align-items:center;gap:calc(.9*var(--u));font-size:calc(1.95*var(--u));padding:calc(1.2*var(--u)) calc(1.7*var(--u));border-radius:calc(.8*var(--u));color:#AAB4BA;transition:background-color .16s,color .16s;white-space:nowrap}
+#tv .htv-side nav button.on{color:#fff;font-weight:500;background:#283035}#tv .htv-side nav button.f{color:#fff;background:var(--sel)}
+#tv .htv-side nav .mn{margin-top:auto}.htv-side nav .mn span{flex:1}.htv-side nav i{width:calc(2*var(--u));height:calc(2*var(--u));flex:none}
+.htv-main{position:absolute;left:calc(var(--w)*var(--u));right:0;top:0;bottom:calc(6*var(--u));overflow:hidden auto;scrollbar-width:none;touch-action:pan-y;overscroll-behavior:none}
+.htv-rows{position:relative;padding:calc(3.4*var(--u)) calc(4*var(--u)) calc(2*var(--u)) calc(3.6*var(--u))}
+.htv-lab{font-size:calc(2.2*var(--u));font-weight:500;padding:0 calc(1.4*var(--u));margin:0 0 calc(1.4*var(--u));white-space:nowrap}.htv-g+.htv-lab{margin-top:calc(2.6*var(--u))}
+.htv-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(1.2*var(--u))}
+/* Seçimin zemini tektir ve kutudan kutuya kayar */
+.htv-sel{position:absolute;left:0;top:0;border-radius:calc(1*var(--u));background:var(--sel);opacity:0;transition:transform .2s var(--e),width .2s var(--e),height .2s var(--e),opacity .16s}
+#tv.grid .htv-sel{opacity:1}
+#tv .htv-t{position:relative;height:calc(17.4*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.5*var(--u));border-radius:calc(1*var(--u));outline:none;transition:opacity .12s}
+.htv-t .ic{position:relative;width:calc(8.6*var(--u));height:calc(8.6*var(--u));flex:none;transition:transform .2s var(--e)}
+.htv-t.box .ic{width:calc(10*var(--u));height:calc(10*var(--u));border-radius:calc(.6*var(--u));overflow:hidden;background:#262E33 center/cover}.htv-t.box.vid .ic{width:calc(16.2*var(--u));height:calc(9.1*var(--u))}.htv-t.box:not(.vid):not(.cv) .ic{background:none;overflow:visible}
+.htv-t .ic>svg,.htv-t .ic>img{position:absolute;inset:0;width:100%;height:100%}.htv-t.vid .ic>svg{inset:30%;width:40%;height:40%}
+#tv.grid .htv-t.f .ic{transform:scale(1.12)}#tv.grid .htv-t.box.f .ic{transform:scale(1.06)}.htv-t.press .ic{transform:scale(.96)!important;transition-duration:.08s}
+.htv-t .tn{font-size:calc(1.75*var(--u));line-height:1.3;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#C9D0D4;transition:color .16s}#tv.grid .htv-t.f .tn{color:#fff}
+.htv-t .run{position:absolute;left:50%;bottom:calc(.9*var(--u));width:calc(2.4*var(--u));margin-left:calc(-1.2*var(--u));height:calc(.4*var(--u));border-radius:calc(.2*var(--u));background:#fff;opacity:0}.htv-t.open .run{opacity:.85}
+.htv-t .pr{position:absolute;left:0;bottom:0;height:calc(.6*var(--u));width:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}
+.htv-foot{position:absolute;left:calc(var(--w)*var(--u));right:0;bottom:0;height:calc(6*var(--u));box-sizing:border-box;padding:0 calc(5.4*var(--u)) 0 calc(5*var(--u));display:flex;align-items:center;gap:calc(3*var(--u));background:#15191B}
+.htv-info{flex:1;min-width:0;font-size:calc(1.75*var(--u));color:#B4BEC4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htv-hint{display:flex;gap:calc(2.4*var(--u));flex:none}
+#tv .htv-hint button{display:flex;align-items:center;gap:calc(.8*var(--u));font-size:calc(1.6*var(--u));padding:calc(.4*var(--u)) 0;white-space:nowrap;color:#DDE3E6}
+.htv-hint kbd{font:500 calc(1.35*var(--u))/1 inherit;font-family:inherit;min-width:calc(2.5*var(--u));height:calc(2.5*var(--u));display:grid;place-items:center;padding:0 calc(.6*var(--u));border-radius:calc(.5*var(--u));background:#39444B;color:#fff;border:0;box-shadow:none;box-sizing:border-box}
+.htv-hint.dok{gap:calc(1.4*var(--u))}.htv-hint.dok kbd{display:none}#tv .htv-hint.dok button{background:#2B3439;border-radius:calc(.8*var(--u));padding:calc(.9*var(--u)) calc(1.8*var(--u))}
+/* Dik ekranda bölümler üste geçer */
+@media (orientation:portrait){.htv-side{right:0;bottom:auto;width:auto;height:calc(15*var(--u));padding:calc(2*var(--u)) calc(1.6*var(--u)) 0}.htv-clk{font-size:calc(3*var(--u));padding-bottom:calc(1*var(--u))}.htv-side nav{flex-direction:row;flex:none;align-items:center}#tv .htv-side nav button{padding:calc(1*var(--u)) calc(1*var(--u));font-size:calc(1.75*var(--u))}#tv .htv-side nav .mn{margin:0 0 0 auto}.htv-side nav .mn span{display:none}.htv-main{top:calc(15*var(--u))}.htv-g{grid-template-columns:repeat(3,minmax(0,1fr))}.htv-rows{padding-left:calc(1.6*var(--u));padding-right:calc(1.6*var(--u))}.htv-foot{padding:0 calc(2.6*var(--u))}}
 /* Yandan gelen hızlı menü */
 #tvs{--u:min(calc(100vw/128),calc(100vh/80));--e:cubic-bezier(.2,.85,.2,1);position:absolute;inset:0;z-index:5700;visibility:hidden;transition:visibility 0s .34s;color:#fff}
 #tvs.on{visibility:visible;transition:none}
@@ -46,7 +47,7 @@ body.tvos #tv{display:block}
 #tvs.on .pan{transform:none}
 #tvs h2{font-weight:300;font-size:calc(3.2*var(--u));line-height:1.2;margin:0 calc(1.4*var(--u)) calc(1.4*var(--u))}
 #tvs .r{display:grid;grid-template-columns:calc(2.5*var(--u)) minmax(0,1fr) auto;align-items:center;gap:0 calc(1.6*var(--u));padding:calc(1.05*var(--u)) calc(1.3*var(--u));font-size:calc(1.85*var(--u));line-height:1.3;width:100%;box-sizing:border-box;transition:scale .16s var(--e)}
-#tvs .r.f{background:#38424B;scale:1.03}
+#tvs .r.f{background:#3D4A52}
 #tvs .r>i{width:calc(2.5*var(--u));height:calc(2.5*var(--u))}
 #tvs .r>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tvs .r small{display:block;font-size:calc(1.5*var(--u));color:#B6C0C8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -73,7 +74,7 @@ body.tvos :is(#lock,.win) .cam.recording .camshut i{border-radius:3px!important}
 body.tvos :is(#lock,.win) :is(.kc,.kt-slot){border-radius:7px!important}
 body.tvos .win .wt>svg{width:24px;height:24px;flex:none}
 body.tvgrow .win{opacity:0!important}
-#tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:8px;background:rgba(255,255,255,.17);transition:opacity .6s,transform .16s cubic-bezier(.2,.85,.2,1),width .16s cubic-bezier(.2,.85,.2,1),height .16s cubic-bezier(.2,.85,.2,1)}#tvf.acik{background:rgba(20,24,27,.13)}
+#tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:8px;background:rgba(255,255,255,.2);transition:opacity .6s,transform .16s cubic-bezier(.2,.85,.2,1),width .16s cubic-bezier(.2,.85,.2,1),height .16s cubic-bezier(.2,.85,.2,1)}#tvf.acik{background:rgba(20,24,27,.13)}
 body.noanim #tvf,#tvf.now{transition:none}#tvf.idle{opacity:0}
 .htv-t video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 body.tvos .win .wt{height:48px;padding:0 0 0 14px;gap:10px;box-shadow:none}
@@ -109,17 +110,16 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     if (!document.getElementById('hamatv-css')) { const s = document.createElement('style'); s.id = 'hamatv-css'; s.textContent = CSS; document.head.appendChild(s); }
     const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; S.desk.appendChild(e); return e; };
     const ring = document.createElement('div'); ring.id = 'tvf'; document.body.appendChild(ring);
-    const root = mk('tv', `<div class="htv-bg"></div><div class="htv-top"><nav role="tablist"></nav><div class="htv-stat"><i class="n"></i><i class="b"></i><span class="notr"></span></div></div><div class="htv-rows"></div><div class="htv-info" aria-live="polite"><h1 class="notr"></h1><p class="notr"></p></div><div class="htv-hint"></div>`);
+    const root = mk('tv', `<div class="htv-side"><div class="htv-clk notr"></div><nav role="tablist"></nav></div><div class="htv-main"><div class="htv-rows"></div></div><div class="htv-foot"><div class="htv-info notr" aria-live="polite"></div><div class="htv-hint"></div></div>`);
     const side = mk('tvs', '<div class="dim"></div><div class="pan" role="dialog"></div>'), cov = mk('tvc', '<div></div>'), ptr = mk('tvp', '<svg viewBox="0 0 24 24"><path d="M3 2v18l5-4.5 3.5 7 3.5-1.8-3.5-6.7H18.5z" fill="#fff" stroke="#14181B" stroke-width="1.6" stroke-linejoin="miter"/></svg>');
-    const bgs = [0, 1].map(() => { const q = document.createElement('div'); q.className = 'htv-q'; $('.htv-bg').appendChild(q); return q; });
     const noanim = () => document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
     const TV = { on: false };
-    let SEC = [], sec = 0, row = 0, idx = [], cur = '', zi = 0, kind = 'tus', menu = false, mf = 0, rows = [], busy = 0, covId = null, navT = 0;
+    // zone: ok tuşları bölümlerde ('nav') mi uygulamalarda ('grid') mı; nf: bölüm listesinde seçili satır (sonuncusu Hızlı menü)
+    let SEC = [], sec = 0, row = 0, idx = [], zone = 'grid', nf = 0, kind = 'tus', menu = false, mf = 0, rows = [], busy = 0, covId = null, navT = 0;
 
     /* ---------- İçerik ---------- */
     const hash = (s) => { let h = 7; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
-    const used = (id) => (st.tvUse && st.tvUse[id]) || 0;
     const mm = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
     const games = () => { try { return JSON.parse(localStorage.getItem('hama:oyunlar') || '{}') || {}; } catch { return {}; } };
     const DIF = { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' };
@@ -169,11 +169,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const vidTile = (v) => ({ k: 'vid', id: 'v:' + v.p, p: v.p, n: v.n, box: 1, vid: url(v.p), art: () => appArt('player'), s: () => new Date(v.m).toLocaleDateString(S.loc(), { day: 'numeric', month: 'long', year: 'numeric' }) });
     function build() {
       const all = S.layout().flatMap((x) => (typeof x === 'string' ? [x] : x.a)).filter((id) => APPS[id] && S.avail(id));
-      const byUse = (a, b) => used(b) - used(a), G = [...S.GAMES].sort((a, b) => S.isInstalled(b) - S.isInstalled(a) || byUse(a, b));
-      const med = ['w_youtube', 'w_twitch', 'w_tiktok', 'w_soundcloud'].filter((x) => APPS[x]).sort((a, b) => S.isInstalled(b) - S.isInstalled(a) || byUse(a, b));
-      const apps = all.filter((x) => !S.GAMES.includes(x) && !med.includes(x)), rec = apps.filter(used).sort(byUse).slice(0, 8);
-      for (const x of ['browser', 'files', 'acetalk', 'takvim', 'saatler']) if (rec.length < 6 && apps.includes(x) && !rec.includes(x)) rec.push(x);
-      const rest = apps.filter((x) => !rec.includes(x));
+      const G = [...S.GAMES].sort((a, b) => S.isInstalled(b) - S.isInstalled(a)); // yüklü olanlar önde; sıra kullandıkça değişmez
+      const med = ['w_youtube', 'w_twitch', 'w_tiktok', 'w_soundcloud'].filter((x) => APPS[x]).sort((a, b) => S.isInstalled(b) - S.isInstalled(a));
+      const apps = all.filter((x) => !S.GAMES.includes(x) && !med.includes(x));
       if (libN !== MU.list().length || S.musicDirty()) { libN = MU.list().length; indexMusic(); }
       const mus = libN ? [[t('Albümler'), albums.map((a) => musicTile(a, 'al:' + a.n))], [t('Listeler'), lists.map((a) => musicTile(a, 'pl:' + a.n))]]
         : [[t('Müzik'), [{ k: 'app', id: 'music', n: t('Müzik'), art: () => appArt('klasor'), s: () => (MU.ready() ? t('Henüz şarkı yok. Müzik klasörüne koyunca burada görünür.') : t('Müziklerin taranıyor…')) }]]];
@@ -182,7 +180,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       SEC = [
         ['İzle', [[t('Yayınlar'), med.map(appTile)], [t('Videoların'), vids.length ? vids.map(vidTile) : [{ k: 'app', id: 'files', n: t('Videolar'), art: () => appArt('videolar'), s: () => t('Videolar klasörüne koyduğun videolar burada görünür.') }]]]],
         ['Oyunlar', [[t('Oyunlar'), G.map(appTile)]]],
-        ['Uygulamalar', [[t('Son kullanılanlar'), rec.map(appTile)], [t('Tüm uygulamalar'), rest.map(appTile)]]],
+        ['Uygulamalar', [[t('Uygulamalar'), apps.map(appTile)]]],
         ['Müzik', mus],
         ['Mağaza', [[t('Bugün öne çıkanlar'), feat.map(appTile)], [t('Hama uygulamaları'), shop.map(appTile)], ...['İletişim', 'Sosyal', 'Eğlence', 'Üretkenlik', 'Öğrenme'].map((c) => [t(c), S.STORE.filter((a) => a.c === c).map((a) => appTile(a.id))])]],
       ].map(([n, r]) => [n, r.filter((x) => x[1].length)]);
@@ -193,75 +191,71 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
 
     /* ---------- Çizim ---------- */
     const U = () => parseFloat(getComputedStyle(root).fontSize) / 1.7;
-    // Zemin hiç renk değiştirmez; yalnızca arkadaki ikon yumuşakça yer değiştirir
-    function bg() { const a = it(), k = a.k + a.id; if (k === cur) return; cur = k; const o = bgs[zi], n = bgs[zi ^= 1]; n.innerHTML = a.art(); n.classList.add('on'); o.classList.remove('on'); }
-    // Bölüm değişince eski bölüm tek parça hâlinde çekilir, yenisi ters yandan gelir; kutular ayrı ayrı oynamaz
-    let ghost = null;
-    function pageTurn(dir) {
-      const o = $('.htv-rows'), inf = INF(); if (ghost) ghost.remove(); ghost = document.createElement('div'); ghost.className = 'htv-old'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
-      o.getAnimations().forEach((a) => a.cancel()); inf.getAnimations().forEach((a) => a.cancel()); while (o.firstChild) ghost.append(o.firstChild); ghost.append(inf.cloneNode(true)); o.before(ghost);
-      const g = ghost, W = innerWidth * .09 * dir; g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-W}px)` }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => { g.remove(); if (ghost === g) ghost = null; });
-      return () => { for (const e of [o, inf]) { const T = e === inf ? getComputedStyle(inf).transform.replace('none', '') : ''; e.animate([{ opacity: 0, transform: `translateX(${W}px) ${T}` }, { opacity: 1, transform: T || 'none' }], { duration: 300, delay: 120, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); } };
-    }
-    function draw(dir) {
-      const come = dir && !noanim() ? pageTurn(dir) : null, R = $('.htv-rows'); R.innerHTML = ''; rows = SEC[sec][1].map(([l, items], r) => {
-        const e = document.createElement('div'); e.className = 'htv-lab notr'; e.textContent = l; R.append(e);
-        const els = items.map((a, n) => { const b = document.createElement('button'); b.className = 'htv-t' + (a.box ? ' box' : ''); b.tabIndex = -1; b.dataset.r = r; b.dataset.n = n; b.setAttribute('aria-label', a.n); b.innerHTML = '<span></span>'; const s = b.firstChild; if (a.img) s.style.backgroundImage = `url("${a.img.replace(/"/g, '%22')}")`; else s.innerHTML = (a.vid ? `<video muted preload="metadata" src="${esc(a.vid)}#t=12"></video>` : a.art()) + (a.label ? `<span class="nm notr">${esc(a.label)}</span>` : ''); s.insertAdjacentHTML('beforeend', '<span class="run"></span><span class="pr"></span>'); R.append(b); return b; });
+    const main = $('.htv-main'), por = () => innerHeight > innerWidth, cols = () => (por() ? 3 : 5), menuAt = () => SEC.length;
+    let sig = '';
+    function draw(turn) {
+      const k = sec + S.lang() + SEC[sec][1].map(([l, L_]) => l + L_.map((a) => a.k + a.id + a.n + (a.img || '')).join()).join('|'), R = $('.htv-rows');
+      if (k === sig && !turn) { lay(true); marks(); return; } // içerik aynıysa ekran yeniden kurulmaz
+      sig = k; R.innerHTML = '<div class="htv-sel"></div>'; rows = SEC[sec][1].map(([l, items], r) => {
+        const e = document.createElement('div'), G = document.createElement('div'); e.className = 'htv-lab notr'; e.textContent = l; G.className = 'htv-g'; R.append(e, G);
+        const els = items.map((a, n) => { const b = document.createElement('button'); b.className = 'htv-t' + (a.box ? ' box' : '') + (a.vid ? ' vid' : a.img ? ' cv' : ''); b.tabIndex = -1; b.dataset.r = r; b.dataset.n = n; b.setAttribute('aria-label', a.n); b.innerHTML = `<span class="ic"></span><span class="tn notr">${esc(a.n)}</span><span class="run"></span>`; const s = b.firstChild; if (a.img) s.style.backgroundImage = `url("${a.img.replace(/"/g, '%22')}")`; else s.innerHTML = a.vid ? `<video muted preload="metadata" src="${esc(a.vid)}#t=12"></video>` : a.art(); s.insertAdjacentHTML('beforeend', '<span class="pr"></span>'); G.append(b); return b; });
         return { lab: e, els, items };
       });
-      const N = R.querySelectorAll('.htv-t,.htv-lab'); N.forEach((e) => { e.style.transition = 'none'; }); const inf = INF(); inf.style.transition = 'none'; lay(0); void R.offsetWidth; N.forEach((e) => { e.style.transition = ''; }); inf.style.transition = ''; if (come) come(); marks();
+      if (turn) main.scrollTop = 0; lay(true); marks();
+      // Bölüm değişince içerik yerinde belirir; hiçbir şey ekranı boydan boya geçmez
+      if (turn && !noanim()) { R.getAnimations().forEach((a) => a.cancel()); R.animate([{ opacity: 0, transform: `translateY(${1.4 * U()}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' }); }
     }
-    const X = (n, f, act, m) => { const B = 30, N = act ? 20 : 10, g = act ? 1.9 : 1.5; return act ? (n < f ? m - (f - n) * (N + g) - .4 : n === f ? m : m + B + g + .8 + (n - f - 1) * (N + g)) : m + n * (N + g); };
-    function lay(off, stag) {
-      const u = U(), por = innerHeight > innerWidth, W = innerWidth / u, H = innerHeight / u, m = por ? 3 : 5.6, base = por ? Math.max(12, (H - 66) / 2 - 2) : 13.2;
-      // Seçili satır hep aynı yerde büyür; üstündeki satırlar küçülür, sığmayan yukarı kayar
-      let y = base - Math.max(0, row - 1) * 16.8; if (row && base + 16.8 + 46.6 > H - 5) y -= (base + 16.8 + 46.6) - (H - 5);
-      rows.forEach((R, r) => {
-        const act = r === row, f = idx[sec][r], hid = y < 9 && !act, low = y > H - 14;
-        // Pasif satırda seçili kutu ekranın dışında kalmasın
-        const sc = act ? 0 : Math.max(0, m + f * 11.5 + 10 - (W - m)); R.lab.style.transform = `translate(${(m + off) * u}px,${y * u}px)`; R.lab.style.opacity = off || hid || low ? 0 : 1; y += 3.4;
-        R.els.forEach((e, n) => {
-          const sel = act && n === f, s = sel ? 30 : act ? 20 : 10, x = X(n, f, act, m) - sc;
-          e.style.transitionDelay = stag ? Math.min(8, Math.abs(n - f)) * 30 + 'ms' : '0s'; e.style.transform = `translate(${(x + off * (1 + Math.min(n, 9) * .12)) * u}px,${(y + (act ? 30 - s : 0)) * u}px) scale(${s / 30})`;
-          e.style.opacity = off || hid || low ? 0 : 1; e.style.pointerEvents = hid || low ? 'none' : ''; e.style.visibility = hid || low || x > W + 2 || x < -s - 4 ? 'hidden' : ''; e.style.zIndex = sel ? 2 : 1; e.classList.toggle('f', sel && !off); e.setAttribute('aria-selected', sel);
-        });
-        y += act ? 30 : 10; if (act) { INF().style.transform = `translateY(${(y + 1.8) * u}px)`; y += 13.2; } else y += 3.4;
-      });
-      const b = $('.htv-top nav .on'); if (b) $('.htv-bar').style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth / 100})`;
-      if (!off) info();
+    function lay(now, still) {
+      root.classList.toggle('grid', zone === 'grid');
+      rows.forEach((R, r) => R.els.forEach((e, n) => { const f = r === row && n === idx[sec][r]; e.classList.toggle('f', f); e.setAttribute('aria-selected', f && zone === 'grid'); }));
+      const e = elOf(), q = $('.htv-sel'); if (!e || !q) return; const R = $('.htv-rows').getBoundingClientRect(), k = R.width / $('.htv-rows').offsetWidth || 1, b = e.getBoundingClientRect(), x = (b.left - R.left) / k, y = (b.top - R.top) / k, h = e.offsetHeight;
+      if (now) q.style.transition = 'none'; q.style.width = e.offsetWidth + 'px'; q.style.height = h + 'px'; q.style.transform = `translate(${x}px,${y}px)`; if (now) { void q.offsetWidth; q.style.transition = ''; }
+      if (!still) { // satır ekrana sığsın; bölümün ilk satırında başlığı da görünsün
+        const u = U(), top = y - (idx[sec][row] < cols() ? 7 : 2) * u, bot = y + h + 2 * u, v = main.clientHeight; let t0 = main._to == null ? main.scrollTop : main._to; const t1 = Math.max(0, top < t0 ? top : bot > t0 + v ? bot - v : t0);
+        if (Math.abs(t1 - t0) > 1) { main._to = t1; main.scrollTo({ top: t1, behavior: now || noanim() ? 'instant' : 'smooth' }); clearTimeout(main._t); main._t = setTimeout(() => { main._to = null; }, 450); }
+      }
+      navDraw(); info();
     }
-    const INF = () => root.querySelector(':scope > .htv-info') || root.querySelector('.htv-info'); // çekilen eski bölümün içindeki kopya değil
+    function navDraw() { $('.htv-side nav').querySelectorAll('button').forEach((b, k) => { const m = k === menuAt(); b.classList.toggle('on', !m && k === sec); b.classList.toggle('f', zone === 'nav' && k === nf); if (!m) b.setAttribute('aria-selected', k === sec); }); }
     function info() {
-      const a = it(), h = INF().querySelector('h1'), s = need(a.id) && a.k === 'app' ? [a._s || a.s(), t('Yüklemek için seç')].filter(Boolean).join(' · ') : a.s();
-      if (h.textContent !== a.n) { h.textContent = a.n; if (!noanim() && !ghost) INF().animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); }
-      INF().querySelector('p').textContent = a._s || s; hints();
+      const a = it(), s = zone === 'nav' ? '' : a._s || (need(a.id) && a.k === 'app' ? [a.s(), t('Yüklemek için seç')].filter(Boolean).join(' · ') : a.s()), e = $('.htv-info'); if (e.textContent !== s) e.textContent = s; hints();
     }
     function marks() { const w = S.wins(); rows.forEach((R) => R.els.forEach((e, n) => { const a = R.items[n]; e.classList.toggle('open', a.k === 'app' && !!w[a.id] && !w[a.id]._bg); })); prog(); }
     function prog() { const T = MU.time(); rows.forEach((R) => R.els.forEach((e, n) => { const a = R.items[n]; if (a.k === 'mus') e.querySelector('.pr').style.transform = `scaleX(${a.mine() && T.d ? Math.max(.02, T.t / T.d) : 0})`; })); }
-    function tabs() { const n = $('.htv-top nav'), B = n.querySelectorAll('button'), L_ = SEC.map(([l]) => t(l)).join('|'); if (n._l === L_ && B.length) { B.forEach((b, k) => { b.classList.toggle('on', k === sec); b.setAttribute('aria-selected', k === sec); }); return; } n._l = L_; n.innerHTML = '<span class="htv-bar"></span>'; SEC.forEach(([l], k) => { const b = document.createElement('button'); b.tabIndex = -1; b.textContent = t(l); b.className = 'notr' + (k === sec ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === sec); b.onclick = () => go(k); n.append(b); }); }
+    function tabs() {
+      const n = $('.htv-side nav'), k = SEC.map(([l]) => l).join() + S.lang(); if (n._l === k) return navDraw(); n._l = k; n.innerHTML = '';
+      SEC.forEach(([l], i) => { const b = document.createElement('button'); b.tabIndex = -1; b.className = 'notr'; b.textContent = t(l); b.setAttribute('role', 'tab'); b.onclick = () => { nf = i; if (i !== sec) go(i); }; n.append(b); });
+      const b = document.createElement('button'); b.tabIndex = -1; b.className = 'mn notr'; b.innerHTML = `<span>${esc(t('Hızlı menü'))}</span><i class="n"></i><i class="b"></i>`; b.onclick = () => side_(true); n.append(b); root._k = ''; stat(); navDraw();
+    }
     function stat() {
-      const e = $('.htv-stat'), d = new Date(), c = d.toLocaleTimeString(S.loc(), { hour: '2-digit', minute: '2-digit', hour12: !!st.h12 }), k = [c, st.online, st.eth && st.eth.connected, st.bat, st.charging].join();
-      if (e._k === k) return; e._k = k; e.querySelector('span').textContent = c;
-      e.querySelector('.n').innerHTML = st.eth && st.eth.connected ? IC.kablo : IC.wifi; e.querySelector('.n').style.opacity = st.online ? 1 : .35;
-      const b = e.querySelector('.b'); b.hidden = st.bat == null; b.style.display = st.bat == null ? 'none' : ''; b.innerHTML = IC.pil(st.bat, st.charging);
+      const d = new Date(), c = d.toLocaleTimeString(S.loc(), { hour: '2-digit', minute: '2-digit', hour12: !!st.h12 }), k = [c, st.online, st.eth && st.eth.connected, st.bat, st.charging].join(), n = $('.htv-side .n'), b = $('.htv-side .b');
+      if (root._k === k || !n) return; root._k = k; $('.htv-clk').textContent = c; n.innerHTML = st.eth && st.eth.connected ? IC.kablo : IC.wifi; n.style.opacity = st.online ? 1 : .35; b.style.display = st.bat == null ? 'none' : ''; b.innerHTML = IC.pil(st.bat, st.charging);
     }
     const PRI = () => { const a = it(); return a.k === 'mus' ? (a.mine() && MU.playing() ? 'Duraklat' : 'Çal') : a.k === 'vid' ? 'Oynat' : need(a.id) ? 'Yükle' : 'Aç'; };
     function hints() {
-      const pad = kind === 'kol', a = it(), run = a.k === 'app' && S.wins()[a.id] && !S.wins()[a.id]._bg;
-      const H = [[pad ? 'A' : 'Enter', PRI(), open], ...(run ? [[pad ? 'X' : 'Del', 'Kapat', kill]] : []), [pad ? 'LB RB' : 'Q E', 'Bölüm', () => go((sec + 1) % SEC.length)], [pad ? '≡' : 'M', 'Hızlı menü', () => side_(true)]];
+      const pad = kind === 'kol', nv = zone === 'nav', a = it(), run = !nv && a.k === 'app' && S.wins()[a.id] && !S.wins()[a.id]._bg;
+      const H = [[pad ? 'A' : 'Enter', nv ? 'Aç' : PRI(), () => key('ok')], ...(run ? [[pad ? 'X' : 'Del', 'Kapat', kill]] : []), [pad ? '≡' : 'M', 'Hızlı menü', () => side_(true)]];
       const h = $('.htv-hint'), k = kind + H.map((x) => x[0] + x[1]).join() + S.lang(); if (h._k === k) return; h._k = k; h.classList.toggle('dok', kind === 'dok'); h.innerHTML = '';
       H.forEach(([c, n, f]) => { const b = document.createElement('button'); b.tabIndex = -1; b.innerHTML = `<kbd class="notr">${c}</kbd><span class="notr">${esc(t(n))}</span>`; b.onclick = (e) => { e.stopPropagation(); f(); }; h.append(b); });
     }
     const setKind = (k) => { if (kind === k) return; kind = k; if (k !== 'kol') ptr.style.display = 'none'; if (TV.on && SEC.length) hints(); };
 
     /* ---------- Gezinme ---------- */
-    function go(k) { if (k < 0 || k >= SEC.length || k === sec) return bump(k < sec ? 1 : -1, 0); const d = k > sec ? 1 : -1; sec = k; row = 0; if (SEC[k][0] === 'Müzik' && !MU.ready()) MU.scan(); tabs(); draw(d); bg(); if (SEC[k][0] === 'İzle') scanVid(); }
-    function bump(x, y) { if (!noanim()) $('.htv-rows').animate([{ transform: 'none' }, { transform: `translate(${x * 1.2}vmin,${y * 1.2}vmin)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); }
+    function go(k) { if (k < 0 || k >= SEC.length || k === sec) return; sec = nf = k; row = 0; if (SEC[k][0] === 'Müzik' && !MU.ready()) MU.scan(); draw(true); if (SEC[k][0] === 'İzle') scanVid(); }
+    function bump(x, y) { if (!noanim()) $('.htv-sel').animate([{ translate: '0 0' }, { translate: `${x * .5}vmin ${y * .5}vmin` }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' }); }
+    function toNav() { zone = 'nav'; nf = sec; lay(false, true); }
+    function toGrid() { zone = 'grid'; lay(true); }
+    function mvNav(d) { const n = nf + d; if (n < 0 || n > menuAt()) return; nf = n; if (n < menuAt() && n !== sec) go(n); else navDraw(); }
     function mv(dx, dy) {
-      if (dy) { const r = row + dy; if (r < 0 || r >= rows.length) return bump(0, -dy); row = r; } else { const n = idx[sec][row] + dx; if (n < 0 || n >= rows[row].items.length) return bump(-dx, 0); idx[sec][row] = n; }
-      lay(0); bg();
+      const P = por(); if (zone === 'nav') { const d = P ? dx : dy; if (d) mvNav(d); else if ((P ? dy : dx) > 0 && nf < menuAt()) toGrid(); return; }
+      const C = cols(), n = idx[sec][row], L_ = rows[row].items.length;
+      if (dx) { if (dx < 0 && n % C === 0) { if (P) bump(-1, 0); else toNav(); return; } if (dx > 0 && (n % C === C - 1 || n === L_ - 1)) return bump(1, 0); idx[sec][row] = n + dx; }
+      else { const c = n % C, l = Math.floor(n / C), last = Math.floor((L_ - 1) / C);
+        if (dy > 0) { if (l < last) idx[sec][row] = Math.min(L_ - 1, n + C); else if (row < rows.length - 1) { row++; idx[sec][row] = Math.min(c, rows[row].items.length - 1); } else return bump(0, 1); }
+        else if (l) idx[sec][row] = n - C; else if (row) { row--; const M = rows[row].items.length; idx[sec][row] = Math.min(M - 1, Math.floor((M - 1) / C) * C + c); } else if (P) return toNav(); else return bump(0, -1); }
+      lay();
     }
-    const elOf = () => rows[row].els[idx[sec][row]];
+    const elOf = () => rows[row] && rows[row].els[idx[sec][row]];
     async function open() {
       if (busy || !TV.on) return; const a = it(), e = elOf(); e.classList.add('press'); setTimeout(() => e.classList.remove('press'), 130);
       if (a.k === 'mus') { if (a.mine()) MU.toggle(); else { st_play.id = a.id; MU.play(a.p, 0, MU.data().shuf && !a.id.startsWith('al:')); } return; }
@@ -275,9 +269,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     /* ---------- Uygulamaya geçiş ve ana ekrana dönüş ---------- */
     const inner = cov.firstChild, full = () => { const w = cov.clientWidth, h = cov.clientHeight, M = Math.round(Math.min(w, h) * .3); return { x: (w - M) / 2, y: (h - M) / 2, M, w, h }; };
     function tileOf(id) { for (const [r, R] of rows.entries()) for (const [n, a] of R.items.entries()) if ((a.k === 'app' && a.id === id) || (id === 'player' && a.id === lastVid)) return { r, n, e: R.els[n], a }; return null; }
-    function rectOf(id) { const f = full(), T = tileOf(id), b = T && +T.e.style.opacity ? T.e.getBoundingClientRect() : null; return b && b.width && b.right > 0 && b.left < f.w ? b : { left: f.w / 2 - 60, top: f.h / 2 - 60, width: 120, height: 120 }; }
-    function frames(b) { const f = full(); return [{ transform: `translate(${b.left}px,${b.top}px) scale(${b.width / f.M})` }, { transform: `translate(${f.x}px,${f.y}px)` }]; }
-    function clips(b) { const f = full(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px)` }, { clipPath: 'inset(0px 0px 0px 0px)' }]; }
+    function rectOf(id) { const f = full(), T = tileOf(id), b = T && T.e.getBoundingClientRect(), i = b && T.e.querySelector('.ic').getBoundingClientRect(), v = main.getBoundingClientRect(); return b && b.width && b.bottom > v.top + 20 && b.top < v.bottom - 20 ? { left: b.left, top: b.top, width: b.width, height: b.height, i } : { left: f.w / 2 - 90, top: f.h / 2 - 90, width: 180, height: 180, i: { left: f.w / 2 - 50, top: f.h / 2 - 50, width: 100, height: 100 } }; }
+    function frames(b) { const f = full(), i = b.i, k = Math.min(i.width, i.height) / f.M; return [{ transform: `translate(${i.left + (i.width - f.M * k) / 2}px,${i.top + (i.height - f.M * k) / 2}px) scale(${k})` }, { transform: `translate(${f.x}px,${f.y}px)` }]; }
+    function clips(b) { const f = full(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px round 10px)`, backgroundColor: '#3D4A52' }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: '#1C2125' }]; }
     function fill(id) { const f = full(); inner.innerHTML = appArt(id); inner.style.width = inner.style.height = f.M + 'px'; cov.style.visibility = 'visible'; cov.style.opacity = 1; cov.getAnimations().forEach((a) => a.cancel()); }
     const EASE = 'cubic-bezier(.2,.85,.2,1)';
     // Kutu büyür ve ekranı örter; pencere hazır olunca örtü kalkar
@@ -295,11 +289,11 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function leaveApp(id, hide, shut) {
       S.osk.hide(); ringTo(null); ptr.style.display = 'none'; const back = () => { hide(); refresh(); };
       const w = id && S.win(id) || shut, H = !!(w && w.isConnected); if (noanim() || !H) { back(); return; }
-      covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); cov.style.visibility = 'hidden'; busy = 1; refresh(); awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
-      // Uygulama geriye çekilip kaybolur, altındaki ana ekran yerine oturur. Araya perde ya da ikon girmez.
-      const live = !!w.querySelector('webview[src]'), a = w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: live ? 'none' : 'scale(.94)' }], { duration: 210, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' });
-      root.animate([{ transform: 'scale(1.045)' }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.16,1,.3,1)' });
-      a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); requestAnimationFrame(() => a.cancel()); });
+      covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); cov.style.visibility = 'hidden'; busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
+      // Uygulama küçülüp ana ekrandaki kendi yerine girer. Yol boyunca donuktur; yalnızca yerine varırken kaybolur.
+      const f = full(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${10 * q / (1 + (k - 1) * q)}px)`;
+      w.style.transformOrigin = '0 0'; const a = w.animate([{ transform: 'none', clipPath: cl(0), opacity: 1 }, { transform: at(.8), clipPath: cl(.8), opacity: 1, offset: .55 }, { transform: T, clipPath: cl(1), opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' });
+      a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
     }
     // Pencere arka planda açık kalır; kutusunun köşesindeki beyaz üçgen bunu gösterir
     TV.home = () => { side_(false); const id = S.front(); if (!id || busy) return; if (id === 'player') return S.close(id); leaveApp(id, () => S.hideAll()); };
@@ -307,7 +301,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     TV.changed = () => { if (TV.on) { marks(); info(); } };
     function use(id) { if (!APPS[id] || !S.avail(id)) return; st.tvUse = { ...(st.tvUse || {}), [id]: Date.now() }; S.save(); }
     // Dönünce "son kullanılanlar" yeniden sıralanır; seçili uygulama seçili kalır
-    function refresh() { const a = SEC.length ? it() : null, id = a && a.k === 'app' ? a.id : null; build(); if (id) { let f = null; SEC[sec][1].some((R, r) => { const n = R[1].findIndex((x) => x.k === 'app' && x.id === id); if (n >= 0) f = [r, n]; return n >= 0; }); if (f) { row = f[0]; idx[sec][row] = f[1]; } } draw(0); bg(); }
+    function refresh() { const a = SEC.length ? it() : null, id = a && a.k === 'app' ? a.id : null; build(); if (id) { let f = null; SEC[sec][1].some((R, r) => { const n = R[1].findIndex((x) => x.k === 'app' && x.id === id); if (n >= 0) f = [r, n]; return n >= 0; }); if (f) { row = f[0]; idx[sec][row] = f[1]; } } tabs(); draw(); }
 
     /* ---------- Hızlı menü ---------- */
     let mrows = [];
@@ -341,24 +335,21 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     /* ---------- Giriş, çıkış ---------- */
     TV.enter = () => {
       if (TV.on) return; TV.on = true;
-      idx = []; sec = 0; row = 0; build(); cur = ''; S.hideAll(); document.body.classList.add('tvos'); tabs(); stat(); bg(); draw(0); scanVid();
-      if (!noanim()) {
-        for (const q of ['.htv-top', '.htv-hint', '.htv-info']) $(q).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 160, fill: 'backwards' });
-        const N = $('.htv-rows').querySelectorAll('.htv-t,.htv-lab'); N.forEach((e) => { e.style.transition = 'none'; }); lay(24); void root.offsetWidth; N.forEach((e) => { e.style.transition = ''; }); lay(0, true);
-      }
+      idx = []; sec = nf = 0; row = 0; zone = 'grid'; sig = ''; build(); S.hideAll(); document.body.classList.add('tvos'); tabs(); stat(); draw(true); scanVid();
+      if (!noanim()) for (const q of ['.htv-side', '.htv-foot']) $(q).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'backwards' });
       tick = setInterval(stat, 2000); offMu = MU.on((k) => { if (!TV.on) return; if (k === 'time') return void (!S.front() && prog()); if (SEC[sec][0] === 'Müzik' && MU.list().length !== libN) return refresh(); prog(); if (!S.front()) info(); }); padOn();
     };
     let tick = 0, offMu = null;
     // Ekran koruyucudan dönüş: ana ekran hafifçe yerine oturur
     TV.wake = () => { if (TV.on && !S.front() && !noanim()) root.animate([{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 420, easing: EASE }); };
-    TV.relang = () => { if (!TV.on) return; libN = -1; build(); tabs(); draw(0); $('.htv-hint')._k = ''; hints(); if (menu) menuDraw(); };
+    TV.relang = () => { if (!TV.on) return; libN = -1; build(); tabs(); draw(); $('.htv-hint')._k = ''; hints(); if (menu) menuDraw(); };
 
     /* ---------- Klavye, fare, dokunma ---------- */
     function key(k) {
       awake();
       if (menu) { if (k === 'up' || k === 'down') { mf = Math.max(0, Math.min(mrows.length - 1, mf + (k === 'up' ? -1 : 1))); menuDraw(); } else if (k === 'left' || k === 'right') adj(k === 'left' ? -1 : 1); else if (k === 'ok') act(mf); else if (k === 'back' || k === 'menu') side_(false); else if (k === 'home') { side_(false); TV.home(); } return; }
       if (busy) return; if (k === 'menu') return side_(true); if (S.front()) { if (k === 'home') TV.home(); return; }
-      ({ left: () => mv(-1, 0), right: () => mv(1, 0), up: () => mv(0, -1), down: () => mv(0, 1), ok: open, back: () => { if (row) { row = 0; lay(0); bg(); } }, lb: () => go(sec - 1), rb: () => go(sec + 1), kill }[k] || (() => {}))();
+      ({ left: () => mv(-1, 0), right: () => mv(1, 0), up: () => mv(0, -1), down: () => mv(0, 1), ok: () => (zone === 'grid' ? open() : nf === menuAt() ? side_(true) : toGrid()), back: () => { if (zone === 'grid') toNav(); }, lb: () => go(sec - 1), rb: () => go(sec + 1), kill: () => zone === 'grid' && kill() }[k] || (() => {}))();
     }
     const KM = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', Delete: 'kill', ContextMenu: 'menu', m: 'menu', M: 'menu', q: 'lb', Q: 'lb', e: 'rb', E: 'rb', PageUp: 'lb', PageDown: 'rb' };
     const DIR = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -380,7 +371,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function factor(e) {
       const b = bare(e); let x = Math.min(b.left, innerWidth - b.left - b.width), y = Math.min(b.top, innerHeight - b.top - b.height);
       for (let q = e.parentElement; q && q !== document.body; q = q.parentElement) if (getComputedStyle(q).overflowX !== 'visible') { const a = q.getBoundingClientRect(); x = Math.min(x, b.left - a.left, a.left + q.clientWidth - b.left - b.width); y = Math.min(y, b.top - a.top, a.bottom - b.top - b.height); }
-      const m = Math.max(b.width, b.height); return 1 + Math.max(0, Math.min(.12, 14 / m, 2 * x / b.width, 2 * y / b.height));
+      const m = Math.max(b.width, b.height); return m > 170 ? 1 : 1 + Math.max(0, Math.min(.07, 2 * x / b.width, 2 * y / b.height));
     }
     function grow(e, ms) {
       if (big === e && ms === undefined) return; const T = document.body.classList.contains('noanim') || ms === 0 ? 'none' : `scale ${ms || 160}ms cubic-bezier(.2,.85,.2,1)`;
@@ -477,14 +468,14 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     }, true);
     addEventListener('keydown', (e) => { const d = DIR[e.key]; if (!TV.on || !d || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || S.locked() || menu || (!S.front() && !S.blocked())) return; if (typing() && !(e.target.tagName === 'INPUT' && /up|down/.test(d))) return; if (e.target.matches && e.target.matches('select,input[type=range]') && !fT) return; e.preventDefault(); nav(d); });
     addEventListener('pointerdown', (e) => { if (e.isTrusted && kind !== 'kol' && Date.now() - S.tapped() > 400) ringTo(null); }, true);
-    let wl = 0; root.addEventListener('wheel', (e) => { const n = Date.now(); if (n - wl < 130) return; wl = n; setKind('fare'); mv((Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) > 0 ? 1 : -1, 0); }, { passive: true });
-    let P0 = null, swiped = 0;
-    root.addEventListener('pointerdown', (e) => { setKind(e.pointerType === 'touch' ? 'dok' : 'fare'); if (e.pointerType === 'touch') P0 = { x: e.clientX, y: e.clientY }; });
-    root.addEventListener('pointerup', (e) => { if (!P0) return; const dx = e.clientX - P0.x, dy = e.clientY - P0.y, u = U(); P0 = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; swiped = Date.now();
-      if (Math.abs(dx) > Math.abs(dy)) { const n = Math.max(1, Math.round(Math.abs(dx) / (18 * u))), L_ = rows[row].items.length; if (e.clientX - dx > innerWidth - 24) return side_(true); const T = Math.max(0, Math.min(L_ - 1, idx[sec][row] + (dx < 0 ? n : -n))); if (T === idx[sec][row]) return bump(Math.sign(dx), 0); idx[sec][row] = T; lay(0); bg(); } else mv(0, dy < 0 ? 1 : -1); });
-    root.addEventListener('pointercancel', () => { P0 = null; });
-    root.addEventListener('click', (e) => { if (Date.now() - swiped < 350 || busy) return; const b = e.target.closest('.htv-t'); if (!b) return; const r = +b.dataset.r, n = +b.dataset.n, sel = r === row && n === idx[sec][row]; row = r; idx[sec][r] = n; if (!sel) { lay(0); bg(); if (kind === 'dok') return; } open(); });
-    addEventListener('resize', () => { if (!TV.on) return; const N = root.querySelectorAll('.htv-t,.htv-lab,.htv-info'); N.forEach((e) => { e.style.transition = 'none'; }); lay(0); requestAnimationFrame(() => N.forEach((e) => { e.style.transition = ''; })); });
+    root.addEventListener('wheel', () => setKind('fare'), { passive: true });
+    const pick = (b, still) => { zone = 'grid'; row = +b.dataset.r; idx[sec][row] = +b.dataset.n; nf = sec; lay(false, still); };
+    // Fare neyin üstündeyse o seçilir; dokununca doğrudan açılır. Dik kaydırma tarayıcının kendisinindir.
+    root.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || busy || (!e.movementX && !e.movementY)) return; setKind('fare'); const b = e.target.closest('.htv-t'); if (b && (zone !== 'grid' || b !== elOf())) pick(b, true); });
+    let P0 = 0; root.addEventListener('pointerdown', (e) => { const T = e.pointerType === 'touch'; setKind(T ? 'dok' : 'fare'); P0 = T && e.clientX > innerWidth - 24 ? e.clientX : 0; });
+    root.addEventListener('pointerup', (e) => { if (P0 && P0 - e.clientX > 26) side_(true); P0 = 0; });
+    root.addEventListener('click', (e) => { const b = e.target.closest('.htv-t'); if (!b || busy || menu) return; pick(b, true); open(); });
+    addEventListener('resize', () => { if (TV.on && rows.length) lay(true); });
 
     /* ---------- Oyun kolu ----------
        Ana ekranda yön tuşları gezer. Uygulamada yön tuşları çerçeveyi, sol çubuk imleci götürür; A tıklar, X sağ tıklar, sağ çubuk kaydırır,

@@ -1465,7 +1465,7 @@ const DEMO={disks:async()=>[{path:'/dev/sda',model:'APPLE SSD SM0128G',size:121e
 const SYS={disks:()=>H?H.disks():DEMO.disks(),install:r=>H?H.install(r):DEMO.install(r),status:()=>H?H.installStatus():DEMO.status()};
 const STEPS=[['lang','Dil'],['kb','Klavye'],['tz','Saat dilimi'],['hello','Başlamadan önce'],['disk','Disk'],['user','Hesap'],['sum','Son kontrol'],['run','Kurulum'],['done','Bitti']];
 const SLIDES=[['logo','Kuruluyor','Hama OS diske kopyalanıyor. Birkaç dakika sürer.'],
-  ['home','Ana ekran','İzle, Oyunlar, Müzik, Uygulamalar ve Mağaza yan yana. Ok tuşlarıyla gez, Tamam ile aç.'],
+  ['home','Ana ekran','Bölümler solda, uygulamalar yanında. Ok tuşlarıyla gez, Tamam ile aç.'],
   ['menu','Hızlı menü','Ses, Wi-Fi, Bluetooth ve kapatma burada. Klavyede M, oyun kolunda Menü tuşu.'],
   ['kol','Oyun kolu ve kumanda','Geri tuşu bir önceki yere, ana ekran tuşu kutulara döner. Klavye ve fare de çalışır.'],
   ['acetalk','AceTalk','AceTalk, Hama OS için en uygun mesajlaşma hizmetidir. Mesajlara ve aramalara AceTalk\'u açmadan, bildirimden cevap verirsin.'],
@@ -4327,7 +4327,10 @@ async function stopRec(){if(!rec)return;const r=rec;rec=null;clearInterval(r.tic
 let lastAct=Date.now();
 let dimEl=null;
 ['pointermove','pointerdown','keydown','wheel'].forEach(ev=>window.addEventListener(ev,()=>{lastAct=Date.now();const d=dimEl||(dimEl=$('#dim'));if(d&&d.classList.contains('show'))d.classList.remove('show')},{capture:true,passive:true}));
-setInterval(()=>{if(WM||!st.idle||st.live||!H&&false)return;const idle=Date.now()-lastAct,lim=st.idle*60000;
+// Öndeki uygulamada ya da sitede video oynarken, ekran kaydedilirken ekran koruyucu araya girmez
+function watching(){if(rec)return true;const w=front&&wins[front];if(!w||w.classList.contains('min'))return false;
+  return [...w.querySelectorAll('video')].some(v=>!v.paused&&!v.ended)||[...w.querySelectorAll('webview')].some(v=>{try{return v.offsetWidth>0&&v.isCurrentlyAudible()}catch{return false}})}
+setInterval(()=>{if(WM||!st.idle)return;if(Date.now()-lastAct>st.idle*60000-20000&&watching())lastAct=Date.now()-st.idle*60000+60000;const idle=Date.now()-lastAct,lim=st.idle*60000;
   if(locked()||$('#welcome').classList.contains('show')){$('#dim').classList.remove('show');return}
   if(idle>lim){$('#dim').classList.remove('show');lockNow()}else if(idle>lim-15000)$('#dim').classList.add('show')},3000);
 /* ---------- Saatler: alarm ve zamanlayıcı ----------
