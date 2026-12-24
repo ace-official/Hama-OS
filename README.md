@@ -10,7 +10,7 @@ Televizyon için hafif bir işletim sistemi. Kumanda, oyun kolu, klavye, fare ve
 
 | Klasör | Ne var |
 |---|---|
-| `shell/` | Arayüz: ana ekran ve hızlı menü (`tv.js`), uygulama ikonları (`assets/apps`), ekran koruyucu, bildirimler ve yerleşik uygulamalar |
+| `shell/` | Arayüz: ana ekran ve hızlı menü (`tv.js`), uygulama ikonları (`assets/apps`, kendi çizimlerimiz), ekran koruyucu, bildirimler ve yerleşik uygulamalar |
 | `runtime/` | Electron kabuğu ve sistem köprüsü (`window.hama`): ses, parlaklık, Wi-Fi, Bluetooth, uçak modu, pil, kapatma, şifre doğrulama |
 | `os/` | Canlı ISO derleyici (`build-iso.sh`), paket listesi ve sisteme kopyalanan dosyalar |
 | `install.sh` | Hama OS'u kurulu bir Ubuntu 24.04 / Debian 12 sistemine kurar |
@@ -24,7 +24,8 @@ açılış → tty1'de otomatik giriş → /etc/profile.d/hama-session.sh
 
 - Kabuk `window.hama` köprüsünü görürse gerçek sistemi kullanır; tarayıcıda açılırsa örnek verilerle çalışır (önizleme modu).
 - Web uygulamaları (AceTalk, LinkedIn, X, Instagram, Discord, Tarayıcı) Electron `<webview>` içinde, kendi pencerelerinde açılır. Webview'lar sistem köprüsüne erişemez.
-- Sistem komutları `runtime/system.js` içinde sabit argümanlarla çalışır: `wpctl`, `brightnessctl`, `nmcli`, `rfkill`, `bluetoothctl`, `systemctl`, `unix_chkpwd`.
+- Bluetooth `runtime/bluez.js` ile doğrudan D-Bus üzerinden yönetilir. Bilgisayar yalnızca Ayarlar'daki Bluetooth sayfası açıkken görünür olur ve eşleşme kabul eder; her yeni aygıt ekrandaki kodla onaylanır.
+- Sistem komutları `runtime/system.js` içinde sabit argümanlarla çalışır: `wpctl`, `brightnessctl`, `nmcli`, `rfkill`, `systemctl`, `unix_chkpwd`.
 
 ## Kullanım
 

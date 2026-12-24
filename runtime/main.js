@@ -17,6 +17,7 @@ const sys = require('./system');
 const audio = require('./audio');
 const sec = require('./security');
 const hone = require('./hone');
+const bluez = require('./bluez');
 const modem = require('./modem');
 // Eksik/bozuk isteğe bağlı modüller masaüstünün açılmasını engellemesin
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
@@ -87,6 +88,7 @@ app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZ
 
 // Tanılama: çöken/yanıt vermeyen süreçler masaüstü kaydına yazılır (Ayarlar > Hakkında > Sistem raporu)
 const diag = (m) => { try { process.stderr.write(`[hama ${new Date().toISOString()}] ${m}\n`); } catch { /* */ } };
+app.on('render-process-gone', (_e, wc) => { if (win && wc === win.webContents) bluez.session(false).catch(() => {}); });
 app.on('render-process-gone', (_e, wc, d) => diag(`sayfa süreci kapandı: ${wc.getType()} ${(wc.getURL() || '').slice(0, 80)} sebep=${d.reason} kod=${d.exitCode}`));
 app.on('child-process-gone', (_e, d) => diag(`alt süreç kapandı: ${d.type} sebep=${d.reason} kod=${d.exitCode} ${d.name || ''}`));
 app.on('web-contents-created', (_e, c) => { c.on('unresponsive', () => diag(`yanıt vermiyor: ${c.getType()} ${(c.getURL() || '').slice(0, 80)}`)); c.on('responsive', () => diag(`yeniden yanıt veriyor: ${c.getType()}`)); });
@@ -523,6 +525,12 @@ handle('hama:display', () => {
 handle('hama:tablet', () => tabletState());
 handle('hama:log', (m) => { diag(String(m).slice(0, 300)); return true; });
 // Bir web sayfasına tıklanınca kabuk açık menüleri kapatır (tıklama kabuğa ulaşmaz)
+// Sitede ok tuşlarıyla seçilen öğeye tıklama: olay yalnızca isteyen sayfanın kendisine gider
+ipcMain.on('hama:nav-click', (e, x, y) => {
+  const wc = e.sender; if (wc.isDestroyed() || !(wc.getType() === 'webview' || popupWcs.has(wc.id)) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const p = { x: Math.round(x), y: Math.round(y) }; wc.sendInputEvent({ type: 'mouseMove', ...p });
+  for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, ...p, button: 'left', clickCount: 1 });
+});
 ipcMain.on('hama:guest-down', (e) => { const hw = hostOf(e.sender); if (hw && hw !== e.sender) hw.send('hama:guest-down'); });
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
@@ -897,8 +905,12 @@ handle('hama:profile', async (m) => {
   // Performans profili her işlemcide yok (listede yoksa ayarlanamaz)
   return { ok: (await ppctl(['set', P])) != null };
 });
-handle('hama:btDevices', (scan) => sys.btDevices(!!scan));
-handle('hama:btAction', (op, mac) => sys.btAction(op, mac));
+// Bluetooth (runtime/bluez.js): Ayarlar'daki sayfa açıkken görünür olur ve eşleşme isteklerini ekrana getirir
+bluez.init((ev) => toAllWins('hama:bt', ev));
+handle('hama:btDevices', () => bluez.devices());
+handle('hama:btAction', (op, mac) => bluez.action(String(op), String(mac)));
+handle('hama:btSession', (on) => bluez.session(!!on));
+handle('hama:btAnswer', (id, ok) => bluez.answer(id, ok === true));
 handle('hama:setLocale', (l) => sys.setLocale(l));
 // Ekran görüntüsü: grim (wlroots ekran kopyalama; tam ekran uygulamalar da görünür), yoksa kabuğun kendi görüntüsü.
 // rect CSS pikseli. Yerel ölçekte grim de CSS pikseli (mantıksal birim) alır ve görüntüyü tam çözünürlükte

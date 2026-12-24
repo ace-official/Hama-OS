@@ -222,6 +222,9 @@ contextBridge.exposeInMainWorld('hama', {
   fsWrite: (p, data) => ipcRenderer.invoke('hama:fsWrite', String(p), data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data) : String(data)),
   fsAppend: (p, data) => ipcRenderer.invoke('hama:fsAppend', String(p), data instanceof Uint8Array ? data : new Uint8Array(data)),
   htmlToPdf: (html, p) => ipcRenderer.invoke('hama:htmlToPdf', String(html), String(p)),
-  btDevices: (scan) => ipcRenderer.invoke('hama:btDevices', !!scan),
+  btDevices: () => ipcRenderer.invoke('hama:btDevices'),
+  btSession: (on) => ipcRenderer.invoke('hama:btSession', !!on),
+  btAnswer: (id, ok) => ipcRenderer.invoke('hama:btAnswer', id, !!ok),
+  onBt: (cb) => sub('hama:bt', (_e, d) => cb(d)),
   btAction: (op, mac) => ipcRenderer.invoke('hama:btAction', String(op), String(mac)),
 });

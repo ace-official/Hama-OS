@@ -18,7 +18,7 @@ body.tablet .sch-side button{padding:13px 14px}body.tablet .sch-acts button{widt
 .sch-bar .sp{flex:1}
 .sch-bar .sbtn{display:flex;align-items:center;gap:7px}.sch-bar svg{width:17px;height:17px}
 .sch-list{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.sch-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--w-card);border:1px solid var(--w-line);cursor:default}
+.sch-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--w-card);border:1px solid var(--w-line);cursor:default}
 .sch-row.sel{border-color:var(--btn);box-shadow:0 0 0 1px var(--btn) inset}
 .sch-ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,#F26B3A 16%,var(--w-card));color:#E0592A}
 .sch-ic svg{width:22px;height:22px}

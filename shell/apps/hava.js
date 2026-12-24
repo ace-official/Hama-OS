@@ -25,7 +25,7 @@
 .hv-find input{width:100%;height:42px;border-radius:var(--r);border:0;background:#EEF2F7;padding:0 14px;font:inherit;font-size:14.5px;color:inherit;outline:none;box-sizing:border-box}
 .hv-find input:focus{box-shadow:inset 0 0 0 2px var(--btn)}
 .hv-res{max-height:280px;overflow:auto;margin-top:4px}
-.hv-res button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:12px;font:inherit;color:inherit;cursor:pointer}
+.hv-res button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;border-radius:10px;font:inherit;color:inherit;cursor:pointer}
 .hv-res button:hover,.hv-res button.on{background:#EEF2F7}
 .hv-res small{display:block;opacity:.62;font-size:12px;margin-top:1px}
 .hv-res p{margin:10px 12px;opacity:.65;font-size:13px}
@@ -68,7 +68,7 @@
 .hv-uv b{position:absolute;top:-2.5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.2)}
 .hv-foot{margin-top:14px;font-size:12px;opacity:.7;text-align:center}
 .hv-err{margin-top:10px;background:rgba(0,0,0,.22);border-radius:var(--r);padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
-.hv-err button{margin-left:auto;border:0;border-radius:12px;padding:5px 12px;background:#fff;color:#1C2A43;font:inherit;font-size:12.5px;cursor:pointer}
+.hv-err button{margin-left:auto;border:0;border-radius:10px;padding:5px 12px;background:#fff;color:#1C2A43;font:inherit;font-size:12.5px;cursor:pointer}
 .hv-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;z-index:1}
 .hv-empty .hv-scene{width:200px;height:150px}
 .hv-empty b{font-size:20px;font-weight:500}.hv-empty p{margin:0;opacity:.82;max-width:330px}

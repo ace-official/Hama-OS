@@ -1165,32 +1165,6 @@ function fsAppend(p, data) {
   const f = inHome(p); if (!f) return false;
   try { fs.appendFileSync(f, Buffer.from(data)); return true; } catch { return false; }
 }
-// ---------------- Bluetooth aygıtları ----------------
-const MAC = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i;
-async function btDevices(scan) {
-  if (scan) await run('bluetoothctl', ['--timeout', '8', 'scan', 'on'], 12000);
-  const o = await run('bluetoothctl', ['devices']);
-  const list = [];
-  for (const l of (o || '').split('\n')) {
-    const m = l.match(/^Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2}) (.+)$/i);
-    if (!m) continue;
-    const info = (await run('bluetoothctl', ['info', m[1]])) || '';
-    list.push({ mac: m[1], name: m[2], paired: /Paired: yes/.test(info), connected: /Connected: yes/.test(info) });
-  }
-  return list.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired));
-}
-async function btAction(op, mac) {
-  if (!MAC.test(String(mac))) return false;
-  if (op === 'connect') {
-    await run('bluetoothctl', ['--agent', 'NoInputNoOutput', 'pair', mac], 25000);
-    await run('bluetoothctl', ['trust', mac]);
-    return (await run('bluetoothctl', ['connect', mac], 20000)) !== null;
-  }
-  if (op === 'disconnect') return (await run('bluetoothctl', ['disconnect', mac], 10000)) !== null;
-  if (op === 'remove') return (await run('bluetoothctl', ['remove', mac], 10000)) !== null;
-  return false;
-}
-
 // ---------------- Şifre değiştirme ----------------
 // Önce mevcut şifre doğrulanır; sonra root servisi isteği yazan kullanıcının şifresini değiştirir.
 async function changePassword(oldPw, newPw) {
@@ -1756,5 +1730,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { setup, family, familySet, familyExtend, familyUse, histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { setup, family, familySet, familyExtend, familyUse, histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

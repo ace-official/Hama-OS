@@ -237,3 +237,219 @@ if (window.PerformanceObserver) {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { ms += e.duration; n++; } }).observe({ type: 'longtask', buffered: false }); } catch { /* yok */ }
   setInterval(() => { if (n) { ipcRenderer.send('hama:perf-guest', Math.round(ms), n); ms = 0; n = 0; } }, 30000);
 }
+
+// Sitelerde ok tuşlarıyla gezinme: televizyonda fare ve dokunmatik yüzey yok. Ok tuşu seçimi sayfadaki en yakın bağlantıya
+// ya da düğmeye götürür, Enter gerçek bir tıklama yapar. Videoda Enter tam ekrana alır; tam ekranda Enter durdurur/oynatır, sağ-sol
+// 10 saniye sarar, yukarı-aşağı sesi değiştirir. Oyun ve harita (canvas) ile çerçeve (iframe) içine Enter'la girilir, Esc ile çıkılır.
+{
+  const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+  const SEL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,video,canvas,iframe,[contenteditable=""],[contenteditable=true],[onclick],[tabindex]:not([tabindex^="-"]),'
+    + ['button', 'link', 'tab', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'option', 'checkbox', 'radio', 'switch', 'slider', 'textbox', 'combobox', 'searchbox', 'treeitem'].map((r) => `[role=${r}]`).join();
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  let own = 0, tgt = null, tr = null, box = null, inside = null, timer = 0, miss = 0, raf = 0, eaten = new Set();
+  const host = (...a) => { try { ipcRenderer.sendToHost('hama-nav', ...a); } catch { /* yoksay */ } };
+  const rect = (e) => {
+    let b = e.getBoundingClientRect();
+    // İçi resimle dolu ama kendisi ince satır olan bağlantılar: içindekilerin kutusu alınır
+    if ((b.width < 6 || b.height < 6) && e.firstElementChild) b = e.firstElementChild.getBoundingClientRect();
+    return b;
+  };
+  const text = (e) => kbEditable(e);
+  const multi = (e) => e && (e.isContentEditable || e.tagName === 'TEXTAREA');
+  const up1 = (e) => e.parentElement || (e.getRootNode && e.getRootNode().host) || null;
+  const has = (a, b) => { for (let q = b; q; q = up1(q)) if (q === a) return true; return false; };
+  function all(root, out) {
+    for (const e of root.querySelectorAll(SEL)) out.push(e);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT); let n = 0;
+    while (w.nextNode() && n++ < 60000) if (w.currentNode.shadowRoot && w.currentNode !== box) all(w.currentNode.shadowRoot, out);
+    return out;
+  }
+  const big = (b) => b.width * b.height > innerWidth * innerHeight * 0.5;
+  function ok(e) {
+    if (!e.isConnected || e.disabled || e.closest('[inert],[aria-hidden=true]') || !e.checkVisibility({ visibilityProperty: true })) return false;
+    const b = rect(e); if (b.width < 6 || b.height < 6) return false;
+    if (e.tagName === 'IFRAME' || e.tagName === 'CANVAS') return b.width > 120 && b.height > 90;
+    if (e.tagName === 'VIDEO') return b.width > 160 && b.height > 90;
+    return !(big(b) && !e.matches('a[href],textarea'));
+  }
+  const pinned = (e) => { for (let q = e; q && q.nodeType === 1; q = up1(q)) { const p = getComputedStyle(q).position; if (p === 'fixed' || p === 'sticky') return q; } return null; };
+  const deep = (x, y) => { let e = document.elementFromPoint(x, y); while (e && e.shadowRoot) { const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
+  // Üstü başka bir şeyle (açılır pencere gibi) kapalı olanlar atlanır. Yapışkan üst çubuğun altında kalanlar sayılır: sayfa kayınca görünür.
+  function covered(e, b) {
+    if (e.tagName === 'VIDEO' || e.tagName === 'IFRAME' || e.tagName === 'CANVAS') return false;
+    const x = (Math.max(0, b.left) + Math.min(innerWidth, b.right)) / 2, y = (Math.max(0, b.top) + Math.min(innerHeight, b.bottom)) / 2;
+    if (b.bottom <= 2 || b.top >= innerHeight - 2 || b.right <= 2 || b.left >= innerWidth - 2) return false;
+    for (const [px, py] of [[x, y], [Math.max(1, b.left + 5), Math.max(1, b.top + 5)], [Math.min(innerWidth - 1, b.right - 5), Math.min(innerHeight - 1, b.bottom - 5)]]) {
+      const h = deep(px, py); if (!h || has(e, h) || has(h, e)) return false;
+      const p = pinned(h); if (p && !has(p, e) && p.getBoundingClientRect().height < innerHeight * 0.35) return false;
+    }
+    return true;
+  }
+  function modal() { let m = null; for (const e of document.querySelectorAll('dialog[open],[aria-modal=true]')) if (e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 60) m = e; return m; }
+  function cands() {
+    const m = modal(), L = [];
+    for (const e of all(m || document, [])) {
+      if (!ok(e)) continue; const b = rect(e);
+      if (b.bottom < -innerHeight || b.top > innerHeight * 2 || b.right < -innerWidth || b.left > innerWidth * 2) continue;
+      if (covered(e, b)) continue; L.push({ e, b });
+    }
+    // Aynı yeri kaplayan iç içe öğelerden dıştaki, aynı adrese giden bitişik bağlantılardan büyük olan kalır
+    const S = new Set(L.map((x) => x.e)), near = (a, b) => Math.abs(a.left - b.left) < 6 && Math.abs(a.top - b.top) < 6 && Math.abs(a.right - b.right) < 6 && Math.abs(a.bottom - b.bottom) < 6;
+    const R = new Map(L.map((x) => [x.e, x.b])), hrefs = new Map();
+    let K = L.filter(({ e, b }) => { if (text(e) || e.tagName === 'SELECT') return true; for (let q = up1(e); q; q = up1(q)) if (S.has(q) && near(R.get(q), b)) return false; return true; });
+    K = K.filter(({ e, b }) => !(e.matches('[tabindex],[onclick]') && !e.matches('a,button,input,select,textarea,summary,[role]') && b.width * b.height > innerWidth * innerHeight * 0.25 && K.some((x) => x.e !== e && has(e, x.e))));
+    for (const x of K) if (x.e.href && typeof x.e.href === 'string') { const k = x.e.href; if (!hrefs.has(k)) hrefs.set(k, []); hrefs.get(k).push(x); }
+    const drop = new Set(); for (const G of hrefs.values()) { if (G.length < 2) continue; G.sort((a, b) => b.b.width * b.b.height - a.b.width * a.b.height); for (let i = 1; i < G.length; i++) if (G.slice(0, i).some((g) => !drop.has(g) && gapOf(g.b, G[i].b) < 48)) drop.add(G[i]); }
+    return K.filter((x) => !drop.has(x));
+  }
+  const gapOf = (a, b) => Math.max(0, a.left - b.right, b.left - a.right) + Math.max(0, a.top - b.bottom, b.top - a.bottom);
+
+  /* Çerçeve: sayfanın stilinden etkilenmesin diye kapalı gölge DOM'da ve en üst katmanda durur */
+  let ring = null;
+  function ringOn(e) {
+    if (!box) {
+      box = document.createElement('div'); box.setAttribute('popover', 'manual'); box.setAttribute('aria-hidden', 'true');
+      const s = box.attachShadow({ mode: 'closed' }); ring = document.createElement('div'); s.append(ring);
+      Object.assign(ring.style, { position: 'absolute', left: '0', top: '0', borderRadius: '8px', transition: 'transform .13s cubic-bezier(.2,.85,.2,1),width .13s cubic-bezier(.2,.85,.2,1),height .13s cubic-bezier(.2,.85,.2,1),opacity .6s' });
+      const I = { position: 'fixed', inset: '0', width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none', margin: '0', padding: '0', border: '0', background: 'transparent', 'pointer-events': 'none', overflow: 'hidden', 'z-index': '2147483647', transform: 'none', opacity: '1' };
+      for (const k in I) box.style.setProperty(k, I[k], 'important');
+    }
+    if (!box.isConnected) document.documentElement.append(box);
+    const was = tgt && box._on; tgt = e; miss = 0;
+    try { if (box.matches(':popover-open')) { if (!was || modal() !== box._m) { box.hidePopover(); box.showPopover(); } } else box.showPopover(); } catch { /* eski sayfa */ }
+    box._m = modal(); box._on = true; box.style.setProperty('display', 'block', 'important'); vis = gut(e); tone(e); grow(vis); place(!was); follow();
+    if (!timer) timer = setInterval(track, 200); awake();
+  }
+  // Bir süre yerinden oynamazsa yavaşça kaybolur; tuşa basılınca animasyonsuz geri gelir
+  let idle = 0, faded = false;
+  function awake() { if (!ring) return; if (faded) { faded = false; if (vis) grow(vis, 0); ring.style.transitionDuration = '0s'; ring.style.opacity = '1'; void ring.offsetWidth; requestAnimationFrame(() => { ring.style.transitionDuration = ''; }); } clearTimeout(idle); idle = setTimeout(() => { if (!box || !box._on) return; faded = true; ring.style.opacity = '0'; grow(null, 500); }, 4000); }
+  function ringOff() { grow(null); if (box) { box._on = false; box.style.setProperty('display', 'none', 'important'); } clearInterval(timer); timer = 0; }
+  // Seçili öğe hafifçe büyür; içinde durduğu kutudan taşmaz ki sayfada kaydırma çubuğu çıkmasın
+  let vis = null, bigE = null, bigT = '';
+  // Satır içi bağlantı büyütülemez; içinde resim ya da kutu varsa o büyür
+  const gut = (e) => { const c = e.firstElementChild; return getComputedStyle(e).display === 'inline' && c && (/^(IMG|PICTURE|VIDEO|SVG)$/i.test(c.tagName) || getComputedStyle(c).display !== 'inline') && c.getBoundingClientRect().height > 20 ? c : e; };
+  const scaleOf = (e) => parseFloat(getComputedStyle(e).scale) || 1;
+  function bare(e) { const b = rect(e), k = e === bigE ? scaleOf(e) : 1, w = b.width / k, h = b.height / k, l = b.left + (b.width - w) / 2, t = b.top + (b.height - h) / 2; return { left: l, top: t, width: w, height: h, right: l + w, bottom: t + h }; }
+  function factor(e) {
+    if (/^(IFRAME|CANVAS)$/.test(e.tagName) || (getComputedStyle(e).display === 'inline' && e.tagName !== 'IMG')) return 1; const b = bare(e), W = document.documentElement.clientWidth; let x = Math.min(b.left, W - b.right), y = 1e4;
+    for (let q = up1(e); q && q !== document.body && q !== document.documentElement; q = up1(q)) if (getComputedStyle(q).overflowX !== 'visible') { const a = q.getBoundingClientRect(); x = Math.min(x, b.left - a.left, a.left + q.clientWidth - b.right); y = Math.min(y, b.top - a.top, a.bottom - b.bottom); }
+    const m = Math.max(b.width, b.height); return 1 + Math.max(0, Math.min(0.12, 16 / m, (2 * x) / b.width, (2 * y) / b.height));
+  }
+  function grow(e, ms) {
+    if (bigE === e && ms === undefined) return; const T = still.matches || ms === 0 ? 'none' : `scale ${ms || 150}ms cubic-bezier(.2,.85,.2,1)`;
+    if (bigE && bigE !== e) { const o = bigE, was = bigT; o.style.transition = T; o.style.scale = ''; setTimeout(() => { if (bigE !== o) { o.style.transition = was; if (!o.getAttribute('style')) o.removeAttribute('style'); } }, (ms || 150) + 60); }
+    if (e && bigE !== e) bigT = e.style.transition; bigE = e; if (e) { e.style.transition = T; e.style.scale = factor(e).toFixed(4); }
+  }
+  // Açık renkli sayfada koyu, koyu sayfada açık tonla belirginleşir
+  function tone(e) {
+    let q = e.matches('a,video,iframe,canvas') ? e : up1(e), c = null; for (; q; q = up1(q)) { const m = /rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/.exec(getComputedStyle(q).backgroundColor); if (m && (m[4] === undefined || +m[4] > 0.5)) { c = m; break; } }
+    const light = !c || 0.3 * c[1] + 0.59 * c[2] + 0.11 * c[3] > 140, b = rect(e), img = [e, ...e.querySelectorAll('img,video,picture')].filter((q) => /^(IMG|VIDEO|PICTURE)$/.test(q.tagName)).some((q) => { const a = q.getBoundingClientRect(); return a.width * a.height > b.width * b.height * 0.4; });
+    ring.style.background = light && !img ? 'rgba(20,24,27,.13)' : 'rgba(255,255,255,.17)'; ring.style.boxShadow = light ? '0 6px 22px rgba(20,24,27,.45)' : '0 6px 22px rgba(0,0,0,.6)';
+  }
+  function place(jump) {
+    const b = tr = bare(vis), k = vis === bigE ? parseFloat(vis.style.scale) || 1 : 1, p = getComputedStyle(vis).display === 'inline' && vis.tagName !== 'IMG' ? 4 : 0, w = b.width * k + p * 2, h = b.height * k + p * 2, l = b.left - (w - b.width) / 2, t = b.top - (h - b.height) / 2;
+    if (jump) ring.style.transitionDuration = '0s';
+    ring.style.width = w + 'px'; ring.style.height = h + 'px'; ring.style.transform = `translate(${l}px,${t}px)`; const q = getComputedStyle(vis).borderRadius; ring.style.borderRadius = q && !/^0px/.test(q) ? q : '6px';
+    if (jump) { void ring.offsetWidth; if (!faded) ring.style.transitionDuration = ''; }
+  }
+  // Sayfa kayarken çerçeve öğeyle birlikte gider
+  function follow() { cancelAnimationFrame(raf); const t0 = performance.now(); const f = () => { if (!box || !box._on || !tgt || !tgt.isConnected) return; if (!vis.isConnected) { vis = gut(tgt); grow(vis); } const b = bare(vis); if (Math.abs(b.left - tr.left) > 0.5 || Math.abs(b.top - tr.top) > 0.5) place(true); if (performance.now() - t0 < 700) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
+  addEventListener('scroll', () => { if (box && box._on) follow(); }, { capture: true, passive: true });
+  const dist = (b, x, y) => Math.hypot(b.left + b.width / 2 - x, b.top + b.height / 2 - y);
+  // Sayfa yenilenince (liste değişince) çerçeve aynı yerdeki yeni öğeye geçer
+  function track() {
+    if (!box || !box._on) return; if (document.fullscreenElement) return ringOff();
+    const m = modal(); if (m && tgt && !has(m, tgt)) { const f = first(cands()); if (f) return ringOn(f); }
+    if (tgt && ok(tgt)) { miss = 0; if (!vis.isConnected) { vis = gut(tgt); grow(vis); } const b = bare(vis); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > 0.6)) place(false); return; }
+    if (++miss < 2) return; const x = tr.left + tr.width / 2, y = tr.top + tr.height / 2, L = cands().filter((c) => c.b.bottom > 0 && c.b.top < innerHeight).sort((a, b) => dist(a.b, x, y) - dist(b.b, x, y));
+    if (L[0]) ringOn(L[0].e); else { tgt = null; ringOff(); }
+  }
+  function first(L) {
+    const V = L.filter(({ b }) => b.bottom > 4 && b.top < innerHeight - 4 && b.right > 4 && b.left < innerWidth - 4), M = V.filter(({ e }) => e.closest('main,[role=main],#main,#content,article') && !pinned(e)), P = M.length ? M : V;
+    return P.length ? P.reduce((m, c) => (c.b.top < m.b.top - 10 || (Math.abs(c.b.top - m.b.top) <= 10 && c.b.left < m.b.left) ? c : m)).e : null;
+  }
+  function reveal(e) {
+    if (pinned(e) && !scroller(e, true)) return; const b = rect(e), y = b.top < innerHeight * 0.14 || b.bottom > innerHeight * 0.86, x = b.left < 12 || b.right > innerWidth - 12; let clip = false;
+    for (let q = up1(e); q && q !== document.body && q !== document.documentElement; q = up1(q)) { const c = getComputedStyle(q); if (!/auto|scroll|hidden/.test(c.overflowX + c.overflowY)) continue; const a = q.getBoundingClientRect(); if (b.left < a.left - 2 || b.right > a.right + 2 || b.top < a.top - 2 || b.bottom > a.bottom + 2) clip = true; }
+    if (y || x || clip) e.scrollIntoView({ block: b.height > innerHeight * 0.8 ? 'start' : y ? 'center' : 'nearest', inline: x || clip ? 'center' : 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
+  }
+  function scroller(e, inner) { for (let q = e; q && q !== document.body && q !== document.documentElement; q = up1(q)) if (q.scrollHeight > q.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(q).overflowY)) return q; return inner ? null : document.scrollingElement || document.documentElement; }
+  const roll = (q, sg) => { const y0 = q.scrollTop, max = q.scrollHeight - q.clientHeight; if (sg < 0 ? y0 <= 1 : y0 >= max - 1) return false; q.scrollBy({ top: sg * Math.min(innerHeight * 0.6, q.clientHeight * 0.7), behavior: still.matches ? 'auto' : 'smooth' }); return true; };
+  function step(e, n) {
+    if (e.tagName === 'SELECT') { const i = Math.max(0, Math.min(e.options.length - 1, e.selectedIndex + n)); if (i === e.selectedIndex) return; e.selectedIndex = i; }
+    else { const lo = +e.min || 0, hi = e.max === '' ? 100 : +e.max; e.value = Math.max(lo, Math.min(hi, +e.value + n * Math.max(+e.step || 0, (hi - lo) / 20))); }
+    for (const k of ['input', 'change']) e.dispatchEvent(new Event(k, { bubbles: true }));
+  }
+  function move(d) {
+    const h = d === 'left' || d === 'right', sg = d === 'right' || d === 'down' ? 1 : -1;
+    if (h && tgt && box && box._on && tgt.matches('select,input[type=range]')) return step(tgt, sg);
+    const L = cands(); if (!L.length) { if (h || !roll(scroller(document.body), sg)) { if (d === 'up') host('out', d); } return; }
+    const a = kbDeep(), cur = tgt && ok(tgt) && box && box._on ? tgt : text(a) && ok(a) ? a : null;
+    if (!cur) { const f = first(L); if (f) { ringOn(f); reveal(f); } else if (!h) roll(scroller(document.body), sg); return; }
+    const c = rect(cur), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bs = 1e9;
+    for (const { e, b } of L) {
+      if (e === cur) continue; const x = b.left + b.width / 2, y = b.top + b.height / 2, m = h ? (x - cx) * sg : (y - cy) * sg; if (m < 3) continue;
+      const over = !h && (has(e, cur) || has(cur, e)), gap = Math.max(0, h ? (sg > 0 ? b.left - c.right : c.left - b.right) : (sg > 0 ? b.top - c.bottom : c.top - b.bottom));
+      const side = Math.max(0, h ? Math.max(b.top - c.bottom, c.top - b.bottom) : Math.max(b.left - c.right, c.left - b.right)), off = h ? Math.abs(y - cy) : Math.abs(x - cx);
+      if (h && side > 4) continue; const v = gap + side * 3 + off * 0.35 + m * 0.15 + (over ? 40 : 0); if (v < bs) { bs = v; best = { e, b, gap }; }
+    }
+    if (text(a)) a.blur();
+    // Bir sonraki öğe ekrandan uzaktaysa önce sayfa kayar; aradaki yazılar okunmadan geçilmesin
+    if (!h) { const q = scroller(cur), far = best ? (sg > 0 ? best.b.top - innerHeight : -best.b.bottom) : 0; if ((!best || far > innerHeight * 0.45) && roll(q, sg)) { ringOn(cur); return; } if (!best && q !== document.scrollingElement && roll(document.scrollingElement, sg)) return; }
+    if (!best) { if (d === 'up') { ringOff(); host('out', d); } return; }
+    ringOn(best.e); reveal(best.e);
+  }
+
+  /* Tıklama ve video */
+  const film = () => { const f = document.fullscreenElement; if (!f) return null; const d = f.tagName === 'VIDEO' ? f : [...f.querySelectorAll('video'), ...all(f, []).filter((e) => e.tagName === 'VIDEO')].find((v) => { const b = v.getBoundingClientRect(); return b.width * b.height > innerWidth * innerHeight * 0.35; }); return d || null; };
+  function toggle(v) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
+  function cinema(v) {
+    const b = v.getBoundingClientRect(); let q = v; for (let p = up1(v); p && p !== document.body && p !== document.documentElement; p = up1(p)) { const r = p.getBoundingClientRect(); if (r.width > b.width * 1.12 || r.height > b.height * 1.35) break; if (r.width > b.width * 0.9 && p instanceof HTMLElement) q = p; }
+    if (v.paused) v.play().catch(() => {}); ringOff(); q.requestFullscreen().catch(() => { toggle(v); });
+  }
+  function press() {
+    const m = modal(); if (m && tgt && !has(m, tgt)) track();
+    const e = tgt; if (!e || !ok(e) || !box || !box._on) return false;
+    if (e.tagName === 'VIDEO') { cinema(e); return true; }
+    if (e.tagName === 'SELECT') { step(e, e.selectedIndex === e.options.length - 1 ? -e.selectedIndex : 1); return true; }
+    const b = rect(e), x = (Math.max(1, b.left) + Math.min(innerWidth - 1, b.right)) / 2, y = (Math.max(1, b.top) + Math.min(innerHeight - 1, b.bottom)) / 2, h = deep(x, y);
+    if (e.tagName === 'CANVAS' || e.tagName === 'IFRAME') { inside = e; ringOff(); host('in', true); }
+    // Gerçek fare tıklaması; tam ortası kapalıysa öğeye doğrudan tıklanır
+    if (h && (has(e, h) || has(h, e))) { const z = webFrame.getZoomFactor() || 1; own = performance.now(); ipcRenderer.send('hama:nav-click', x * z, y * z); if (text(e)) setTimeout(() => { if (!text(kbDeep())) e.focus(); ringOff(); }, 160); }
+    else { e.focus({ preventScroll: true }); e.click(); if (text(e)) ringOff(); }
+    return true;
+  }
+  function leave() { const e = inside; inside = null; host('in', false); if (e && e.isConnected) { const a = document.activeElement; if (a && a !== document.body) a.blur(); window.focus(); ringOn(e); } }
+  function nav(k) {
+    const v = film(); if (v) {
+      if (k === 'ok') toggle(v); else if (k === 'left' || k === 'right') { if (Number.isFinite(v.duration)) v.currentTime = Math.max(0, Math.min(v.duration - 0.5, v.currentTime + (k === 'left' ? -10 : 10))); } else if (k === 'up' || k === 'down') host('vol', k === 'up' ? 5 : -5); else if (k === 'exit') { document.exitFullscreen().catch(() => {}); return true; } else return false; return true; }
+    if (k === 'exit') { if (inside) { leave(); return true; } if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return true; } return false; }
+    if (document.fullscreenElement || inside) return false;
+    if (k === 'show') { if (!(box && box._on) && !text(kbDeep())) { const f = tgt && ok(tgt) ? tgt : first(cands()); if (f) ringOn(f); } return true; }
+    if (k === 'back') { host(nav('exit') ? 'done' : 'back'); return true; }
+    if (k === 'ok') return press(); if (KEYS['Arrow' + k[0].toUpperCase() + k.slice(1)]) { move(k); return true; } return false;
+  }
+  const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); eaten.add(e.key); };
+  addEventListener('keydown', (e) => {
+    if (!e.isTrusted || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing) return; const d = KEYS[e.key], T = kbDeep();
+    if (inside) { if (!inside.isConnected) inside = null; else { if (e.key === 'Escape') { eat(e); leave(); } return; } }
+    if (d || e.key === 'Enter') { host('key'); awake(); }
+    if (text(T)) {
+      if (e.key === 'Escape') { const b = T; setTimeout(() => { if (kbDeep() === b && !e.defaultPrevented) { b.blur(); ringOn(b); } }); return; }
+      if (!d || multi(T)) return; if (d === 'left' || d === 'right') { if (T.value) return; }
+      // Öneri listesi olan arama kutuları yukarı/aşağıyı kendisi kullanır; kullanmıyorsa çerçeve gezer
+      else { const s = T.getAttribute('aria-expanded') === 'true' || (T.closest('[aria-expanded=true]') && true); if (s) return; }
+      eat(e); tgt = T; move(d); return;
+    }
+    if (T && T.tagName === 'IFRAME') return;
+    if (e.key === 'Backspace') { setTimeout(() => { if (!e.defaultPrevented) nav('back'); }); return; }
+    if (d) { if (document.fullscreenElement && !film()) return; eat(e); nav(d); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && (film() || (e.key === 'Enter' && box && box._on))) { eat(e); if (!e.repeat) nav('ok'); }
+  }, true);
+  for (const t of ['keyup', 'keypress']) addEventListener(t, (e) => { if (eaten.has(e.key)) { if (t === 'keyup') eaten.delete(e.key); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  addEventListener('blur', () => eaten.clear());
+  // Fareyle ya da parmakla tıklanınca çerçeve gizlenir; oyuna (canvas) tıklanırsa tuşlar oyunun olur
+  addEventListener('pointerdown', (e) => { if (!e.isTrusted || performance.now() - own < 400) return; const p = kbPath(e); ringOff(); const c = p && p.closest && p.closest('canvas'); if (c && ok(c)) { inside = c; host('in', true); } else if (inside) { inside = null; host('in', false); } }, true);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && tgt && tgt.isConnected && tgt.tagName === 'VIDEO') setTimeout(() => { if (ok(tgt)) ringOn(tgt); }, 200); });
+  ipcRenderer.on('hama:nav', (_e, k) => { awake(); nav(String(k)); });
+}

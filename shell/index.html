@@ -327,7 +327,7 @@ function renderSettings(el){
         :H&&!st.live&&!st.guest&&st.fp&&st.fp.err?`<div class="csec"><b>Parmak izi</b><small><span>Parmak izi servisine ulaşılamadı.</span> <span class="notr">${esc(st.fp.err)}</span></small></div>`:''}`,
     net:()=>`<div class="mh">Ağ</div>${st.eth&&st.eth.present?`<div class="set"><span>Kablolu<small>${st.eth.connected?(st.online?'Bağlı':'Bağlı, internet yok'):'Kablo takılı değil'}</small></span></div>`:''}<div class="set"><span>Wi-Fi<small>${netText()}</small></span>${sw('wifi')}</div><div class="set"><span>Uçak modu<small>Tüm kablosuz bağlantıları kapatır</small></span>${sw('air')}</div>${st.wifi&&!st.air?NETS().map(n=>`<div class="set" style="display:block"><button class="net" data-ssid="${esc(n.ssid)}"><span>${esc(n.ssid)}<small>${n.active?'Bağlı':n.secure?'Güvenli':'Açık ağ'}${n.signal!=null?' · sinyal %'+n.signal:''}</small></span>${n.active?'':'<span class="sbtn ghost" style="padding:6px 12px;font-size:13px">Bağlan</span>'}</button></div>`).join(''):''}${netExtraHtml()}`,
     bt:()=>`<div class="mh">Bluetooth</div><div class="set ${st.cap.bt?'':'na'}"><span>Bluetooth<small>${!st.cap.bt?'Bluetooth bulunamadı':st.bt?ACIK():'Kapalı'}</small></span>${st.cap.bt?sw('bt'):''}</div>
-      ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small>Kulaklık, fare ya da hoparlörü eşleştirme moduna al, sonra ara.</small><div id="btl" class="btl">${btRows()}</div><div class="row" style="margin-top:8px"><button class="sbtn ghost" id="btScan">Aygıt ara</button></div></div>`:''}`,
+      ${st.bt&&st.cap.bt?`<div class="csec"><b>Aygıtlar</b><small id="btMe">${btMe()}</small><div id="btl" class="btl">${btRows()}</div></div>`:''}`,
     disp:()=>`<div class="mh">Ekran</div><div class="set"><span>Çözünürlük<small class="notr">${resText()}</small></span></div><div class="set ${st.cap.bri?'':'na'}"><span>Parlaklık${st.cap.bri?'':'<small>Bu ekranda ayarlanamıyor</small>'}</span><input type="range" id="sBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div><div class="set"><span>Gece ışığı<small>Ekranı akşamları sıcak tona çeker</small></span>${sw('night')}</div>${scaleRow()}${cursorRow()}
       ${st.hwvideo!==undefined&&H?`<div class="set"><span>Videoları ekran kartı çözsün<small>Videolar daha akıcı oynar, pil daha az gider. Görüntü bozulursa kapat. Yeniden başlatınca geçerli olur.</small></span><button class="sw" data-hwv aria-pressed="${!!st.hwvideo}" aria-label="Aç/kapat"></button></div>`:''}
       <div class="set"><span>Her zaman açık ekran<small>${st.oled?'OLED ekran algılandı. Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür.':'Kilitliyken ekran kararır; saat, tarih, pil ve bildirimler görünür. OLED ekranlarda pil dostudur; bu ekran OLED gibi görünmüyor.'}<br>Pille çalışırken 15 dakika sonra uyku moduna geçer.</small></span><button class="sw" data-aod aria-pressed="${aodOn()}" aria-label="Aç/kapat"></button></div>
@@ -391,7 +391,7 @@ function renderSettings(el){
       ${H?`<div class="sth">Yedekleme</div><div class="set"><span>Ayarları yedekle<small>Tema, kısayollar ve diğer ayarlar bir dosyaya kaydedilir</small></span><button class="sbtn ghost" data-bkp="save">Yedekle</button></div>
       <div class="set"><span>Yedekten geri yükle<small>Kaydettiğin yedek dosyasını seç; ayarlar hemen uygulanır</small></span><button class="sbtn ghost" data-bkp="load">Geri yükle</button></div>`:''}
       <div class="set"><span>Sistem raporu<small>Bir şey çalışmıyorsa raporu oluştur; ekranın fotoğrafını ya da ~/hama-rapor.txt dosyasını gönder</small></span><button class="sbtn ghost" id="sReport">Oluştur</button></div>`};
-  m.innerHTML=SEC[sec]();if(sec==='snd'){loadOuts();micLoad(true)}if(sec==='stor')loadStor(false);if(sec==='net')loadNetX(false);
+  m.innerHTML=SEC[sec]();if(sec==='snd'){loadOuts();micLoad(true)}if(sec==='stor')loadStor(false);if(sec==='net')loadNetX(false);btPage();
   if(sec==='acc'&&H&&!st.live&&Date.now()-usersAt>10000){usersAt=Date.now();loadUsers().then(()=>{const l=m.querySelector('.ulist');if(l)l.innerHTML=userRows()});
     const f0=JSON.stringify(st.fp||null);fpRefresh().then(()=>{if(JSON.stringify(st.fp||null)!==f0)syncSettings()})}
 }
@@ -1433,10 +1433,25 @@ async function changePw(m){const o=m.querySelector('#pwOld').value,n=m.querySele
   else errBox('Şifre değiştirilemedi',r&&r.error==='wrong'?'Şu anki şifre yanlış.':'Sistem şifreyi değiştiremedi. Bilgisayarı yeniden başlatıp tekrar dene.')}
 function makeReport(){if(!H)return errBox('Önizlemede rapor yok','Sistem raporu Hama OS kurulu ya da USB\'den açılmış bilgisayarda oluşturulur.',{info:1});openDoc('report','')}
 /* Bluetooth aygıtları */
-const btRows=()=>st.btList.length?st.btList.map(d=>`<div class="set"><span class="notr">${esc(d.name)}<small>${d.connected?'Bağlı':d.paired?'Eşleşmiş':'Eşleşmemiş'}</small></span><span class="row" style="gap:6px">${d.connected?`<button class="sbtn ghost" data-bta="disconnect" data-mac="${d.mac}">Bağlantıyı kes</button>`:`<button class="sbtn" data-bta="connect" data-mac="${d.mac}">Bağlan</button>`}${d.paired?`<button class="sbtn ghost" data-bta="remove" data-mac="${d.mac}">Unut</button>`:''}</span></div>`).join(''):'<div class="empty">Henüz aygıt yok.</div>';
-async function btScan(m){if(!H)return;const b=m.querySelector('#btScan');b.disabled=true;b.textContent='Aranıyor...';st.btList=await H.btDevices(true).catch(()=>[]);syncSettings()}
-async function btDo(op,mac,m){if(!H)return;hint(op==='connect'?'Bağlanıyor...':'Bekle...');const ok=await H.btAction(op,mac).catch(()=>false);
-  if(!ok)errBox('Bluetooth işlemi olmadı',op==='connect'?'Aygıt bağlanamadı. Eşleştirme modunda olduğundan emin olup tekrar dene.':'İşlem tamamlanamadı.');st.btList=await H.btDevices(false).catch(()=>st.btList);syncSettings()}
+const btIc=d=>I[/^phone/.test(d.icon)?'phone':/headset|headphones/.test(d.icon)?'phones':/^audio/.test(d.icon)?'speaker':/^computer/.test(d.icon)?'monitor':'bt']||I.bt;
+const btRows=()=>st.btList.length?st.btList.map(d=>`<div class="set btd">${btIc(d)}<span class="notr">${esc(d.name)}<small>${trUI(btBusy===d.mac?(d.paired?'Bağlanıyor...':'Eşleşiyor...'):d.connected?'Bağlı':d.paired?'Eşleşmiş':'Eşleşmemiş')}</small></span><span class="row" style="gap:6px">${d.connected?`<button class="sbtn ghost" data-bta="disconnect" data-mac="${d.mac}">Bağlantıyı kes</button>`:`<button class="sbtn" data-bta="connect" data-mac="${d.mac}" ${btBusy?'disabled':''}>${d.paired?'Bağlan':'Eşleştir'}</button>`}${d.paired?`<button class="sbtn ghost" data-bta="remove" data-mac="${d.mac}">Unut</button>`:''}</span></div>`).join(''):`<div class="empty">${trUI(btOn?'Aranıyor...':'Henüz aygıt yok.')}</div>`;
+const btMe=()=>btOn&&btSt.me?trUI('Diğer aygıtlarda bu adla görünüyor:')+` <b class="notr">${esc(btSt.me)}</b><br>`+trUI('Telefonda Bluetooth ekranını açık tut; kulaklık ya da fareyi eşleştirme moduna al.'):trUI('Telefonda Bluetooth ekranını açık tut; kulaklık ya da fareyi eşleştirme moduna al.');
+let btOn=false,btBusy='',btSt={},btT=0,btAsk=0;
+// Sayfa açık olduğu sürece görünür kalınır; kapanınca, küçülünce ya da kilitlenince görünürlük de aramalar da biter
+function btPage(){const w=wins.settings,on=!!(H&&H.btSession&&w&&!w.classList.contains('min')&&w.dataset.sec==='bt'&&st.bt&&st.cap.bt&&!locked());
+  if(on&&!btT)btT=setInterval(btPage,1500);if(!on&&btT){clearInterval(btT);btT=0}
+  if(on!==btOn){btOn=on;H.btSession(on).then(btEv).catch(()=>{});btDraw()}}
+function btDraw(){const w=wins.settings;if(!w||w.dataset.sec!=='bt')return;const l=w.querySelector('#btl'),m=w.querySelector('#btMe');if(l){const h=btRows();if(l._h!==h){l._h=h;l.innerHTML=h;trNode(l)}}if(m){const h=btMe();if(m._h!==h){m._h=h;m.innerHTML=h}}}
+function btEv(e){if(!e)return;if(e.list){btSt=e;st.btList=e.list}btDraw()}
+const btCode=c=>{if(c)$('#mbox p').insertAdjacentHTML('afterend',`<div class="btcode notr">${esc(c.replace(/^(\d{3})(\d{3})$/,'$1 $2'))}</div>`)};
+if(H&&H.onBt)H.onBt(async e=>{if(WM)return;
+  if(e.type==='list')return btEv(e);
+  if(e.type==='ask'){btAsk=e.id;const n=e.name||trUI('Bir aygıt'),q=confirmBox(trUI('Eşleştirilsin mi?'),e.code?`${n}\n${trUI('Aygıtta da bu kod yazıyorsa eşleştir:')}`:n,'Eşleştir');btCode(e.code);const ok=await q;if(btAsk===e.id){btAsk=0;H.btAnswer(e.id,ok).catch(()=>{})}return}
+  if(e.type==='askEnd'&&btAsk===e.id){btAsk=0;const m=$('#modal');if(m._done)m._done(false);return}
+  if(e.type==='show'){errBox(trUI('Eşleştirme kodu'),`${e.name}\n${trUI('Bu kodu aygıtta yaz ve Enter\'a bas:')}`,{info:1});btCode(e.code)}});
+async function btDo(op,mac){if(!H||btBusy)return;if(op==='connect'){btBusy=mac;btDraw()}const r=await H.btAction(op,mac).catch(()=>null)||{ok:false};btBusy='';
+  if(!r.ok&&r.why!=='red')errBox('Bluetooth işlemi olmadı',r.why==='yok'?'Aygıt artık görünmüyor. Bluetooth ekranını açık tutup tekrar dene.':op==='connect'?'Aygıt bağlanamadı. Eşleştirme modunda olduğundan emin olup tekrar dene.':'İşlem tamamlanamadı.');
+  st.btList=await H.btDevices().catch(()=>st.btList);btDraw()}
 APPS.install={n:'Diske Kur',w:1,h:1,body:()=>'',open(){openInstaller()}};
 const GBs=b=>GB(b).replace(' GB','');
 /* Önizlemede (tarayıcıda) kurulum gerçek değildir: örnek disk ve sahte ilerleme */
@@ -1917,8 +1932,7 @@ function settingsExtra(el){
     const gs=e.target.closest('[data-guest]');if(gs){const on=gs.getAttribute('aria-pressed')!=='true';ownPwBox(on?'Misafir hesabı açılsın mı?':'Misafir hesabı kapatılsın mı?',on?'Kullanıcı değiştir listesinde <b>Misafir</b> görünür; şifre sormadan girilir. Misafir senin dosyalarını göremez.':'Misafir hesabı ve içindeki dosyalar silinir.','Tamam',false,own=>H.guestSet(on,own),on?'Misafir hesabı açıldı':'Misafir hesabı kapatıldı')}const ud=e.target.closest('[data-udel]');if(ud)userDelBox(ud.dataset.udel);
     const ua=e.target.closest('[data-uadm]');if(ua)userAdminBox(ua.dataset.uadm,ua.dataset.on==='1');
     if(e.target.closest('#fpAdd'))fpEnrollBox();if(e.target.closest('#fpDel'))fpDeleteAll();
-    if(e.target.id==='btScan')btScan(m);
-    const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac,m);
+    const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac);
     if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')H.restartShell();if(e.target.id==='uBack')updRollback();if(e.target.id==='uRel')relUp();if(e.target.id==='uRelBoot')H.power('reboot');const ch=e.target.closest('[data-chan]');if(ch&&!ch.disabled)chanSet(ch.dataset.chan)});
   m.addEventListener('change',async e=>{if(e.target.id==='sIdle'){st.idle=+e.target.value;save()}
     if((e.target.id==='sCurT'||e.target.id==='sCurS')&&H){const v={theme:m.querySelector('#sCurT').value,size:m.querySelector('#sCurS').value};if(!await H.set('cursor',v)){errBox('İmleç değiştirilemedi','Tekrar dene.');return}st.cursor={...st.cursor,...v};
@@ -2340,9 +2354,9 @@ function registerApps(){
     if(!APPS[a.id])APPS[a.id]={n:a.n,max:1,w:H?1000:440,h:H?680:340,flush:1,store:1,body:webApp(a.id,a.u)}}
   for(const c of (st.custom||[])){I[c.id]=letterTile(c.color,c.n.trim().charAt(0).toLocaleUpperCase('tr'));if(!BR.includes(c.id))BR.push(c.id);
     APPS[c.id]={n:c.n,max:1,w:H?1000:440,h:H?680:340,flush:1,store:1,custom:1,body:webApp(c.id,c.u)}}}
-/* Uygulama ikonları: GNOME tasarımcılarının ikonları (assets/apps, kaynaklar KAYNAK.md'de). Çizgi simgelerden (I) ayrıdır. */
+/* Uygulama ikonları: Hama'nın kendi çizimleri (assets/apps). Çizgi simgelerden (I) ayrıdır. */
 const AI={};for(const k of ['browser','files','music','takvim','saatler','calc','notes','writer','lcalc','impress','settings','printers','store','camera','hone','phone','hava','gear','ohmyshell','security','sysmon','terminal','install','chess','sudoku','mines','solitaire','fotografine','skizze','maksimumi','schnell','arsiv','viewer','editor','pdf','player','report','disk','klasor','videolar','nota'])
-  AI[k]=`<svg viewBox="0 0 128 128"><image href="assets/apps/${k==='report'?'sysmon.svg':k==='solitaire'?'solitaire.png':k+'.svg'}" width="128" height="128"/></svg>`;
+  AI[k]=`<svg viewBox="0 0 128 128"><image href="assets/apps/${k==='report'?'sysmon':k}.svg" width="128" height="128"/></svg>`;
 const appIc=id=>AI[id]||I[id]||'';
 const icoBg=id=>`color-mix(in srgb,${COL[id]} calc(100% - var(--ico-tint,0%)),var(--btn))`;
 const ICO=id=>AI[id]?`<span class="ico brand">${AI[id]}</span>`:BR.includes(id)?`<span class="ico brand">${I[id]}</span>`:`<span class="ico" style="background:${icoBg(id)}">${I[id]}</span>`;
@@ -2881,7 +2895,7 @@ const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaT
   // Kumanda çerçevesinin gezeceği yer: en üstteki kutu, yoksa öndeki uygulama
   scope:()=>OSK.on?$('#osk'):tvOver()||(front&&wins[front])||null,
   osk:{on:()=>OSK.on,recent:()=>performance.now()-(OSK.lastKey||0)<300,press(k){OSK.lastKey=performance.now();oskPress(k)},show(el){OSK.dis=false;oskShow({el,id:0})},hide(){OSK.dis=true;oskHide()}},
-  isText:e=>oskEd(e),inSite:()=>!!document.activeElement&&document.activeElement.tagName==='WEBVIEW',tapped:()=>tvTapAt,
+  isText:e=>oskEd(e),inSite:()=>!!document.activeElement&&document.activeElement.tagName==='WEBVIEW',site:()=>{if(!front||!wins[front]||tvOver()||OSK.on)return null;const v=[...wins[front].querySelectorAll('webview')].find(x=>x.getAttribute('src')&&x.checkVisibility({visibilityProperty:true,opacityProperty:true}));return v&&v.clientHeight>60&&!(v.parentElement&&v.parentElement.querySelector('.wverr'))?v:null},win:id=>wins[id],tapped:()=>tvTapAt,
   tap(e,x,y,n){tvTapAt=Date.now();if(!H){e.click();return}for(let i=1;i<=n;i++){H.padInput({t:'down',x,y,n:i}).catch(()=>{});H.padInput({t:'up',x,y,n:i}).catch(()=>{})}},
   // Geri: site önce kendi önceki sayfasına döner
   siteBack(id){const w=wins[id]&&[...wins[id].querySelectorAll('webview')].find(v=>v.checkVisibility());try{if(w&&w.canGoBack()){w.goBack();return true}}catch{}return false},
@@ -2917,8 +2931,9 @@ function openApp(id){
   // init bir söz döndürürse (ilk içerik yükleniyor) açılış animasyonu onu bekler (en fazla 350 ms)
   const ir=A.init&&A.init(el);if(ir&&typeof ir.then==='function'&&!el._ready)el._ready=ir;
   el.querySelectorAll('webview').forEach(wv=>{if(wv.parentElement)wvError(wv,wv.parentElement)});
+  el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('dom-ready',()=>{if(tvOn())TV.siteReady(wv)}));
   el.querySelectorAll('webview').forEach(wv=>wv.addEventListener('ipc-message',ev=>{
-    if(ev.channel==='hama-pd'){guestPointer(wv);return}
+    if(ev.channel==='hama-pd'){guestPointer(wv);return}if(ev.channel==='hama-nav'){if(tvOn())TV.site(wv,...ev.args);return}
     if(ev.channel==='hama-kb'){oskGuest(wv,ev.args[0]);return}
     if(ev.channel==='print'){printGuest(wv.getWebContentsId());return}
     if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},APPS[id].n).then(async paths=>{let tok=null;if(paths&&paths.length&&H){tok=await H.grantUpload(wv.getWebContentsId(),paths);if(tok&&tok.error){errBox('Dosya çok büyük','Seçilen dosyaların toplamı 1 GB\'tan küçük olmalı.');tok=null}}wv.send('hama:picked',rid,tok)});return}
@@ -3009,7 +3024,7 @@ function closeWin(id,force){const el=wins[id];if(!el)return;if(id==='acetalk'){i
   if(front===id){front=null;const top=Object.keys(wins).filter(k=>!wins[k].classList.contains('min')&&onDesk(k)).sort((a,b)=>(+wins[b].style.zIndex||0)-(+wins[a].style.zIndex||0))[0];if(top)focusWin(top);else renderPins()}else renderPins();
   // Arkadaki pencere öne alınınca kapanan pencerenin üstüne çıkıyor, animasyon görünmüyordu: kapanan pencere en üstte kalır
   const oz=Math.max(0,...[...document.querySelectorAll('#desk .win')].filter(x=>x!==el).map(x=>+x.style.zIndex||0));el.style.zIndex=String(oz+1);
-  if(tvOn()){const end=()=>{try{after&&after()}catch{}winCleanup(el);el.remove();kickPaint()};if(el.classList.contains('min'))end();else{TV.closing(id,end);return}TV.changed();return}
+  if(tvOn()){const end=()=>{try{after&&after()}catch{}winCleanup(el);el.remove();kickPaint()};if(el.classList.contains('min'))end();else{TV.closing(id,end,el);return}TV.changed();return}
   closeAnim(el,after)}
 // Kapanış hemen başlar. İçinde site olan pencerede canlı site ölçeklenince ağır sitelerde kasıyordu; onun yerine
 // pencerenin anlık görüntüsü (Kapat'a basıldığı an alınmaya başlar) diğer uygulamalarla aynı animasyonla kapanır.
@@ -3509,7 +3524,7 @@ function wvError(w,host){
   const show=(code,desc,url)=>{let o=host.querySelector('.wverr');if(!o){o=document.createElement('div');o.className='wverr';host.appendChild(o)}
     const off=!st.online||/INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|NETWORK_CHANGED|ADDRESS_UNREACHABLE|TIMED_OUT|CONNECTION/.test(desc);
     o.innerHTML=`<div class="wvbox">${I.wifi}<b>${off?'İnternet bağlantısı yok':'Sayfa açılamadı'}</b><p>${off?'Bağlantını kontrol edip tekrar dene.':'Site şu an cevap vermiyor ya da adres yanlış olabilir.'}</p><small class="notr">${esc(String(url||'').slice(0,80))} · ${esc(desc||'')}</small><button class="sbtn">Tekrar dene</button></div>`;
-    o.querySelector('button').onclick=()=>{o.remove();try{w.reload()}catch{}}};
+    o.querySelector('button').onclick=()=>{o.remove();try{w.reload()}catch{}};if(tvOn()&&document.activeElement===w)w.blur()};
   w.addEventListener('did-fail-load',e=>{if(!e.isMainFrame||e.errorCode===-3)return;show(e.errorCode,e.errorDescription,e.validatedURL)});
   w.addEventListener('did-start-loading',()=>{const o=host.querySelector('.wverr');if(o)o.remove()})}
 /* ---------- Tarayıcı ---------- */
@@ -3678,7 +3693,7 @@ function makeBrowser(el){
     const nav=e=>{if(!e.isMainFrame&&e.isMainFrame!==undefined)return;if(e.url==='about:blank')return;t.url=e.url;hist(t);if(t.id===cur){sync();adSync();vaultKey()}};
     w.addEventListener('did-navigate',nav);w.addEventListener('did-navigate-in-page',nav);
     w.addEventListener('found-in-page',e=>{const r=e.result;fb.querySelector('.fcnt').textContent=r.matches?`${r.activeMatchOrdinal}/${r.matches}`:'0/0'});
-    w.addEventListener('ipc-message',ev=>{if(ev.channel==='hama-pd'){guestPointer(w);return}if(ev.channel==='hama-vault'){vaultField(t,ev.args[0]);return}if(ev.channel==='hama-kb'){oskGuest(w,ev.args[0]);return}if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){const tid=t.id;notify('browser',String(ti||hostOf(t.url)),String(b||''),{acts:[['Kapat'],['Sekmeye git',()=>{openApp('browser');if(BROWSER)BROWSER.selectTab(tid)}]]})}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
+    w.addEventListener('dom-ready',()=>{if(tvOn())TV.siteReady(w)});w.addEventListener('ipc-message',ev=>{if(ev.channel==='hama-pd'){guestPointer(w);return}if(ev.channel==='hama-nav'){if(tvOn())TV.site(w,...ev.args);return}if(ev.channel==='hama-vault'){vaultField(t,ev.args[0]);return}if(ev.channel==='hama-kb'){oskGuest(w,ev.args[0]);return}if(ev.channel==='print'){printGuest(w.getWebContentsId());return}if(ev.channel==='notify'){const [ti,b]=ev.args;const bw=wins.browser;if(front!=='browser'||!bw||bw.classList.contains('min')||t.id!==cur){const tid=t.id;notify('browser',String(ti||hostOf(t.url)),String(b||''),{acts:[['Kapat'],['Sekmeye git',()=>{openApp('browser');if(BROWSER)BROWSER.selectTab(tid)}]]})}return}if(ev.channel==='pickfile'){const [rid,o]=ev.args;pickFiles(o||{},'Tarayıcı').then(async paths=>{let tok=null;if(paths&&paths.length){tok=await H.grantUpload(w.getWebContentsId(),paths);if(tok&&tok.error)tok=null}w.send('hama:picked',rid,tok)})}})}
   function add(u,{bg=false,priv=false}={}){const t={id:++seq,url:u||'',priv:!!priv,page:'',title:'',fav:'',loading:false,wv:null,box:document.createElement('div')};t.box.className='bpane';view.appendChild(t.box);tabs.push(t);
     if(u)makeWv(t,u);else{t.box.innerHTML=priv?pntp():ntp();wireNtp(t)}
     if(!bg||!cur)select(t.id);else drawTabs();if(!u&&!bg)setTimeout(()=>{const i=t.box.querySelector('.nsearch input');if(i)i.focus()},50);return t}
