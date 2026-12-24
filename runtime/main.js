@@ -531,6 +531,8 @@ ipcMain.on('hama:nav-click', (e, x, y) => {
   const p = { x: Math.round(x), y: Math.round(y) }; wc.sendInputEvent({ type: 'mouseMove', ...p });
   for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, ...p, button: 'left', clickCount: 1 });
 });
+// Kendi kumanda desteği olan sayfa (YouTube TV): tuş sayfaya gerçek tuş olarak gider
+ipcMain.on('hama:nav-key', (e, k) => { const wc = e.sender; if (wc.isDestroyed() || wc.getType() !== 'webview' || !PAD_KEYS.has(k)) return; for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: k }); });
 ipcMain.on('hama:guest-down', (e) => { const hw = hostOf(e.sender); if (hw && hw !== e.sender) hw.send('hama:guest-down'); });
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
@@ -1394,6 +1396,9 @@ app.whenReady().then(() => {
     s.setUserAgent(CHROME_UA);
     s.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
+      // YouTube TV sayfası televizyon kimliğiyle açılır (shell/index.html YTV); başlık da aynı kimliği söylemeli, yoksa normal siteye atar
+      const own = (d.webContents && !d.webContents.isDestroyed() && d.webContents.getUserAgent()) || '';
+      if (/ Cobalt\//.test(own)) { if (h['User-Agent']) h['User-Agent'] = own; for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k]; cb({ requestHeaders: h }); return; }
       const ua = d.resourceType === 'mainFrame' ? (isAuthUrl(d.url) ? FIREFOX_UA : CHROME_UA) : ((d.webContents && d.webContents.getUserAgent()) || CHROME_UA);
       if (h['User-Agent']) h['User-Agent'] = ua === FIREFOX_UA ? FIREFOX_UA : CHROME_UA;
       if (ua === FIREFOX_UA) for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];

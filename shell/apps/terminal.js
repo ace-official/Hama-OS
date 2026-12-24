@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   const CSS = `
-.tm{height:100%;display:flex;flex-direction:column;background:#16131c;color:#e9e5f0}
-.tm-tabs{display:flex;align-items:center;gap:2px;height:36px;padding:0 6px;flex:none;background:#1f1b27;overflow-x:auto;scrollbar-width:none}
+.tm{height:100%;display:flex;flex-direction:column;background:#171b1e;color:#e6e9eb}
+.tm-tabs{display:flex;align-items:center;gap:2px;height:36px;padding:0 6px;flex:none;background:#1d2225;overflow-x:auto;scrollbar-width:none}
 .tm-tab{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 12px;border:0;border-radius:5px;background:none;color:#b9b2c6;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;transition:background .14s,color .14s}
-.tm-tab:hover{background:#2a2534;color:#e9e5f0}.tm-tab.on{background:#35303f;color:#fff}
+.tm-tab:hover{background:#2a2534;color:#e6e9eb}.tm-tab.on{background:#35303f;color:#fff}
 .tm-x{width:20px;height:20px;display:grid;place-items:center;border-radius:4px;opacity:.7}.tm-x:hover{background:#ffffff1f;opacity:1}
 .tm-x svg{width:12px;height:12px}
 .tm-add{width:28px;height:28px;flex:none;border:0;border-radius:5px;background:none;color:#b9b2c6;display:grid;place-items:center;cursor:pointer}.tm-add:hover{background:#2a2534;color:#fff}
@@ -19,7 +19,7 @@
 .tm-msg button{height:34px;padding:0 18px;border:0;border-radius:6px;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer}`;
   const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-  const THEME = { background: '#16131c', foreground: '#e9e5f0', cursor: '#e9e5f0', cursorAccent: '#16131c', selectionBackground: '#5a5070',
+  const THEME = { background: '#171b1e', foreground: '#e6e9eb', cursor: '#e6e9eb', cursorAccent: '#171b1e', selectionBackground: '#46525a',
     black: '#2b2633', red: '#ff7b85', green: '#7fd88f', yellow: '#f0c674', blue: '#7fb0ff', magenta: '#d79bff', cyan: '#73d5de', white: '#d8d2e2',
     brightBlack: '#7d748c', brightRed: '#ff9aa2', brightGreen: '#a2e8ae', brightYellow: '#ffdb95', brightBlue: '#a8caff', brightMagenta: '#e6bcff', brightCyan: '#9be7ee', brightWhite: '#ffffff' };
   const load = (src) => new Promise((ok, no) => { if (window.Terminal && window.FitAddon) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });

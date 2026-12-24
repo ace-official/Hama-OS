@@ -242,10 +242,20 @@ if (window.PerformanceObserver) {
   setInterval(() => { if (n) { ipcRenderer.send('hama:perf-guest', Math.round(ms), n); ms = 0; n = 0; } }, 30000);
 }
 
+// YouTube'un televizyon arayüzü kumandayı kendisi kullanır: tuşlar olduğu gibi ona gider, çerçeve gezmez
+const TVPAGE = location.hostname === 'www.youtube.com' && /^\/tv(\/|$)/.test(location.pathname);
+if (TVPAGE) {
+  const K = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', ok: 'Enter', back: 'Escape' };
+  ipcRenderer.on('hama:nav', (_e, k) => { if (!K[k]) return; ipcRenderer.send('hama:nav-key', K[k]);
+    // Sayfa boşsa (internet yok, hâlâ yükleniyor) geri tuşu yanıtsız kalır: kabuk uygulamadan çıkarır
+    if (k === 'back' && document.body && document.body.innerText.trim()) ipcRenderer.sendToHost('hama-nav', 'done'); });
+  addEventListener('keydown', (e) => { if (e.isTrusted) ipcRenderer.sendToHost('hama-nav', 'key'); }, true);
+  let mvAt = 0; addEventListener('mousemove', (e) => { if (e.isTrusted && (e.movementX || e.movementY) && Date.now() - mvAt > 500) { mvAt = Date.now(); ipcRenderer.sendToHost('hama-nav', 'mouse'); } }, true);
+}
 // Sitelerde ok tuşlarıyla gezinme: televizyonda fare ve dokunmatik yüzey yok. Ok tuşu seçimi sayfadaki en yakın bağlantıya
 // ya da düğmeye götürür, Enter gerçek bir tıklama yapar. Videoda Enter tam ekrana alır; tam ekranda Enter durdurur/oynatır, sağ-sol
 // 10 saniye sarar, yukarı-aşağı sesi değiştirir. Oyun ve harita (canvas) ile çerçeve (iframe) içine Enter'la girilir, Esc ile çıkılır.
-{
+if (!TVPAGE) {
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   const SEL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,video,canvas,iframe,[contenteditable=""],[contenteditable=true],[onclick],[tabindex]:not([tabindex^="-"]),'
     + ['button', 'link', 'tab', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'option', 'checkbox', 'radio', 'switch', 'slider', 'textbox', 'combobox', 'searchbox', 'treeitem'].map((r) => `[role=${r}]`).join();
@@ -268,9 +278,18 @@ if (window.PerformanceObserver) {
     while (w.nextNode() && n++ < 60000) if (w.currentNode.shadowRoot && w.currentNode !== box) all(w.currentNode.shadowRoot, out);
     return out;
   }
+  // Düğme diye işaretlenmemiş ama tıklanabilen kutular (sohbet satırı, kart): imleç üstünde el işaretine dönüşen en dıştaki öğe
+  function hands(root, out) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, { acceptNode(e) {
+      if (n > 20000 || e === box || /^(SVG|SCRIPT|STYLE|HEAD|TEMPLATE)$/i.test(e.tagName)) return NodeFilter.FILTER_REJECT; n++;
+      const c = getComputedStyle(e); if (c.display === 'none') return NodeFilter.FILTER_REJECT;
+      if (c.cursor === 'pointer' && c.pointerEvents !== 'none') { const b = e.getBoundingClientRect(); if (b.width >= 16 && b.height >= 16 && !big(b)) { out.push(e); return NodeFilter.FILTER_REJECT; } }
+      if (e.shadowRoot) hands(e.shadowRoot, out); return NodeFilter.FILTER_SKIP; } });
+    let n = 0; while (w.nextNode()); return out;
+  }
   const big = (b) => b.width * b.height > innerWidth * innerHeight * 0.5;
   function ok(e) {
-    if (!e.isConnected || e.disabled || e.closest('[inert],[aria-hidden=true]') || !e.checkVisibility({ visibilityProperty: true })) return false;
+    if (!e.isConnected || e.disabled || e.closest('[inert]') || (e.closest('[aria-hidden=true]') && !(e.tagName === 'A' && e.href && e.offsetWidth > 100 && e.offsetHeight > 60)) || !e.checkVisibility({ visibilityProperty: true })) return false;
     const b = rect(e); if (b.width < 6 || b.height < 6) return false;
     if (e.tagName === 'IFRAME' || e.tagName === 'CANVAS') return b.width > 120 && b.height > 90;
     if (e.tagName === 'VIDEO') return b.width > 160 && b.height > 90;
@@ -291,8 +310,9 @@ if (window.PerformanceObserver) {
   }
   function modal() { let m = null; for (const e of document.querySelectorAll('dialog[open],[aria-modal=true]')) if (e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 60) m = e; return m; }
   function cands() {
-    const m = modal(), L = [];
-    for (const e of all(m || document, [])) {
+    const m = modal(), L = [], A = all(m || document, []), H = new Set(A);
+    for (const e of hands(m || document.body || document.documentElement, [])) if (!H.has(e) && !(e.tagName === 'LABEL' && e.control && H.has(e.control))) A.push(e);
+    for (const e of A) {
       if (!ok(e)) continue; const b = rect(e);
       if (b.bottom < -innerHeight || b.top > innerHeight * 2 || b.right < -innerWidth || b.left > innerWidth * 2) continue;
       if (covered(e, b)) continue; L.push({ e, b });
@@ -302,8 +322,10 @@ if (window.PerformanceObserver) {
     const R = new Map(L.map((x) => [x.e, x.b])), hrefs = new Map();
     let K = L.filter(({ e, b }) => { if (text(e) || e.tagName === 'SELECT') return true; for (let q = up1(e); q; q = up1(q)) if (S.has(q) && near(R.get(q), b)) return false; return true; });
     K = K.filter(({ e, b }) => !(e.matches('[tabindex],[onclick]') && !e.matches('a,button,input,select,textarea,summary,[role]') && b.width * b.height > innerWidth * innerHeight * 0.25 && K.some((x) => x.e !== e && has(e, x.e))));
-    for (const x of K) if (x.e.href && typeof x.e.href === 'string') { const k = x.e.href; if (!hrefs.has(k)) hrefs.set(k, []); hrefs.get(k).push(x); }
-    const drop = new Set(); for (const G of hrefs.values()) { if (G.length < 2) continue; G.sort((a, b) => b.b.width * b.b.height - a.b.width * a.b.height); for (let i = 1; i < G.length; i++) if (G.slice(0, i).some((g) => !drop.has(g) && gapOf(g.b, G[i].b) < 48)) drop.add(G[i]); }
+    // Kartın yanındaki yazı kutusu da kartın kendisi sayılır: aynı yere gidenlerden resimli olan kalır
+    const pic = (x) => (x.p === undefined ? (x.p = /^(IMG|VIDEO|PICTURE)$/.test(x.e.tagName) || !!x.e.querySelector('img,video,picture') ? (x.e.href ? 2 : 1) : 0) : x.p), goes = (x) => { const q = x.e.href ? x.e : H.has(x.e) || x.e.matches('button,input,select,textarea') ? null : x.e.querySelector('a[href]'); return q && typeof q.href === 'string' ? q.href : ''; };
+    for (const x of K) if (goes(x)) { const k = goes(x); if (!hrefs.has(k)) hrefs.set(k, []); hrefs.get(k).push(x); }
+    const drop = new Set(); for (const G of hrefs.values()) { if (G.length < 2) continue; G.sort((a, b) => pic(b) * (b.b.width > 60) - pic(a) * (a.b.width > 60) || b.b.width * b.b.height - a.b.width * a.b.height); for (let i = 1; i < G.length; i++) if (G.slice(0, i).some((g) => !drop.has(g) && gapOf(g.b, G[i].b) < 48)) drop.add(G[i]); }
     return K.filter((x) => !drop.has(x));
   }
   const gapOf = (a, b) => Math.max(0, a.left - b.right, b.left - a.right) + Math.max(0, a.top - b.bottom, b.top - a.bottom);
@@ -364,12 +386,16 @@ if (window.PerformanceObserver) {
   function track() {
     if (!box || !box._on) return; if (document.fullscreenElement) return ringOff();
     const m = modal(); if (m && tgt && !has(m, tgt)) { const f = first(cands()); if (f) return ringOn(f); }
-    if (tgt && ok(tgt)) { miss = 0; if (!vis.isConnected) { vis = gut(tgt); grow(vis); } const b = bare(vis); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > 0.6)) place(false); return; }
+    // Üstüne pencere açıldıysa seçim onun içine geçer (dialog diye işaretlenmemiş olsa da)
+    if (tgt && ok(tgt) && !covered(tgt, rect(tgt))) { miss = 0; if (!vis.isConnected) { vis = gut(tgt); grow(vis); } const b = bare(vis); if (['left', 'top', 'width', 'height'].some((k) => Math.abs(b[k] - tr[k]) > 0.6)) place(false); return; }
     if (++miss < 2) return; const x = tr.left + tr.width / 2, y = tr.top + tr.height / 2, L = cands().filter((c) => c.b.bottom > 0 && c.b.top < innerHeight).sort((a, b) => dist(a.b, x, y) - dist(b.b, x, y));
     if (L[0]) ringOn(L[0].e); else { tgt = null; ringOff(); }
   }
   function first(L) {
-    const V = L.filter(({ b }) => b.bottom > 4 && b.top < innerHeight - 4 && b.right > 4 && b.left < innerWidth - 4), M = V.filter(({ e }) => e.closest('main,[role=main],#main,#content,article') && !pinned(e)), P = M.length ? M : V;
+    const V = L.filter(({ b }) => b.bottom > 4 && b.top < innerHeight - 4 && b.right > 4 && b.left < innerWidth - 4), M = V.filter(({ e }) => e.closest('main,[role=main],#main,#content,article') && !pinned(e)), Q = M.length ? M : V;
+    // Önce büyük video, sonra içerikteki büyük kartlar (küçük resimler), yoksa en üstteki öğe
+    const film = V.find(({ e, b }) => e.tagName === 'VIDEO' && b.width * b.height > innerWidth * innerHeight * 0.2); if (film) return film.e;
+    const C = V.filter(({ e, b }) => !pinned(e) && b.width >= 110 && b.height >= 70 && !text(e)), P = C.length > 2 ? C : Q;
     return P.length ? P.reduce((m, c) => (c.b.top < m.b.top - 10 || (Math.abs(c.b.top - m.b.top) <= 10 && c.b.left < m.b.left) ? c : m)).e : null;
   }
   function reveal(e) {
@@ -384,18 +410,31 @@ if (window.PerformanceObserver) {
     else { const lo = +e.min || 0, hi = e.max === '' ? 100 : +e.max; e.value = Math.max(lo, Math.min(hi, +e.value + n * Math.max(+e.step || 0, (hi - lo) / 20))); }
     for (const k of ['input', 'change']) e.dispatchEvent(new Event(k, { bubbles: true }));
   }
+  // Yolun üstündeki kayan alan (sohbet geçmişi, liste): seçili öğe içinde olmasa da ok tuşu önce onu kaydırır
+  let lastQ = null, lastC = null, fresh = '';
+  function areaAt(c, sg) { const x = Math.max(4, Math.min(innerWidth - 4, c.left + c.width / 2)); for (const k of [40, 110, 200]) { const y = sg < 0 ? c.top - k : c.bottom + k; if (y < 2 || y > innerHeight - 2) break; const h = deep(x, y), q = h && scroller(h, true); if (q && q.clientHeight > 120) return q; } return null; }
   function move(d) {
     const h = d === 'left' || d === 'right', sg = d === 'right' || d === 'down' ? 1 : -1;
     if (h && tgt && box && box._on && tgt.matches('select,input[type=range]')) return step(tgt, sg);
     const L = cands(); if (!L.length) { if (h || !roll(scroller(document.body), sg)) { if (d === 'up') host('out', d); } return; }
     const a = kbDeep(), cur = tgt && ok(tgt) && box && box._on ? tgt : text(a) && ok(a) ? a : null;
+    // Sayfa yeni açıldıysa (içerik sonradan yüklenir) ilk ok tuşu asıl içeriğe götürür
+    if (fresh !== location.href) { const same = fresh && cur && !covered(cur, rect(cur)); fresh = location.href; if (!same && !text(cur || document.body)) { const f = first(L); if (f && f !== cur) { ringOn(f); reveal(f); return; } } }
     if (!cur) { const f = first(L); if (f) { ringOn(f); reveal(f); } else if (!h) roll(scroller(document.body), sg); return; }
-    const c = rect(cur), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bs = 1e9;
+    const c = rect(cur), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let best = null, bs = 1e9, slant = null, ss = 1e9;
     for (const { e, b } of L) {
       if (e === cur) continue; const x = b.left + b.width / 2, y = b.top + b.height / 2, m = h ? (x - cx) * sg : (y - cy) * sg; if (m < 3) continue;
       const over = !h && (has(e, cur) || has(cur, e)), gap = Math.max(0, h ? (sg > 0 ? b.left - c.right : c.left - b.right) : (sg > 0 ? b.top - c.bottom : c.top - b.bottom));
       const side = Math.max(0, h ? Math.max(b.top - c.bottom, c.top - b.bottom) : Math.max(b.left - c.right, c.left - b.right)), off = h ? Math.abs(y - cy) : Math.abs(x - cx);
-      if (h && side > 4) continue; const v = gap + side * 3 + off * 0.35 + m * 0.15 + (over ? 40 : 0); if (v < bs) { bs = v; best = { e, b, gap }; }
+      if (!h && side > 0 && (sg > 0 ? b.top < c.bottom - 4 : b.bottom > c.top + 4)) continue; // yanındaki öğe aşağı ya da yukarı sayılmaz
+      // Yanda tam hizada bir şey yoksa o yöndeki en yakın görünen öğeye gidilir (sohbet listesinden mesaj kutusuna gibi)
+      if (h && side > 4) { if ((sg > 0 ? b.left >= c.right - 6 : b.right <= c.left + 6) && b.bottom > 0 && b.top < innerHeight) { const v = gap + side * 1.2 + (pinned(e) && pinned(e) !== pinned(cur) ? innerHeight * 0.6 : 0); if (v < ss) { ss = v; slant = { e, b, gap }; } } continue; }
+      const v = gap + side * 3 + off * 0.35 + m * 0.15 + (over ? 40 : 0) + (!h && side > 0 ? innerHeight : 0); if (v < bs) { bs = v; best = { e, b, gap }; }
+    }
+    if (h && !best) best = slant;
+    if (!h) {
+      if (lastC !== cur) { lastQ = null; lastC = cur; } let q = areaAt(c, sg); if (q && (q.contains(cur) || (best && q.contains(best.e)))) q = null; if (!q && lastQ && lastQ.isConnected && !lastQ.contains(cur) && !best) q = lastQ;
+      if (q && roll(q, sg)) { lastQ = q; if (!text(cur)) ringOn(cur); return; }
     }
     if (text(a)) a.blur();
     // Bir sonraki öğe ekrandan uzaktaysa önce sayfa kayar; aradaki yazılar okunmadan geçilmesin
@@ -419,8 +458,8 @@ if (window.PerformanceObserver) {
     const b = rect(e), x = (Math.max(1, b.left) + Math.min(innerWidth - 1, b.right)) / 2, y = (Math.max(1, b.top) + Math.min(innerHeight - 1, b.bottom)) / 2, h = deep(x, y);
     if (e.tagName === 'CANVAS' || e.tagName === 'IFRAME') { inside = e; ringOff(); host('in', true); }
     // Gerçek fare tıklaması; tam ortası kapalıysa öğeye doğrudan tıklanır
-    if (h && (has(e, h) || has(h, e))) { const z = webFrame.getZoomFactor() || 1; own = performance.now(); ipcRenderer.send('hama:nav-click', x * z, y * z); if (text(e)) setTimeout(() => { if (!text(kbDeep())) e.focus(); ringOff(); }, 160); }
-    else { e.focus({ preventScroll: true }); e.click(); if (text(e)) ringOff(); }
+    if (h && (has(e, h) || has(h, e))) { const z = webFrame.getZoomFactor() || 1; own = performance.now(); ipcRenderer.send('hama:nav-click', x * z, y * z); if (text(e)) setTimeout(() => { if (!text(kbDeep())) e.focus(); ringOff(); host('text'); }, 160); }
+    else { e.focus({ preventScroll: true }); e.click(); if (text(e)) { ringOff(); host('text'); } }
     return true;
   }
   function leave() { const e = inside; inside = null; host('in', false); if (e && e.isConnected) { const a = document.activeElement; if (a && a !== document.body) a.blur(); window.focus(); ringOn(e); } }
@@ -440,7 +479,10 @@ if (window.PerformanceObserver) {
     if (d || e.key === 'Enter') { host('key'); awake(); }
     if (text(T)) {
       if (e.key === 'Escape') { const b = T; setTimeout(() => { if (kbDeep() === b && !e.defaultPrevented) { b.blur(); ringOn(b); } }); return; }
-      if (!d || multi(T)) return; if (d === 'left' || d === 'right') { if (T.value) return; }
+      if (d && multi(T)) { // Çok satırlı kutuda ok tuşu önce yazının içinde gezer; imleç yerinden oynamazsa kutudan çıkılır
+        const at = () => { const s = getSelection(); return T.isContentEditable ? [s.focusNode, s.focusOffset] : [T.selectionStart, T.selectionEnd]; }, p = at();
+        setTimeout(() => { const q = at(); if (!e.defaultPrevented && kbDeep() === T && p[0] === q[0] && p[1] === q[1]) { tgt = T; move(d); } }, 30); return; }
+      if (!d) return; if (d === 'left' || d === 'right') { if (T.value) return; }
       // Öneri listesi olan arama kutuları yukarı/aşağıyı kendisi kullanır; kullanmıyorsa çerçeve gezer
       else { const s = T.getAttribute('aria-expanded') === 'true' || (T.closest('[aria-expanded=true]') && true); if (s) return; }
       eat(e); tgt = T; move(d); return;

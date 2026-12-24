@@ -16,7 +16,7 @@
 .nt-sec{font-size:12px;opacity:.6;padding:10px 8px 4px}
 .nt-it{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:9px 10px;border-radius:6px;cursor:pointer}
 .nt-it:hover{background:var(--w-field)}
-.nt-it.on{background:color-mix(in srgb,var(--fill) 16%,transparent)}
+.nt-it.on{background:color-mix(in srgb,currentColor 13%,transparent)}
 .nt-it b{display:flex;align-items:center;gap:6px;font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden}
 .nt-it b span{overflow:hidden;text-overflow:ellipsis}
 .nt-it b svg{width:13px;height:13px;flex:none;opacity:.6}
