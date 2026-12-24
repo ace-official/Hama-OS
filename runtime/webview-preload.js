@@ -242,6 +242,11 @@ if (window.PerformanceObserver) {
   setInterval(() => { if (n) { ipcRenderer.send('hama:perf-guest', Math.round(ms), n); ms = 0; n = 0; } }, 30000);
 }
 
+// Tam ekranda parmakla alttan yukarı çekince Hama'nın barı gelir (tıklamayı ana süreç yakalar)
+{
+  let y0 = 0; addEventListener('touchstart', (e) => { const y = e.touches[0].clientY; y0 = e.isTrusted && document.fullscreenElement && y > innerHeight - 24 ? y : 0; }, { capture: true, passive: true });
+  addEventListener('touchmove', (e) => { if (y0 && y0 - e.touches[0].clientY > 24) { y0 = 0; try { ipcRenderer.sendToHost('hama-nav', 'dock'); } catch { /* yoksay */ } } }, { capture: true, passive: true });
+}
 // YouTube ve Twitch'in televizyon arayüzleri kumandayı kendisi kullanır: tuşlar olduğu gibi ona gider, çerçeve gezmez
 const TVPAGE = (location.hostname === 'www.youtube.com' && /^\/tv(\/|$)/.test(location.pathname)) || /\.tv\.twitch\.tv$/.test(location.hostname)
   || (/ Cobalt\//.test(navigator.userAgent) && location.hostname === 'accounts.google.com');

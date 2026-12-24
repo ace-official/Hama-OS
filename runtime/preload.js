@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('hama', {
   micSet: (o) => ipcRenderer.invoke('hama:micSet', o),
   onMic: (cb) => sub('hama:mic', (_e, m) => cb(m)),
   onGuestFocus: (cb) => sub('hama:guest-focus', (_e, id) => cb(id)),
+  onDock: (cb) => sub('hama:dock', (_e, id) => cb(id)),
   onGuestKey: (cb) => sub('hama:guest-key', (_e, id, k) => cb(id, k)),
   onGuestCtx: (cb) => sub('hama:guest-ctx', (_e, id, p) => cb(id, p)),
   onPopup: (cb) => {
@@ -154,6 +155,7 @@ contextBridge.exposeInMainWorld('hama', {
   vpnUp: (u, on) => ipcRenderer.invoke('hama:vpnUp', u, on),
   vpnImport: (f) => ipcRenderer.invoke('hama:vpnImport', f),
   storage: () => ipcRenderer.invoke('hama:storage'),
+  m3u: (u) => ipcRenderer.invoke('hama:m3u', String(u)),
   tvReset: (p) => ipcRenderer.invoke('hama:tvReset', String(p)),
   clearCache: () => ipcRenderer.invoke('hama:clearCache'),
   profileSave: (o) => ipcRenderer.invoke('hama:profileSave', { color: String((o && o.color) || ''), name: String((o && o.name) || '') }),

@@ -92,6 +92,60 @@ body.tvos .win.wbrowser .wt{padding-left:0}body.tvos .win.wbrowser .wt .tvb{marg
 body.tvos .win>.rz{display:none}
 body.tvos .vplay{position:absolute;inset:0;padding:0}body.tvos .vplay video{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
 body.tvos .win:is(:has(.vplay),.wyt) .wt{position:absolute;left:0;right:0;top:0;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s}body.tvos.tvmv .win:is(:has(.vplay),.wyt) .wt{opacity:1;pointer-events:auto}body.tvos:not(.tvmv) .win:has(.vplay){cursor:none}
+/* ---- Şerit düzeni (açık): arkada fotoğraf, ortada yayın karesi, altta boydan boya uygulama şeridi ---- */
+.htv-ph,.htv-tv,.htv-st{display:none}
+body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
+#tv.serit{--w:0;--sel:var(--ps);--sh:15;--en:15.4;color:var(--pi);background:#C9DBE6}
+#tv.serit .htv-side,#tv.serit .htv-bg,#tv.serit .htv-lab{display:none}
+#tv.serit .htv-ph{display:block;position:absolute;inset:0}.htv-ph i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s linear}.htv-ph i.on{opacity:1}
+#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--pan);transition:transform .34s var(--e)}
+#tv.serit .htv-rows{display:inline-block;vertical-align:top;padding:calc(1*var(--u)) calc(1.8*var(--u)) 0}
+#tv.serit .htv-g{display:flex;gap:calc(.6*var(--u))}
+#tv.serit .htv-t{width:calc(13*var(--u));height:calc(13*var(--u));flex:none;gap:calc(1*var(--u))}#tv.serit .htv-t:not(.box) .ic{width:calc(7.4*var(--u));height:calc(7.4*var(--u))}#tv.serit .htv-t.yok .ic{opacity:.42}
+#tv.serit .htv-t .tn,#tv.serit.grid .htv-t.f .tn{color:var(--pi)}
+#tv.serit .htv-t .run{background:var(--pi);bottom:calc(.35*var(--u))}
+#tv.serit .htv-foot{display:none}
+/* Barın en sağı: hep duran "..." düğmesi, altında saat */
+.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--pan);transition:transform .34s var(--e)}
+.htv-end::before{content:"";position:absolute;left:0;top:calc(2.6*var(--u));bottom:calc(2.6*var(--u));width:1px;background:var(--pl)}
+#tv .htv-dots{position:absolute;left:calc(1.2*var(--u));top:calc(1*var(--u));width:calc(13*var(--u));height:calc(13*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1*var(--u));border-radius:calc(1*var(--u));outline:none}#tv .htv-dots.f{background:var(--ps)}
+.htv-dots b{width:calc(7.4*var(--u));height:calc(7.4*var(--u));border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center;gap:calc(.75*var(--u));transition:transform .2s var(--e)}.htv-dots.f b{transform:scale(1.12);background:var(--pan)}.htv-dots b i{width:calc(.95*var(--u));height:calc(.95*var(--u));border-radius:50%;background:var(--pi)}
+#tv.serit .htv-st{display:flex;align-items:center;gap:calc(.6*var(--u));font-size:calc(1.75*var(--u));line-height:1.3;font-variant-numeric:tabular-nums}.htv-st i{width:calc(1.7*var(--u));height:calc(1.7*var(--u))}
+/* Uygulama açıkken aynı bar alttan çekilir; kapalıyken yalnızca küçük bir çentik durur */
+#tv.serit.cek{z-index:5650;background:none;pointer-events:none}#tv.serit.cek :is(.htv-ph,.htv-tv){display:none}#tv.cek :is(.htv-main,.htv-end){pointer-events:auto}
+#tv.serit:is(.cek,.tam):not(.acik) :is(.htv-main,.htv-end){transform:translateY(100%)}#tv.serit.tam :is(.htv-main,.htv-end){z-index:4}
+#tvn{position:absolute;left:0;right:0;bottom:0;height:10px;z-index:5640;display:none;cursor:pointer;touch-action:none;background:var(--pan);transition:opacity .25s}#tvn::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}#tvn::after{content:"";position:absolute;left:50%;top:3px;width:88px;height:3px;margin-left:-44px;border-radius:2px;background:#98A2A8;transition:scale .16s}#tvn:hover::after{scale:1.35 1}
+body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:none}body.tvserit{--barh:10px}body.tvserit .win:is(.wyt,:has(.vplay)){--barh:0px}
+:is(#tvn,#osd)[popover]{margin:0;border:0;padding:0;overflow:visible}#tvn[popover]{inset:auto 0 0 0;width:auto;pointer-events:none}#osd[popover]{padding:0 max(32px,calc(50% - 300px))}
+#tvd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:none;overflow:hidden;outline:none}#tvd::backdrop{background:none}#tv .htv-main{outline:none}
+#tv.serit .htv-tv{--g:calc(2.6*var(--u));display:block;position:absolute;z-index:1;top:var(--g);height:calc(100% - var(--sh)*var(--u) - 2*var(--g));left:var(--g);width:calc(100% - 2*var(--g));overflow:hidden;background:#20282D;color:#fff;border-radius:calc(1*var(--u));box-shadow:0 calc(.4*var(--u)) calc(2*var(--u)) rgba(20,30,38,.22);transition:scale .22s var(--e),width .34s var(--e),height .34s var(--e),top .34s var(--e),left .34s var(--e),border-radius .34s}
+#tv.serit .htv-tv.f{scale:1.018}
+.htv-tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0}.htv-tv.play video{opacity:1}
+.htv-tv .ns{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.5*var(--u));text-align:center}.htv-tv.play .ns{display:none}
+.htv-tv .ns b{font-weight:400;font-size:calc(1.9*var(--u));line-height:1.25;color:rgba(255,255,255,.42)}.htv-tv .ns small{font-size:calc(1.6*var(--u));color:rgba(255,255,255,.42);max-width:80%}.htv-tv:not(.f) .ns.bos small{visibility:hidden}
+.htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.7*var(--u));background:rgba(20,26,30,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
+#tv.serit.tam .htv-tv{top:0;left:0;width:100%;height:100%;border-radius:0;scale:1;z-index:3}
+/* Hızlı menü: barın üstünde açılan yeni alan. Her küme bir satırdır */
+body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);overflow:hidden;transition:visibility 0s .34s,bottom .34s var(--e)}body.tvserit #tvs.on{transition:bottom .34s var(--e)}body.tvserit #tvs .dim{background:rgba(16,24,30,.3)}
+body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--pan);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(100%)}body.tvserit #tvs.on .pan{transform:none}
+#tvs .g{display:flex;flex-wrap:wrap;gap:calc(.6*var(--u));margin-bottom:calc(.6*var(--u))}#tvs .g .r{flex:1 1 calc(16*var(--u));width:auto;min-height:calc(5.4*var(--u));gap:0 calc(1.2*var(--u));font-size:calc(1.75*var(--u))}#tvs .g .r.sl{grid-template-columns:calc(2.5*var(--u)) calc(11*var(--u)) minmax(0,1fr) calc(5*var(--u));min-height:calc(4.6*var(--u))}#tvs .g .sl .s{grid-column:3;grid-row:1;margin:0;height:calc(1*var(--u))}#tvs .g .sl em{grid-column:4;grid-row:1;text-align:right}
+#tvs .g em:empty:not(.sw){display:none}#tvs .g .r:has(em:empty:not(.sw)){grid-template-columns:calc(2.5*var(--u)) minmax(0,1fr);padding-right:calc(.4*var(--u))}
+body.tvserit #tvs .r.f{background:var(--ps)}body.tvserit #tvs :is(.r small,.r em){color:var(--p2)}body.tvserit #tvs .s{background:var(--pl)}body.tvserit #tvs .sw{background:var(--p3)}body.tvserit #tvs .sw.on{background:var(--fill)}
+/* Ses, parlaklık, bildirimler: yine barın üstünde ince bir alan */
+body.tvserit #osd{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;height:54px;box-sizing:border-box;padding:0 max(32px,calc(50% - 300px));border-radius:0;box-shadow:none;background:var(--pan);color:var(--pi);border-bottom:1px solid var(--pl);z-index:6600;transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .28s cubic-bezier(.2,.85,.2,1),visibility 0s .28s}body.tvserit #osd.open{clip-path:inset(0);transition:clip-path .28s cubic-bezier(.2,.85,.2,1)}body.tvserit #osd .track{height:10px;background:var(--pl)}body.tvserit #osd.txt{justify-content:center}body.tvserit #osd.txt #osdTxt{flex:none;font-size:17px;font-weight:500}body.tvmen #osd{display:none}
+body.tvserit #toast{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;box-sizing:border-box;padding:18px max(32px,calc(50% - 380px));border-radius:0;box-shadow:none;background:var(--pan);border-bottom:1px solid var(--pl);transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .32s cubic-bezier(.2,.85,.2,1),visibility 0s .32s}body.tvserit #toast.open{clip-path:inset(0);transition:clip-path .32s cubic-bezier(.2,.85,.2,1)}
+body.tvserit #toast:not(.dev){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:center}body.tvserit #toast:not(.dev) .nt{font-size:18px;font-weight:500;margin:0}body.tvserit #toast:not(.dev) .nt svg{width:28px;height:28px}body.tvserit #toast:not(.dev) .nb{margin:0;grid-column:1}body.tvserit #toast:not(.dev) #tActs{grid-column:2;grid-row:1/3;margin:0}body.tvserit #tActs .sbtn{font-size:16px;padding:10px 20px}
+body.tvmen #toast,body.tvserit:has(#osd.open) #toast{clip-path:inset(100% 0 0 0)!important}
+/* Sorular, şifreler ve hatalar: ortada kutu açılmaz, şerit yukarı doğru genişler (uygulamadayken ekranın altından gelir) */
+body.tvserit{--pan:#1B2125;--pi:#EDF1F3;--ps:#323B41;--pl:#30393F;--p2:#A9B4BA;--p3:#4C575E}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
+body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(16,24,30,.3);transition:opacity .2s,visibility 0s .34s,bottom .24s cubic-bezier(.2,.85,.2,1)}body.tvserit #modal.show{transition:opacity .2s,bottom .24s cubic-bezier(.2,.85,.2,1)}
+body.tvserit.osk #modal{bottom:max(var(--sb,0px),var(--oskh,0px))}
+body.tvserit #modal .mbox{width:100%;max-width:none;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--pan);border-radius:0;box-shadow:none;border-bottom:1px solid var(--pl);padding:26px max(32px,calc(50% - 380px)) 22px;gap:12px;transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.85,.2,1)}body.tvserit #modal.show .mbox{transform:none}
+body.tvserit #modal .mbox b{font-size:20px}body.tvserit #modal .mbox p{font-size:16px}body.tvserit #modal .mbox .tin{font-size:17px;padding-top:11px;padding-bottom:11px}body.tvserit #modal .mbox .row .sbtn{font-size:16px;padding:10px 20px}
+body.tvserit .hint{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);transform:none;height:0;padding:0 32px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:0;background:var(--pan);color:var(--ink);font-size:17px;opacity:1;transition:height .3s cubic-bezier(.2,.85,.2,1)}body.tvserit .hint.show{height:54px}
+body.noanim :is(#modal .mbox,.hint,#osd,#toast){transition:none!important}
+body.tvserit[data-theme=acik] #tvc{background:#F1F3F5}
+@media (orientation:portrait){#tv.serit .htv-main{top:auto}#tv.serit .htv-tv{top:calc(8*var(--u));height:calc((100vw - 2*var(--g))*9/16)}}
 body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
 `;
   const L = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -113,25 +167,29 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     tepe: ['#10252E', '#364850', '#14262D', '<path fill="#143039" d="M0 30C22 14 44 20 64 33s42 16 64-6v45H0z"/><path fill="#183B45" d="M0 50c18-12 36-9 54 0s46 14 74-10v32H0z"/><path fill="#1D4852" d="M0 66c20-9 40-6 60-1s44 4 68-11v18H0z"/>'],
   };
 
+  // Şerit düzeninin fotoğrafları (Unsplash): yalnızca aydınlık olanlar. İnternet yoksa sistemle gelen aydınlık üçü kullanılır.
+  const PHOTOS = ['1465146344425-f00d5f5c8f07','1499346030926-9a72daac6c63','1507525428034-b723cf961d3e','1519046904884-53103b34b206','1454496522488-7a8e488e8606','1500534314209-a25ddb2bd429','1418065460487-3e41a6c84dc5','1502082553048-f009c37129b9','1506744038136-46273834b3fb','1518495973542-4542c06a5843','1469854523086-cc02fe5d8800','1501785888041-af3ef285b470','1490750967868-88aa4486c946','1475924156734-496f6cac6ec1','1505142468610-359e7d316be0','1500622944204-b135684e99fd','1494500764479-0c8f2919a3d8','1472214103451-9374bd1c798e','1470770841072-f978cf4d019e','1500382017468-9049fed747ef','1516483638261-f4dbaf036963','1476514525535-07fb3b4ae5f1','1439066615861-d1af74d74000','1470071459604-3b5ec3a7fe05','1464822759023-fed622ff2c3b','1439405326854-014607f694d7','1506905925346-21bda4d32df4'], LOCAL = [1, 4, 7];
+
   window.HamaTV = function (S) {
     const { st, APPS, I } = S, IC = icons(I), t = S.t, esc = S.esc, MU = S.music;
     const $ = (s, r = root) => r.querySelector(s), en = () => S.lang() === 'en';
     if (!document.getElementById('hamatv-css')) { const s = document.createElement('style'); s.id = 'hamatv-css'; s.textContent = CSS; document.head.appendChild(s); }
     const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; S.desk.appendChild(e); return e; };
     const ring = document.createElement('div'); ring.id = 'tvf'; document.body.appendChild(ring);
-    const root = mk('tv', `<div class="htv-bg" aria-hidden="true"></div><div class="htv-side"><div class="htv-clk notr"></div><nav role="tablist"></nav></div><div class="htv-main"><div class="htv-rows"></div></div><div class="htv-foot"><div class="htv-info notr" aria-live="polite"></div><div class="htv-hint"></div></div>`);
+    const root = mk('tv', `<div class="htv-bg" aria-hidden="true"></div><div class="htv-ph" aria-hidden="true"><i></i><i></i></div><button class="htv-tv notr" tabindex="-1"><video playsinline></video><span class="ns"><b></b><small></small></span><span class="ch"></span></button><div class="htv-side"><div class="htv-clk notr"></div><nav role="tablist"></nav></div><div class="htv-main"><div class="htv-rows"></div></div><div class="htv-foot"><div class="htv-info notr" aria-live="polite"></div><div class="htv-hint"></div></div><div class="htv-end"><button class="htv-dots" tabindex="-1"><b><i></i><i></i><i></i></b><span class="htv-st notr"><i class="n"></i><span></span><i class="b"></i></span></button></div>`), dots = root.querySelector('.htv-dots');
+    const lv = () => st.tvHome !== 'menu'; // ana ekran düzeni: şerit (varsayılan) ya da menü
     // Renk, üstünde durulan uygulamadan gelir: kendi renginin çok koyu hâli. Gri ve siyah markalarda nötr kalır.
     const shade = (hex) => {
       const m = /^#([\da-f]{6})$/i.exec(hex || ''); if (!m) return null; const [r, g, b] = [16, 8, 0].map((s) => ((parseInt(m[1], 16) >> s) & 255) / 255);
       const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b), H = !d ? 215 : 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4), s = d < .1 ? 14 : H > 28 && H < 62 && d > .4 ? 88 : 34 + 24 * Math.min(1, d); // koyu sarı doygun kalmazsa çamur rengine döner
       const dim = H > 40 && H < 190 ? 11.5 : 15.5, c = (l, q) => `hsl(${H.toFixed(0)} ${(s * q).toFixed(0)}% ${l}%)`; return [c(dim, 1), c(dim + 13, .6), c(dim - .5, .6)];
     };
-    const appBg = () => !BG[st.tvBg];
+    const appBg = () => !lv() && !BG[st.tvBg];
     let bgNow = BG.dalga, bgK = '', bgT = 0, bgL = 0;
-    const bgOf = () => (appBg() ? bgNow : BG[st.tvBg]);
+    const bgOf = () => (lv() ? ['#C9DBE6', st.theme === 'koyu' ? '#1B2125' : '#F7F9FA', '#F7F9FA'] : appBg() ? bgNow : BG[st.tvBg]);
     function bgVars(b) { document.body.style.setProperty('--b0', b[0]); document.body.style.setProperty('--b1', b[2]); }
     function bgDraw(first) {
-      const b = bgOf(), ap = appBg(); bgVars(b); bgK = '';
+      const b = bgOf(), ap = appBg(); bgVars(b); bgK = ''; if (lv()) return;
       $('.htv-bg').innerHTML = `<i></i><i></i>${ap ? '' : `<svg viewBox="0 0 128 72" preserveAspectRatio="xMidYMid slice">${b[3]}</svg>`}`; if (ap && !first) bgTint(true);
     }
     // Renk ve uygulamanın büyük simgesi iki katman arasında solarak değişir. Hızlı gezerken her durakta değil, durunca değişir.
@@ -141,12 +199,12 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (now) go(); else bgT = setTimeout(go, 110);
     }
     bgDraw(true);
-    const side = mk('tvs', '<div class="dim"></div><div class="pan" role="dialog"></div>'), cov = mk('tvc', '<div></div>'), ptr = mk('tvp', '<svg viewBox="0 0 24 24"><path d="M3 2v18l5-4.5 3.5 7 3.5-1.8-3.5-6.7H18.5z" fill="#fff" stroke="#14181B" stroke-width="1.6" stroke-linejoin="miter"/></svg>');
+    const side = mk('tvs', '<div class="dim"></div><div class="pan" role="dialog"></div>'), cov = mk('tvc', '<div></div>'), notch = mk('tvn', ''), ptr = mk('tvp', '<svg viewBox="0 0 24 24"><path d="M3 2v18l5-4.5 3.5 7 3.5-1.8-3.5-6.7H18.5z" fill="#fff" stroke="#14181B" stroke-width="1.6" stroke-linejoin="miter"/></svg>');
     const noanim = () => document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
     const TV = { on: false };
     // zone: ok tuşları bölümlerde ('nav') mi uygulamalarda ('grid') mı; nf: bölüm listesinde seçili satır (sonuncusu Hızlı menü)
-    let SEC = [], sec = 0, row = 0, idx = [], zone = 'grid', nf = 0, kind = 'tus', menu = false, mf = 0, rows = [], busy = 0, covId = null, navT = 0;
+    let SEC = [], sec = 0, row = 0, idx = [], zone = 'grid', nf = 0, kind = 'tus', menu = false, dock = false, mf = 0, rows = [], busy = 0, covId = null, navT = 0;
 
     /* ---------- İçerik ---------- */
     const hash = (s) => { let h = 7; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
@@ -194,6 +252,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     let vids = [], vidDir = '', lastVid = '';
     async function scanVid() {
       const o = await S.videos().catch(() => null); if (!o) return; const L = o.items.filter((x) => !x.dir && /\.(webm|mp4|mkv|ogv|mov|m4v)$/i.test(x.name)).sort((a, b) => b.mtime - a.mtime).slice(0, 24).map((x) => ({ n: x.name.replace(/\.[^.]+$/, ''), p: o.dir + '/' + x.name, m: x.mtime }));
+      const pl = o.items.find((x) => !x.dir && /\.m3u8?$/i.test(x.name)); if (pl && !chs.L.length) { const p = o.dir + '/' + pl.name, q = m3u(await S.readText(p).catch(() => ''), p); if (q.length) chSet(q, p); }
       const ch = L.map((x) => x.p).join() !== vids.map((x) => x.p).join(); vids = L; vidDir = o.dir; if (ch && TV.on && !S.front() && SEC[sec][0] === 'İzle' && !menu) refresh();
     }
     const vidTile = (v) => ({ k: 'vid', id: 'v:' + v.p, p: v.p, n: v.n, box: 1, vid: url(v.p), art: () => appArt('player'), s: () => new Date(v.m).toLocaleDateString(S.loc(), { day: 'numeric', month: 'long', year: 'numeric' }) });
@@ -207,7 +266,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
         : [[t('Müzik'), [{ k: 'app', id: 'music', n: t('Müzik'), art: () => appArt('klasor'), s: () => (MU.ready() ? t('Henüz şarkı yok. Müzik klasörüne koyunca burada görünür.') : t('Müziklerin taranıyor…')) }]]];
       const shop = [...S.NATIVE.filter((a) => !a.gear && !S.GAMES.includes(a.id)).map((a) => a.id)], web = S.STORE.map((a) => a.id), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
       const feat = web.filter((x) => !S.isInstalled(x)).sort((a, b) => hash(a + day) - hash(b + day)).slice(0, 8);
-      SEC = [
+      // Şerit: hepsi tek sırada; önce yayınlar, sonra uygulamalar ve oyunlar, en sonda mağaza
+      if (lv()) SEC = [['Şerit', [['', [...med, ...apps.filter((x) => x !== 'store'), ...G.filter((x) => S.isInstalled(x)), ...apps.filter((x) => x === 'store')].map(appTile)]]]];
+      else SEC = [
         ['İzle', [[t('Yayınlar'), med.map(appTile)], [t('Videoların'), vids.length ? vids.map(vidTile) : [{ k: 'app', id: 'files', n: t('Videolar'), art: () => appArt('videolar'), s: () => t('Videolar klasörüne koyduğun videolar burada görünür.') }]]]],
         ['Oyunlar', [[t('Oyunlar'), G.map(appTile)]]],
         ['Uygulamalar', [[t('Uygulamalar'), apps.map(appTile)]]],
@@ -221,7 +282,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
 
     /* ---------- Çizim ---------- */
     const U = () => parseFloat(getComputedStyle(root).fontSize) / 1.7;
-    const main = $('.htv-main'), por = () => innerHeight > innerWidth, cols = () => (por() ? 3 : 5), menuAt = () => SEC.length;
+    const main = $('.htv-main'), por = () => innerHeight > innerWidth, cols = () => (lv() ? 1e6 : por() ? 3 : 5), menuAt = () => SEC.length;
     let sig = '';
     function draw(turn) {
       const k = sec + S.lang() + SEC[sec][1].map(([l, L_]) => l + L_.map((a) => a.k + a.id + a.n + (a.img || '')).join()).join('|'), R = $('.htv-rows');
@@ -231,7 +292,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
         const els = items.map((a, n) => { const b = document.createElement('button'); b.className = 'htv-t' + (a.box ? ' box' : '') + (a.vid ? ' vid' : a.img ? ' cv' : ''); b.tabIndex = -1; b.dataset.r = r; b.dataset.n = n; b.setAttribute('aria-label', a.n); b.innerHTML = `<span class="ic"></span><span class="tn notr">${esc(a.n)}</span><span class="run"></span>`; const s = b.firstChild; if (a.img) s.style.backgroundImage = `url("${a.img.replace(/"/g, '%22')}")`; else s.innerHTML = a.vid ? `<video muted preload="metadata" src="${esc(a.vid)}#t=12"></video>` : a.art(); s.insertAdjacentHTML('beforeend', '<span class="pr"></span>'); G.append(b); return b; });
         return { lab: e, els, items };
       });
-      if (turn) main.scrollTop = 0; lay(true); marks();
+      if (turn) main.scrollTop = main.scrollLeft = 0; lay(true); marks();
       // Bölüm değişince içerik yerinde belirir; hiçbir şey ekranı boydan boya geçmez
       if (turn && !noanim()) { R.getAnimations().forEach((a) => a.cancel()); R.animate([{ opacity: 0, transform: `translateY(${1.4 * U()}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' }); }
     }
@@ -240,7 +301,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       rows.forEach((R, r) => R.els.forEach((e, n) => { const f = r === row && n === idx[sec][r]; e.classList.toggle('f', f); e.setAttribute('aria-selected', f && zone === 'grid'); }));
       const e = elOf(), q = $('.htv-sel'); if (!e || !q) return; const R = $('.htv-rows').getBoundingClientRect(), k = R.width / $('.htv-rows').offsetWidth || 1, b = e.getBoundingClientRect(), x = (b.left - R.left) / k, y = (b.top - R.top) / k, h = e.offsetHeight;
       if (now) q.style.transition = 'none'; q.style.width = e.offsetWidth + 'px'; q.style.height = h + 'px'; q.style.transform = `translate(${x}px,${y}px)`; if (now) { void q.offsetWidth; q.style.transition = ''; }
-      if (!still) { // satır ekrana sığsın; bölümün ilk satırında başlığı da görünsün
+      if (lv()) { $('.htv-tv').classList.toggle('f', zone === 'tv'); dots.classList.toggle('f', zone === 'dots'); if (!still) { const m = 14 * U(), a = main._to == null ? main.scrollLeft : main._to, X = Math.max(0, Math.min(main.scrollWidth - main.clientWidth, x - m < a ? x - m : x + e.offsetWidth + m > a + main.clientWidth ? x + e.offsetWidth + m - main.clientWidth : a)); if (Math.abs(X - a) > 1) { main._to = X; main.scrollTo({ left: X, behavior: now || noanim() ? 'instant' : 'smooth' }); clearTimeout(main._t); main._t = setTimeout(() => { main._to = null; }, 450); } } }
+      else if (!still) { // satır ekrana sığsın; bölümün ilk satırında başlığı da görünsün
         const u = U(), top = y - (idx[sec][row] < cols() ? 7 : 2) * u, bot = y + h + 2 * u, v = main.clientHeight; let t0 = main._to == null ? main.scrollTop : main._to; const t1 = Math.max(0, top < t0 ? top : bot > t0 + v ? bot - v : t0);
         if (Math.abs(t1 - t0) > 1) { main._to = t1; main.scrollTo({ top: t1, behavior: now || noanim() ? 'instant' : 'smooth' }); clearTimeout(main._t); main._t = setTimeout(() => { main._to = null; }, 450); }
       }
@@ -249,9 +311,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function navDraw() { $('.htv-side nav').querySelectorAll('button').forEach((b, k) => { const m = k === menuAt(); b.classList.toggle('on', !m && k === sec); b.classList.toggle('f', zone === 'nav' && k === nf); if (!m) b.setAttribute('aria-selected', k === sec); }); }
     function info() {
       bgTint();
-      const a = it(), s = zone === 'nav' ? '' : a._s || (need(a.id) && a.k === 'app' ? [a.s(), t('Yüklemek için seç')].filter(Boolean).join(' · ') : a.s()), e = $('.htv-info'); if (e.textContent !== s) e.textContent = s; hints();
+      const a = it(), s = zone === 'tv' ? chInfo() : zone === 'nav' ? '' : a._s || (need(a.id) && a.k === 'app' ? [a.s(), t('Yüklemek için seç')].filter(Boolean).join(' · ') : a.s()), e = $('.htv-info'); if (e.textContent !== s) e.textContent = s; if (lv() && elOf()) { const q = elOf().querySelector('.tn'), n = a._s || a.n; if (q.textContent !== n) q.textContent = n; } hints();
     }
-    function marks() { const w = S.wins(); rows.forEach((R) => R.els.forEach((e, n) => { const a = R.items[n]; e.classList.toggle('open', a.k === 'app' && !!w[a.id] && !w[a.id]._bg); })); prog(); }
+    function marks() { const w = S.wins(); rows.forEach((R) => R.els.forEach((e, n) => { const a = R.items[n]; e.classList.toggle('open', a.k === 'app' && !!w[a.id] && !w[a.id]._bg); e.classList.toggle('yok', a.k === 'app' && need(a.id)); })); prog(); cen(); }
     function prog() { const T = MU.time(); rows.forEach((R) => R.els.forEach((e, n) => { const a = R.items[n]; if (a.k === 'mus') e.querySelector('.pr').style.transform = `scaleX(${a.mine() && T.d ? Math.max(.02, T.t / T.d) : 0})`; })); }
     function tabs() {
       const n = $('.htv-side nav'), k = SEC.map(([l]) => l).join() + S.lang(); if (n._l === k) return navDraw(); n._l = k; n.innerHTML = '';
@@ -261,11 +323,12 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function stat() {
       const d = new Date(), c = d.toLocaleTimeString(S.loc(), { hour: '2-digit', minute: '2-digit', hour12: !!st.h12 }), k = [c, st.online, st.eth && st.eth.connected, st.bat, st.charging].join(), n = $('.htv-side .n'), b = $('.htv-side .b');
       if (root._k === k || !n) return; root._k = k; $('.htv-clk').textContent = c; n.innerHTML = st.eth && st.eth.connected ? IC.kablo : IC.wifi; n.style.opacity = st.online ? 1 : .35; b.style.display = st.bat == null ? 'none' : ''; b.innerHTML = IC.pil(st.bat, st.charging);
+      const q = $('.htv-st'); q.querySelector('span').textContent = c; for (const [s, o] of [['.n', n], ['.b', b]]) { const e = q.querySelector(s); e.innerHTML = o.innerHTML; e.style.cssText = o.style.cssText; }
     }
     const PRI = () => { const a = it(); return a.k === 'mus' ? (a.mine() && MU.playing() ? 'Duraklat' : 'Çal') : a.k === 'vid' ? 'Oynat' : need(a.id) ? 'Yükle' : 'Aç'; };
     function hints() {
-      const pad = kind === 'kol', nv = zone === 'nav', a = it(), run = !nv && a.k === 'app' && S.wins()[a.id] && !S.wins()[a.id]._bg;
-      const H = [[pad ? 'A' : 'Enter', nv ? 'Aç' : PRI(), () => key('ok')], ...(run ? [[pad ? 'X' : 'Del', 'Kapat', kill]] : []), [pad ? '≡' : 'M', 'Hızlı menü', () => side_(true)]];
+      const pad = kind === 'kol', nv = zone === 'nav', tv = zone === 'tv', a = it(), run = !nv && !tv && a.k === 'app' && S.wins()[a.id] && !S.wins()[a.id]._bg;
+      const H = [[pad ? 'A' : 'Enter', tv ? (chs.L.length ? 'Tam ekran' : 'Kanal ekle') : nv ? 'Aç' : PRI(), () => key('ok')], ...(run ? [[pad ? 'X' : 'Del', 'Kapat', kill]] : []), [pad ? '≡' : 'M', 'Hızlı menü', () => side_(true)]];
       const h = $('.htv-hint'), k = kind + H.map((x) => x[0] + x[1]).join() + S.lang(); if (h._k === k) return; h._k = k; h.classList.toggle('dok', kind === 'dok'); h.innerHTML = '';
       H.forEach(([c, n, f]) => { const b = document.createElement('button'); b.tabIndex = -1; b.innerHTML = `<kbd class="notr">${c}</kbd><span class="notr">${esc(t(n))}</span>`; b.onclick = (e) => { e.stopPropagation(); f(); }; h.append(b); });
     }
@@ -276,8 +339,15 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function bump(x, y) { if (!noanim()) $('.htv-sel').animate([{ translate: '0 0' }, { translate: `${x * .5}vmin ${y * .5}vmin` }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' }); }
     function toNav() { zone = 'nav'; nf = sec; lay(false, true); }
     function toGrid() { zone = 'grid'; lay(true); }
+    function toTv() { zone = 'tv'; lay(false, true); if (cur) name_(); }
     function mvNav(d) { const n = nf + d; if (n < 0 || n > menuAt()) return; nf = n; if (n < menuAt() && n !== sec) go(n); else navDraw(); }
     function mv(dx, dy) {
+      if (lv()) {
+        if (full && !dock) { if (dy) chan(-dy); else S.volStep(dx * 5); return; }
+        if (zone === 'dots') { if (dy < 0) { if (dock) side_(true); else toTv(); } else if (dx) { idx[sec][row] = dx < 0 ? rows[row].items.length - 1 : 0; toGrid(); } return; }
+        if (zone === 'tv') { if (dy > 0) toGrid(); else if (dx) chan(dx); return; }
+        const n = idx[sec][row] + dx; if (dy < 0) return dock ? bump(0, -1) : toTv(); if (dy > 0) return bump(0, 1); if (n < 0 || n >= rows[row].items.length) { zone = 'dots'; return lay(false, true); } idx[sec][row] = n; return lay();
+      }
       const P = por(); if (zone === 'nav') { const d = P ? dx : dy; if (d) mvNav(d); else if ((P ? dy : dx) > 0 && nf < menuAt()) toGrid(); return; }
       const C = cols(), n = idx[sec][row], L_ = rows[row].items.length;
       if (dx) { if (dx < 0 && n % C === 0) { if (P) bump(-1, 0); else toNav(); return; } if (dx > 0 && (n % C === C - 1 || n === L_ - 1)) return bump(1, 0); idx[sec][row] = n + dx; }
@@ -291,44 +361,129 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (busy || !TV.on) return; const a = it(), e = elOf(); e.classList.add('press'); setTimeout(() => e.classList.remove('press'), 130);
       if (a.k === 'mus') { if (a.mine()) MU.toggle(); else { st_play.id = a.id; MU.play(a.p, 0, MU.data().shuf && !a.id.startsWith('al:')); } return; }
       if (a.k === 'vid') { lastVid = a.id; MU.pause(); return S.play(a.p); }
-      if (!need(a.id)) return S.open(a.id);
+      if (!need(a.id)) { if (dock && S.front() === a.id) return dock_(false); return S.open(a.id); }
       if (a._s) return; a._s = t('Yükleniyor…'); info(); const p = e.querySelector('.pr').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 700, fill: 'forwards', easing: 'ease-in-out' });
       const [ok] = await Promise.all([S.install(a.id), p.finished.catch(() => {})]); p.cancel(); a._s = ok ? t('Yüklendi') : ''; if (it() === a) info(); if (ok) setTimeout(() => { a._s = ''; if (TV.on && it() === a) info(); }, 2500);
     }
+    /* ---------- Yayın karesi ----------
+       Kanallar bir M3U listesinden gelir (adresle eklenir ya da Videolar klasörüne konan .m3u dosyasından okunur).
+       Yayın yalnızca ana ekran görünürken açıktır; uygulama açılınca ya da ekran kilitlenince durur. */
+    const box = $('.htv-tv'), vid = box.querySelector('video'); let full = false, cur = '', bad = 0, nameT = 0, hls = null;
+    const chs = (() => { try { const o = JSON.parse(localStorage.getItem('hama:kanallar')); if (o && Array.isArray(o.L)) return o; } catch { /* bozuk kayıt */ } return { L: [], i: 0, src: '' }; })();
+    const chSave = () => { try { localStorage.setItem('hama:kanallar', JSON.stringify(chs)); } catch { /* yer yok */ } };
+    const ch = () => chs.L[chs.i] || null, chInfo = () => (ch() ? `${ch().n} · ${chs.i + 1}/${chs.L.length}` : t('Kanal listesi eklemek için seç'));
+    function m3u(s, src) {
+      s = String(s || '').replace(/^\uFEFF/, ''); if (/#EXT-X-(STREAM-INF|TARGETDURATION)/.test(s)) return /^https?:/.test(src) ? [{ n: new URL(src).hostname, u: src }] : [];
+      const L = []; let n = ''; for (const x of s.split(/\r?\n/)) { const l = x.trim(); if (/^#EXTINF/i.test(l)) n = l.replace(/^#EXTINF:[^,"]*(?:"[^"]*"[^,"]*)*,?/i, '').trim(); else if (/^https?:\/\//i.test(l)) { L.push({ n: (n || new URL(l).hostname).slice(0, 80), u: l }); n = ''; if (L.length >= 1500) break; } } return L;
+    }
+    function chSet(L, src) { chs.L = L; chs.i = 0; chs.src = src; chSave(); stop(); bad = 0; sync(); info(); }
+    TV.chans = () => ({ n: chs.L.length, src: chs.src }); TV.chClear = () => chSet([], '');
+    TV.chAdd = () => S.form('TV kanalları', [{ k: 'u', label: 'Kanal listesinin adresi (M3U)', val: /^http/.test(chs.src) ? chs.src : 'https://', max: 1000 }], 'Ekle', async (v) => {
+      const u = v.u.trim(); if (!/^https?:\/\/[^/]+\../i.test(u)) return { msg: 'Adres http:// ya da https:// ile başlamalı.' };
+      const r = await S.m3u(u); if (!r) return { msg: 'Liste indirilemedi. Adresi ve interneti kontrol et.' }; const L = m3u(r, u); if (!L.length) return { msg: 'Bu adreste kanal listesi yok.' }; chSet(L, u); return { ok: true };
+    });
+    const label = (h, s) => { const n = box.querySelector('.ns'); n.children[0].textContent = h; n.children[1].textContent = s; n.classList.toggle('bos', !ch()); };
+    function stop() { if (!cur) return; cur = ''; if (hls) { hls.destroy(); hls = null; } box.classList.remove('play', 'name'); vid.removeAttribute('src'); vid.load(); }
+    const fail = () => { if (!cur) return; if (hls) { hls.destroy(); hls = null; } bad = Date.now(); box.classList.remove('play'); sync(); };
+    // .mp4 / .webm gibi düz dosyalar doğrudan, canlı yayın (HLS) hls.js ile açılır
+    async function tune(u) {
+      if (hls) { hls.destroy(); hls = null; } if (/\.(mp4|webm|mkv|ogv)(\?|$)/i.test(u)) { vid.src = u; vid.play().catch(() => {}); return; }
+      const H = await S.hls().catch(() => null); if (cur !== u) return; if (!H || !H.isSupported()) return fail();
+      const h = hls = new H({ maxBufferLength: 20, backBufferLength: 10, capLevelToPlayerSize: true }); let fix = 0;
+      h.on(H.Events.ERROR, (_e, d) => { if (!d.fatal || h !== hls) return; if (d.type === H.ErrorTypes.MEDIA_ERROR && fix++ < 2) h.recoverMediaError(); else fail(); });
+      h.on(H.Events.MANIFEST_PARSED, () => vid.play().catch(() => {})); h.loadSource(u); h.attachMedia(vid);
+    }
+    function sync() {
+      const c = ch(), want = lv() && TV.on && c && !S.front() && !S.locked() && !S.asleep() && !document.hidden && !busy ? c.u : ''; label(t('Sinyal yok..'), !c ? t('Kanal listesi eklemek için seç') : bad ? (en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`) : c.n);
+      if (!want) return stop(); if (cur === want && !(bad && Date.now() - bad > 20000)) return; cur = want; bad = 0; box.classList.remove('play'); tune(want);
+    }
+    vid.addEventListener('playing', () => { if (cur) { bad = 0; box.classList.add('play'); } }); vid.addEventListener('error', () => { if (cur && !hls && vid.getAttribute('src')) fail(); });
+    function name_() { const c = ch(); if (!c) return; box.querySelector('.ch').textContent = `${chs.i + 1}  ${c.n}`; box.classList.add('name'); clearTimeout(nameT); nameT = setTimeout(() => box.classList.remove('name'), 3000); }
+    function chan(d) { const n = chs.L.length; if (n < 2) return; chs.i = (chs.i + d + n) % n; bad = 0; stop(); clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); name_(); info(); }
+    function setFull(v) { if (full === v) return; full = v; root.classList.toggle('tam', v); if (v) name_(); else if (dock) dock_(false, true); edge(); cen(); }
+    const boxOk = () => { if (!chs.L.length) TV.chAdd(); else setFull(!full); };
+    box.addEventListener('click', () => { if (busy) return; if (menu || dock) return side_(false); zone = 'tv'; lay(true, true); boxOk(); });
+
+    /* ---------- Arkadaki fotoğraf: her gün başka biri, son inenler internetsiz de görünsün diye saklanır ---------- */
+    const pdb = new Promise((r) => { try { const q = indexedDB.open('hama-anaekran', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
+    const pq = async (m, f) => { const d = await pdb; return d ? new Promise((r) => { try { const q = f(d.transaction('f', m).objectStore('f')); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } }) : null; };
+    let phNow = '', phBusy = false, phTry = 0;
+    const phWant = () => PHOTOS[(Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + (st.tvPh || 0)) % PHOTOS.length];
+    async function phPut(k, src) {
+      const im = new Image(); im.src = src; try { await im.decode(); } catch { return false; }
+      const [a, b] = root.querySelectorAll('.htv-ph i'), n = a.classList.contains('on') ? b : a, o = n === a ? b : a, old = o._u; n.style.backgroundImage = `url("${src}")`; n._u = src; n.style.zIndex = 1; o.style.zIndex = 0; n.classList.add('on'); phNow = k; setTimeout(() => { o.classList.remove('on'); o.style.backgroundImage = ''; o._u = ''; if (/^blob:/.test(old || '')) URL.revokeObjectURL(old); }, 1000); return true;
+    }
+    async function photo() {
+      if (!lv() || phBusy) return; const k = phWant(); if (phNow === k) return; phBusy = true;
+      try {
+        let b = await pq('readonly', (s) => s.get(k));
+        if (!b && !phNow) { const K = (await pq('readonly', (s) => s.getAllKeys())) || [], l = K.length && await pq('readonly', (s) => s.get(K[K.length - 1])); await phPut('eski', l ? URL.createObjectURL(l) : `assets/photos/${LOCAL[Math.floor(Math.random() * LOCAL.length)]}.webp`); }
+        if (!b && st.online && Date.now() > phTry) {
+          phTry = Date.now() + 60000; const d = Math.min(devicePixelRatio || 1, 2), [w, h] = [innerWidth, innerHeight].map((x) => Math.min(2560, Math.round(x * d)));
+          const r = await fetch(`https://images.unsplash.com/photo-${k}?w=${w}&h=${h}&fit=crop&auto=format&q=80`, { signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.ok) b = await r.blob(); if (!b || !/^image\//.test(b.type)) b = null;
+          if (b) { phTry = 0; await pq('readwrite', (s) => s.put(b, k)); for (const x of ((await pq('readonly', (s) => s.getAllKeys())) || []).filter((x) => x !== k).slice(3)) await pq('readwrite', (s) => s.delete(x)); }
+        }
+        if (b) await phPut(k, URL.createObjectURL(b));
+      } catch { /* internet yok: eldeki fotoğraf kalır */ } finally { phBusy = false; }
+    }
+    TV.photo = () => { st.tvPh = ((st.tvPh || 0) + 1) % PHOTOS.length; S.save(); phTry = 0; photo(); };
+    // Barın üstünde açılan her şey (soru, hata, ses, bildirim, hızlı menü) --sb yüksekliğinden başlar: bar görünürken barın boyu, değilken 0
+    const edge = () => { const h = lv() && TV.on && !S.locked() && (dock || (!S.front() && !full)) && !document.querySelector('#welcome.show') ? main.offsetHeight : 0; document.body.style.setProperty('--sb', h + 'px'); };
+    // Site tam ekrandayken üstünde yalnızca "popover" katmanı görünür
+    const lift = (e, v) => { if (!e) return; try { if (v && document.fullscreenElement) { if (!e.matches(':popover-open')) { e.popover = 'manual'; e.showPopover(); } } else if (e.hasAttribute('popover')) { if (e.matches(':popover-open')) e.hidePopover(); e.removeAttribute('popover'); } } catch { /* katman kapanmış */ } };
+    { const mo = new MutationObserver((L) => { for (const x of L) if (/\b(show|open)\b/.test(x.target.className)) { edge(); if (x.target.id === 'osd') { lift(x.target, true); if (lv()) S.mute(); } else if (x.target.id === 'modal') fullOut(); } else if (x.target.id === 'osd') lift(x.target, false); }); for (const q of ['#modal', '#hint', '#osd', '#toast']) { const e = document.querySelector(q); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); } }
+    // Çentik: uygulama ya da tam ekran yayın öndeyken altta durur; videoda yalnızca fare oynayınca görünür
+    function cen() { const f = S.front(), on = lv() && TV.on && !dock && !busy && !S.locked() && (!!f || full), w = f && S.wins()[f]; notch.classList.toggle('vid', full || !!document.fullscreenElement || f === 'player' || !!(w && w.matches('.wyt'))); document.body.classList.toggle('tvcen', on); lift(notch, on); }
+    let cmT = 0; const cenShow = () => { document.body.classList.add('tvcm'); clearTimeout(cmT); cmT = setTimeout(() => document.body.classList.remove('tvcm'), 3000); }; addEventListener('pointermove', cenShow, { passive: true }); addEventListener('keydown', cenShow, { capture: true, passive: true });
+    document.addEventListener('fullscreenchange', () => { lift(notch, false); cen(); cenShow(); });
+    // Site tam ekrandayken dışındaki hiçbir şeye tıklanamaz; bar ve menü o sırada bir <dialog> içinde durur
+    const dlg = document.createElement('dialog'); dlg.id = 'tvd'; S.desk.appendChild(dlg); dlg.addEventListener('cancel', (e) => e.preventDefault());
+    dlg.tabIndex = -1; addEventListener('pointerdown', (e) => { if (dock && !menu && !(e.target.closest && e.target.closest('.htv-main,.htv-end,#tvs,#modal,#osk'))) side_(false); }, true);
+    let dockT = 0;
+    function dock_(v, now) {
+      if (dock === v) return; dock = v; clearTimeout(dockT); const f = S.front();
+      if (v) { ptrOff(); const T = f && tileOf(f); if (T) { row = T.r; idx[sec][row] = T.n; } zone = 'grid'; root.classList.toggle('cek', !!f); if (document.fullscreenElement) { dlg.append(root, side); dlg.showModal(); dlg.focus(); } marks(); lay(true); void main.offsetWidth; root.classList.add('acik'); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
+      else { root.classList.remove('acik'); const end = () => { root.classList.remove('cek'); if (dlg.open) { dlg.close(); S.desk.append(root, side); if (S.front() === f && f && !now) S.focusInto(f); } }; if (now || noanim()) end(); else dockT = setTimeout(end, 340); if (full && !f) zone = 'tv'; else zone = 'grid'; lay(true, true); if (f && !now) S.focusInto(f); }
+      edge(); cen();
+    }
+    { let y0 = null; notch.addEventListener('pointerdown', (e) => { y0 = e.clientY; notch.setPointerCapture(e.pointerId); }); notch.addEventListener('pointermove', (e) => { if (y0 !== null && y0 - e.clientY > 24) { y0 = null; dock_(true); } }); notch.addEventListener('pointerup', () => { if (y0 !== null) { y0 = null; dock_(true); } }); }
+    // Ayarlar'dan düzen değişince ana ekran yeniden kurulur
+    function mode() { const v = lv(); root.classList.toggle('serit', v); document.body.classList.toggle('tvserit', v); if (v) photo(); else { setFull(false); stop(); } edge(); cen(); }
+    TV.layout = () => { mode(); idx = []; sec = nf = row = 0; zone = 'grid'; sig = ''; build(); bgDraw(); tabs(); draw(true); sync(); };
     function kill() { const a = it(); if (a.k === 'app' && S.wins()[a.id]) S.close(a.id); }
 
     /* ---------- Uygulamaya geçiş ve ana ekrana dönüş ---------- */
-    const inner = cov.firstChild, full = () => { const w = cov.clientWidth, h = cov.clientHeight, M = Math.round(Math.min(w, h) * .3); return { x: (w - M) / 2, y: (h - M) / 2, M, w, h }; };
+    const inner = cov.firstChild, geo = () => { const w = cov.clientWidth, h = cov.clientHeight, M = Math.round(Math.min(w, h) * .3); return { x: (w - M) / 2, y: (h - M) / 2, M, w, h }; };
     function tileOf(id) { for (const [r, R] of rows.entries()) for (const [n, a] of R.items.entries()) if ((a.k === 'app' && a.id === id) || (id === 'player' && a.id === lastVid)) return { r, n, e: R.els[n], a }; return null; }
-    function rectOf(id) { const f = full(), T = tileOf(id), b = T && T.e.getBoundingClientRect(), i = b && T.e.querySelector('.ic').getBoundingClientRect(), v = main.getBoundingClientRect(); return b && b.width && b.bottom > v.top + 20 && b.top < v.bottom - 20 ? { left: b.left, top: b.top, width: b.width, height: b.height, i } : { left: f.w / 2 - 90, top: f.h / 2 - 90, width: 180, height: 180, i: { left: f.w / 2 - 50, top: f.h / 2 - 50, width: 100, height: 100 } }; }
-    function frames(b) { const f = full(), i = b.i, k = Math.min(i.width, i.height) / f.M; return [{ transform: `translate(${i.left + (i.width - f.M * k) / 2}px,${i.top + (i.height - f.M * k) / 2}px) scale(${k})` }, { transform: `translate(${f.x}px,${f.y}px)` }]; }
-    function clips(b) { const f = full(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px round 10px)`, backgroundColor: bgOf()[1] }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: '#1C2125' }]; }
-    function fill(id) { const f = full(); inner.innerHTML = appArt(id); inner.style.width = inner.style.height = f.M + 'px'; cov.style.visibility = 'visible'; cov.style.opacity = 1; cov.getAnimations().forEach((a) => a.cancel()); }
+    function rectOf(id) { const f = geo(), T = tileOf(id), b = T && T.e.getBoundingClientRect(), i = b && T.e.querySelector('.ic').getBoundingClientRect(), v = main.getBoundingClientRect(); return b && b.width && b.bottom > v.top + 20 && b.top < v.bottom - 20 ? { left: b.left, top: b.top, width: b.width, height: b.height, i } : { left: f.w / 2 - 90, top: f.h / 2 - 90, width: 180, height: 180, i: { left: f.w / 2 - 50, top: f.h / 2 - 50, width: 100, height: 100 } }; }
+    function frames(b) { const f = geo(), i = b.i, k = Math.min(i.width, i.height) / f.M; return [{ transform: `translate(${i.left + (i.width - f.M * k) / 2}px,${i.top + (i.height - f.M * k) / 2}px) scale(${k})` }, { transform: `translate(${f.x}px,${f.y}px)` }]; }
+    function clips(b) { const f = geo(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px round 10px)`, backgroundColor: bgOf()[1] }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: lv() && st.theme !== 'koyu' ? '#F1F3F5' : '#1C2125' }]; }
+    function fill(id) { const f = geo(); inner.innerHTML = appArt(id); inner.style.width = inner.style.height = f.M + 'px'; cov.style.visibility = 'visible'; cov.style.opacity = 1; cov.getAnimations().forEach((a) => a.cancel()); }
     const EASE = 'cubic-bezier(.2,.85,.2,1)';
     // Kutu büyür ve ekranı örter; pencere hazır olunca örtü kalkar
     TV.cover = (id) => {
-      if (!TV.on || S.front() === id || covId === id) return; use(id); side_(false); if (noanim()) return; S.osk.hide(); ringTo(null); covId = id; busy = 1; const b = rectOf(id); fill(id); document.body.classList.add('tvgrow'); const o = { duration: 440, easing: EASE, fill: 'both' };
+      if (!TV.on || S.front() === id || covId === id) return; fullOut(); setFull(false); stop(); use(id); if (dock) dock_(false, true); side_(false); if (noanim()) return; S.osk.hide(); ringTo(null); covId = id; busy = 1; const b = rectOf(id); fill(id); document.body.classList.add('tvgrow'); const o = { duration: 440, easing: EASE, fill: 'both' };
       inner.animate(frames(b), o); const a = cov.animate(clips(b), o);
       const w = () => S.wins()[id], rdy = new Promise((r) => { const t0 = performance.now(); (function f() { const e = w(); if (!e) { if (performance.now() - t0 > 900) return r(); return setTimeout(f, 40); } const wv = e.querySelector('webview[data-src]'); if (wv && !wv.getAttribute('src')) { wv.addEventListener('dom-ready', () => setTimeout(r, 60), { once: true }); return setTimeout(r, 1800); } Promise.race([e._ready || 0, new Promise((x) => setTimeout(x, 900))]).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(r))); })(); });
       const grown = a.finished.catch(() => {}).then(() => document.body.classList.remove('tvgrow'));
-      Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; cov.style.visibility = 'hidden'; } }); });
+      Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; cov.style.visibility = 'hidden'; } }); edge(); cen(); });
     };
     function shrink(id, done) {
       const b = rectOf(id), o = { duration: 380, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' }; busy = 1; inner.getAnimations().forEach((a) => a.cancel()); inner.animate(frames(b).reverse(), o);
       cov.animate(clips(b).reverse(), o).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { cov.style.visibility = 'hidden'; cov.getAnimations().forEach((a) => a.cancel()); } done && done(); });
     }
     function leaveApp(id, hide, shut) {
-      S.osk.hide(); ringTo(null); ptrOff(); const back = () => { hide(); refresh(); };
+      S.osk.hide(); ringTo(null); ptrOff(); const back = () => { hide(); refresh(); edge(); };
       const w = id && S.win(id) || shut, H = !!(w && w.isConnected); if (noanim() || !H) { back(); return; }
       covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); cov.style.visibility = 'hidden'; busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
       // Uygulama küçülüp ana ekrandaki kendi yerine girer. Yol boyunca donuktur; yalnızca yerine varırken kaybolur.
-      const f = full(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${10 * q / (1 + (k - 1) * q)}px)`;
+      const f = geo(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${10 * q / (1 + (k - 1) * q)}px)`;
       w.style.transformOrigin = '0 0'; const a = w.animate([{ transform: 'none', clipPath: cl(0), opacity: 1 }, { transform: at(.8), clipPath: cl(.8), opacity: 1, offset: .55 }, { transform: T, clipPath: cl(1), opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' });
-      a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
+      a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); edge(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
     }
     // Pencere arka planda açık kalır; kutusunun köşesindeki beyaz üçgen bunu gösterir
     // Site tam ekrandaysa önce o kapanır, yoksa ana ekran onun arkasında kalır
-    const fullOut = () => { const v = document.fullscreenElement; if (!v) return; try { if (v.tagName === 'WEBVIEW') v.executeJavaScript('document.fullscreenElement&&document.exitFullscreen()').catch(() => {}); } catch { /* sayfa kapandı */ } document.exitFullscreen().catch(() => {}); };
+    function fullOut() { const v = document.fullscreenElement; if (!v) return; try { if (v.tagName === 'WEBVIEW') v.executeJavaScript('document.fullscreenElement&&document.exitFullscreen()').catch(() => {}); } catch { /* sayfa kapandı */ } document.exitFullscreen().catch(() => {}); }
     TV.home = () => { side_(false); fullOut(); const id = S.front(); if (!id || busy) return; if (id === 'player') return S.close(id); leaveApp(id, () => S.hideAll()); };
     TV.closing = (id, end, el) => leaveApp(id, end, el);
     TV.changed = () => { if (TV.on) { marks(); info(); } };
@@ -341,7 +496,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function menuRows() {
       const f = S.front(), c = MU.cur(), wn = st.cap && !st.cap.wifi, bn = st.cap && !st.cap.bt, net = st.eth && st.eth.connected ? t('Kablolu') : st.wifi ? st.ssid || t('Bağlı değil') : t('Kapalı');
       return [
-        ...(f ? [['ev', 'Ana ekran', { go: () => TV.home() }], ['carpi', 'Uygulamayı kapat', { sub: t(APPS[f].n), go: () => { side_(false); S.close(f); } }], ...(hasRc() ? [['imlec', 'İmleç', { sub: t('Yön tuşlarıyla gezer, Geri kapatır'), go: ptrOn }]] : []), 0] : []),
+        ...(f ? [['ev', 'Ana ekran', { go: () => TV.home() }], ['carpi', 'Uygulamayı kapat', { go: () => { side_(false); S.close(f); } }], ...(hasRc() ? [['imlec', 'İmleç', { go: ptrOn }]] : []), 0] : []),
         ...(c ? [[MU.playing() ? 'dur' : 'cal', c.t, { raw: 1, sub: c.a, keep: 1, go: () => MU.toggle(), adj: (d) => (d > 0 ? MU.next() : MU.prev()) }], 0] : []),
         [st.vol ? 'ses' : 'sus', 'Ses', { v: () => st.vol, set: (v) => S.vol(v), min: 0, na: st.cap && st.cap.audio === false }], ...(st.cap && st.cap.bri === false ? [] : [['isik', 'Parlaklık', { v: () => st.bri, set: (v) => S.bri(v), min: 10 }]]), 0,
         ['wifi', 'Wi-Fi', { sub: net, on: () => st.wifi, keep: 1, na: wn, go: () => S.toggle('wifi') }], ['bt', 'Bluetooth', { on: () => st.bt, keep: 1, na: bn, go: () => S.toggle('bt') }], ['ay', 'Rahatsız etme', { on: () => st.dnd, keep: 1, go: () => S.toggle('dnd') }], ['gece', 'Gece ışığı', { on: () => st.night, keep: 1, go: () => S.toggle('night') }],
@@ -351,12 +506,25 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     }
     function menuDraw() {
       const P = side.querySelector('.pan'), all = menuRows(); mrows = all.filter(Boolean); mf = Math.min(mf, mrows.length - 1); let n = 0;
-      const h = `<h2 class="notr">${esc(t('Hızlı menü'))}</h2>` + all.map((m) => { if (!m) return '<div class="sep"></div>'; const [ic, l, o] = m, k = n++, v = o.v && o.v(); return `<button tabindex="-1" class="r notr${k === mf ? ' f' : ''}${o.na ? ' na' : ''}" data-k="${k}"><i>${IC[ic]}</i><span>${esc(o.raw ? l : t(l))}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.v ? `<em>${en() ? v + '%' : '%' + v}</em><span class="s"><b style="transform:scaleX(${v / 100})"></b></span>` : o.on ? `<em class="sw${o.on() ? ' on' : ''}"></em>` : '<em></em>'}</button>`; }).join('');
+      const cell = (m) => { const [ic, l, o] = m, k = n++, v = o.v && o.v(); return `<button tabindex="-1" class="r notr${o.v ? ' sl' : ''}${k === mf ? ' f' : ''}${o.na ? ' na' : ''}" data-k="${k}"><i>${IC[ic]}</i><span>${esc(o.raw ? l : t(l))}${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>${o.v ? `<em>${en() ? v + '%' : '%' + v}</em><span class="s"><b style="transform:scaleX(${v / 100})"></b></span>` : o.on ? `<em class="sw${o.on() ? ' on' : ''}"></em>` : '<em></em>'}</button>`; };
+      const G = [[]]; for (const m of all) { if (!m || (m[2].v && lv())) G.push([]); if (m) G[G.length - 1].push(m); }
+      const h = lv() ? G.filter((g) => g.length).map((g) => `<div class="g">${g.map(cell).join('')}</div>`).join('') : `<h2 class="notr">${esc(t('Hızlı menü'))}</h2>` + all.map((m) => (m ? cell(m) : '<div class="sep"></div>')).join('');
       if (P._h !== h) { const y = P.scrollTop; P._h = h; P.innerHTML = h; P.scrollTop = y; }
       const F = P.querySelector('.f'); if (F && kind !== 'fare' && kind !== 'dok') { if (mf === 0) P.scrollTop = 0; else F.scrollIntoView({ block: 'nearest' }); }
     }
-    function side_(v) { if (menu === v || (v && (!TV.on || busy))) return; menu = v; if (v) ptrOff(); side.classList.toggle('on', v); if (v) { mf = 0; side.querySelector('.pan').scrollTop = 0; S.pull(); menuDraw(); clearInterval(navT); navT = setInterval(menuDraw, 700); if (document.activeElement && document.activeElement.tagName === 'WEBVIEW') document.activeElement.blur(); } else { clearInterval(navT); const f = S.front(); if (f) S.focusInto(f); } }
-    TV.menu = side_; TV.isMenu = () => menu;
+    // keep: menü kapanır ama çekilmiş bar yerinde kalır
+    function side_(v, keep) {
+      if (!v && dock && !keep) dock_(false); if (menu === v || (v && (!TV.on || busy))) return; if (v && lv()) { if (S.front() || full) dock_(true); zone = 'dots'; lay(false, true); edge(); }
+      menu = v; document.body.classList.toggle('tvmen', v && lv()); if (v) ptrOff(); side.classList.toggle('on', v); clearInterval(navT);
+      if (v) { mf = 0; side.querySelector('.pan').scrollTop = 0; S.pull(); menuDraw(); navT = setInterval(menuDraw, 700); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
+      else { const f = S.front(); if (f && !dock) S.focusInto(f); }
+    }
+    TV.menu = side_; TV.isMenu = () => menu || dock;
+    // Şeritte menü satır satırdır: yukarı-aşağı satır, sağ-sol yandaki düğme. Son satırdan aşağı inince bara dönülür
+    function mvMenu(d) {
+      const E = [...side.querySelectorAll('.r')], e = E[mf], g = e && e.parentElement; if (!e) return; if (d === 'left' || d === 'right') { if (mrows[mf][2].set || mrows[mf][2].adj) return adj(d === 'left' ? -1 : 1); const n = E[mf + (d === 'left' ? -1 : 1)]; if (n && n.parentElement === g) { mf = E.indexOf(n); menuDraw(); } return; }
+      const G = d === 'up' ? g.previousElementSibling : g.nextElementSibling; if (!G) { if (d === 'down') side_(false, true); return; } const b = e.getBoundingClientRect(), x = e.matches('.sl') ? 0 : b.left + b.width / 2, m = (q) => { const c = q.getBoundingClientRect(); return Math.abs(c.left + c.width / 2 - x); }; mf = E.indexOf([...G.children].reduce((p, q) => (m(q) < m(p) ? q : p))); menuDraw();
+    }
     function act(k) { const o = mrows[k][2]; if (o.na || !o.go) return; if (!o.keep) side_(false); o.go(); if (menu) setTimeout(menuDraw, 30); }
     function adj(d) { const o = mrows[mf][2]; if (o.na) return; if (o.set) { o.set(Math.max(o.min, Math.min(100, o.v() + d * 5))); menuDraw(); } else if (o.adj) o.adj(d); else if (o.on && (d > 0) !== !!o.on()) act(mf); }
     const slide = (e, r) => { const o = mrows[+r.dataset.k][2], s = r.querySelector('.s'); if (!s || !o.set || o.na) return false; const b = s.getBoundingClientRect(); o.set(Math.max(o.min, Math.min(100, Math.round((e.clientX - b.left) / b.width * 100)))); r.querySelector('em').textContent = en() ? o.v() + '%' : '%' + o.v(); s.firstChild.style.transform = `scaleX(${o.v() / 100})`; return true; };
@@ -368,9 +536,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     /* ---------- Giriş, çıkış ---------- */
     TV.enter = () => {
       if (TV.on) return; TV.on = true;
-      idx = []; sec = nf = 0; row = 0; zone = 'grid'; sig = ''; build(); S.hideAll(); document.body.classList.add('tvos'); tabs(); stat(); draw(true); scanVid();
+      mode(); idx = []; sec = nf = 0; row = 0; zone = 'grid'; sig = ''; build(); S.hideAll(); document.body.classList.add('tvos'); tabs(); stat(); draw(true); scanVid();
       if (!noanim()) for (const q of ['.htv-side', '.htv-foot']) $(q).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'backwards' });
-      tick = setInterval(stat, 2000); offMu = MU.on((k) => { if (!TV.on) return; if (k === 'time') return void (!S.front() && prog()); if (SEC[sec][0] === 'Müzik' && MU.list().length !== libN) return refresh(); prog(); if (!S.front()) info(); }); padOn();
+      sync(); edge(); tick = setInterval(() => { stat(); sync(); photo(); edge(); cen(); }, 2000); offMu = MU.on((k) => { if (!TV.on) return; if (k === 'time') return void (!S.front() && prog()); if (SEC[sec][0] === 'Müzik' && MU.list().length !== libN) return refresh(); prog(); if (!S.front()) info(); }); padOn();
     };
     let tick = 0, offMu = null;
     // Ekran koruyucudan dönüş: ana ekran hafifçe yerine oturur
@@ -383,9 +551,13 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     /* ---------- Klavye, fare, dokunma ---------- */
     function key(k) {
       awake();
+      if (menu && lv() && DIR['Arrow' + k[0].toUpperCase() + k.slice(1)]) return mvMenu(k);
       if (menu) { if (k === 'up' || k === 'down') { mf = Math.max(0, Math.min(mrows.length - 1, mf + (k === 'up' ? -1 : 1))); menuDraw(); } else if (k === 'left' || k === 'right') adj(k === 'left' ? -1 : 1); else if (k === 'ok') act(mf); else if (k === 'back' || k === 'menu') side_(false); else if (k === 'home') { side_(false); TV.home(); } return; }
-      if (busy) return; if (k === 'menu') return side_(true); if (S.front()) { if (k === 'home') TV.home(); return; }
-      ({ left: () => mv(-1, 0), right: () => mv(1, 0), up: () => mv(0, -1), down: () => mv(0, 1), ok: () => (zone === 'grid' ? open() : nf === menuAt() ? side_(true) : toGrid()), back: () => { if (zone === 'grid') toNav(); }, lb: () => go(sec - 1), rb: () => go(sec + 1), kill: () => zone === 'grid' && kill() }[k] || (() => {}))();
+      if (busy) return; if (dock && k === 'back') return dock_(false); if (k === 'menu') return side_(true); if (S.front() && !dock) { if (k === 'home') TV.home(); return; }
+      if (full && !dock && (k === 'back' || k === 'home')) return setFull(false);
+      if (dock && k === 'home') { dock_(false, true); setFull(false); return TV.home(); }
+      if (lv() && zone === 'grid' && (k === 'lb' || k === 'rb')) { idx[sec][row] = Math.max(0, Math.min(rows[row].items.length - 1, idx[sec][row] + (k === 'lb' ? -7 : 7))); return lay(); }
+      ({ left: () => mv(-1, 0), right: () => mv(1, 0), up: () => mv(0, -1), down: () => mv(0, 1), ok: () => (zone === 'dots' ? side_(true) : zone === 'tv' ? boxOk() : zone === 'grid' ? open() : nf === menuAt() ? side_(true) : toGrid()), back: () => { if (zone === 'tv' || zone === 'dots') toGrid(); else if (lv()) { idx[sec][row] = 0; lay(); } else if (zone === 'grid') toNav(); }, lb: () => go(sec - 1), rb: () => go(sec + 1), kill: () => zone === 'grid' && kill() }[k] || (() => {}))();
     }
     const KM = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', Delete: 'kill', ContextMenu: 'menu', m: 'menu', M: 'menu', q: 'lb', Q: 'lb', e: 'rb', E: 'rb', PageUp: 'lb', PageDown: 'rb' };
     const DIR = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -462,19 +634,20 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     let siteAt = 0, backT = 0;
     function toSite(k) { const v = S.site(); if (!v) return false; siteAt = Date.now(); try { if (document.activeElement !== v) v.focus(); v.send('hama:nav', k); return true; } catch { return false; } }
     TV.site = (v, m, a) => {
-      if (m === 'key') { siteAt = Date.now(); S.awake(); setKind('tus'); ringTo(null); if (!hid) { ptr.style.display = 'none'; } }
+      if (m === 'key') { cenShow(); siteAt = Date.now(); S.awake(); setKind('tus'); ringTo(null); if (!hid) { ptr.style.display = 'none'; } }
       else if (m === 'text') { if (kind === 'kol' || hasRc() || !hasKb()) try { v.send('hama:kbask'); } catch { /* sayfa kapandı */ } }
-      else if (m === 'mouse') { if (Date.now() - padAt > 400) showBar(); }
+      else if (m === 'dock') { if (lv() && !dock && !busy && S.site() === v) dock_(true); }
+      else if (m === 'mouse') { cenShow(); if (Date.now() - padAt > 400) showBar(); }
       else if (m === 'vol') S.volStep(+a > 0 ? 5 : -5);
       else if (m === 'done') clearTimeout(backT);
       else if (m === 'back') { clearTimeout(backT); if (S.site() === v) siteOut(); }
       else if (m === 'out' && S.site() === v && !v.matches(':fullscreen')) { v.blur(); const L = cands(), y = v.getBoundingClientRect().top; L.sort((p, q) => Math.abs(p.getBoundingClientRect().bottom - y) - Math.abs(q.getBoundingClientRect().bottom - y) || p.getBoundingClientRect().left - q.getBoundingClientRect().left); if (L[0]) ringTo(L[0]); }
     };
     // Tuşlarla gezilirken yeni sayfa açılınca çerçeve kendiliğinden gelir
-    TV.siteReady = (v) => { if (kind === 'tus' || kind === 'kol') setTimeout(() => { if (S.site() === v && !fT && !typing() && !menu && ptr.style.display !== 'block') try { v.send('hama:nav', 'show'); } catch { /* sayfa hazır değil */ } }, 700); };
+    TV.siteReady = (v) => { if (kind === 'tus' || kind === 'kol') setTimeout(() => { if (S.site() === v && !fT && !typing() && !menu && !dock && ptr.style.display !== 'block') try { v.send('hama:nav', 'show'); } catch { /* sayfa hazır değil */ } }, 700); };
     function siteOut() { const f = S.front(); if (f && !S.siteBack(f)) TV.home(); }
     function goBack() {
-      if (S.osk.on()) return S.osk.hide(); if (menu) return side_(false); if (busy) return; if (S.blocked()) return S.pad({ t: 'key', k: 'Escape' }); const f = S.front(); if (!f) return key('back');
+      if (S.osk.on()) return S.osk.hide(); if (menu || dock) return side_(false); if (busy) return; if (S.blocked()) return S.pad({ t: 'key', k: 'Escape' }); const f = S.front(); if (!f) return key('back');
       if (typing()) return document.activeElement.blur(); if (!fT && toSite('back')) { clearTimeout(backT); backT = setTimeout(siteOut, 400); return; } if (S.siteBack(f)) return; if (S.escHome(f)) S.pad({ t: 'key', k: 'Escape' }); else TV.home();
     }
     // Video: Tamam durdurur/oynatır, sağ-sol 10 saniye sarar, yukarı-aşağı sestir
@@ -482,7 +655,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     addEventListener('pointermove', () => { if (TV.on && S.front() === 'player') showBar(); });
     function vkey(k) { const v = S.front() === 'player' && !S.blocked() && !menu && S.wins().player.querySelector('video'); if (!v) return false; if (k === 'ok') { v.paused ? v.play().catch(() => {}) : v.pause(); } else if (k === 'left' || k === 'right') v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - .5, v.currentTime + (k === 'left' ? -10 : 10))); else if (k === 'up' || k === 'down') S.volStep(k === 'up' ? 5 : -5); else return false; showBar(); return true; }
     // Kumandanın kendi tuşları (Geri, Ana ekran, Menü, Tamam)
-    TV.remote = (k) => { if (!TV.on) return; rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') side_(!menu); else if (k === 'ok') { if (menu || (!S.front() && !S.blocked())) key('ok'); else if (!vkey('ok') && !press() && !toSite('ok')) S.pad({ t: 'key', k: 'Enter' }); } };
+    TV.remote = (k) => { if (!TV.on) return; rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') side_(!menu); else if (k === 'ok') { if (menu || dock || (!S.front() && !S.blocked())) key('ok'); else if (!vkey('ok') && !press() && !toSite('ok')) S.pad({ t: 'key', k: 'Enter' }); } };
     function lockOk() { if (S.osk.on() || (tgt && okEl(tgt) && !typing())) return press(); if (!typing()) S.pad({ t: 'key', k: 'Enter' }); setTimeout(kbd, 220); }
     const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
     addEventListener('keydown', (e) => {
@@ -492,8 +665,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (S.osk.on()) { if (d) { eat(e); nav(d); } else if (e.key === 'Enter' && tgt) { eat(e); if (!e.repeat) press(); } else if (e.key === 'Escape') { eat(e); S.osk.hide(); } return; }
       if (S.locked()) { if (d && !hasKb()) { eat(e); if (typing()) kbd(); else if (!nav(d)) setTimeout(kbd, 220); } else if (e.key === 'Enter' && !hasKb()) { if (!typing()) setTimeout(kbd, 220); else { eat(e); kbd(); } } return; }
       const f = S.front(), over = S.blocked();
-      if (pm && !menu) { if (d) { eat(e); ptrGo(d, true); return; } if (e.key === 'Enter') { eat(e); if (!e.repeat) ptrTap(); return; } if (e.key === 'Escape' || e.key === 'Backspace') { eat(e); ptrOff(); return; } }
-      if (menu || (!f && !over)) { const k = KM[e.key]; if (!k) return; eat(e); if (e.repeat && /ok|menu|kill|back/.test(k)) return; setKind('tus'); key(k); return; }
+      if (pm && !menu && !dock) { if (d) { eat(e); ptrGo(d, true); return; } if (e.key === 'Enter') { eat(e); if (!e.repeat) ptrTap(); return; } if (e.key === 'Escape' || e.key === 'Backspace') { eat(e); ptrOff(); return; } }
+      if (menu || (dock && !over) || (!f && !over)) { const k = KM[e.key]; if (!k) return; eat(e); if (e.repeat && /ok|menu|kill|back/.test(k)) return; setKind('tus'); key(k); return; }
       // Uygulamada ya da bir pencerede
       const T = e.target, txt = typing();
       if (d || e.key === 'Enter' || e.key === ' ') { const q = d || 'ok'; if (f === 'player' && !(q === 'ok' && e.repeat) && vkey(q)) return eat(e); }
@@ -505,15 +678,16 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       // Esc ana ekrana döner; uygulama Esc'i kendisi kullandıysa karışılmaz
       if (e.key === 'Escape' && f && !over && !e.repeat) setTimeout(() => { if (!e.defaultPrevented && !e.cancelBubble && TV.on && S.front() === f && S.escHome(f) && !(T.closest && T.closest('input,textarea,select,[contenteditable]'))) TV.home(); });
     }, true);
-    addEventListener('keydown', (e) => { const d = DIR[e.key]; if (!TV.on || !d || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || S.locked() || menu || (!S.front() && !S.blocked())) return; if (typing() && !(e.target.tagName === 'INPUT' && /up|down/.test(d))) return; if (e.target.matches && e.target.matches('select,input[type=range]') && !fT) return; e.preventDefault(); nav(d); });
+    addEventListener('keydown', (e) => { const d = DIR[e.key]; if (!TV.on || !d || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || S.locked() || menu || dock || (!S.front() && !S.blocked())) return; if (typing() && !(e.target.tagName === 'INPUT' && /up|down/.test(d))) return; if (e.target.matches && e.target.matches('select,input[type=range]') && !fT) return; e.preventDefault(); nav(d); });
     addEventListener('pointerdown', (e) => { if (e.isTrusted && kind !== 'kol' && Date.now() - S.tapped() > 400) ringTo(null); }, true);
-    root.addEventListener('wheel', () => setKind('fare'), { passive: true });
+    root.addEventListener('wheel', (e) => { setKind('fare'); if (lv() && !e.deltaX) main.scrollLeft += e.deltaY; }, { passive: true });
     const pick = (b, still) => { zone = 'grid'; row = +b.dataset.r; idx[sec][row] = +b.dataset.n; nf = sec; lay(false, still); };
     // Fare neyin üstündeyse o seçilir; dokununca doğrudan açılır. Dik kaydırma tarayıcının kendisinindir.
-    root.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || busy || (!e.movementX && !e.movementY)) return; setKind('fare'); const b = e.target.closest('.htv-t'); if (b && (zone !== 'grid' || b !== elOf())) pick(b, true); });
+    root.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || busy || (!e.movementX && !e.movementY)) return; setKind('fare'); const b = e.target.closest('.htv-t'); if (menu) return; if (b && (zone !== 'grid' || b !== elOf())) pick(b, true); else if (zone !== 'dots' && e.target.closest('.htv-dots')) { zone = 'dots'; lay(false, true); } });
+    dots.addEventListener('click', () => { if (busy) return; if (menu) side_(false, true); else side_(true); });
     let P0 = 0; root.addEventListener('pointerdown', (e) => { const T = e.pointerType === 'touch'; setKind(T ? 'dok' : 'fare'); P0 = T && e.clientX > innerWidth - 24 ? e.clientX : 0; });
     root.addEventListener('pointerup', (e) => { if (P0 && P0 - e.clientX > 26) side_(true); P0 = 0; });
-    root.addEventListener('click', (e) => { const b = e.target.closest('.htv-t'); if (!b || busy || menu) return; pick(b, true); open(); });
+    root.addEventListener('click', (e) => { const b = e.target.closest('.htv-t'); if (!b || busy || (menu && !lv())) return; if (menu) side_(false, true); pick(b, true); open(); });
     addEventListener('resize', () => { if (TV.on && rows.length) lay(true); });
 
     /* ---------- Oyun kolu ----------
@@ -525,7 +699,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     let rc = false, dev = false, curT = 0, hidC = false, pm = false, pmT = 0, pmF = 0, pmL = 0, pmS = 0; const held = {};
     const hasRc = () => rc || dev || pads().length > 0;
     function curHid(v) { clearTimeout(curT); if (v === hidC) return; hidC = v; S.cursor(!v); }
-    TV.mouse = () => { const w = S.wins()[S.front()]; if (w && (w.matches('.wyt') || S.front() === 'player')) showBar(); if (!hasRc()) { curHid(false); return; } if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
+    TV.mouse = () => { cenShow(); const w = S.wins()[S.front()]; if (w && (w.matches('.wyt') || S.front() === 'player')) showBar(); if (!hasRc()) { curHid(false); return; } if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
     TV.hasRemote = (v) => { dev = v; if (!v) rc = false; curHid(v); };
     addEventListener('gamepaddisconnected', () => { if (!hasRc()) curHid(false); });
     // Aygıt okunamıyorsa kabuğun kendi fare olayları yeter; oyun kolunun ürettikleri sayılmaz
@@ -560,7 +734,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const dz = (v) => (Math.abs(v || 0) < .18 ? 0 : (v - Math.sign(v) * .18) / .82);
     function poll(now) {
       raf = 0; const G = pads(); if (!TV.on || !G.length) { ps = {}; return; } raf = requestAnimationFrame(poll); const dt = Math.min(50, now - lt); lt = now;
-      const b = (n) => G.some((g) => g.buttons[n] && g.buttons[n].pressed), ax = (n) => G.reduce((m, g) => (Math.abs(g.axes[n] || 0) > Math.abs(m) ? g.axes[n] : m), 0), app = !menu && (!!S.front() || S.blocked()), sx = dz(ax(0)), sy = dz(ax(1)), dirs = !app, lx = sx || (pm && app ? .75 * (b(15) - b(14)) : 0), ly = sy || (pm && app ? .75 * (b(13) - b(12)) : 0);
+      const b = (n) => G.some((g) => g.buttons[n] && g.buttons[n].pressed), ax = (n) => G.reduce((m, g) => (Math.abs(g.axes[n] || 0) > Math.abs(m) ? g.axes[n] : m), 0), app = !menu && !dock && (!!S.front() || S.blocked()), sx = dz(ax(0)), sy = dz(ax(1)), dirs = !app, lx = sx || (pm && app ? .75 * (b(15) - b(14)) : 0), ly = sy || (pm && app ? .75 * (b(13) - b(12)) : 0);
       const s = { ok: b(0), back: b(1), kill: b(2), y: b(3), lb: b(4), rb: b(5), menu: b(9) || b(8), home: b(16), up: b(12) || (dirs && ly < -.45), down: b(13) || (dirs && ly > .45), left: b(14) || (dirs && lx < -.45), right: b(15) || (dirs && lx > .45) };
       const any = Object.values(s).some(Boolean) || lx || ly || dz(ax(2)) || dz(ax(3)); if (any) { const z = S.asleep(); S.awake(); setKind('kol'); curHid(true); if (pm) ptrIdle(20000); else if (lx || ly || b(0)) stickT = now; if (S.locked() && (z || (Object.keys(s).some((k) => s[k] && !ps[k]) && S.wake()))) { ps = s; return; } }
       for (const k in s) { const edge = s[k] && !ps[k], arrow = /up|down|left|right/.test(k), rep = s[k] && ps[k] && arrow && now > pt[k]; if (edge) pt[k] = now + 380; else if (rep) pt[k] = now + 120;

@@ -85,6 +85,15 @@ const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - ZOO
 
 // Web uygulamaları (webview) da aynı ölçekte kalsın; site değişince Chromium yakınlaştırmayı sıfırlayabiliyor
 app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZoom(c); });
+// Site tam ekrandayken ekranın en altına tıklanınca Hama'nın barı gelir. Tıklamayı sayfadan önce burası alır:
+// Chromium'un video denetimleri kendi tıklamalarını sayfaya bildirmiyor.
+app.on('web-contents-created', (_e, c) => {
+  if (c.getType() !== 'webview') return; let fs = false, eat = false; c.on('enter-html-full-screen', () => { fs = true; }); c.on('leave-html-full-screen', () => { fs = eat = false; });
+  c.on('before-mouse-event', (e, m) => {
+    if (!fs || !win || win.isDestroyed()) return; const low = m.y > win.getContentBounds().height - 10;
+    if (m.type === 'mouseDown' && low) { eat = true; e.preventDefault(); win.webContents.send('hama:dock', c.id); } else if (m.type === 'mouseUp' && eat) { eat = false; e.preventDefault(); }
+  });
+});
 
 // Tanılama: çöken/yanıt vermeyen süreçler masaüstü kaydına yazılır (Ayarlar > Hakkında > Sistem raporu)
 const diag = (m) => { try { process.stderr.write(`[hama ${new Date().toISOString()}] ${m}\n`); } catch { /* */ } };
@@ -1049,6 +1058,14 @@ handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? 
 // Aygıt kartının fotoğrafı: Wikipedia araması ve küçük resim. Kabuk değil buradan istenir; Wikimedia, tarayıcı kimliğiyle
 // gelen otomatik istekleri engelliyor; kimliğinde iletişim adresi (proje sayfası) olan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
 const WIKI_UA = 'HamaOS/1 (https://github.com/ace-official/Hama-OS)';
+// TV kanalları: kullanıcının yazdığı adresteki M3U listesi (en çok 5 MB metin)
+handle('hama:m3u', async (u) => {
+  if (!/^https?:\/\//i.test(String(u || ''))) return null;
+  try {
+    const r = await require('electron').net.fetch(String(u), { credentials: 'omit', signal: AbortSignal.timeout(20000) }); if (!r.ok || !r.body) return null;
+    const c = []; let n = 0; for await (const b of r.body) { n += b.length; if (n > 5e6) return null; c.push(Buffer.from(b)); } return Buffer.concat(c).toString('utf8');
+  } catch { return null; }
+});
 ipcMain.handle('hama:wiki', async (e, kind, arg) => {
   if (!win || win.isDestroyed() || e.sender !== win.webContents) return null;
   const { net } = require('electron');
@@ -1078,7 +1095,8 @@ ipcMain.handle('hama:wiki', async (e, kind, arg) => {
 // açıldığında verilir (tarayıcı sekmesinde değil). Geliştirmede HAMA_ACETALK_URL ile yerel kopya denenebilir.
 const AT_ORIGINS = new Set(['https://acetalk.app', ...(DEV && process.env.HAMA_ACETALK_URL ? [originOf(process.env.HAMA_ACETALK_URL)] : [])]);
 const isAceTalk = (wc) => { try { return !!wc && !browserTabs.has(wc.id) && AT_ORIGINS.has(originOf(wc.getURL())); } catch { return false; } };
-ipcMain.on('hama:at-ok', (e) => { e.returnValue = isAceTalk(e.sender); });
+const AT_KOPRU = false; // entegrasyon şimdilik kapalı (index.html'deki ATK ile birlikte açılır)
+ipcMain.on('hama:at-ok', (e) => { e.returnValue = AT_KOPRU && isAceTalk(e.sender); });
 // Sayfanın Notification API'si (webview-preload) izni buradan sorar
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;
@@ -1425,6 +1443,12 @@ app.whenReady().then(() => {
       cb({ requestHeaders: h });
     });
   }
+  // Ana ekrandaki TV yayını: kanal sunucularının çoğu CORS başlığı göndermez, yalnızca kabuğun kendi istekleri için eklenir
+  session.defaultSession.webRequest.onHeadersReceived((d, cb) => {
+    if (d.resourceType !== 'xhr' || !win || win.isDestroyed() || d.webContentsId !== win.webContents.id) { cb({}); return; }
+    const h = {}; for (const k in d.responseHeaders) if (!/^access-control-allow-(origin|credentials)$/i.test(k)) h[k] = d.responseHeaders[k];
+    h['Access-Control-Allow-Origin'] = ['*']; cb({ responseHeaders: h });
+  });
   // Tarayıcı sekmelerinde kamera, mikrofon ve bildirim izni sorulur; web uygulamaları (AceTalk, Discord...) eskisi gibi izinli
   for (const s of [web, priv]) s.webRequest.onBeforeRequest((d, cb) => {
     const id = d.webContentsId;
