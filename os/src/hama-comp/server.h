@@ -27,6 +27,8 @@ struct cg_server {
 	struct wlr_backend *backend;
 	struct wlr_renderer *renderer;
 	struct wlr_allocator *allocator;
+	struct wl_listener renderer_lost; /* Hama: ekran kartı sıfırlandı */
+	struct wl_event_source *renderer_idle;
 	struct wlr_session *session;
 	struct wl_listener display_destroy;
 

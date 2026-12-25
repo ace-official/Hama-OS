@@ -1078,6 +1078,11 @@ run_cmd(struct hama_client *c, char *cmd, const char *req, bool *deferred, char 
 	for (int i = 1; i < argc; i++) {
 		n[i] = strtod(argv[i], NULL);
 	}
+	/* Yalnız test: ekran kartı sıfırlanmış gibi davranır */
+	if (strcmp(verb, "gpureset") == 0 && getenv("HAMA_COMP_TEST")) {
+		wl_signal_emit_mutable(&state->server->renderer->events.lost, NULL);
+		return NULL;
+	}
 	if (strcmp(verb, "ping") == 0) {
 		return NULL;
 	}

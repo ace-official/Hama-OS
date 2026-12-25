@@ -168,6 +168,7 @@ contextBridge.exposeInMainWorld('hama', {
   switchUser: (user, pw) => ipcRenderer.invoke('hama:switchUser', String(user), String(pw)),
   authed: () => ipcRenderer.invoke('hama:authed'),
   report: () => ipcRenderer.invoke('hama:report'),
+  lastCrash: (seen) => ipcRenderer.invoke('hama:lastCrash', !!seen),
   userDirs: () => ipcRenderer.invoke('hama:userDirs'),
   fsList: (d, hidden) => ipcRenderer.invoke('hama:fsList', String(d), !!hidden),
   fsInfo: (p) => ipcRenderer.invoke('hama:fsInfo', String(p)),

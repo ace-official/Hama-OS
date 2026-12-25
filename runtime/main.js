@@ -53,9 +53,9 @@ app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 // bozuk: ölçeklenen resimlerde yeniden çöküyor) ya da "GPU process isn't usable" deyip bütün oturumu kapatıyordu.
 // Sınır kapatılır: tek tük çökmede süreç yeniden başlar, oturum sürer. Üst üste çökerse kabuk temizce yeniden açılır:
 //   1. basamak: hızlandırma bayrakları olmadan   2. basamak: ekran kartı olmadan (yazılımla çizim)
-// Basamak bu sürüm için saklanır; güncellemeden sonra yeniden tam hızla denenir.
-const GPU_SAFE = path.join(require('os').homedir(), '.config', 'hama', 'gpu-safe');
-const gpuSafe = (() => { try { const [v, n] = require('fs').readFileSync(GPU_SAFE, 'utf8').split(' '); return v === sys.version() ? (n === '2' ? 2 : 1) : 0; } catch { return 0; } })();
+// Basamak saklanır, Hama güncellenince de kalır (runtime/crash.js).
+const crash = optional('./crash', { level: () => 0, setLevel: () => false, checkBoot: async () => {}, fresh: () => null, last: () => '', markSeen: () => true });
+const gpuSafe = crash.level();
 app.commandLine.appendSwitch('disable-gpu-process-crash-limit');
 if (gpuSafe === 2) app.disableHardwareAcceleration();
 if (!gpuSafe) {
@@ -78,7 +78,7 @@ app.on('child-process-gone', (_e, d) => {
   if (d.type !== 'GPU' || d.reason === 'clean-exit' || ending) return;
   const now = Date.now(), n = (ms) => gpuCrashes.filter((t) => now - t < ms).length; gpuCrashes.push(now);
   if (gpuSafe === 2 || (n(120e3) < 3 && n(1800e3) < 5)) return;
-  try { require('fs').mkdirSync(path.dirname(GPU_SAFE), { recursive: true }); require('fs').writeFileSync(GPU_SAFE, `${sys.version()} ${gpuSafe + 1} ${new Date().toISOString()} ${d.reason}\n`); } catch { return; }
+  if (!crash.setLevel(gpuSafe + 1, d.reason)) return;
   ending = true; diag(`ekran kartı üst üste çöktü, kabuk güvenli mod ${gpuSafe + 1} ile yeniden açılıyor`); cleanRestart();
 });
 // Bilerek yeniden açılış: hama-session bunu "masaüstü açılamadı" diye saymaz
@@ -140,6 +140,8 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webviewTag: true,
+      // Kumandadan gelen tuş tarayıcı için dokunuş sayılmaz: sesler ve alarm yine de çalabilsin
+      autoplayPolicy: 'no-user-gesture-required',
       zoomFactor: ZOOM,
       // Kabuk, ekran sunucusuna koordinat gönderirken bunu bilmeli (yerel ölçekte çarpan 1)
       additionalArguments: PAGE_ARGS,
@@ -581,7 +583,7 @@ handle('hama:micSet', (o) => { o = o && typeof o === 'object' ? o : {}; const q 
   if (o.mute !== undefined) q.mute = o.mute === 'toggle' ? 'toggle' : !!o.mute;
   return audio.setMic(q); });
 handle('hama:set', (k, v) => sys.set(k, v));
-handle('hama:power', (a) => { flushStore(); return sys.power(a); });
+handle('hama:power', (a) => { flushStore(); if (a !== 'suspend') cleanFlag(); return sys.power(a); });
 // Doğru hesap şifresi yazılınca şifre kasası da açılır (vault.js); kilitlenince kapanır
 const vault = require('./vault');
 const vaultUse = () => { const s = sys.authState(); return !s.live && require('os').userInfo().username !== 'misafir'; };
@@ -662,6 +664,9 @@ handle('hama:setKeyboard', (id, id2) => sys.setKeyboard(id, id2));
 handle('hama:setTimezone', (tz) => sys.setTimezone(tz));
 handle('hama:changePassword', async (o, n) => { const r = await sys.changePassword(o, n); if (r && r.ok && vaultUse()) await vault.rekey(String(o), String(n)).catch(() => {}); return r; });
 handle('hama:report', () => sys.report());
+// Son çökmenin özeti: kabuk bir kez bildirim gösterir (runtime/crash.js)
+handle('hama:lastCrash', (seen) => (seen ? crash.markSeen() : crash.fresh()));
+app.whenReady().then(() => setTimeout(() => crash.checkBoot(sys.version()).catch(() => {}), 9000));
 handle('hama:userDirs', () => sys.userDirs());
 handle('hama:fsList', (d, h) => sys.fsList(d, h));
 handle('hama:fsInfo', (p) => sys.fsInfo(p));
@@ -793,6 +798,7 @@ function compParse(l) {
   else if (t === 'gone' || t === 'focus' || t === 'minreq' || t === 'closereq') compEv({ t, id: +rest || 0 });
   else if (t === 'geom') { const n = rest.split(' ').map(Number); if (n.length === 5 && n.every(Number.isFinite)) compEv({ t, id: n[0], x: n[1], y: n[2], w: n[3], h: n[4] }); }
   else if (t === 'key') compEv({ t, key: rest });
+  else if (t === 'yenile') { diag('ekran kartı sıfırlandı, pencereler yeniden çiziliyor'); for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.invalidate(); }
 }
 function compConnect() {
   const p = process.env.HAMA_COMP_SOCK; if (!p) return;
@@ -1214,7 +1220,10 @@ handle('hama:browserTab', (id, on, find, pop) => {
 // Sadece Electron'dan çıkmak yetmiyordu: geride bir süreç kalırsa cage beklemeye devam edip ekranı donduruyordu.
 // app.exit localStorage'ı diske yazmadan çıkıyordu (ör. dil ayarı kayboluyordu): önce yazdır.
 function flushStore() { try { session.defaultSession.flushStorageData(); } catch { /* */ } }
+// hama-session bu dosyayı görünce kapanışı çökme saymaz
+function cleanFlag() { try { fs.mkdirSync(path.join(require('os').homedir(), '.cache'), { recursive: true }); fs.writeFileSync(path.join(require('os').homedir(), '.cache', 'hama-temiz'), ''); } catch { /* */ } }
 function endShell(ms) {
+  if (!ending) cleanFlag();
   setTimeout(() => {
     flushStore();
     for (const p of watching.values()) { try { p.kill('SIGKILL'); } catch { /* */ } }

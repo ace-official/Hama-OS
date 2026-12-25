@@ -95,11 +95,34 @@ if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
 fi
 
 AGAIN="$HOME/.cache/hama-yeniden"; rm -f "$AGAIN"
+CLEAN="$HOME/.cache/hama-temiz"; rm -f "$CLEAN"
+# Ekran kartı güvenli modu (runtime/crash.js). 2. basamakta ekran sunucusu da ekran kartını kullanmaz.
+SAFE="$HOME/.config/hama/gpu-safe"
+SLEVEL=$(cut -d' ' -f2 "$SAFE" 2>/dev/null); case "$SLEVEL" in 1|2) ;; *) SLEVEL=0 ;; esac
+[ "$SLEVEL" = 2 ] && [ "$CAGE" = hama-comp ] && export WLR_RENDERER=pixman
+LOGPOS=$(stat -c %s "$LOG" 2>/dev/null || echo 0)
 START=$(date +%s)
 # -s: Ctrl+Alt+F1-F12 ile yazı ekranına (tty) geçilebilir (kurtarma için)
 LD_PRELOAD="$PRE" "$CAGE" -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
   --ozone-platform=wayland --enable-features=UseOzonePlatform >>"$LOG" 2>&1
+RC=$?
 RAN=$(( $(date +%s) - START ))
+# Beklenmedik kapanış: sebebi kısaca saklanır, bir sonraki açılışta kabuk gösterir. Kod 128'den büyükse ekran
+# sunucusunu bir sinyal öldürmüştür (139 = bellek hatası, 137 = bellek bitti ya da zorla kapatıldı).
+if [ ! -e "$CLEAN" ] && [ ! -e /run/hama/switch-to ] && [ "$RC" != 143 ] && [ "$(systemctl is-system-running 2>/dev/null)" != stopping ]; then
+  echo "$(date) masaüstü beklenmedik kapandı: $CAGE kod=$RC süre=$RAN sn" >>"$LOG"
+  SEBEP=$(tail -c "+$((LOGPOS + 1))" "$LOG" | grep -aE 'süreç kapandı: GPU|süreci kapandı: window|FATAL|üst üste|hama-comp: (ekran|çizici yeniden)|assert|beklenmedik' | tail -n 7 | cut -c1-170)
+  CEKIRDEK=$(journalctl -k -b --since "-3min" --no-pager -o cat 2>/dev/null | grep -iE 'segfault|gpu hang|ring .* timeout|flip_done|nouveau.*(fifo|fault|timeout)|radeon.*(lockup|stalled)|amdgpu.*reset|out of memory|oom-kill|traps:' | tail -n 5 | cut -c1-170)
+  { echo "$(date '+%d.%m.%Y %H:%M') · Hama OS $VER"
+    echo "Masaüstü kapanıp yeniden açıldı ($CAGE kod $RC, $RAN sn çalıştı, güvenli mod $SLEVEL)."
+    [ -n "$SEBEP" ] && echo "$SEBEP"; [ -n "$CEKIRDEK" ] && echo "$CEKIRDEK"; } > "$HOME/.cache/hama-son-cokme"
+  # Ekran kartı ya da ekran sunucusu yüzündense bir sonraki açılış bir basamak daha güvenli olur
+  # (kabuk kendi yeniden açıldıysa basamağı zaten artırmıştır)
+  if [ ! -e "$AGAIN" ] && [ "$SLEVEL" -lt 2 ] && { { [ "$RC" -ge 128 ] && [ "$RC" != 137 ]; } || printf '%s' "$SEBEP$CEKIRDEK" | grep -qiE 'süreç kapandı: GPU|GPU process|çizici yeniden kurulamadı|gpu hang|ring .* timeout|nouveau|radeon|amdgpu'; }; then
+    mkdir -p "$(dirname "$SAFE")"; echo "$(cat "$HAMA_DIR/electron/version" 2>/dev/null) $((SLEVEL + 1)) $(date -u +%Y-%m-%dT%H:%M:%SZ) oturum-kapandi" > "$SAFE"
+  fi
+fi
+rm -f "$CLEAN"
 [ -n "$WD" ] && kill "$WD" 2>/dev/null
 
 # Kilit ekranından başka kullanıcıya geçildi: masaüstü bilerek kapandı (çökme sayılmaz).

@@ -190,6 +190,62 @@ cleanup_primary_client(pid_t pid)
 	return 0;
 }
 
+/* Hama: ekran kartı takılıp sürücü onu sıfırlarsa (GPU reset) eldeki GL bağlamı ölür ve ekran bir daha çizilmez.
+ * Çizici ve ayırıcı baştan kurulur, bütün ekranlar yeniden çizilir; açık uygulamalar yaşamaya devam eder.
+ * Kurulamazsa oturum kapanır, hama-session onu yeniden açar. Haber, eski çizici çalışırken gelir; bu yüzden değişim
+ * olay döngüsünün sonuna bırakılır (yoksa çizici kendi işinin ortasında yok edilirdi). */
+static void
+renderer_recreate(void *data)
+{
+	struct cg_server *server = data;
+	server->renderer_idle = NULL;
+	fprintf(stderr, "hama-comp: ekran kartı sıfırlandı, çizici yeniden kuruluyor\n");
+	struct wlr_renderer *renderer = wlr_renderer_autocreate(server->backend);
+	struct wlr_allocator *allocator = renderer ? wlr_allocator_autocreate(server->backend, renderer) : NULL;
+	if (!allocator) {
+		fprintf(stderr, "hama-comp: çizici yeniden kurulamadı, oturum kapanıyor\n");
+		if (renderer) {
+			wlr_renderer_destroy(renderer);
+		}
+		wl_display_terminate(server->wl_display);
+		return;
+	}
+
+	struct wlr_renderer *old_renderer = server->renderer;
+	struct wlr_allocator *old_allocator = server->allocator;
+	server->renderer = renderer;
+	server->allocator = allocator;
+	wl_list_remove(&server->renderer_lost.link);
+	wl_signal_add(&renderer->events.lost, &server->renderer_lost);
+	wlr_compositor_set_renderer(server->compositor, renderer);
+
+	struct cg_output *output;
+	wl_list_for_each (output, &server->outputs, link) {
+		if (!wlr_output_init_render(output->wlr_output, allocator, renderer)) {
+			fprintf(stderr, "hama-comp: %s yeni çiziciyle açılamadı\n", output->wlr_output->name);
+			continue;
+		}
+		if (output->scene_output) {
+			wlr_damage_ring_add_whole(&output->scene_output->damage_ring);
+		}
+		wlr_output_schedule_frame(output->wlr_output);
+	}
+	wlr_allocator_destroy(old_allocator);
+	wlr_renderer_destroy(old_renderer);
+	/* Eski görüntüler kartla birlikte gitti: pencereler baştan çizsin, yoksa duran sayfa siyah kalır */
+	hama_anim_emit("! yenile\n");
+}
+
+static void
+handle_renderer_lost(struct wl_listener *listener, void *data)
+{
+	struct cg_server *server = wl_container_of(listener, server, renderer_lost);
+	if (!server->renderer_idle) {
+		server->renderer_idle =
+			wl_event_loop_add_idle(wl_display_get_event_loop(server->wl_display), renderer_recreate, server);
+	}
+}
+
 static bool
 drop_permissions(void)
 {
@@ -535,6 +591,9 @@ main(int argc, char *argv[])
 		goto end;
 	}
 
+	server.renderer_lost.notify = handle_renderer_lost;
+	wl_signal_add(&server.renderer->events.lost, &server.renderer_lost);
+
 	if (!wlr_subcompositor_create(server.wl_display)) {
 		wlr_log(WLR_ERROR, "Unable to create the wlroots subcompositor");
 		ret = 1;
@@ -768,6 +827,9 @@ end:
 	   with a proper wl_display. */
 	wl_display_destroy(server.wl_display);
 	wlr_scene_node_destroy(&server.scene->tree.node);
+	if (server.renderer_lost.notify) {
+		wl_list_remove(&server.renderer_lost.link);
+	}
 	wlr_allocator_destroy(server.allocator);
 	wlr_renderer_destroy(server.renderer);
 	return ret;
