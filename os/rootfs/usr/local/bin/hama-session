@@ -65,6 +65,14 @@ VER=$(cat "$HAMA_DIR/VERSION" 2>/dev/null)
 # Kullanıcı klasörleri (Belgeler, İndirilenler...) dile göre oluşturulur; ses servisleri hazır olsun
 xdg-user-dirs-update 2>/dev/null
 systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null
+# Güncelleme ses ayarlarını değiştirdiyse servisler yeniden başlar (arayüz yeniden açılınca kendiliğinden kapanmazlar)
+SESD="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hama-ses"
+SES=$(cat /etc/systemd/user/pipewire*.d/hama-ses.conf /etc/systemd/user/wireplumber.service.d/hama-ses.conf /etc/pipewire/*.d/*hama* /etc/wireplumber/*.d/*hama* 2>/dev/null | cksum)
+PW=$(pgrep -u "$(id -u)" -x pipewire | head -n 1)
+if [ -e "$SESD" ]; then [ "$(cat "$SESD")" = "$SES" ]; else [ -z "$PW" ] || grep -q '^Max realtime priority *20 ' "/proc/$PW/limits"; fi || {
+  systemctl --user daemon-reload; timeout 15 systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service
+} 2>/dev/null
+echo "$SES" > "$SESD" 2>/dev/null
 
 # Touchpad ve fare ayarları (Ayarlar > Fare ve touchpad): cage'e küçük bir kütüphane yüklenir
 INPUT_SO=/usr/local/lib/hama/libhama-input.so

@@ -134,6 +134,11 @@ systemctl daemon-reload
 systemctl disable hama-input-fix.service >/dev/null 2>&1 || true
 rm -f /etc/systemd/system/hama-input-fix.service /etc/systemd/system/multi-user.target.wants/hama-input-fix.service /usr/local/sbin/hama-input-fix /usr/lib/systemd/system-sleep/hama-input /etc/libinput/local-overrides.quirks /etc/modprobe.d/hama-input.conf
 systemctl daemon-reload
+# Ses servislerinin öncelik sınırı (user@.service.d/hama-ses.conf) açık oturumlara da verilir: yoksa ses ayarları
+# ancak bilgisayar kapanıp açılınca geçerli oluyordu. Servisleri hama-session yeniden başlatır.
+for p in $(pgrep -x systemd); do
+  tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q -- '--user' && { prlimit --pid "$p" --rtprio=0:20 --nice=0:31 || true; }
+done
 # Yeni sürümün istediği sistem paketleri (yazdırma vb.). İnternet sorunu güncellemeyi durdurmaz;
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
 [ -f "$W/x/os/packages-extra.txt" ] && install -m 644 "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt"

@@ -98,7 +98,7 @@ body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
 #tv.serit{--w:0;--sel:var(--ps);--sh:15.8;--en:15.4;color:var(--pi);background:#C9DBE6}
 #tv.serit .htv-side,#tv.serit .htv-bg,#tv.serit .htv-lab{display:none}
 #tv.serit .htv-ph{display:block;position:absolute;inset:0}.htv-ph i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s linear}.htv-ph i.on{opacity:1}
-#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--pan);transition:transform .4s cubic-bezier(.16,1,.3,1)}
+#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--pan);transition:transform .36s cubic-bezier(.22,1,.36,1)}
 #tv.serit .htv-rows{display:inline-block;vertical-align:top;padding:calc(1*var(--u)) calc(1.8*var(--u)) 0}
 #tv.serit .htv-g{display:flex;gap:calc(.6*var(--u))}
 #tv.serit .htv-t{width:calc(17*var(--u));height:calc(13.8*var(--u));padding:calc(.8*var(--u)) 0 0;box-sizing:border-box;justify-content:flex-start;flex:none;gap:calc(.7*var(--u))}#tv.serit .htv-t:not(.box) .ic{width:calc(15.4*var(--u));height:calc(8.7*var(--u));border-radius:calc(.3*var(--u));overflow:hidden}
@@ -113,7 +113,7 @@ body.tvserit:not([data-theme=acik]) .htv-yuz::after{content:"";position:absolute
 #tv.serit .htv-t .run{background:var(--pi);bottom:0;height:calc(.3*var(--u))}
 #tv.serit .htv-foot{display:none}
 /* Barın en sağı: hep duran "..." düğmesi, altında saat */
-.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--pan);transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--pan);transition:transform .36s cubic-bezier(.22,1,.36,1)}
 .htv-end::before{content:"";position:absolute;left:0;top:calc(2.6*var(--u));bottom:calc(2.6*var(--u));width:1px;background:var(--pl)}
 #tv .htv-dots{position:absolute;left:calc(1.2*var(--u));top:calc(1*var(--u));width:calc(13*var(--u));height:calc(13.8*var(--u));padding:calc(.8*var(--u)) 0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:calc(.7*var(--u));border-radius:calc(.3*var(--u));outline:none}#tv .htv-dots.f{background:var(--ps)}
 .htv-dots b{width:calc(10.4*var(--u));height:calc(8.7*var(--u));border-radius:calc(.3*var(--u));background:var(--pl);display:flex;align-items:center;justify-content:center;gap:calc(.75*var(--u))}.htv-dots.f b{background:var(--pan)}.htv-dots b i{width:calc(.95*var(--u));height:calc(.95*var(--u));border-radius:50%;background:var(--pi)}
@@ -133,7 +133,9 @@ body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:
 .htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.3*var(--u));background:rgba(20,26,30,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
 #tv.serit.tam .htv-tv{top:0;left:0;width:100%;height:100%;border-radius:0;scale:1;z-index:3}
 /* Hızlı menü: barın üstünde açılan yeni alan. Her küme bir satırdır */
-body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);overflow:hidden;transition:visibility 0s .36s,bottom .4s cubic-bezier(.16,1,.3,1)}body.tvserit #tvs.on{transition:bottom .4s cubic-bezier(.16,1,.3,1)}body.tvserit #tvs .dim{background:rgba(16,24,30,.3);transition:opacity .36s cubic-bezier(.22,1,.36,1)}body.tvserit #tvs.on .dim{transition-duration:.52s}
+/* Uygulama öndeyken bar ve menü birlikte gelir: ikisi de aynı süre ve eğriyle, menü barın üst kenarından çıkar (kayma: edge) */
+#tv.serit.acik :is(.htv-main,.htv-end){transition-duration:.52s}
+body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);clip-path:inset(-50vh 0 0 0);transition:visibility 0s .36s}body.tvserit #tvs.on{transition:none}body.tvserit #tvs .dim{top:-50vh;background:rgba(16,24,30,.3);transition:opacity .36s cubic-bezier(.22,1,.36,1)}body.tvserit #tvs.on .dim{transition-duration:.52s}
 body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--pan);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(101%);transition:transform .36s cubic-bezier(.22,1,.36,1);will-change:transform}body.tvserit #tvs.on .pan{transform:none;transition-duration:.52s}
 /* Menü açılınca arkadaki görüntü de panelle birlikte biraz yukarı itilir */
 #tv.serit :is(.htv-ph,.htv-tv){translate:0 0;transition-property:scale,width,height,top,left,translate}#tv.serit .htv-ph{transition:translate .52s cubic-bezier(.22,1,.36,1);bottom:calc(-3*var(--u))}#tv.serit .htv-tv{transition-duration:.26s,.42s,.42s,.42s,.42s,.52s;transition-timing-function:cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.22,1,.36,1)}body.tvmen #tv.serit:not(.cek,.tam) :is(.htv-ph,.htv-tv){translate:0 calc(-3*var(--u))}
@@ -491,7 +493,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     }
     TV.photo = () => { st.tvPh = ((st.tvPh || 0) + 1) % PHOTOS.length; S.save(); phTry = 0; photo(); };
     // Barın üstünde açılan her şey (soru, hata, ses, bildirim, hızlı menü) --sb yüksekliğinden başlar: bar görünürken barın boyu, değilken 0
-    const edge = () => { const h = lv() && TV.on && !S.locked() && (dock || (!S.front() && !full)) && !document.querySelector('#welcome.show') ? main.offsetHeight : 0; document.body.style.setProperty('--sb', h + 'px'); };
+    let sbH = -1; const edge = () => { const h = lv() && TV.on && !S.locked() && (dock || (!S.front() && !full)) && !document.querySelector('#welcome.show') ? main.offsetHeight : 0, d = h - sbH; if (!d) return; sbH = h; document.body.style.setProperty('--sb', h + 'px');
+      if (lv() && !noanim()) side.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: d > 0 ? 520 : 360, easing: 'cubic-bezier(.22,1,.36,1)' }); };
     // Site tam ekrandayken üstünde yalnızca "popover" katmanı görünür
     const lift = (e, v) => { if (!e) return; try { if (v && document.fullscreenElement) { if (!e.matches(':popover-open')) { e.popover = 'manual'; e.showPopover(); } } else if (e.hasAttribute('popover')) { if (e.matches(':popover-open')) e.hidePopover(); e.removeAttribute('popover'); } } catch { /* katman kapanmış */ } };
     { const mo = new MutationObserver((L) => { for (const x of L) if (/\b(show|open)\b/.test(x.target.className)) { edge(); if (x.target.id === 'osd') { lift(x.target, true); if (lv()) S.mute(); } else if (x.target.id === 'modal') fullOut(); } else if (x.target.id === 'osd') lift(x.target, false); }); for (const q of ['#modal', '#hint', '#osd', '#toast']) { const e = document.querySelector(q); if (e) mo.observe(e, { attributes: true, attributeFilter: ['class'] }); } }
@@ -505,7 +508,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     let dockT = 0;
     function dock_(v, now) {
       if (dock === v) return; drop(true); dock = v; clearTimeout(dockT); const f = S.front();
-      if (v) { ptrOff(); const T = f && tileOf(f); if (T) { row = T.r; idx[sec][row] = T.n; } zone = 'grid'; root.classList.toggle('cek', !!f); if (document.fullscreenElement) { dlg.append(root, side); dlg.showModal(); dlg.focus(); } marks(); lay(true); void main.offsetWidth; root.classList.add('acik'); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
+      if (v) { ptrOff(); const T = f && tileOf(f); if (T) { row = T.r; idx[sec][row] = T.n; } zone = 'grid'; root.classList.toggle('cek', !!f); if (document.fullscreenElement) { dlg.append(root, side); dlg.showModal(); dlg.focus(); } marks(); lay(true); const B = [main, $('.htv-end')]; for (const e of B) e.style.transition = 'none'; void main.offsetWidth; for (const e of B) e.style.transition = ''; root.classList.add('acik'); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
       else { root.classList.remove('acik'); const end = () => { root.classList.remove('cek'); if (dlg.open) { dlg.close(); S.desk.append(root, side); if (S.front() === f && f && !now) S.focusInto(f); } }; if (now || noanim()) end(); else dockT = setTimeout(end, 400); if (full && !f) zone = 'tv'; else zone = 'grid'; lay(true, true); if (f && !now) S.focusInto(f); }
       edge(); cen();
     }

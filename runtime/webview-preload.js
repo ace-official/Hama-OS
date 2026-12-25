@@ -36,6 +36,19 @@ const shim = `(() => {
 if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(shim) });
 else webFrame.executeJavaScript(shim);
 
+// YouTube: ekran kartının çözemediği video biçimleri gizlenir (main.js, vidHw). Ses biçimlerine dokunulmaz.
+if (/(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname)) {
+  let no = []; try { no = ipcRenderer.sendSync('hama:vid-no') || []; } catch { /* yoksay */ }
+  const RX = { vp9: 'vp0?9', av1: 'av01' }, rx = no.map((k) => RX[k]).filter(Boolean).join('|');
+  const vid = `(() => {
+    const no = (t) => /^\\s*video\\//i.test(t) && /${rx}/i.test(t);
+    for (const C of [window.MediaSource, window.ManagedMediaSource]) { if (!C) continue; const f = C.isTypeSupported; C.isTypeSupported = function isTypeSupported(t) { return no(String(t)) ? false : f.call(C, t); }; }
+    const P = window.MediaCapabilities && MediaCapabilities.prototype, d = P && P.decodingInfo;
+    if (d) P.decodingInfo = function decodingInfo(c) { return c && c.video && no(String(c.video.contentType)) ? Promise.resolve({ supported: false, smooth: false, powerEfficient: false, keySystemAccess: null }) : d.call(this, c); };
+  })()`;
+  if (rx) { if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: new Function(vid) }); else webFrame.executeJavaScript(vid); }
+}
+
 // AceTalk ile derin entegrasyon (yalnızca AceTalk web uygulamasında; ana süreç adresi denetler).
 // AceTalk mesaj ve aramalarını window.HamaOS.notify ile kabuğa verir; kabuk kendi kartlarını gösterir ve
 // kullanıcının cevabını (yaz, aç, kapat) HamaOS.onAction ile geri yollar. Başka hiçbir yetki yoktur.

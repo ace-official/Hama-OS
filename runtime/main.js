@@ -152,6 +152,7 @@ function createWindow() {
   win.once('ready-to-show', () => { started = true; win.show(); });
   win.loadFile(SHELL);
 
+  win.webContents.on('did-finish-load', () => setTimeout(vidProbe, 1500));
   // Test için: HAMA_SNAPSHOT=/yol/ekran.png  -> açılıştan 4 sn sonra ekran görüntüsü alıp kapanır.
   if (process.env.HAMA_SNAPSHOT) {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -1125,6 +1126,14 @@ const AT_ORIGINS = new Set(['https://acetalk.app', ...(DEV && process.env.HAMA_A
 const isAceTalk = (wc) => { try { return !!wc && !browserTabs.has(wc.id) && AT_ORIGINS.has(originOf(wc.getURL())); } catch { return false; } };
 const AT_KOPRU = false; // entegrasyon şimdilik kapalı (index.html'deki ATK ile birlikte açılır)
 ipcMain.on('hama:at-ok', (e) => { e.returnValue = AT_KOPRU && isAceTalk(e.sender); });
+// YouTube en iyi sıkıştıran biçimi (AV1, VP9) seçer. Ekran kartı onu çözemiyorsa iş işlemciye kalır; eski bilgisayarlarda
+// işlemci dolunca görüntü donuyor, ses kesiliyordu. Kartın çözemediği biçimler YouTube'a söylenmez, H.264 gelir.
+const vidHw = { vp9: false, av1: false }, FAST = require('os').cpus().length >= 8;
+async function vidProbe() {
+  const r = win && !win.isDestroyed() && await win.webContents.executeJavaScript(`Promise.all(['video/webm; codecs="vp09.00.41.08"','video/mp4; codecs="av01.0.09M.08"'].map((t)=>navigator.mediaCapabilities.decodingInfo({type:'media-source',video:{contentType:t,width:1920,height:1080,bitrate:6e6,framerate:30}}).then((i)=>i.powerEfficient,()=>false)))`).catch(() => null);
+  if (r) { vidHw.vp9 = r[0] === true; vidHw.av1 = r[1] === true; }
+}
+ipcMain.on('hama:vid-no', (e) => { e.returnValue = FAST ? [] : ['vp9', 'av1'].filter((k) => !vidHw[k]); });
 // Sayfanın Notification API'si (webview-preload) izni buradan sorar
 ipcMain.on('hama:notif-perm', (e) => {
   const wc = e.sender;
