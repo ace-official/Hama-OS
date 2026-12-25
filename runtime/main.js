@@ -214,6 +214,11 @@ app.on('web-contents-created', (_e, wc) => {
     // Sayfanın içine tıklanmışken de Hama ve tarayıcı kısayolları çalışsın (tuşlar normalde siteye gider)
     wc.on('before-input-event', (e, i) => {
       if (!win || (i.type !== 'keyDown' && i.type !== 'keyUp')) return;
+      // Kilit ekranı açıkken klavye bir sitede kaldıysa tuş siteye gitmez, kabuğa döner ve kilidi açar
+      if (shellLocked && hostOf(wc) === win.webContents) {
+        e.preventDefault(); if (i.type !== 'keyDown' || i.isAutoRepeat) return; win.webContents.focus();
+        for (const type of ['keyDown', 'keyUp']) win.webContents.sendInputEvent({ type, keyCode: 'Escape' }); return;
+      }
       const k = i.key, lower = k.length === 1 ? k.toLowerCase() : k;
       const hama = i.meta || k === 'Meta' || (i.alt && (k === 'F4' || k === 'Tab')) || k === 'F11' || k === 'PrintScreen';
       const browser = browserTabs.has(wc.id) && i.type === 'keyDown' && (
@@ -568,6 +573,7 @@ ipcMain.on('hama:nav-click', (e, x, y) => {
 });
 // Kendi kumanda desteği olan sayfa (YouTube TV): tuş sayfaya gerçek tuş olarak gider
 ipcMain.on('hama:nav-key', (e, k) => { const wc = e.sender; if (wc.isDestroyed() || wc.getType() !== 'webview' || !PAD_KEYS.has(k)) return; for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: k }); });
+let shellLocked = false; ipcMain.on('hama:lockState', (e, v) => { if (win && e.sender === win.webContents) shellLocked = v === true; });
 ipcMain.on('hama:guest-down', (e) => { const hw = hostOf(e.sender); if (hw && hw !== e.sender) hw.send('hama:guest-down'); });
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });

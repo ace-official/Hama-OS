@@ -4674,6 +4674,15 @@ function selectLockUser(u){lockSel=u&&!u.me?u:null;$('#perr').textContent='';$('
   if(lockSel){$('#lAv').textContent=uInit(u);$('#lAv').style.cssText=avStyleOf(u.color);$('#lAv')._cs=undefined;$('#lName').textContent=u.name}else applyUser();
   $('#lNote').textContent=lockSel?'Geçince açık uygulamalar kapanır':'';$('#lFp').hidden=!!lockSel||!fpReady();lockMode();lockUsers();if(locked()&&lock.classList.contains('auth'))(lockNoPw()?$('#lGo'):$('#pw')).focus()}
 $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]');if(!b)return;const u=(st.users||[]).find(x=>x.user===b.dataset.luser);if(u){toAuth();selectLockUser(u)}});
+// Kilitliyken tuşlar hep kilit ekranınındır. Açık bir site (webview) klavyeyi elinde tutarsa hiçbir tuş kilidi açmıyor, ekran donmuş
+// gibi duruyordu. Odak kilide alınır, arkadaki bir sayfa geri kapmaya kalkarsa yine alınır; kilit açılınca eski yerine döner.
+let lockBack=null;lock.tabIndex=-1;lock.style.outline='none';
+function lockFocus(){if(!locked())return;const a=document.activeElement;if(a&&lock.contains(a))return;if(a&&a!==document.body){lockBack=a;a.blur()}
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});(lock.classList.contains('auth')?lockNoPw()?$('#lGo'):$('#pw'):lock).focus({preventScroll:true})}
+new MutationObserver(()=>{const v=locked();if(H&&H.lockState)H.lockState(v);if(v)return lockFocus();const b=lockBack;lockBack=null;
+  if(b&&b.isConnected&&b.offsetWidth&&!b.closest('.win.min')&&(document.activeElement===document.body||document.activeElement===lock))b.focus()}).observe(lock,{attributes:true,attributeFilter:['class']});
+document.addEventListener('focusin',e=>{if(locked()&&!lock.contains(e.target)&&!$('#modal').contains(e.target)&&!$('#welcome').classList.contains('show'))setTimeout(lockFocus)},true);
+if(H&&H.lockState)H.lockState(locked());
 function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
 async function unlock(){
   if(lockNoPw()){if(lockSel){const r=await H.switchUser(lockSel.user,'').catch(()=>({error:'fail'}));if(r&&r.ok){boot('Oturum açılıyor...');return}$('#perr').textContent='Misafir oturumu açılamadı';return}

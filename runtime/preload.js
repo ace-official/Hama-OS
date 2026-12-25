@@ -71,6 +71,7 @@ contextBridge.exposeInMainWorld('hama', {
   onMic: (cb) => sub('hama:mic', (_e, m) => cb(m)),
   onGuestFocus: (cb) => sub('hama:guest-focus', (_e, id) => cb(id)),
   onDock: (cb) => sub('hama:dock', (_e, id) => cb(id)),
+  lockState: (v) => ipcRenderer.send('hama:lockState', !!v),
   onGuestKey: (cb) => sub('hama:guest-key', (_e, id, k) => cb(id, k)),
   onGuestCtx: (cb) => sub('hama:guest-ctx', (_e, id, p) => cb(id, p)),
   onPopup: (cb) => {

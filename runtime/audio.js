@@ -4,6 +4,7 @@
 //   (WirePlumber, bir kere varsayılan seçilince yeni aygıtlara geçmiyor.)
 // - Varsayılan çıkış "yok"a (Dummy Output) düşerse gerçek bir çıkışa geri alınır.
 // - Bluetooth hoparlör/kulaklık düşük kaliteli telefon modunda (HFP) bağlanırsa müzik moduna (A2DP) alınır.
+// - Bağlanan bir telefon ya da bilgisayar hoparlör sayılmaz: televizyonun sesi ona gitmez.
 const { execFile, spawn } = require('child_process');
 
 const pactl = (args, timeout = 5000) => new Promise((resolve) => {
@@ -67,8 +68,10 @@ async function outputs() {
 }
 
 // Bluetooth: yeni bağlanan kulaklığı müzik moduna (A2DP) al; kapalı kalmış kartları aç.
-// Bağlıyken bir uygulama mikrofonu açınca WirePlumber arama moduna geçer ve iş bitince geri döner;
-// onu her seferinde zorla A2DP'ye çevirmek sesi kesip bağlantıyı yeniden kurduruyordu.
+// Bağlıyken kip değişirse karışılmaz: her seferinde zorla A2DP'ye çevirmek sesi kesip bağlantıyı yeniden kurduruyordu.
+// Karşı taraf telefon ya da bilgisayarsa (bize ses gönderen, "audio-gateway") kipine hiç dokunulmaz.
+const mac = (n) => (String(n).match(/([0-9A-F]{2}_){5}[0-9A-F]{2}/i) || [''])[0].toUpperCase();
+const isPeer = (c) => /^bluez_card/.test(c.name) && (!!(c.profiles || {})['audio-gateway'] || (c.properties || {})['device.form_factor'] === 'phone');
 const btSeen = new Set();
 async function fixCards() {
   const cards = await list('cards');
@@ -78,7 +81,7 @@ async function fixCards() {
   for (const c of cards) {
     const prof = Object.entries(c.profiles || {}).map(([name, p]) => ({ name, ...p })).filter((p) => p.available !== false && p.sinks > 0);
     if (!prof.length) continue;
-    const bt = /^bluez_card/.test(c.name);
+    const bt = /^bluez_card/.test(c.name); if (isPeer(c)) continue;
     const act = c.active_profile || 'off';
     const best = (bt ? prof.filter((p) => /a2dp/.test(p.name)) : []).concat(prof).sort((a, b) => (bt && /a2dp/.test(b.name)) - (bt && /a2dp/.test(a.name)) || b.priority - a.priority)[0];
     if (!best) continue;
@@ -106,7 +109,9 @@ async function check() {
     let target = null, reason = '';
     if (!first) {
       // Yeni bağlanan aygıt (HDMI hariç: ekran takınca ses kendiliğinden oraya gitmesin)
-      const fresh = real.filter((s) => !prev[s.name] && !isHdmi(s)).sort((a, b) => RANK[kind(b)] - RANK[kind(a)]);
+      let fresh = real.filter((s) => !prev[s.name] && !isHdmi(s));
+      if (fresh.some(isBt)) { const peers = new Set(((await list('cards')) || []).filter(isPeer).map((c) => mac(c.name))); fresh = fresh.filter((s) => !isBt(s) || !peers.has(mac(s.name))); }
+      fresh.sort((a, b) => RANK[kind(b)] - RANK[kind(a)]);
       if (fresh.length) { target = { sink: fresh[0].name, port: '' }; reason = 'new'; }
       // Kulaklık takıldı (aynı ses kartında bir giriş "takılı" oldu)
       if (!target) {

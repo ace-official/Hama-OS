@@ -133,6 +133,17 @@ function list() {
   return r.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || (/^phone/.test(b.icon) - /^phone/.test(a.icon)) || a.name.localeCompare(b.name));
 }
 const state = () => { const A = adapter(); return { list: list(), live, me: A ? A.Alias || A.Name || '' : '', visible: !!(A && A.Discoverable), none: !A }; };
+// Aygıt aramak Bluetooth'un tek antenini meşgul eder: kulaklıkta ya da telefondan gelen seste kesinti duyulur.
+// Sesli bir aygıt bağlıysa sayfa açılınca kısa süre aranır, bağlanınca arama hemen biter; aygıt ayrılınca sürer.
+const SCAN = 12000; let scanT = 0, scanning = false;
+const talks = () => { const A = adapter(); return !!A && [...objs.values()].some((o) => o[DEV] && o[DEV].Connected && o[DEV].Adapter === A.path && /^(audio|phone|computer)/.test(o[DEV].Icon || '')); };
+async function scan(on) {
+  const A = adapter(); clearTimeout(scanT); scanT = 0; if (!A) { scanning = false; return; }
+  if (on && live && talks()) { scanT = setTimeout(() => scan(false).catch(() => {}), SCAN); scanT.unref(); }
+  if (on === scanning) return; scanning = on;
+  if (on) { await quiet(bz(A.path, ADP, 'SetDiscoveryFilter', 'a{sv}', [{ Transport: ['s', 'auto'] }])); await quiet(bz(A.path, ADP, 'StartDiscovery')); }
+  else await quiet(bz(A.path, ADP, 'StopDiscovery'));
+}
 function changed() { if (evT) return; evT = setTimeout(() => { evT = 0; emit({ type: 'list', ...state() }); }, 400); }
 const nameOf = (p) => { const d = (objs.get(p) || {})[DEV] || {}; return d.Alias || d.Name || d.Address || ''; };
 async function trust(p) { try { await setProp(p, DEV, 'Trusted', 'b', true); } catch { /* aygıt gitmiş olabilir */ } }
@@ -144,11 +155,12 @@ onSignal = (path, iface, member, a) => {
     const o = objs.get(path); if (!o || !o[a[0]]) return; Object.assign(o[a[0]], a[1]); for (const k of a[2] || []) delete o[a[0]][k];
     // Telefon eşleşmeyi kendisi başlattıysa da güvenilir olsun: sonra sormadan bağlanabilsin
     if (live && a[0] === DEV && a[1].Paired === true) trust(path);
+    if (live && a[0] === DEV && a[1].Connected !== undefined) { const t = talks(); if (t && a[1].Connected) scan(false).catch(() => {}); else if (!t) scan(true).catch(() => {}); }
   } else if (iface === 'org.freedesktop.DBus' && member === 'NameOwnerChanged' && a[0] === 'org.bluez') { objs.clear(); if (a[2]) load().then(() => { if (live) begin(); }).catch(() => {}); }
   else return;
   changed();
 };
-onGone = () => { objs.clear(); watching = false; if (ask) ask.end(false); };
+onGone = () => { objs.clear(); watching = false; scanning = false; clearTimeout(scanT); if (ask) ask.end(false); };
 
 // Eşleşme aracısı: soruları ekrana taşır
 function question(q) {
@@ -186,12 +198,12 @@ async function begin() {
   await quiet(setProp(A.path, ADP, 'Pairable', 'b', true));
   // Süre sınırı: uygulama çökse bile bilgisayar en çok 3 dakika görünür kalır; sayfa açıkken yenilenir
   await quiet(setProp(A.path, ADP, 'DiscoverableTimeout', 'u', 180)); await quiet(setProp(A.path, ADP, 'Discoverable', 'b', true));
-  await quiet(bz(A.path, ADP, 'SetDiscoveryFilter', 'a{sv}', [{ Transport: ['s', 'auto'] }])); await quiet(bz(A.path, ADP, 'StartDiscovery'));
+  scanning = false; await scan(true);
   if (!live) return end();
 }
 async function end() {
   const A = adapter(); if (!A || !sock) return; if (ask) ask.end(false);
-  await quiet(bz(A.path, ADP, 'StopDiscovery')); await quiet(setProp(A.path, ADP, 'Discoverable', 'b', false)); await quiet(bz('/org/bluez', 'org.bluez.AgentManager1', 'UnregisterAgent', 'o', [AGENT]));
+  await scan(false); await quiet(setProp(A.path, ADP, 'Discoverable', 'b', false)); await quiet(bz('/org/bluez', 'org.bluez.AgentManager1', 'UnregisterAgent', 'o', [AGENT]));
 }
 let turn = Promise.resolve();
 const session = (on) => (turn = turn.then(() => sessionDo(on), () => sessionDo(on)));
