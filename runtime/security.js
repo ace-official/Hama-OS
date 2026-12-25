@@ -93,17 +93,9 @@ async function quarantine(file, threat) {
     await pipeline(fs.createReadStream(file), xor(), fs.createWriteStream(q, { mode: 0o600, flags: 'wx' }));
     await fsp.writeFile(meta, JSON.stringify({ name: path.basename(file), path: file, threat, size: st.size, at: Date.now() }), { mode: 0o600 });
   } catch { await fsp.rm(q, { force: true }); await fsp.rm(meta, { force: true }); return { error: 'fail' }; }
-  try { await unlinkFile(file); } catch { await fsp.rm(q, { force: true }); await fsp.rm(meta, { force: true }); return { error: 'perm' }; }
+  try { await fsp.unlink(file); } catch { await fsp.rm(q, { force: true }); await fsp.rm(meta, { force: true }); return { error: 'perm' }; }
   if (file.startsWith('/media/')) spawn('sync', [], { stdio: 'ignore' }).on('error', () => {});
   return { ok: true, id };
-}
-// Sil. Kullanıcının kendi klasörü yazmaya kapalıysa (salt okunur kopyalanmış klasör) izin silme süresince açılır.
-async function unlinkFile(file) {
-  try { await fsp.unlink(file); return; } catch (e) { if (e.code !== 'EACCES' && e.code !== 'EPERM') throw e; }
-  const dir = path.dirname(file), st = await fsp.lstat(dir);
-  if (!st.isDirectory() || st.uid !== process.getuid() || (st.mode & 0o300) === 0o300) throw new Error('perm');
-  await fsp.chmod(dir, (st.mode & 0o7777) | 0o700);
-  try { await fsp.unlink(file); } finally { await fsp.chmod(dir, st.mode & 0o7777).catch(() => {}); }
 }
 // Geri yükle: eski yerine (aynı adda dosya varsa "ad (2).uzantı"); klasör yoksa İndirilenler'e
 async function restore(id) {
@@ -145,8 +137,6 @@ function runClam(job, extra) {
     job.proc = p;
     // Bellek yetmezse önce tarama kapansın, masaüstü değil
     try { fs.writeFileSync(`/proc/${p.pid}/oom_score_adj`, '1000'); } catch { /* */ }
-    // Türkçe harf iki bayttır ve iki okumanın arasında bölünebilir; bölünürse yol bozulur, dosya "yok" sanılıp yerinde kalırdı
-    p.stdout.setEncoding('utf8');
     let buf = '', err = '';
     p.stdout.on('data', (d) => {
       buf += d; const lines = buf.split('\n'); buf = lines.pop();
@@ -179,21 +169,10 @@ const pub = (j) => j && { kind: j.kind, files: j.files, total: j.total, current:
 // Bulunanlar: daha önce kullanıcının geri yüklediği (güvendiği) dosya değilse karantinaya
 // Karantinaya alınamayan (yer yok, yazma izni yok) bulunanlar: kullanıcı "Sil" diyebilir. Sadece bunlar silinir.
 const leftover = new Set();
-let lastRes = null; // son sonuç: pencere sonradan açılınca da görünür
 async function removeFile(file) {
   if (!leftover.has(file)) return { error: 'invalid' };
-  try { await unlinkFile(file); } catch (e) {
-    if (e.code !== 'ENOENT') {
-      // Dosya ya da klasör başkasının (yönetici yetkisiyle oluşmuş): son 5 dakikada şifre girildiyse root siler
-      if (e.code === 'EROFS') return { error: 'ro' };
-      if (!sys.isLive() && !sys.authState().ok) return { error: 'auth' };
-      const r = await sys.rootRequest('security', ['rm', 'off', Buffer.from(file).toString('base64')]);
-      if (!r.ok) return { error: r.error === 'auth' || r.error === 'denied' ? r.error : 'perm' };
-    }
-  }
-  if (fs.existsSync(file)) return { error: 'perm' };
-  leftover.delete(file); if (lastRes) lastRes.items = lastRes.items.filter((i) => i.file !== file);
-  return { ok: true };
+  try { await fsp.unlink(file); } catch (e) { if (e.code !== 'ENOENT') return { error: 'perm' }; }
+  leftover.delete(file); return { ok: true };
 }
 async function handleFound(found) {
   const allow = new Set(readState().allow || []);
@@ -245,7 +224,7 @@ async function scan(kind, target) {
     const s = readState();
     if (!error) { s.last = { kind, at: res.at, files: res.files, threats: items.length, stopped: job.stopped }; if (!job.stopped && kind !== 'folder' && kind !== 'usb') s.lastFull = kind === 'full' ? res.at : s.lastFull; }
     writeState(s);
-    cur = null; lastRes = res;
+    cur = null;
     emit({ type: 'done', result: res });
   })();
   return { ok: true };
@@ -288,10 +267,7 @@ async function flush() {
     await runClam(job, ['--file-list=' + list]);
     const items = await handleFound(job.found);
     const bad = items.filter((x) => x.state !== 'allowed');
-    if (bad.length) {
-      if (bad.some((x) => x.state === 'left')) lastRes = { kind: 'auto', files: job.files, items: bad, at: Date.now(), secs: 1, stopped: false, error: '' };
-      emit({ type: 'threat', items: bad });
-    }
+    if (bad.length) emit({ type: 'threat', items: bad });
   } finally { fs.rmSync(list, { force: true }); auto = null; }
 }
 function watchStart(dir) {
@@ -310,7 +286,7 @@ function watchStop() { if (watcher) try { watcher.close(); } catch { /* */ } wat
 // ---------------- Durum ve ayarlar ----------------
 function status() {
   const s = readState();
-  return { installed: !!clamBin(), defs: defs(), realtime: realtimeOn(), firewall: firewall(), last: s.last || null, scan: pub(cur), result: lastRes,
+  return { installed: !!clamBin(), defs: defs(), realtime: realtimeOn(), firewall: firewall(), last: s.last || null, scan: pub(cur),
     quarantine: qItems(), live: sys.isLive(), admin: sys.authState().admin, home: HOME };
 }
 // Açmak serbest; kapatmak yönetici + son 5 dakikadaki şifre onayı (root betiği de ayrıca denetler)

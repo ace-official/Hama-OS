@@ -3,7 +3,6 @@
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
-const hist = (() => { try { return require('./history'); } catch (e) { console.error('hama: dosya geçmişi yüklenemedi', e.message); return { write: () => null, moved: () => {}, forget: () => {}, list: () => [], get: () => null, info: () => null, clear: () => false, set: () => false }; } })();
 
 // Komutlar her zaman İngilizce çıktı versin (çıktıdaki "full", "yes", "enabled" gibi kelimeler aranıyor)
 const CMD_ENV = { ...process.env, LC_ALL: 'C', LANG: 'C' };
@@ -16,49 +15,10 @@ const webFetch = (url, opts = {}) => {
   return fetch(url, opts);
 };
 
-// ---------------- Boşta süreç başlatmama ----------------
-// Kabuk durumu birkaç saniyede bir sorar. Eskiden her soruda 7 komut (nmcli x5, wpctl, rfkill) başlıyordu; bu, hiçbir
-// şey yapılmazken bile işlemciyi uyandırıp pili yiyordu. Artık son yanıt saklanır; "nmcli monitor" ve "pactl subscribe"
-// bir değişiklik bildirince ya da Hama bir şeyi değiştirince yeniden sorulur. İzleyici yoksa eskisi gibi her seferinde.
-const HOLD = 60000, SHORT = 4000;
-// hold: yanıtın kaç ms geçerli olduğu (izleyici yoksa SHORT)
-function cached(read, hold) {
-  let at = 0, val, gen = 0, busy = null, busyGen = -1;
-  const get = (fresh) => {
-    const max = fresh ? SHORT : hold(val);
-    if (at && Date.now() - at < max) return Promise.resolve(val);
-    if (busy && busyGen === gen) return busy;
-    const g = gen; busyGen = g;
-    // Okurken bir şey değiştiyse sonuç eski sayılır: saklanmaz, sonraki soruda yeniden okunur
-    const p = read().then((v) => { if (g === gen) { val = v; at = Date.now(); } return v; }).finally(() => { if (busy === p) busy = null; });
-    busy = p; return p;
-  };
-  get.drop = () => { gen++; at = 0; };
-  return get;
-}
-let nmMon = null, nmTries = 0, onChange = () => {};
-let nmTold = null;
-function netChanged() { netState.drop(); clearTimeout(nmTold); nmTold = setTimeout(() => { netState.drop(); onChange(); }, 400); }
-function netWatch() {
-  if (nmMon) return;
-  const SP = fs.existsSync('/usr/bin/setpriv');
-  let p; try { p = spawn(SP ? 'setpriv' : 'nmcli', SP ? ['--pdeathsig', 'KILL', 'nmcli', 'monitor'] : ['monitor'], { stdio: ['ignore', 'pipe', 'ignore'], env: CMD_ENV }); } catch { return; }
-  nmMon = p; const born = Date.now();
-  p.stdout.on('data', netChanged);
-  p.on('error', () => {});
-  p.on('close', () => { nmMon = null; netState.drop(); if (Date.now() - born > 60000) nmTries = 0; if (!stopped) setTimeout(netWatch, Math.min(60000, 3000 * ++nmTries)).unref(); });
-}
-let stopped = false, volAlive = () => false;
-// volLive: ses izleyicisi (runtime/audio.js) çalışıyor mu
-function watch(change, volLive) { if (typeof change === 'function') onChange = change; if (typeof volLive === 'function') volAlive = volLive; netWatch(); }
-function unwatch() { stopped = true; if (nmMon) { try { nmMon.kill(); } catch { /* */ } } }
-function volChanged() { volState.drop(); }
-
 // nmcli -t çıktısında değerlerdeki ':' karakteri '\:' olarak kaçırılır.
 const splitTerse = (line) => line.split(/(?<!\\):/).map((x) => x.replace(/\\:/g, ':'));
 
-const volState = cached(readVolume, () => (volAlive() ? HOLD : SHORT));
-async function readVolume() {
+async function volume() {
   const o = await run('wpctl', ['get-volume', '@DEFAULT_AUDIO_SINK@']);
   const m = o && o.match(/([\d.]+)/);
   if (m) return /MUTED/.test(o) ? 0 : Math.round(parseFloat(m[1]) * 100);
@@ -139,13 +99,6 @@ async function wifi() {
 }
 
 async function rfkill() {
-  // Çekirdekten doğrudan okunur, komut gerekmez
-  const dir = '/sys/class/rfkill', rd = (n, f) => fs.readFileSync(`${dir}/${n}/${f}`, 'utf8').trim();
-  try {
-    const list = fs.readdirSync(dir).filter((n) => /^rfkill\d+$/.test(n)).map((n) => ({ type: rd(n, 'type'), soft: rd(n, 'soft') === '1', hard: rd(n, 'hard') === '1' }));
-    const bts = list.filter((d) => d.type === 'bluetooth');
-    return { bt: bts.length ? bts.some((d) => !d.soft && !d.hard) : null, air: list.length ? list.every((d) => d.soft) : null };
-  } catch { /* sysfs yok ya da aygıt okunurken çıkarıldı: komutla dene */ }
   const o = await run('rfkill', ['-J']);
   if (!o) return { bt: null, air: null };
   try {
@@ -187,7 +140,7 @@ async function online() {
   return ok;
 }
 // Ekran ölçeği: cur = şu an kullanılan, auto = ekrana göre önerilen, pref = kullanıcının seçimi ('auto' ya da sayı)
-const SCALES = ['1', '1.25', '1.5', '1.75', '2', '2.25', '2.5', '2.75', '3', '3.5', '4'];
+const SCALES = ['1', '1.25', '1.5', '1.75', '2'];
 let autoScale = null;
 async function scale() {
   if (autoScale === null) autoScale = ((await run('hama-scale', ['--auto'])) || '1').trim() || '1';
@@ -202,13 +155,16 @@ function cursorPref() {
 }
 // Yerel uygulamalar (GTK): tam sayı ölçek ya da yazı tipi ölçeği
 // Kablolu ağ: kart var mı, bağlı mı (NetworkManager)
-async function netDevs() {
+async function ethernet() {
   const o = await run('nmcli', ['-t', '-f', 'TYPE,STATE', 'device']);
-  const l = (o || '').split('\n').map((x) => x.trim().split(':')), eth = l.filter(([t]) => t === 'ethernet');
-  return { card: l.some(([t]) => t === 'wifi'), eth: { present: eth.length > 0, connected: eth.some(([, st]) => /^connected/.test(st || '')) } };
+  if (o === null) return { present: false, connected: false };
+  const eth = o.split('\n').map((l) => l.trim().split(':')).filter(([t]) => t === 'ethernet');
+  return { present: eth.length > 0, connected: eth.some(([, st]) => /^connected/.test(st || '')) };
 }
-const netState = cached(async () => { const [w, net, d] = await Promise.all([wifi(), online(), netDevs()]); return { w, net, ...d }; },
-  (v) => (!nmMon ? SHORT : v && v.net ? HOLD : 10000)); // internet yoksa daha sık bakılır
+async function hasWifiCard() {
+  const o = await run('nmcli', ['-t', '-f', 'TYPE', 'device']);
+  return !!o && o.split('\n').some((l) => l.trim() === 'wifi');
+}
 
 // Dahili ekranın paneli: EDID'deki ad ve metinlerden OLED olup olmadığı anlaşılır (Her zaman açık ekran için)
 let panelCache = null;
@@ -247,11 +203,10 @@ function charge() {
   } catch { /* yok */ }
   return null;
 }
-// fresh: Wi-Fi listesi ekranda (hızlı ayarlar, Ayarlar > Ağ), sinyal güncel olsun
-async function status(fresh) {
-  const [vol, bri, { w, net, card, eth }, rf, sc] = await Promise.all([volState(fresh), brightness(), netState(fresh), rfkill(), scale()]);
+async function status() {
+  const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: RUN_VERSION, pendingVersion: pendingVersion(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), setup: isSetup(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel(), hwvideo: !fs.existsSync(path.join(CONF, 'hwvideo-off')) };
@@ -264,12 +219,6 @@ async function status(fresh) {
 }
 
 async function set(key, value) {
-  // Değer yazılınca saklanan yanıt eskir (yazma bitince bir kez daha: arada okunmuş olabilir)
-  const c = key === 'vol' ? volState : key === 'wifi' || key === 'air' ? netState : null;
-  if (!c) return setNow(key, value);
-  c.drop(); try { return await setNow(key, value); } finally { c.drop(); }
-}
-async function setNow(key, value) {
   switch (key) {
     case 'vol': {
       const v = Math.max(0, Math.min(100, Number(value) | 0));
@@ -457,29 +406,9 @@ function version() {
   }
   return '0.0.0';
 }
-// Çalışan sürüm: program açılırken bir kez okunur. Güncelleme diskteki sürümü değiştirir ama yeniden başlatana
-// kadar çalışan sürüm (Hakkında, Güncellemeler, kilit ekranı) aynı kalır.
-const RUN_VERSION = version();
-const pendingVersion = () => { const v = version(); return v !== RUN_VERSION && v !== '0.0.0' ? v : ''; };
-// "Hama OS Developer" açılışı: ayrı katman gerçekten kurulduysa (initramfs) bu işaret vardır
-const devMode = () => fs.existsSync('/run/hama-dev-active');
-// Developer terminali: root kabuk servisi. Yönetici ve şifre onayı ister (betik de denetler).
-async function devShell() {
-  if (!devMode()) return { error: 'fail' };
-  if (!isAdmin()) return { error: 'admin' };
-  if (!authOk()) return { error: 'auth' };
-  const unit = `hama-devshell@${ME}.service`;
-  if ((await run('systemctl', ['start', unit], 20000)) !== null) return { ok: true };
-  const code = parseInt(await run('systemctl', ['show', '-p', 'ExecMainStatus', '--value', unit]) || '', 10);
-  authAt = 0; return { error: code === 10 ? 'auth' : 'fail' };
-}
 function isLive() {
   try { return /\bboot=casper\b/.test(fs.readFileSync('/proc/cmdline', 'utf8')); } catch { return false; }
 }
-
-// Hazır imaj (Raspberry Pi, Kompanio Chromebook) ilk kez açıldı: ad, şifre, dil henüz sorulmadı
-const SETUP_FLAG = '/etc/hama/firstboot';
-const isSetup = () => fs.existsSync(SETUP_FLAG) && !isLive();
 
 // ---------------- Diske kurulum ----------------
 const MiB = 1024 * 1024;
@@ -542,40 +471,25 @@ async function disks() {
   return out;
 }
 
-// Kurulumda ve ilk açılışta sorulan ayarlar, betiğin okuduğu biçimde
-function setupFields(req) {
-  const lang = ['tr', 'en'].includes(req.lang) ? req.lang : 'en';
-  const kb = LAYOUTS[req.keyboard] ? req.keyboard : 'us';
-  return { NAME: String(req.name || '').slice(0, 40), PASS: String(req.password || ''), LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8',
-    XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: /^#[0-9A-Fa-f]{6}$/.test(String(req.color || '')) ? req.color : '',
-    TZ: validTz(req.tz) ? req.tz : 'UTC' };
-}
-function writeRequest(file, f) {
-  try { fs.rmSync(file, { force: true }); } catch { /* yoksay */ }
-  fs.writeFileSync(file, Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n', { mode: 0o600, flag: 'wx' });
-}
-// Hazır imajın ilk açılışı: hesap ve ayarlar (hama-setup, bir kez)
-async function setup(req) {
-  if (!isSetup() || !req) return false;
-  const f = setupFields(req);
-  f.NAME = f.NAME.replace(/[:,\n]/g, ' ').trim();
-  if (!f.NAME || f.PASS.length < 4) return false;
-  writeRequest('/tmp/hama-setup-request', f);
-  await run('systemctl', ['start', 'hama-setup.service'], 60000);
-  return !isSetup();
-}
-
 async function install(req) {
   if (!isLive() || !req || typeof req.target !== 'string') return false;
-  const base = setupFields(req);
-  if (!base.NAME || base.PASS.length < 4) return false;
+  const name = String(req.name || '').slice(0, 40), pw = String(req.password || '');
+  if (!name || pw.length < 4) return false;
   // Hedef, şu anki disk listesinde seçilebilir olmalı
   const t = (await disks()).flatMap((d) => d.targets.map((x) => ({ ...x, disk: d.path }))).find((x) => x.id === req.target && x.ok);
   if (!t) return false;
   const [mode, a, b, c] = t.id.split(':');
-  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', ...base };
+  const lang = ['tr', 'en'].includes(req.lang) ? req.lang : 'en';
+  const kb = LAYOUTS[req.keyboard] ? req.keyboard : 'us';
+  const color = /^#[0-9A-Fa-f]{6}$/.test(String(req.color || '')) ? req.color : '';
+  const f = { MODE: mode, DISK: mode === 'part' ? '' : a, PART: mode === 'part' ? a : '', START: b || '', END: c || '', NAME: name, PASS: pw,
+    LANG: lang === 'tr' ? 'tr_TR.UTF-8' : 'en_US.UTF-8', XKBLAYOUT: LAYOUTS[kb][0], XKBVARIANT: LAYOUTS[kb][1], COLOR: color,
+    TZ: validTz(req.tz) ? req.tz : 'UTC' };
   if (mode === 'part') f.DISK = t.disk;
-  writeRequest('/tmp/hama-install-request', f);
+  const body = Object.entries(f).map(([k, v]) => `${k}=${Buffer.from(String(v)).toString('base64')}`).join('\n') + '\n';
+  const file = '/tmp/hama-install-request';
+  try { fs.rmSync(file, { force: true }); } catch { /* yoksay */ }
+  fs.writeFileSync(file, body, { mode: 0o600 });
   return (await run('systemctl', ['start', '--no-block', 'hama-install.service'])) !== null;
 }
 
@@ -604,7 +518,7 @@ const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0
 async function updateCheck() {
   if (isLive()) return { available: false, live: true };
   const c = updateConf();
-  const got = (latest) => ({ available: newer(latest, version()), latest, current: RUN_VERSION, pending: pendingVersion() });
+  const got = (latest) => ({ available: newer(latest, version()), latest, current: version() });
   const sane = (t) => /^\d+(\.\d+){1,3}$/.test(t);
   let netErr = false;
   if (!c.TOKEN) {
@@ -654,8 +568,7 @@ async function rollback() {
 
 // Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
 function healthy() {
-  if (devMode()) try { fs.writeFileSync(path.join(HAMA_DIR, 'state', 'dev-ok'), ''); } catch { /* */ }
-  const f = path.join(HAMA_DIR, 'state', `ok-${RUN_VERSION}`);
+  const f = path.join(HAMA_DIR, 'state', `ok-${version()}`);
   // Başka bir kullanıcı daha önce yazdıysa dosya onundur (yazılamaz) ama işaret yerinde
   try { fs.writeFileSync(f, new Date().toISOString()); return true; } catch { return fs.existsSync(f); }
 }
@@ -730,7 +643,7 @@ async function report() {
     return i ? `${n}: ${i.cur}/${i.max} (%${i.pct}) ${w}` : `${n}: okunamadı`; }).join('\n') || '(yok)';
   const sid = process.env.XDG_SESSION_ID || 'auto';
   const parts = [
-    `Hama OS ${RUN_VERSION}${pendingVersion() ? ` (yeniden başlatınca ${pendingVersion()})` : ''}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
+    `Hama OS ${version()}  ${isLive() ? '(canlı USB)' : '(diske kurulu)'}  ${new Date().toISOString()}`,
     `Bilgisayar: ${rd('/sys/class/dmi/id/sys_vendor')} ${rd('/sys/class/dmi/id/product_name')}  Çekirdek: ${os.release()}`,
     `Kullanıcı: ${os.userInfo().username}  XDG_RUNTIME_DIR=${process.env.XDG_RUNTIME_DIR || '-'}  oturum=${sid}`,
     `Ekran sunucusu: ${(() => { try { return fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); } catch { return '-'; } })()}`,
@@ -748,27 +661,22 @@ async function report() {
     await sh('Radyolar (rfkill)', 'rfkill', ['list']),
     `## Pil\n${listDir('/sys/class/power_supply').map((n) => `${n}: ${rd(`/sys/class/power_supply/${n}/type`)} ${rd(`/sys/class/power_supply/${n}/status`)} ${rd(`/sys/class/power_supply/${n}/capacity`)}`).join('\n') || '(yok)'}\n`,
     `## Ekran ölçeği\nşu an: ${process.env.HAMA_SCALE || '1'}  otomatik: ${autoScale || '-'}\n${listDir('/sys/class/drm').filter((n) => /-/.test(n) && rd(`/sys/class/drm/${n}/status`) === 'connected').map((n) => `${n}: ${rd(`/sys/class/drm/${n}/modes`).split('\n')[0]}`).join('\n')}\n`,
-    `## Ekran kartı${global.hamaGpu && global.hamaGpu().safe ? ` (güvenli mod ${global.hamaGpu().safe}: ${global.hamaGpu().safe === 2 ? 'yazılımla çizim' : 'hızlandırma bayrakları kapalı'})` : ''}\n${(() => { try { return Object.entries(global.hamaGpu().status).map(([k, v]) => `${k}: ${v}`).join('\n'); } catch { return '(okunamadı)'; } })()}\n`,
+    `## Ekran kartı${global.hamaGpu && global.hamaGpu().safe ? ' (güvenli mod: hızlandırma bayrakları kapalı)' : ''}\n${(() => { try { return Object.entries(global.hamaGpu().status).map(([k, v]) => `${k}: ${v}`).join('\n'); } catch { return '(okunamadı)'; } })()}\n`,
     `## Fn tuşları\nokunan aygıtlar: ${((global.hamaInput || {}).watching || []).join(', ') || '(yok)'}\nson tuşlar: ${((global.hamaInput || {}).last || []).join(' ') || '(yok)'}\n`,
     `## Giriş aygıtları\n${(rd('/proc/bus/input/devices').match(/^N: Name=.*$/gm) || []).map((x) => x.slice(8)).join('\n')}\n`,
-    `## Giriş denetimi\ntouchpad görünüyor mu: ${/touchpad|trackpad|bcm5974/i.test(rd('/proc/bus/input/devices')) ? 'evet' : 'HAYIR'}\ni2c/ACPI aygıtları: ${[...listDir('/sys/bus/i2c/devices'), ...listDir('/sys/bus/acpi/devices').filter((n) => /GXTP|ELAN|SYNA|ALPS|MSFT0001|PNP0C50|DLL\d|^LEN\d{4}:/i.test(n))].join(' ') || '(yok)'}\ntouchpad sürücüsü: ${listDir('/sys/bus/hid/devices').filter((n) => /27C6|GXTP/i.test(n)).map((n) => { let d = '-'; try { d = path.basename(fs.readlinkSync(`/sys/bus/hid/devices/${n}/driver`)); } catch { /* */ } return `${n}=${d}`; }).join(' ') || '-'}\nonarım kaydı:\n${tail('/var/log/hama-input-fix.log', 2048) || '(yok)'}\n`,
+    `## Giriş denetimi\ntouchpad görünüyor mu: ${/touchpad/i.test(rd('/proc/bus/input/devices')) ? 'evet' : 'HAYIR'}\ni2c/ACPI aygıtları: ${[...listDir('/sys/bus/i2c/devices'), ...listDir('/sys/bus/acpi/devices').filter((n) => /GXTP|ELAN|SYNA|ALPS|MSFT0001|PNP0C50|DLL\d|^LEN\d{4}:/i.test(n))].join(' ') || '(yok)'}\ntouchpad sürücüsü: ${listDir('/sys/bus/hid/devices').filter((n) => /27C6|GXTP/i.test(n)).map((n) => { let d = '-'; try { d = path.basename(fs.readlinkSync(`/sys/bus/hid/devices/${n}/driver`)); } catch { /* */ } return `${n}=${d}`; }).join(' ') || '-'}\nonarım kaydı:\n${tail('/var/log/hama-input-fix.log', 2048) || '(yok)'}\n`,
     `## Giriş: kesmeler ve libinput uyarıları\nkesmeler (i2c/touchpad):\n${rd('/proc/interrupts').split('\n').filter((l) => /i2c|GXTP|designware|ELAN|idma64/i.test(l)).map((l) => l.replace(/\s+/g, ' ').trim()).slice(0, 8).join('\n') || '(yok)'}\nlibinput uyarıları (masaüstü kaydından):\n${tail(path.join(HOME, '.cache', 'hama-session.log'), 524288).split('\n').filter((l) => /libinput|lagging|jump|palm|kernel bug|firmware/i.test(l)).slice(-15).join('\n') || '(yok)'}\n`,
     await (async () => { const o = await run('journalctl', ['-k', '-b', '--no-pager', '-o', 'short-monotonic'], 8000); return `## Giriş ile ilgili çekirdek kayıtları\n${o === null ? '(okunamadı)' : (o.split('\n').filter((l) => /i2c_hid|hid-multitouch|GXTP|psmouse|synaptics|elan|libinput|input:.*(touchpad|mouse)|usb .*(reset|disconnect|error)/i.test(l)).slice(-25).join('\n') || '(yok)')}\n`; })(),
-    `## Son çökme\n${(() => { try { return require('./crash').last().trim(); } catch { return ''; } })() || '(kayıt yok)'}\n`,
+    // Donma olursa sebebi: çekirdeğin çökerken yazdıkları (hama-saglam) ve önceki açılış
     `## Kara kutu: çekirdeğin çökerken yazdıkları\n${rd('/var/lib/hama/kara-kutu.txt').split('\n').slice(1).join('\n').trim().slice(0, 24000) || '(kayıt yok)'}\n`,
     `## Donmaya karşı ayarlar\n${rd('/run/hama/saglam').replace(/^-$/, '') || '(bu bilgisayarda gerekmiyor)'}\n`,
     `## Disk\n${listDir('/sys/block').filter((n) => !/^(loop|ram|zram)/.test(n)).map((n) => `${n}: ${rd(`/sys/block/${n}/device/model`).trim()} ${rd(`/sys/block/${n}/device/rev`).trim()} (${rd(`/sys/block/${n}/queue/rotational`).trim() === '0' ? 'SSD' : 'HDD'})`).join('\n')}\n`,
     await (async () => { const o = await run('lspci', ['-nnk'], 8000); return `## Aygıtlar (ekran, disk, ağ)\n${o === null ? '(okunamadı)' : o.split(/\n(?=\S)/).filter((b) => /VGA|3D|Display|SATA|Non-Volatile|Network|Ethernet/i.test(b.split('\n')[0])).join('\n').trim()}\n`; })(),
-    await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
-    // 2.0: Mac'lerdeki donma/çökmeler. Bilgisayar donup yeniden açıldıysa iz önceki açılıştadır.
     await sh('Son açılışlar', 'journalctl', ['--list-boots', '-n', '5', '--no-pager'], 6),
     await sh('Önceki açılış: hatalar', 'journalctl', ['-b', '-1', '-p', 'err', '-n', '30', '--no-pager', '-o', 'short-monotonic'], 30),
     await sh('Önceki açılış: son satırlar (düzgün kapandı mı)', 'journalctl', ['-b', '-1', '-n', '12', '--no-pager', '-o', 'short-monotonic'], 12),
-    await (async () => { const o = await run('journalctl', ['-k', '-b', '-1', '--no-pager', '-o', 'short-monotonic'], 8000); return `## Önceki açılış: ekran kartı ve çekirdek sorunları\n${o === null ? '(okunamadı)' : (o.split('\n').filter((l) => /i915|amdgpu|radeon|nouveau|GPU hang|drm.*(error|timeout|flip)|BUG:|Oops|Call Trace|watchdog|soft lockup|hard LOCKUP|wl:|brcm|applesmc|thermal|MCE|out of memory|oom-kill/i.test(l)).slice(-30).join('\n') || '(yok)')}\n`; })(),
-    `## Bluetooth\n${listDir('/sys/class/bluetooth').filter((n) => /^hci\d+$/.test(n)).map((n) => { let d = '-'; try { d = path.basename(fs.readlinkSync(`/sys/class/bluetooth/${n}/device/driver`)); } catch { /* */ } const u = `/sys/class/bluetooth/${n}/device/..`; return `${n}: sürücü=${d} usb=${rd(`${u}/idVendor`)}:${rd(`${u}/idProduct`)} ${rd(`${u}/product`)}`; }).join('\n') || '(denetleyici yok)'}\n`,
-    await sh('Bluetooth denetleyicisi', 'bluetoothctl', ['show'], 25),
-    await (async () => { const o = await run('journalctl', ['-b', '--no-pager', '-o', 'short-monotonic', '-n', '4000'], 8000); return `## Bluetooth kayıtları\n${o === null ? '(okunamadı)' : (o.split('\n').filter((l) => /Bluetooth:|btusb|bluetoothd|hci\d|a2dp|bluez|BCM|hfp/i.test(l)).slice(-30).join('\n') || '(yok)')}\n`; })(),
     `## Bellek\n${rd('/proc/meminfo').split('\n').filter((l) => /^(MemTotal|MemAvailable|SwapTotal|SwapFree):/.test(l)).join('\n')}\n`,
+    await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
     `## Performans (dakikada bir, son 45)\n${(() => { try { return fs.readFileSync(global.hamaPerfFile, 'utf8').trim().split('\n').slice(-45).join('\n'); } catch { return '(henüz yok)'; } })()}\n`,
     `## Ekran sunucusu (çizici ve kare süreleri)\n${rd(path.join(HOME, '.cache', 'hama-comp.txt'))}\n`,
     await sh('Ekran sunucusu süreci', 'ps', ['-o', 'pid,etime,args', '-C', 'hama-comp,cage,hama-cage'], 5),
@@ -1061,7 +969,7 @@ const validName = (n) => typeof n === 'string' && n.trim() && n.length <= 200 &&
 function fsOp(op, a, b) {
   try {
     if (op === 'mkdir') { const d = inHome(a); if (!d || !validName(b)) return false; fs.mkdirSync(path.join(d, b.trim())); return true; }
-    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); hist.moved(f, to); return true; }
+    if (op === 'rename') { const f = inHome(a); if (!f || !validName(b) || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false; const to = path.join(path.dirname(f), b.trim()); if (fs.existsSync(to)) return false; fs.renameSync(f, to); return true; }
     if (op === 'trash') {
       const f = inHome(a); if (!f || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false;
       const T = path.join(HOME, '.local/share/Trash'); fs.mkdirSync(path.join(T, 'files'), { recursive: true }); fs.mkdirSync(path.join(T, 'info'), { recursive: true });
@@ -1080,9 +988,8 @@ function fsOp(op, a, b) {
       const T = path.join(HOME, '.local/share/Trash'), f = inHome(a);
       if (!f || path.dirname(f) !== path.join(fs.realpathSync(HOME), '.local/share/Trash/files')) return false;
       const info = path.join(T, 'info', path.basename(f) + '.trashinfo');
+      if (op === 'delete') { fs.rmSync(f, { recursive: true, force: true }); fs.rmSync(info, { force: true }); return true; }
       let orig = null; try { const m = /^Path=(.*)$/m.exec(fs.readFileSync(info, 'utf8')); if (m) orig = decodeURI(m[1]); } catch { /* bilgi yok */ }
-      // Kalıcı silinen dosyanın eski sürümleri de silinir (aynı yere yenisi konmadıysa)
-      if (op === 'delete') { fs.rmSync(f, { recursive: true, force: true }); fs.rmSync(info, { force: true }); if (orig && !fs.existsSync(orig)) hist.forget(orig); return true; }
       let dir = orig && inHome(path.dirname(orig)); if (!dir || !fs.existsSync(dir)) dir = fs.realpathSync(HOME);
       const base = orig ? path.basename(orig) : path.basename(f), ext = fs.statSync(f).isDirectory() ? '' : path.extname(base), stem = path.basename(base, ext);
       let name = base, i = 2; while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
@@ -1090,11 +997,7 @@ function fsOp(op, a, b) {
       fs.rmSync(info, { force: true });
       return true;
     }
-    if (op === 'emptytrash') {
-      const T = path.join(HOME, '.local/share/Trash'), gone = [];
-      try { for (const n of fs.readdirSync(path.join(T, 'info'))) { const m = /^Path=(.*)$/m.exec(fs.readFileSync(path.join(T, 'info', n), 'utf8')); if (m) gone.push(decodeURI(m[1])); } } catch { /* boş */ }
-      gone.forEach((o) => { if (!fs.existsSync(o)) hist.forget(o); });
-      fs.rmSync(path.join(T, 'files'), { recursive: true, force: true }); fs.rmSync(path.join(T, 'info'), { recursive: true, force: true }); return true; }
+    if (op === 'emptytrash') { const T = path.join(HOME, '.local/share/Trash'); fs.rmSync(path.join(T, 'files'), { recursive: true, force: true }); fs.rmSync(path.join(T, 'info'), { recursive: true, force: true }); return true; }
   } catch { return false; }
   return false;
 }
@@ -1115,7 +1018,7 @@ async function fsXfer(src, dstDir, mode) {
     while (fs.existsSync(path.join(d, name))) name = `${stem} (${i++})${ext}`;
     const to = path.join(d, name);
     if (!copy) {
-      try { await fs.promises.rename(f, to); hist.moved(f, to); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
+      try { await fs.promises.rename(f, to); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
     }
     try { await fs.promises.cp(f, to, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true }); }
     catch (e) { await fs.promises.rm(to, { recursive: true, force: true }).catch(() => {}); throw e; }
@@ -1131,8 +1034,6 @@ function fsRead(p, kind) {
   try {
     const st = fs.statSync(f);
     if (kind === 'image') { if (st.size > 60e6) return null; const ext = path.extname(f).slice(1).toLowerCase().replace('jpg', 'jpeg'); return `data:image/${ext === 'svg' ? 'svg+xml' : ext};base64,` + fs.readFileSync(f).toString('base64'); }
-    // Hızlı bakış: büyük metinlerin sadece başı
-    if (kind === 'head') { const fd = fs.openSync(f, 'r'); try { const b = Buffer.alloc(Math.min(st.size, 200000)); fs.readSync(fd, b, 0, b.length, 0); return b.includes(0) ? null : b.toString('utf8'); } finally { fs.closeSync(fd); } }
     if (kind === 'text') { if (st.size > 2e6) return null; return fs.readFileSync(f, 'utf8'); }
     if (kind === 'binary') { if (st.size > 100e6) return null; return fs.readFileSync(f); }
   } catch { return null; }
@@ -1143,19 +1044,7 @@ function fsWrite(p, data) {
   const bin = data instanceof Uint8Array || Buffer.isBuffer(data);
   if (!bin && (typeof data !== 'string' || data.length > 20e6)) return false;
   if (bin && data.length > 200e6) return false;
-  const buf = Buffer.from(data), h = hist.write(f, buf);
-  if (h !== null) return h;
-  try { fs.writeFileSync(f, buf); return true; } catch { return false; }
-}
-// Dosya geçmişi: sürümler, geri getirme, yanına kopyalama
-const histList = (p) => { const f = inHome(p); return f ? hist.list(f) : []; };
-function histRestore(p, id, copy) {
-  const f = inHome(p), b = f && hist.get(f, id); if (!b) return { error: 'gone' };
-  try {
-    if (!copy) { if (fs.existsSync(f)) { const h = hist.write(f, b, true); if (h === false) return { error: 'perm' }; if (h) return { ok: true, name: path.basename(f) }; } fs.writeFileSync(f, b); return { ok: true, name: path.basename(f) }; }
-    const ext = path.extname(f), stem = path.basename(f, ext); let n = `${stem} (2)${ext}`, i = 3; while (fs.existsSync(path.join(path.dirname(f), n))) n = `${stem} (${i++})${ext}`;
-    fs.writeFileSync(path.join(path.dirname(f), n), b); return { ok: true, name: n };
-  } catch (e) { return { error: e.code === 'ENOSPC' ? 'space' : 'perm' }; }
+  try { fs.writeFileSync(f, bin ? Buffer.from(data.buffer ? data : data) : data); return true; } catch { return false; }
 }
 // Ekran kaydı gibi parça parça yazılan dosyalar
 function fsAppend(p, data) {
@@ -1170,6 +1059,32 @@ function fsAppend(p, data) {
   const f = inHome(p); if (!f) return false;
   try { fs.appendFileSync(f, Buffer.from(data)); return true; } catch { return false; }
 }
+// ---------------- Bluetooth aygıtları ----------------
+const MAC = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i;
+async function btDevices(scan) {
+  if (scan) await run('bluetoothctl', ['--timeout', '8', 'scan', 'on'], 12000);
+  const o = await run('bluetoothctl', ['devices']);
+  const list = [];
+  for (const l of (o || '').split('\n')) {
+    const m = l.match(/^Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2}) (.+)$/i);
+    if (!m) continue;
+    const info = (await run('bluetoothctl', ['info', m[1]])) || '';
+    list.push({ mac: m[1], name: m[2], paired: /Paired: yes/.test(info), connected: /Connected: yes/.test(info) });
+  }
+  return list.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired));
+}
+async function btAction(op, mac) {
+  if (!MAC.test(String(mac))) return false;
+  if (op === 'connect') {
+    await run('bluetoothctl', ['--agent', 'NoInputNoOutput', 'pair', mac], 25000);
+    await run('bluetoothctl', ['trust', mac]);
+    return (await run('bluetoothctl', ['connect', mac], 20000)) !== null;
+  }
+  if (op === 'disconnect') return (await run('bluetoothctl', ['disconnect', mac], 10000)) !== null;
+  if (op === 'remove') return (await run('bluetoothctl', ['remove', mac], 10000)) !== null;
+  return false;
+}
+
 // ---------------- Şifre değiştirme ----------------
 // Önce mevcut şifre doğrulanır; sonra root servisi isteği yazan kullanıcının şifresini değiştirir.
 async function changePassword(oldPw, newPw) {
@@ -1302,48 +1217,6 @@ async function userAdmin(user, admin, own) {
   if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
   if (!own && !authOk()) return { error: 'auth' };
   return authed(own, rootRequest('users', ['admin', b64(own), user, '', '', admin ? '1' : '0']));
-}
-// ---------------- Çocuk hesabı ----------------
-// Kurallar /var/lib/hama/aile/<ad>.json (root yazar: hama-family), ek süreler <ad>.ek. Çocuğun kullanım süresi
-// /var/lib/hama/sure/<ad> dosyasında durur; yönetici Ayarlar'dan bakar.
-const AILE = '/var/lib/hama/aile', SURE = '/var/lib/hama/sure';
-const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const rootFile = (f, max) => { try { const st = fs.lstatSync(f); return st.isFile() && st.uid === 0 && st.size <= max ? fs.readFileSync(f, 'utf8') : null; } catch { return null; } };
-function famRules(user) { const t = rootFile(path.join(AILE, `${user}.json`), 20000); if (!t) return null; try { const r = JSON.parse(t); return r && typeof r === 'object' && !Array.isArray(r) ? r : null; } catch { return null; } }
-function famExtra(user) {
-  const out = { total: 0, until: 0, apps: {} }, T = dayKey();
-  for (const l of (rootFile(path.join(AILE, `${user}.ek`), 20000) || '').split('\n')) { const m = /^(\S+) (\d+) (\d+) (\S+)$/.exec(l); if (!m || m[1] !== T) continue; if (m[4] === '-') { out.total += +m[3]; out.until = Math.max(out.until, +m[2] * 1000); } else out.apps[m[4]] = (out.apps[m[4]] || 0) + +m[3]; }
-  return out;
-}
-function famUse(user) {
-  try {
-    const f = path.join(SURE, user), st = fs.lstatSync(f); if (!st.isFile() || st.size > 200000) return null;
-    const uid = parseInt((fs.readFileSync('/etc/passwd', 'utf8').split('\n').map((l) => l.split(':')).find((x) => x[0] === user) || [])[2], 10); if (st.uid !== uid) return null;
-    const j = JSON.parse(fs.readFileSync(f, 'utf8')); return j && typeof j.days === 'object' ? j.days : null;
-  } catch { return null; }
-}
-function family() {
-  if (isLive() || isGuest()) return { me: null, kids: {} };
-  const me = isAdmin() ? null : famRules(ME), out = { me, extra: me ? famExtra(ME) : null, use: me ? famUse(ME) : null, kids: {} };
-  if (isAdmin()) for (const u of users()) if (!u.me && !u.admin && !u.guest) { const r = famRules(u.user); if (r) out.kids[u.user] = { rules: r, use: famUse(u.user) }; }
-  if (me) out.admins = users().filter((u) => u.admin).map((u) => ({ user: u.user, name: u.name }));
-  return out;
-}
-async function familySet(user, rules, own) {
-  if (isLive()) return { error: 'live' };
-  user = String(user || ''); if (!USER_RE.test(user) || user === ME) return { error: 'invalid' };
-  if (!own && !authOk()) return { error: 'auth' };
-  return authed(own, rootRequest('family', rules ? ['set', b64(own || ''), user, b64(JSON.stringify(rules))] : ['off', b64(own || ''), user]));
-}
-async function familyExtend(admin, pw, min, app) {
-  admin = String(admin || ''); min = Math.round(+min) || 0; app = String(app || '');
-  if (!USER_RE.test(admin) || min < 1 || min > 720 || !/^[\w-]{0,64}$/.test(app)) return { error: 'invalid' };
-  if (!pw) return { error: 'wrong' };
-  return rootRequest('family', ['extend', b64(pw), admin, String(min), app]);
-}
-function familyUse(days) {
-  if (!famRules(ME) || !days || typeof days !== 'object') return false; const t = JSON.stringify({ days }); if (t.length > 190000) return false;
-  try { const f = path.join(SURE, ME), tmp = `${f}.${process.pid}`; fs.writeFileSync(tmp, t, { mode: 0o644, flag: 'w' }); fs.renameSync(tmp, f); return true; } catch { return false; }
 }
 // Başka kullanıcıya geç: şifre doğruysa masaüstü kapanır, hama-login o kullanıcıyla açar
 async function switchUser(user, pw) {
@@ -1720,6 +1593,13 @@ async function relUpStart() {
   const b = battery(); if (b.bat != null && !b.charging && b.bat < 50) return { error: 'battery' };
   return (await run('systemctl', ['start', '--no-block', `hama-release-upgrade@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
 }
+// Hama Rivo: Flatpak ve yardımcıları (hama-rivo@<kullanıcı>), yönetici + son 5 dakikadaki şifre onayı
+const rivoInstall = async () => {
+  if (isLive()) return { error: 'live' };
+  if (!isAdmin()) return { error: 'denied' };
+  if (!authOk()) return { error: 'auth' };
+  return (await run('systemctl', ['start', '--no-block', `hama-rivo@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
+};
 const printingInstall = async () => {
   if (!authOk()) return { error: 'auth' };
   return (await run('systemctl', ['start', '--no-block', `hama-packages@${ME}.service`], 10000)) !== null ? { ok: true } : { error: 'fail' };
@@ -1735,5 +1615,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { setup, family, familySet, familyExtend, familyUse, histList, histRestore, histInfo: () => hist.info(), histClear: () => hist.clear(), histSet: (v) => hist.set(v), devMode, devShell, watch, unwatch, volChanged, netChanged, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

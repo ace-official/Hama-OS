@@ -4,7 +4,6 @@
 //   (WirePlumber, bir kere varsayılan seçilince yeni aygıtlara geçmiyor.)
 // - Varsayılan çıkış "yok"a (Dummy Output) düşerse gerçek bir çıkışa geri alınır.
 // - Bluetooth hoparlör/kulaklık düşük kaliteli telefon modunda (HFP) bağlanırsa müzik moduna (A2DP) alınır.
-// - Bağlanan bir telefon ya da bilgisayar hoparlör sayılmaz: televizyonun sesi ona gitmez.
 const { execFile, spawn } = require('child_process');
 
 const pactl = (args, timeout = 5000) => new Promise((resolve) => {
@@ -67,26 +66,19 @@ async function outputs() {
   return { list: out, cur: def };
 }
 
-// Bluetooth: yeni bağlanan kulaklığı müzik moduna (A2DP) al; kapalı kalmış kartları aç.
-// Bağlıyken kip değişirse karışılmaz: her seferinde zorla A2DP'ye çevirmek sesi kesip bağlantıyı yeniden kurduruyordu.
-// Karşı taraf telefon ya da bilgisayarsa (bize ses gönderen, "audio-gateway") kipine hiç dokunulmaz.
-const mac = (n) => (String(n).match(/([0-9A-F]{2}_){5}[0-9A-F]{2}/i) || [''])[0].toUpperCase();
-const isPeer = (c) => /^bluez_card/.test(c.name) && (!!(c.profiles || {})['audio-gateway'] || (c.properties || {})['device.form_factor'] === 'phone');
-const btSeen = new Set();
+// Bluetooth: müzik modu (A2DP) varsa ona geç; kapalı kalmış kartları aç
 async function fixCards() {
   const cards = await list('cards');
   if (!cards) return false;
-  for (const n of [...btSeen]) if (!cards.some((c) => c.name === n)) btSeen.delete(n);   // ayrılan kulaklık yeniden bağlanınca yine yeni sayılır
   let changed = false;
   for (const c of cards) {
     const prof = Object.entries(c.profiles || {}).map(([name, p]) => ({ name, ...p })).filter((p) => p.available !== false && p.sinks > 0);
     if (!prof.length) continue;
-    const bt = /^bluez_card/.test(c.name); if (isPeer(c)) continue;
+    const bt = /^bluez_card/.test(c.name);
     const act = c.active_profile || 'off';
     const best = (bt ? prof.filter((p) => /a2dp/.test(p.name)) : []).concat(prof).sort((a, b) => (bt && /a2dp/.test(b.name)) - (bt && /a2dp/.test(a.name)) || b.priority - a.priority)[0];
     if (!best) continue;
-    const fresh = bt && !btSeen.has(c.name); if (bt) btSeen.add(c.name);
-    if (act === 'off' || (fresh && !/a2dp/.test(act) && /a2dp/.test(best.name))) {
+    if (act === 'off' || (bt && !/a2dp/.test(act) && /a2dp/.test(best.name))) {
       if (await pactl(['set-card-profile', c.name, best.name]) !== null) changed = true;
     }
   }
@@ -109,9 +101,7 @@ async function check() {
     let target = null, reason = '';
     if (!first) {
       // Yeni bağlanan aygıt (HDMI hariç: ekran takınca ses kendiliğinden oraya gitmesin)
-      let fresh = real.filter((s) => !prev[s.name] && !isHdmi(s));
-      if (fresh.some(isBt)) { const peers = new Set(((await list('cards')) || []).filter(isPeer).map((c) => mac(c.name))); fresh = fresh.filter((s) => !isBt(s) || !peers.has(mac(s.name))); }
-      fresh.sort((a, b) => RANK[kind(b)] - RANK[kind(a)]);
+      const fresh = real.filter((s) => !prev[s.name] && !isHdmi(s)).sort((a, b) => RANK[kind(b)] - RANK[kind(a)]);
       if (fresh.length) { target = { sink: fresh[0].name, port: '' }; reason = 'new'; }
       // Kulaklık takıldı (aynı ses kartında bir giriş "takılı" oldu)
       if (!target) {
@@ -217,17 +207,14 @@ function watch() {
   let buf = '';
   sub.stdout.on('data', (d) => {
     buf += d; const lines = buf.split('\n'); buf = lines.pop();
-    if (lines.some((l) => /on (sink|card|server) /.test(l) && !/on sink-input/.test(l))) { subTries = 0; volNotify(); schedule(); }
+    if (lines.some((l) => /on (sink|card|server) /.test(l) && !/on sink-input/.test(l))) { subTries = 0; schedule(); }
     if (lines.some((l) => /on (source|source-output|server) /.test(l))) micCheck();
   });
   sub.on('error', () => {});
-  sub.on('exit', () => { sub = null; volNotify(); setTimeout(watch, Math.min(30000, 2000 * ++subTries)); });
+  sub.on('exit', () => { sub = null; setTimeout(watch, Math.min(30000, 2000 * ++subTries)); });
 }
 
-let volNotify = () => {};
-const alive = () => !!sub;
-function start(onChange, onMic, onVol) {
-  if (typeof onVol === 'function') volNotify = onVol;
+function start(onChange, onMic) {
   if (typeof onChange === 'function') notify = onChange;
   if (typeof onMic === 'function') micNotify = onMic;
   watch();
@@ -242,4 +229,4 @@ async function select(sink, port) {
 }
 function stop() { if (sub) { sub.removeAllListeners('exit'); sub.kill(); sub = null; } clearTimeout(timer); clearTimeout(micTimer); }
 
-module.exports = { alive, start, stop, outputs, select, check, mic, setMic };
+module.exports = { start, stop, outputs, select, check, mic, setMic };
