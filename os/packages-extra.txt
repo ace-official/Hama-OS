@@ -46,3 +46,5 @@ libarchive-tools
 # 2.7: klasik Ubuntu yazı tipi (fonts-ubuntu'nun, yani Ubuntu Sans çiziminin yerine geçer)
 fonts-ubuntu-classic
 fonts-dejavu-core
+# Sistem raporunda ekran kartı, disk ve Wi-Fi yongasının adı (2.14.10)
+pciutils
