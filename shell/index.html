@@ -2898,7 +2898,9 @@ function tvHide(id){const w=wins[id];if(!w)return;w._ca=false;w._shot=null;w._wa
 function tvShow(id,was){const w=wins[id];if(!w.classList.contains('max')){w._tvMax=true;w.classList.add('max')}if(!w.querySelector('.tvb')){const n=w.querySelector('.wt .n')||w.querySelector('.wt').firstChild;n.insertAdjacentHTML('afterend',tvBtn())}
   TV.cover(id);w._ca=false;w._shot=null;w.classList.add('noanim');w.classList.remove('min','offd','full');w.style.zIndex=++z;front=id;renderPins();requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.remove('noanim')));focusInto(w)}
 let tvDown=null,tvTapAt=0;
-function tvOver(){if(bo.classList.contains('show')||bo.dataset.wake)return bo;for(const q of['#modal.show','#picker','#ckRing.show'])if($(q))return $(q);if(locked())return lock;if($('#welcome').classList.contains('show'))return $('#welcome');if($('#ctx'))return $('#ctx');return openPop?$('.pop.open'):famOn()?$('#fam'):null}
+function tvOver(){if(bo.classList.contains('show')||bo.dataset.wake)return bo;for(const q of['#modal.show','#picker','#ckRing.show'])if($(q))return $(q);if(locked())return lock;if($('#welcome').classList.contains('show'))return $('#welcome');if($('#ctx'))return $('#ctx');return openPop?$('.pop.open'):famOn()?$('#fam'):tvToast()}
+// Bildirim kartı: kumandayla gezilirken düğmeleri seçilebilir (tv.js kartı bırakınca _free olur)
+function tvToast(){const t=$('#toast');return tvOn()&&t._grab&&t.classList.contains('open')&&!document.body.classList.contains('tvmen')?t:null}
 // İmleç gizliyken siteler fareyi almaz, noktanın altındaki site elle bulunur
 const tvAt=(x,y)=>{const e=document.elementFromPoint(x,y);if(!e||!document.body.classList.contains('nocur'))return e;return [...e.querySelectorAll('webview')].find(v=>{const b=v.getBoundingClientRect();return v.checkVisibility({visibilityProperty:true})&&x>=b.left&&x<b.right&&y>=b.top&&y<b.bottom})||e};
 const tvPad=o=>{if(!H)return;if(o.t==='key'){const a=document.activeElement;if(a&&a.tagName==='WEBVIEW'){try{a.sendInputEvent({type:'keyDown',keyCode:o.k});a.sendInputEvent({type:'keyUp',keyCode:o.k})}catch{}}else H.padInput(o).catch(()=>{});return}

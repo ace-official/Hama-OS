@@ -94,6 +94,7 @@ if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ]; then
   WD=$!
 fi
 
+AGAIN="$HOME/.cache/hama-yeniden"; rm -f "$AGAIN"
 START=$(date +%s)
 # -s: Ctrl+Alt+F1-F12 ile yazı ekranına (tty) geçilebilir (kurtarma için)
 LD_PRELOAD="$PRE" "$CAGE" -s -- "$HAMA_DIR/electron/electron" "$HAMA_DIR/runtime" \
@@ -104,6 +105,9 @@ RAN=$(( $(date +%s) - START ))
 # Kilit ekranından başka kullanıcıya geçildi: masaüstü bilerek kapandı (çökme sayılmaz).
 # Oturum biter, hama-login yeni kullanıcıyla açar.
 if [ -e /run/hama/switch-to ]; then rm -f "$WAITED"; exit 0; fi
+
+# Kabuk kendini bilerek yeniden başlattı (ekran kartı üst üste çökünce güvenli moda geçer): açılamadı sayılmaz.
+if [ -e "$AGAIN" ] && [ ! -e "$WAITED" ]; then rm -f "$AGAIN"; exit 0; fi
 
 # Yeni güncellemeden sonra masaüstü hemen kapandıysa ya da zamanında hazır olmadıysa eski sürüme dön.
 if [ -e "$STATE/pending" ] && [ ! -e "$STATE/ok-$VER" ] && { [ "$RAN" -lt 30 ] || [ -e "$WAITED" ]; }; then

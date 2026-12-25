@@ -49,9 +49,15 @@ app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 
 // Ekran kartı hızlandırması: Chromium bazı ekran kartlarını kara listede tutup çizimi işlemciye bırakıyor,
 // animasyonlar bu yüzden kasıyordu. Kara liste yok sayılır, sayfa çizimi de ekran kartında yapılır.
-// Ekran kartı süreci üst üste çökerse bu sürüm güvenli modda (bayraksız) açılır; güncellemeden sonra yeniden denenir.
+// Çökme koruması: Chromium ekran kartı süreci birkaç kez ölünce ya aynı oturumda yazılımla çizime düşüyor (bu geçiş
+// bozuk: ölçeklenen resimlerde yeniden çöküyor) ya da "GPU process isn't usable" deyip bütün oturumu kapatıyordu.
+// Sınır kapatılır: tek tük çökmede süreç yeniden başlar, oturum sürer. Üst üste çökerse kabuk temizce yeniden açılır:
+//   1. basamak: hızlandırma bayrakları olmadan   2. basamak: ekran kartı olmadan (yazılımla çizim)
+// Basamak bu sürüm için saklanır; güncellemeden sonra yeniden tam hızla denenir.
 const GPU_SAFE = path.join(require('os').homedir(), '.config', 'hama', 'gpu-safe');
-const gpuSafe = (() => { try { return require('fs').readFileSync(GPU_SAFE, 'utf8').split(' ')[0] === sys.version(); } catch { return false; } })();
+const gpuSafe = (() => { try { const [v, n] = require('fs').readFileSync(GPU_SAFE, 'utf8').split(' '); return v === sys.version() ? (n === '2' ? 2 : 1) : 0; } catch { return 0; } })();
+app.commandLine.appendSwitch('disable-gpu-process-crash-limit');
+if (gpuSafe === 2) app.disableHardwareAcceleration();
 if (!gpuSafe) {
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
   app.commandLine.appendSwitch('enable-gpu-rasterization');
@@ -67,12 +73,24 @@ if (!gpuSafe) {
     app.commandLine.appendSwitch('enable-features', [...feats].join(','));
   } else app.commandLine.appendSwitch('disable-accelerated-video-decode');
 }
-let gpuCrashes = 0;
+const gpuCrashes = []; let ending = false;
 app.on('child-process-gone', (_e, d) => {
-  if (d.type !== 'GPU' || gpuSafe || d.reason === 'clean-exit') return;
-  if (++gpuCrashes >= 2) try { require('fs').mkdirSync(path.dirname(GPU_SAFE), { recursive: true }); require('fs').writeFileSync(GPU_SAFE, `${sys.version()} ${new Date().toISOString()} ${d.reason}\n`); } catch { /* */ }
+  if (d.type !== 'GPU' || d.reason === 'clean-exit' || ending) return;
+  const now = Date.now(), n = (ms) => gpuCrashes.filter((t) => now - t < ms).length; gpuCrashes.push(now);
+  if (gpuSafe === 2 || (n(120e3) < 3 && n(1800e3) < 5)) return;
+  try { require('fs').mkdirSync(path.dirname(GPU_SAFE), { recursive: true }); require('fs').writeFileSync(GPU_SAFE, `${sys.version()} ${gpuSafe + 1} ${new Date().toISOString()} ${d.reason}\n`); } catch { return; }
+  ending = true; diag(`ekran kartı üst üste çöktü, kabuk güvenli mod ${gpuSafe + 1} ile yeniden açılıyor`); cleanRestart();
 });
-global.hamaGpu = () => ({ safe: gpuSafe, status: app.getGPUFeatureStatus() });
+// Bilerek yeniden açılış: hama-session bunu "masaüstü açılamadı" diye saymaz
+function cleanRestart() { try { const f = path.join(require('os').homedir(), '.cache', 'hama-yeniden'); require('fs').mkdirSync(path.dirname(f), { recursive: true }); require('fs').writeFileSync(f, ''); } catch { /* */ } endShell(50); }
+// Kabuğun sayfası çökerse ekran son karede donup kalıyordu: sayfa yeniden yüklenir, olmazsa kabuk baştan açılır
+const uiCrashes = [];
+app.on('render-process-gone', (_e, wc, d) => {
+  if (!win || win.isDestroyed() || wc !== win.webContents || d.reason === 'clean-exit' || ending) return;
+  const now = Date.now(); uiCrashes.push(now); if (uiCrashes.filter((t) => now - t < 120e3).length >= 3) { ending = true; return cleanRestart(); }
+  setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.reload(); }, 300);
+});
+global.hamaGpu = () => ({ safe: gpuSafe, crashes: gpuCrashes.length, status: app.getGPUFeatureStatus() });
 
 // Ekran ölçeği (HiDPI). hama-comp ile (HAMA_NATIVE_SCALE=1) ölçeği ekran sunucusu verir: Chromium her şeyi
 // ekranın gerçek pikselinde ve doğru ölçekte (1,75 gibi küsuratlıda da) vektörel çizer, yakınlaştırma yok.
