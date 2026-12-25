@@ -1346,6 +1346,7 @@ function watchInput() {
         if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
         // Güç tuşu basılı tutulunca tekrar gelmesin (value 2): bir basış = bir olay
         if (type === 1 && value > 0 && HWKEYS[code] && win && !(value !== 1 && (code === 116 || /^(back|home|ok|tvmenu)$/.test(HWKEYS[code])))) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        if (type === 1 && value === 0 && HWKEYS[code] === 'ok' && win) win.webContents.send('hama:hwkey', 'okup'); // bırakıldı: uzun basış ayırt edilsin
         // Kumandanın Geri tuşu basılı tutulursa ana ekrana dönülür
         if (type === 1 && HWKEYS[code] === 'back' && win) { if (value === 1) backAt = Date.now(); else if (value === 0) backAt = 0; else if (backAt && Date.now() - backAt > 700) { backAt = 0; win.webContents.send('hama:hwkey', 'home'); } }
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle

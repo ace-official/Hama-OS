@@ -1697,7 +1697,7 @@ const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#23
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
-const SKEY='hama:v1',KEEP=['tvBg','tvHome','tvPh','brStart','brHome','brNoHist','devPin','atSeen','atIntro','atBg','engine','desks','widgets','icoMig','waMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview','tvUse','lockPw'];
+const SKEY='hama:v1',KEEP=['tvOrd','tvBg','tvHome','tvPh','brStart','brHome','brNoHist','devPin','atSeen','atIntro','atBg','engine','desks','widgets','icoMig','waMig','gearLast','saver','saverBri','saverAuto','muted','tablet','layout','bm','npins','apps','custom','theme','barSize','radius','anim','h12','pins','keys','idle','lang','kb','vol','bri','wifi','bt','night','air','name','color','pass','wall','wallData','wallBy','wallFile','accent','clock','barPos','barStyle','emojiRecent','emojiSkin','hotspot','hc','mag','magLevel','pmode','glass','accentHex','radPx','winShadow','wtSlim','barCenter','glassA','glassBlur','wallDim','wallBlur','font','icoShape','icoTint','icoSize','lbl','wtAccent','winBorder','wallSat','barDate','aod','aodBri','wsz','fview','tvUse','lockPw'];
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');KEEP.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]})}catch{}
 // Son kaydedilen hâl: hangi ayarı bu sayfanın değiştirdiği buradan anlaşılır (kabuk ve uygulama pencereleri aynı kaydı paylaşır)
 const stSnap={},snapKey=k=>{try{return JSON.stringify(st[k])}catch{return ''}};KEEP.forEach(k=>stSnap[k]=snapKey(k));
@@ -3522,7 +3522,8 @@ const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
 function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.t<400)return;HWSRC[k]={src,t:now};hwKey(k)}
 const DOMHW={BrowserBack:'back',GoBack:'back',Exit:'back',BrowserHome:'home',Select:'ok',MediaRootMenu:'tvmenu',AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle',MediaPlayPause:'mplay',MediaPlay:'mplay',MediaPause:'mpause',MediaTrackNext:'mnext',MediaTrackPrevious:'mprev',MediaStop:'mstop'};
-window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
+window.addEventListener('keyup',e=>{if(e.key==='Select')hwFrom('dom','okup')},true);
+window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(e.repeat&&/^(back|home|ok|tvmenu)$/.test(k))return;if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
 let pwrAt=-1e9;
 function hwKey(k){
@@ -3532,7 +3533,7 @@ function hwKey(k){
     if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide();return}
     if(aodOn()){hideAll();lastAct=0;if(!locked()){lockNow();setTimeout(()=>{if(locked()&&!lastAct)aodShow()},380)}else{toCurtain();aodShow()}return}
     power('suspend');return}
-  if(/^(back|home|ok|tvmenu)$/.test(k)){if(tvOn())TV.remote(k);return}
+  if(/^(back|home|ok|okup|tvmenu)$/.test(k)){if(tvOn())TV.remote(k,1);return}
   if(/^m(play|pause|next|prev|stop)$/.test(k)){muKey(k);return}
   lastAct=Date.now();
   if(k==='print'){setTimeout(()=>{if(Date.now()-lastDomPrint>500)takeShot()},150);return}
