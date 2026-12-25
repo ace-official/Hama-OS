@@ -140,8 +140,6 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webviewTag: true,
-      // Kumandadan gelen tuş tarayıcı için dokunuş sayılmaz: sesler ve alarm yine de çalabilsin
-      autoplayPolicy: 'no-user-gesture-required',
       zoomFactor: ZOOM,
       // Kabuk, ekran sunucusuna koordinat gönderirken bunu bilmeli (yerel ölçekte çarpan 1)
       additionalArguments: PAGE_ARGS,

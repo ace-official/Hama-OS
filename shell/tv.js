@@ -621,29 +621,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     TV.bgArt = (k) => (k === 'uyg' ? `<svg viewBox="0 0 128 72" aria-hidden="true">${['files', 'browser', 'calc', 'music'].map((id, n) => `<g transform="translate(${n * 32})" color="#fff"><rect width="32.5" height="72" fill="${shade(S.color(id))[0]}"/><g transform="translate(6 26) scale(.84)" opacity=".5">${S.glyph(id).replace('<svg ', '<svg width="24" height="24" ')}</g></g>`).join('')}</svg>` : `<svg viewBox="0 0 128 72" aria-hidden="true"><rect width="128" height="72" fill="${BG[k][0]}"/>${BG[k][3]}</svg>`);
     TV.relang = () => { if (!TV.on) return; drop(true); libN = -1; build(); tabs(); draw(); $('.htv-hint')._k = ''; hints(); if (menu) menuDraw(); };
 
-    /* ---------- Gezinme sesleri ----------
-       Ana ekranda ve hızlı menüde gezinirken kısa bir tık, bir şeye basınca biraz daha dolgun bir ses. Dosya yok, bir kez üretilir.
-       Ses aygıtı boşa açık kalmasın diye 15 saniye sessizlikten sonra uyutulur. Kapatma: Ayarlar > Ses */
-    let sA = null, sB = null, sT = 0, sAt = {};
-    function sesHaz() {
-      sA = new AudioContext({ latencyHint: 'interactive' }); const R = sA.sampleRate;
-      const mk = (len, N) => { const b = sA.createBuffer(1, Math.ceil(len * R), R), d = b.getChannelData(0); for (const [f0, f1, v, at, dec, t0] of N) { let ph = 0; for (let i = Math.floor(t0 * R); i < d.length; i++) { const x = i / R - t0; ph += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-x / .012)) / R; d[i] += Math.sin(ph) * v * (1 - Math.exp(-x / at)) * Math.exp(-x / dec); } } const F = Math.floor(.006 * R); for (let i = 0; i < F; i++) d[d.length - 1 - i] *= i / F; return b; };
-      // [ilk frekans, oturduğu frekans, şiddet, giriş, sönme, başlangıç]
-      sB = { gez: mk(.09, [[640, 520, .11, .0025, .014, 0], [1280, 1040, .018, .002, .007, 0]]), sec: mk(.2, [[560, 494, .13, .003, .03, 0], [740, 740, .075, .004, .04, .035]]), geri: mk(.17, [[520, 440, .11, .003, .026, 0], [370, 349, .075, .004, .036, .035]]) };
-    }
-    function ses(n, v) {
-      if (st.tvSes === false || !TV.on || S.asleep() || S.locked()) return; const now = performance.now(); if (now - (sAt[n] || 0) < 70 || (n === 'gez' && now - Math.max(sAt.sec || 0, sAt.geri || 0) < 60)) return; sAt[n] = now;
-      try { if (!sA) sesHaz(); if (sA.state !== 'running') sA.resume(); const q = sA.createBufferSource(), g = sA.createGain(); q.buffer = sB[n]; g.gain.value = v || 1; q.connect(g); g.connect(sA.destination); q.start(); clearTimeout(sT); sT = setTimeout(() => sA.suspend(), 15000); } catch { /* ses aygıtı yok */ }
-    }
-    const yer = () => [zone, sec, row, idx[sec] && idx[sec][row], nf, menu, dock, menu ? mf : 0].join();
-    // Fare, parmak ve uygulama içindeki düğmeler. Yazı tuşlarında ve sitelerin içinde ses çıkmaz
-    addEventListener('click', (e) => { const T = e.target; if (!e.isTrusted || !TV.on || !T.closest || T.closest('#osk,.osk') || !T.closest(SEL + ',.htv-t,.htv-tv,#tvs .dim')) return; ses(T.closest('#tvs .dim') ? 'geri' : 'sec'); }, true);
-
     /* ---------- Klavye, fare, dokunma ---------- */
     function key(k) {
-      const o = yer(), izle = full && !dock && !menu, m0 = mov; key_(k); if (k === 'ok') { if (!izle) ses('sec'); } else if (yer() !== o) ses(k === 'back' || (k === 'home' && !DIR[k]) ? 'geri' : k === 'menu' ? (menu ? 'sec' : 'geri') : 'gez', rep ? .6 : 1); else if (m0 && !mov) ses('geri');
-    }
-    function key_(k) {
       awake();
       if (mov) { if (k === 'left' || k === 'right') { if (mov.ptr) return; movKeep(); yerles(idx[sec][row] + (k === 'left' ? -1 : 1)); return uc(); } if (k === 'back') return drop(false); drop(true); if (k !== 'menu' && k !== 'home') return; }
       if (menu && lv() && DIR['Arrow' + k[0].toUpperCase() + k.slice(1)]) return mvMenu(k);
@@ -707,7 +686,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function press() {
       awake();
       if (onCard() && !card.contains(tgt)) { cardRing(); return true; } if (onCard() && Date.now() - card._at < 500) return true; // tam o an basılan Tamam yanlışlıkla kartı açmasın
-      if (!tgt || !okEl(tgt)) return false; const z = S.scope(); if (z && z.id === 'osk') { const k = tgt.dataset.k; if (k === '~bs' || k === '~en') synth[k === '~bs' ? 'Backspace' : 'Enter'] = Date.now(); S.osk.press(k); return true; } ses('sec');
+      if (!tgt || !okEl(tgt)) return false; const z = S.scope(); if (z && z.id === 'osk') { const k = tgt.dataset.k; if (k === '~bs' || k === '~en') synth[k === '~bs' ? 'Backspace' : 'Enter'] = Date.now(); S.osk.press(k); return true; }
       if (tgt.tagName === 'SELECT') { step(tgt, tgt.selectedIndex === tgt.options.length - 1 ? -tgt.selectedIndex : 1); return true; }
       const e = tgt, b = e.getBoundingClientRect(); S.tap(e, b.left + b.width / 2, b.top + (e.matches('.kc') ? Math.min(b.height / 2, 9) : b.height / 2), e.matches('.frow') ? 2 : 1); if (S.isText(e)) setTimeout(kbd, 60); return true;
     }
@@ -743,7 +722,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     TV.siteReady = (v) => { if (kind === 'tus' || kind === 'kol') setTimeout(() => { if (S.site() === v && !fT && !typing() && !menu && !dock && ptr.style.display !== 'block') try { v.send('hama:nav', 'show'); } catch { /* sayfa hazır değil */ } }, 700); };
     function siteOut() { const f = S.front(); if (f && !S.siteBack(f)) TV.home(); }
     function goBack() {
-      if (mov && !S.blocked()) return drop(false); if (S.osk.on()) return S.osk.hide(); if ((menu || dock) && !S.blocked()) { side_(false); return ses('geri'); } if (busy) return; if (onCard()) return S.mute(); if (S.blocked()) return S.pad({ t: 'key', k: 'Escape' }); const f = S.front(); if (!f) return key('back'); if (!S.site() && f !== 'player') ses('geri');
+      if (mov && !S.blocked()) return drop(false); if (S.osk.on()) return S.osk.hide(); if ((menu || dock) && !S.blocked()) return side_(false); if (busy) return; if (onCard()) return S.mute(); if (S.blocked()) return S.pad({ t: 'key', k: 'Escape' }); const f = S.front(); if (!f) return key('back');
       if (typing()) return document.activeElement.blur(); if (!fT && toSite('back')) { clearTimeout(backT); backT = setTimeout(siteOut, 400); return; } if (S.siteBack(f)) return; if (S.escHome(f)) S.pad({ t: 'key', k: 'Escape' }); else TV.home();
     }
     // Video: Tamam durdurur/oynatır, sağ-sol 10 saniye sarar, yukarı-aşağı sestir
@@ -751,7 +730,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     addEventListener('pointermove', () => { if (TV.on && S.front() === 'player') showBar(); });
     function vkey(k) { const v = S.front() === 'player' && !S.blocked() && !menu && S.wins().player.querySelector('video'); if (!v) return false; if (k === 'ok') { v.paused ? v.play().catch(() => {}) : v.pause(); } else if (k === 'left' || k === 'right') v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - .5, v.currentTime + (k === 'left' ? -10 : 10))); else if (k === 'up' || k === 'down') S.volStep(k === 'up' ? 5 : -5); else return false; showBar(); return true; }
     // Kumandanın kendi tuşları (Geri, Ana ekran, Menü, Tamam)
-    TV.remote = (k, tut) => { if (!TV.on) return; if (k === 'okup') return okUp(); rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') { if (onCard()) cardOff(); if (!S.blocked()) { side_(!menu); ses(menu ? 'sec' : 'geri'); } } else if (k === 'ok') { if (!S.blocked() && (menu || dock || !S.front())) { if (tut) okDown(); else key('ok'); } else if (!vkey('ok') && !press() && !toSite('ok') && !tapF()) S.pad({ t: 'key', k: 'Enter' }); } };
+    TV.remote = (k, tut) => { if (!TV.on) return; if (k === 'okup') return okUp(); rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') { if (onCard()) cardOff(); if (!S.blocked()) side_(!menu); } else if (k === 'ok') { if (!S.blocked() && (menu || dock || !S.front())) { if (tut) okDown(); else key('ok'); } else if (!vkey('ok') && !press() && !toSite('ok') && !tapF()) S.pad({ t: 'key', k: 'Enter' }); } };
     function lockOk() { if (S.osk.on() || (tgt && okEl(tgt) && !typing())) return press(); if (!typing()) S.pad({ t: 'key', k: 'Enter' }); setTimeout(kbd, 220); }
     const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
     addEventListener('keydown', (e) => {
