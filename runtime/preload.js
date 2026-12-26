@@ -131,6 +131,7 @@ contextBridge.exposeInMainWorld('hama', {
   onDock: (cb) => sub('hama:dock', (_e, id) => cb(id)),
   lockState: (v) => ipcRenderer.send('hama:lockState', !!v),
   padInput: (o) => ipcRenderer.invoke('hama:padInput', o),
+  m3u: (u) => ipcRenderer.invoke('hama:m3u', String(u)),
   tvReset: (p) => ipcRenderer.invoke('hama:tvReset', String(p)),
   profileSave: (o) => ipcRenderer.invoke('hama:profileSave', { color: String((o && o.color) || ''), name: String((o && o.name) || '') }),
   fpStatus: () => ipcRenderer.invoke('hama:fpStatus'),

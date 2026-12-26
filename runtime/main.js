@@ -890,6 +890,14 @@ handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? 
 // Aygıt kartının fotoğrafı: Wikipedia araması ve küçük resim. Kabuk değil buradan istenir; Wikimedia, tarayıcı kimliğiyle
 // gelen otomatik istekleri engelliyor; kimliğinde iletişim adresi (proje sayfası) olan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
 const WIKI_UA = 'HamaOS/1 (https://github.com/ace-official/Hama-OS)';
+// TV kanalları: kullanıcının yazdığı adresteki M3U listesi (en çok 5 MB metin)
+handle('hama:m3u', async (u) => {
+  if (!/^https?:\/\//i.test(String(u || ''))) return null;
+  try {
+    const r = await require('electron').net.fetch(String(u), { credentials: 'omit', signal: AbortSignal.timeout(20000) }); if (!r.ok || !r.body) return null;
+    const c = []; let n = 0; for await (const b of r.body) { n += b.length; if (n > 5e6) return null; c.push(Buffer.from(b)); } return Buffer.concat(c).toString('utf8');
+  } catch { return null; }
+});
 ipcMain.handle('hama:wiki', async (e, kind, arg) => {
   if (!win || win.isDestroyed() || e.sender !== win.webContents) return null;
   const { net } = require('electron');
@@ -1188,6 +1196,12 @@ app.whenReady().then(() => {
     if (!page) { const wc = webContents.fromId(id); page = wc ? wc.getURL() : ''; }
     if (adblock.blocks(d.url, d.resourceType, page)) { adCount.set(id, (adCount.get(id) || 0) + 1); adPush(id); cb({ cancel: true }); return; }
     cb({});
+  });
+  // Ana ekrandaki TV yayını: kanal sunucularının çoğu CORS başlığı göndermez, yalnızca kabuğun kendi istekleri için eklenir
+  session.defaultSession.webRequest.onHeadersReceived((d, cb) => {
+    if (d.resourceType !== 'xhr' || !win || win.isDestroyed() || d.webContentsId !== win.webContents.id) { cb({}); return; }
+    const h = {}; for (const k in d.responseHeaders) if (!/^access-control-allow-(origin|credentials)$/i.test(k)) h[k] = d.responseHeaders[k];
+    h['Access-Control-Allow-Origin'] = ['*']; cb({ responseHeaders: h });
   });
   // YouTube ve Twitch'in televizyon arayüzleri ayrı oturumda açılır; izin kuralları diğer web uygulamalarıyla aynı
   const izinli = [web, ...TVPARTS.map((p) => session.fromPartition(p))];
