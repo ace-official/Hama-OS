@@ -250,12 +250,12 @@ const COL={terminal:'#2B2633',security:'#2F6B4F',printers:'#5B6B8C',sysmon:'#1F8
 const H0=window.hama||null;
 // 2.15: arayüz, kararlı sürümün (1.6.2) çalışma katmanı üstünde. O katmanda henüz olmayan özellikler gizlenir (TABAN);
 // Bluetooth onun kendi komutlarıyla sürülür. Parçalar taşındıkça buradan eksilir.
-const TABAN=!!(H0&&!H0.tvReset);
+const TABAN=!!(H0&&!H0.musScan);
 const H=TABAN?(()=>{let cb=null,on=false,gen=0;const yok=v=>async()=>v;
   const tur=async g=>{while(on&&g===gen){const l=await H0.btDevices(true).catch(()=>null);if(on&&g===gen&&l&&cb)cb({list:l});await new Promise(r=>setTimeout(r,1500))}};
   return{...H0,onBt:f=>{cb=f},btAnswer:yok(true),btAction:async(op,mac)=>({ok:!!await H0.btAction(op,mac)}),
     btSession:async v=>{v=!!v;if(v!==on){on=v;gen++;if(v)tur(gen)}return v?{list:await H0.btDevices(false).catch(()=>[])}:null},
-    tvReset:yok(false),histInfo:yok(null),histList:yok([]),vaultFor:yok(null),arcList:yok({error:'taban'}),arcPeek:yok(null),
+    histInfo:yok(null),histList:yok([]),vaultFor:yok(null),arcList:yok({error:'taban'}),arcPeek:yok(null),
     webClear:async o=>o.cache?H0.clearCache().then(()=>true,()=>false):true}})():H0;
 // 2.0: bu sayfa bir uygulama penceresi mi (index.html?win=KİMLİK, runtime/main.js hama:winOpen)
 const WM=(H&&H.winSelf&&new URLSearchParams(location.search).get('win'))||null;if(WM)document.documentElement.classList.add('wm'); /* gerçek sistem köprüsü (Electron), tarayıcıda yok */
@@ -2905,7 +2905,9 @@ function tvOn(){return !!(TV&&TV.on)}
 const tvBtn=()=>`<button class="tvb nodrag" data-tvhome><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg>${trUI('Ana ekran')}</button>`;
 function tvHide(id){const w=wins[id];if(!w)return;w._ca=false;w._shot=null;w._wantMin=true;w.classList.add('noanim','min');if(front===id)front=null}
 function tvShow(id,was){const w=wins[id];if(!w.classList.contains('max')){w._tvMax=true;w.classList.add('max')}if(!w.querySelector('.tvb')){const n=w.querySelector('.wt .n')||w.querySelector('.wt').firstChild;n.insertAdjacentHTML('afterend',tvBtn())}
-  TV.cover(id);w._ca=false;w._shot=null;w.classList.add('noanim');w.classList.remove('min','offd','full');w.style.zIndex=++z;front=id;renderPins();requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.remove('noanim')));focusInto(w)}
+  TV.cover(id);w._ca=false;w._shot=null;w.classList.add('noanim');w.classList.remove('min','offd','full');w.style.zIndex=++z;front=id;renderPins();requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.remove('noanim')));focusInto(w);
+  // Yüklenememiş uygulamaya dönülünce yeniden denenir (internet gelmiş olabilir)
+  const yd=w.querySelector('.wverr .sbtn');if(yd)yd.click()}
 let tvDown=null,tvTapAt=0;
 function tvOver(){if(bo.classList.contains('show')||bo.dataset.wake)return bo;for(const q of['#modal.show','#picker','#ckRing.show'])if($(q))return $(q);if(locked())return lock;if($('#welcome').classList.contains('show'))return $('#welcome');if($('#ctx'))return $('#ctx');return openPop?$('.pop.open'):famOn()?$('#fam'):tvToast()}
 // Bildirim kartı: kumandayla gezilirken düğmeleri seçilebilir (tv.js kartı bırakınca _free olur)

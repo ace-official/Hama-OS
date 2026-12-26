@@ -82,6 +82,16 @@ const keepZoom = (c) => { const z = () => { if (Math.abs(c.getZoomFactor() - ZOO
 // Web uygulamaları (webview) da aynı ölçekte kalsın; site değişince Chromium yakınlaştırmayı sıfırlayabiliyor
 app.on('web-contents-created', (_e, c) => { if (c.getType() === 'webview') keepZoom(c); });
 
+// Site tam ekrandayken ekranın en altına tıklanınca Hama'nın barı gelir. Tıklamayı sayfadan önce burası alır:
+// Chromium'un video denetimleri kendi tıklamalarını sayfaya bildirmiyor.
+app.on('web-contents-created', (_e, c) => {
+  if (c.getType() !== 'webview') return; let fs = false, eat = false; c.on('enter-html-full-screen', () => { fs = true; }); c.on('leave-html-full-screen', () => { fs = eat = false; });
+  c.on('before-mouse-event', (e, m) => {
+    if (!fs || !win || win.isDestroyed()) return; const low = m.y > win.getContentBounds().height - 10;
+    if (m.type === 'mouseDown' && low) { eat = true; e.preventDefault(); win.webContents.send('hama:dock', c.id); } else if (m.type === 'mouseUp' && eat) { eat = false; e.preventDefault(); }
+  });
+});
+
 // Tanılama: çöken/yanıt vermeyen süreçler masaüstü kaydına yazılır (Ayarlar > Hakkında > Sistem raporu)
 const diag = (m) => { try { process.stderr.write(`[hama ${new Date().toISOString()}] ${m}\n`); } catch { /* */ } };
 app.on('render-process-gone', (_e, wc, d) => diag(`sayfa süreci kapandı: ${wc.getType()} ${(wc.getURL() || '').slice(0, 80)} sebep=${d.reason} kod=${d.exitCode}`));
@@ -181,6 +191,11 @@ app.on('web-contents-created', (_e, wc) => {
     // Sayfanın içine tıklanmışken de Hama ve tarayıcı kısayolları çalışsın (tuşlar normalde siteye gider)
     wc.on('before-input-event', (e, i) => {
       if (!win || (i.type !== 'keyDown' && i.type !== 'keyUp')) return;
+      // Kilit ekranı açıkken klavye bir sitede kaldıysa tuş siteye gitmez, kabuğa döner ve kilidi açar
+      if (shellLocked && wc.getType() === 'webview') {
+        e.preventDefault(); if (i.type !== 'keyDown' || i.isAutoRepeat) return; win.webContents.focus();
+        for (const type of ['keyDown', 'keyUp']) win.webContents.sendInputEvent({ type, keyCode: 'Escape' }); return;
+      }
       const k = i.key, lower = k.length === 1 ? k.toLowerCase() : k;
       const hama = i.meta || k === 'Meta' || (i.alt && (k === 'F4' || k === 'Tab')) || k === 'F11' || k === 'PrintScreen';
       const browser = browserTabs.has(wc.id) && i.type === 'keyDown' && (
@@ -190,9 +205,17 @@ app.on('web-contents-created', (_e, wc) => {
       const print = i.type === 'keyDown' && i.control && !i.alt && !i.meta && lower === 'p';
       // Yazdır önizlemesinde (PDF) Esc pencereyi kapatsın
       const pdfEsc = k === 'Escape' && i.type === 'keyDown' && wc.session === session.fromPartition('pdfview');
+      // Esc sayfaya da gider; açık sağ tık menüsü kapanır
+      // Esc basılı tutulursa sayfa ne yaparsa yapsın ana ekrana dönülür
+      if (k === 'Escape' && i.type === 'keyDown') {
+        if (!i.isAutoRepeat) escAt = Date.now();
+        else { e.preventDefault(); if (escAt && Date.now() - escAt > 700) { escAt = 0; win.webContents.send('hama:hwkey', 'home'); } return; }
+      }
+      if (k === 'Escape' && i.type === 'keyDown' && !browser && !pdfEsc) { win.webContents.send('hama:guest-down'); }
       if (!hama && !browser && !print && !pdfEsc) return;
       if (i.type === 'keyUp' && k !== 'Meta') return;
-      e.preventDefault();
+      // Yalnız Super'e basılınca olay durdurulmaz: durdurulursa Chromium bırakılışını hiç bildirmiyor, ana ekrana dönülmüyordu
+      if (k !== 'Meta' || i.type !== 'keyDown') e.preventDefault();
       win.webContents.send('hama:guest-key', wc.id, { type: i.type, key: k, code: i.code, control: i.control, alt: i.alt, shift: i.shift, meta: i.meta, browser, print });
     });
     // Tarayıcının açılır paneli açıkken sayfanın içine tıklanırsa panel kapansın (kabuk bu tıklamayı göremez)
@@ -422,6 +445,16 @@ handle('hama:typeKey', (target, key) => {
   wc.sendInputEvent({ type: 'keyUp', keyCode: key });
   return true;
 });
+// Tam ekran mod: oyun kolunun imleci ve tuşları kabuğa gerçek girdi olarak gelir (siteler kabukta webview.sendInputEvent ile)
+const PAD_KEYS = new Set(['Up', 'Down', 'Left', 'Right', 'Escape', 'Enter']);
+handle('hama:padInput', (o) => {
+  if (!win || !o || typeof o !== 'object') return false; const wc = win.webContents;
+  if (o.t === 'key') { if (!PAD_KEYS.has(o.k)) return false; wc.sendInputEvent({ type: 'keyDown', keyCode: o.k }); wc.sendInputEvent({ type: 'keyUp', keyCode: o.k }); return true; }
+  const x = Math.round(+o.x), y = Math.round(+o.y), type = { move: 'mouseMove', down: 'mouseDown', up: 'mouseUp', wheel: 'mouseWheel' }[o.t]; if (!type || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  if (type === 'mouseWheel') wc.sendInputEvent({ type, x, y, deltaX: +o.dx || 0, deltaY: +o.dy || 0, canScroll: true });
+  else wc.sendInputEvent({ type, x, y, button: o.b === 'right' ? 'right' : 'left', clickCount: type === 'mouseMove' ? 0 : o.n === 2 ? 2 : 1, modifiers: o.d ? ['leftButtonDown'] : [] });
+  return true;
+});
 handle('hama:popupBounds', (id, r) => {
   const v = popups.get(id); if (!v || !r) return false;
   const k = ZOOM, b = { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.max(0, Math.round(r.w * k)), height: Math.max(0, Math.round(r.h * k)) };
@@ -496,6 +529,15 @@ handle('hama:display', () => {
 handle('hama:tablet', () => tabletState());
 handle('hama:log', (m) => { diag(String(m).slice(0, 300)); return true; });
 // Bir web sayfasına tıklanınca kabuk açık menüleri kapatır (tıklama kabuğa ulaşmaz)
+// Sitede ok tuşlarıyla seçilen öğeye tıklama: olay yalnızca isteyen sayfanın kendisine gider
+ipcMain.on('hama:nav-click', (e, x, y) => {
+  const wc = e.sender; if (wc.isDestroyed() || !(wc.getType() === 'webview' || popupWcs.has(wc.id)) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const p = { x: Math.round(x), y: Math.round(y) }; wc.sendInputEvent({ type: 'mouseMove', ...p });
+  for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, ...p, button: 'left', clickCount: 1 });
+});
+// Kendi kumanda desteği olan sayfa (YouTube TV): tuş sayfaya gerçek tuş olarak gider
+ipcMain.on('hama:nav-key', (e, k) => { const wc = e.sender; if (wc.isDestroyed() || wc.getType() !== 'webview' || !PAD_KEYS.has(k)) return; for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: k }); });
+let shellLocked = false; ipcMain.on('hama:lockState', (e, v) => { if (win && e.sender === win.webContents) shellLocked = v === true; });
 ipcMain.on('hama:guest-down', (e) => { if (win && !win.isDestroyed() && e.sender !== win.webContents) win.webContents.send('hama:guest-down'); });
 handle('hama:popupClose', (id) => { const v = popups.get(id); if (v) { try { v.webContents.close(); } catch { /* */ } } return true; });
 handle('hama:popupShow', (show) => { for (const v of popups.values()) v.setVisible(!!show); return true; });
@@ -944,6 +986,12 @@ handle('hama:hotspot', (on, s, p) => sys.hotspot(!!on, s, p));
 handle('hama:vpnUp', (u, on) => sys.vpnUp(u, !!on));
 handle('hama:vpnImport', (f) => sys.vpnImport(f));
 handle('hama:storage', () => sys.storage(cacheDirs()));
+const TVPARTS = ['persist:tvyoutube', 'persist:tvtwitch'];
+// Televizyon arayüzü ısrarla açılmıyorsa kendi oturumu sıfırlanır (tarayıcıdaki hesaplara dokunulmaz)
+handle('hama:tvReset', async (p) => {
+  if (!TVPARTS.includes(p)) return false;
+  const s = session.fromPartition(p); try { await s.clearStorageData(); await s.clearCache(); return true; } catch { return false; }
+});
 handle('hama:clearCache', async () => {
   const parts = [session.defaultSession];
   try { for (const p of pfs.readdirSync(path.join(app.getPath('userData'), 'Partitions'))) parts.push(session.fromPartition(`persist:${p}`)); } catch { /* yok */ }
@@ -971,7 +1019,7 @@ handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power' };
+const HWKEYS = { 158: 'back', 174: 'back', 172: 'home', 139: 'tvmenu', 618: 'tvmenu', 352: 'ok', 353: 'ok', 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power', 163: 'mnext', 164: 'mplay', 165: 'mprev', 166: 'mstop', 200: 'mplay', 201: 'mpause', 207: 'mplay' };
 const { spawn } = require('child_process');
 const watching = new Map();
 const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
@@ -985,6 +1033,15 @@ const hasKeys = (n) => { try { return (parseInt(fs.readFileSync(`/sys/class/inpu
 // Güç tuşunu kabuk yönetsin: logind'in varsayılanı (kapat) devre dışı kalır. Kabuk OLED'de AOD'ye geçer,
 // değilse uyutur. Kilit süreç yaşadıkça geçerli; kabuk ölürse (pdeathsig) logind eski davranışına döner.
 let powerHold = null;
+// Kumanda ve oyun kolu takılınca tanınır (tuşa basılması beklenmez): kabuk imleci gizler.
+// 304: oyun kolunun A tuşu; 0x1e: HDMI üzerinden gelen TV kumandası (CEC)
+const sysRead = (n, f) => { try { return fs.readFileSync(`/sys/class/input/${n}/device/${f}`, 'utf8').trim(); } catch { return ''; } };
+const hasBit = (map, bit) => { const w = map.split(/\s+/).reverse()[bit >> 6]; return !!w && ((BigInt('0x' + w) >> BigInt(bit & 63)) & 1n) === 1n; };
+const isRemote = (n) => { try { return parseInt(sysRead(n, 'id/bustype'), 16) === 0x1e || (hasBit(sysRead(n, 'capabilities/key'), 304) && (parseInt(sysRead(n, 'capabilities/ev'), 16) & 8) !== 0); } catch { return false; } };
+const isPad = (n) => { try { return hasBit(sysRead(n, 'capabilities/key'), 325); } catch { return false; } }; // touchpad: parmak algılar, dokunmatik ekranda yoktur
+const remotes = new Set(); let lastMouse = 0, backAt = 0;
+const remotePush = () => { if (win && !win.isDestroyed()) win.webContents.send('hama:remote', remotes.size > 0); };
+handle('hama:hasRemote', () => remotes.size > 0);
 function holdPowerKey() {
   if (powerHold || !['/usr/bin/systemd-inhibit', '/bin/systemd-inhibit'].some((f) => fs.existsSync(f))) return;
   const args = ['--what=handle-power-key', '--who=Hama OS', '--why=Güç tuşunu Hama OS yönetiyor', '--mode=block', 'sleep', 'infinity'];
@@ -1001,7 +1058,7 @@ function watchInput() {
     // setpriv --pdeathsig: kabuk ölürse (çökme, yeniden başlatma) okuyucular da ölür. Yoksa öksüz kalan bu süreçler
     // cage'in "uygulama kapandı" bilgisini engelliyor, ekran son görüntüde donup kalıyordu.
     try { p = spawn(HAS_SETPRIV ? 'setpriv' : 'cat', HAS_SETPRIV ? ['--pdeathsig', 'KILL', 'cat', '/dev/input/' + n] : ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
-    watching.set(n, p);
+    watching.set(n, p); const pad = isPad(n); if (isRemote(n)) { remotes.add(n); remotePush(); }
     global.hamaInput.watching = [...watching.keys()];
     let buf = Buffer.alloc(0);
     p.stdout.on('data', (d) => {
@@ -1011,16 +1068,21 @@ function watchInput() {
         buf = buf.subarray(24);
         if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
         // Güç tuşu basılı tutulunca tekrar gelmesin (value 2): bir basış = bir olay
-        if (type === 1 && value > 0 && HWKEYS[code] && win && !(code === 116 && value !== 1)) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        if (type === 1 && value > 0 && HWKEYS[code] && win && !(value !== 1 && (code === 116 || /^(back|home|ok|tvmenu)$/.test(HWKEYS[code])))) win.webContents.send('hama:hwkey', HWKEYS[code]);
+        if (type === 1 && value === 0 && HWKEYS[code] === 'ok' && win) win.webContents.send('hama:hwkey', 'okup'); // bırakıldı: uzun basış ayırt edilsin
+        // Kumandanın Geri tuşu basılı tutulursa ana ekrana dönülür
+        if (type === 1 && HWKEYS[code] === 'back' && win) { if (value === 1) backAt = Date.now(); else if (value === 0) backAt = 0; else if (backAt && Date.now() - backAt > 700) { backAt = 0; win.webContents.send('hama:hwkey', 'home'); } }
         // EV_SW / SW_LID: kapak kapandı (1) -> kilitle
         if (type === 5 && code === 0 && value === 1 && win) win.webContents.send('hama:hwkey', 'lid');
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
         if (type === 5 && code === 1 && win) win.webContents.send('hama:hwkey', value ? 'tablet-on' : 'tablet-off');
+        // Gerçek fare ya da touchpad'e dokunuldu: kabuk imleci gösterir
+        if (win && Date.now() - lastMouse > 300 && ((type === 2 && (code < 2 || code === 8 || code === 11)) || (type === 1 && value === 1 && code >= 272 && code <= 279) || (pad && (type === 3 || (type === 1 && value === 1))))) { lastMouse = Date.now(); win.webContents.send('hama:mouse'); }
         // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
       }
     });
-    p.on('exit', () => { watching.delete(n); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
+    p.on('exit', () => { watching.delete(n); if (remotes.delete(n)) remotePush(); global.hamaInput.watching = [...watching.keys()]; }); // izin yok ya da aygıt çıkarıldı
   }
 }
 app.on('will-quit', () => { for (const p of watching.values()) p.kill(); audio.stop(); sys.fpCancel(); });
@@ -1128,7 +1190,7 @@ app.whenReady().then(() => {
     cb({});
   });
   // YouTube ve Twitch'in televizyon arayüzleri ayrı oturumda açılır; izin kuralları diğer web uygulamalarıyla aynı
-  const izinli = [web, ...['persist:tvyoutube', 'persist:tvtwitch'].map((p) => session.fromPartition(p))];
+  const izinli = [web, ...TVPARTS.map((p) => session.fromPartition(p))];
   for (const s of izinli) s.setPermissionRequestHandler((wc, perm, cb, details) => {
     if (!wc || !browserTabs.has(wc.id)) { cb(allowed.has(perm)); return; }
     if (['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)) { cb(true); return; }

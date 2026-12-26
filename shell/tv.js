@@ -91,7 +91,7 @@ body.tvos .win.wbrowser .wt{padding-left:0}body.tvos .win.wbrowser .wt .tvb{marg
 .wt .tvb svg{width:16px;height:16px}
 body.tvos .win>.rz{display:none}
 body.tvos .vplay{position:absolute;inset:0;padding:0}body.tvos .vplay video{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
-body.tvos .win:is(:has(.vplay),.wyt) .wt{position:absolute;left:0;right:0;top:0;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s}body.tvos.tvmv .win:is(:has(.vplay),.wyt) .wt{opacity:1;pointer-events:auto}body.tvos:not(.tvmv) .win:has(.vplay){cursor:none}
+body.tvos .win:is(:has(.vplay),.wyt) .wt{position:absolute;left:0;right:0;top:0;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s}body.tvos.tvmv .win:is(:has(.vplay),.wyt) .wt{opacity:1;pointer-events:auto}body.tvos .win.wyt:has(.wverr) .wt{opacity:1;pointer-events:auto}body.tvos:not(.tvmv) .win:has(.vplay){cursor:none}
 /* ---- Şerit düzeni (açık): arkada fotoğraf, ortada yayın karesi, altta boydan boya uygulama şeridi ---- */
 .htv-ph,.htv-tv,.htv-st{display:none}
 body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
@@ -712,7 +712,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     let siteAt = 0, backT = 0;
     function toSite(k) { const v = S.site(); if (!v) return false; siteAt = Date.now(); try { if (document.activeElement !== v) v.focus(); v.send('hama:nav', k); return true; } catch { return false; } }
     TV.site = (v, m, a) => {
-      if (m === 'key') { cenShow(); siteAt = Date.now(); S.awake(); setKind('tus'); ringTo(null); if (!hid) { ptr.style.display = 'none'; } }
+      if (m === 'key') { cenShow(); siteAt = Date.now(); S.awake(); curHid(true); setKind('tus'); ringTo(null); if (!hid) { ptr.style.display = 'none'; } }
       else if (m === 'text') { if (kind === 'kol' || hasRc() || !hasKb()) try { v.send('hama:kbask'); } catch { /* sayfa kapandı */ } }
       else if (m === 'dock') { if (lv() && !dock && !busy && S.site() === v) dock_(true); }
       else if (m === 'mouse') { cenShow(); if (Date.now() - padAt > 400) showBar(); }
@@ -790,13 +790,13 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     let rc = false, dev = false, curT = 0, hidC = false, pm = false, pmT = 0, pmF = 0, pmL = 0, pmS = 0; const held = {};
     const hasRc = () => rc || dev || pads().length > 0;
     function curHid(v) { clearTimeout(curT); if (v === hidC) return; hidC = v; S.cursor(!v); }
-    TV.mouse = () => { cenShow(); const w = S.wins()[S.front()]; if (w && (w.matches('.wyt') || S.front() === 'player')) showBar(); if (!hasRc()) { curHid(false); return; } if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
+    TV.mouse = () => { cenShow(); const w = S.wins()[S.front()]; if (w && (w.matches('.wyt') || S.front() === 'player')) showBar(); if (!hasRc()) { curHid(false); curT = setTimeout(() => curHid(true), 8000); return; } if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
     TV.hasRemote = (v) => { dev = v; if (!v) rc = false; curHid(v); };
     addEventListener('gamepaddisconnected', () => { if (!hasRc()) curHid(false); });
     // Aygıt okunamıyorsa kabuğun kendi fare olayları yeter; oyun kolunun ürettikleri sayılmaz
     addEventListener('pointermove', (e) => { if (e.isTrusted && e.pointerType === 'mouse' && (e.movementX || e.movementY) && Date.now() - padAt > 400) TV.mouse(); }, true);
-    // Parmakla dokunuldu: siteler yeniden dokunmayı alır, bu ilk dokunuş da siteye iletilir
-    addEventListener('pointerdown', (e) => { if (!e.isTrusted || e.pointerType !== 'touch' || !hidC) return; const x = e.clientX, y = e.clientY, on = e.target; curHid(false); if (on && on.querySelector && on.querySelector('webview')) { pad({ t: 'down', x, y }); pad({ t: 'up', x, y }); } curT = setTimeout(() => curHid(true), 60000); }, true);
+    // Parmakla dokunuldu ya da fare hiç oynatılmadan tıklandı: siteler yeniden girdi alır, bu ilk dokunuş da siteye iletilir
+    addEventListener('pointerdown', (e) => { if (!e.isTrusted || !hidC || (e.pointerType !== 'touch' && (e.pointerType !== 'mouse' || e.button || Date.now() - padAt < 400))) return; const x = e.clientX, y = e.clientY, on = e.target; curHid(false); if (on && on.querySelector && on.querySelector('webview')) { pad({ t: 'down', x, y }); pad({ t: 'up', x, y }); } curT = setTimeout(() => curHid(true), e.pointerType === 'touch' ? 60000 : 8000); }, true);
     let padAt = 0; const pad = (o) => { padAt = Date.now(); S.pad(o); };
     const blurSite = () => { const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); };
     const ptrIdle = (ms) => { clearTimeout(pmT); pmT = setTimeout(ptrOff, ms); };
