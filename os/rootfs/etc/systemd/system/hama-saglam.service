@@ -1,5 +1,5 @@
 [Unit]
-Description=Hama OS: Mac'lerde donmaya karşı ayarlar ve çekirdeğin son kaydı
+Description=Hama OS: çekirdeğin son kaydını rapora hazırla
 After=local-fs.target systemd-pstore.service systemd-modules-load.service
 ConditionKernelCommandLine=!boot=casper
 ConditionVirtualization=no
@@ -7,7 +7,7 @@ ConditionVirtualization=no
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/local/sbin/hama-saglam ayar
+ExecStart=/usr/local/sbin/hama-saglam
 
 [Install]
 WantedBy=multi-user.target

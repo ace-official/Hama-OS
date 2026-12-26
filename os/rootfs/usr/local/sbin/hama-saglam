@@ -1,75 +1,11 @@
 #!/bin/bash
-# Mac'lerde donmaya karşı (root). Apple olmayan bilgisayarda hiçbir şey yapmaz.
-#   hama-saglam ayar    açılışta bir kez: donduğundan şüphelenilen güç tasarrufları kapanır, çekirdek kilitlenirse
-#                       bilgisayar kendini yeniden başlatır (hama-saglam.service)
-#   hama-saglam nobet   sürekli: disk ya da sistem yanıt vermezse sebebi kaydedip yeniden başlatır (hama-nobet.service)
-#   hama-saglam kutu    çekirdeğin son sözlerini (pstore) rapora hazırlar; her bilgisayarda çalışır
-# Neden: MacBook Air 2015'te (Broadwell) bilgisayar boştayken ve kilit ekranında, geriye tek satır kayıt bırakmadan donuyordu.
+# Çekirdeğin son sözlerini (pstore) sistem raporuna hazırlar (root, hama-saglam.service).
+# 2.14.10'daki Mac ayarları (derin uyku, PCIe, disk bağlantısı, "hata olunca yeniden başlat", nöbetçi) 2.15.7'de kaldırıldı:
+# donmaları önlemedi, uykudan uyanırken çıkan tek bir sürücü hatasını çökmeye çeviriyor olabilirdi. Kararlı sürümde de yoktu.
 set -u
 export LC_ALL=C
-R=/run/hama; ST=$R/saglam; KUTU=/var/lib/hama/kara-kutu.txt; PS=${HAMA_PSTORE:-/var/lib/systemd/pstore}
-mkdir -p "$R" /var/lib/hama
-mac() { [ "${HAMA_MAC:-}" = 1 ] || { [ "$(uname -m)" = x86_64 ] && grep -q '^Apple' /sys/class/dmi/id/sys_vendor 2>/dev/null; }; }
-put() { [ -w "$1" ] && echo "$2" 2>/dev/null > "$1"; }
-say() { echo "$*" >> "$ST.new"; }
-
-ayar() {
-  local h c s d n=0
-  : > "$ST.new"
-  if ! mac; then rm -f "$ST.new" "$ST"; return 0; fi
-  # SSD bağlantısı boşta uykuya geçmesin: bazı SSD'ler uyanamıyor, bütün bilgisayar duruyor
-  for h in /sys/class/scsi_host/host*/link_power_management_policy; do
-    [ -e "$h" ] || continue; s=$(cat "$h"); put "$h" max_performance; say "disk bağlantısı $(basename "$(dirname "$h")"): $s -> $(cat "$h")"
-  done
-  # İşlemcinin en derin uykuları (C8-C10) kapalı; C7'ye kadar olanlar açık kalır
-  for c in /sys/devices/system/cpu/cpu*/cpuidle/state*; do
-    case "$(cat "$c/name" 2>/dev/null)" in C8*|C9*|C10*) put "$c/disable" 1 && n=$((n+1)) ;; esac
-  done
-  say "işlemci derin uykusu: $n durum kapatıldı"
-  # Wi-Fi kartı (wl) ve SSD'nin PCIe hattı boşta uyumasın
-  for d in /sys/bus/pci/devices/*; do
-    case "$(basename "$(readlink "$d/driver" 2>/dev/null)")" in wl|ahci|nvme|brcmfmac) ;; *) continue ;; esac
-    for s in "$d"/link/*aspm "$d"/link/clkpm; do [ -e "$s" ] && put "$s" 0; done
-    say "PCIe $(basename "$d") $(cat "$d/vendor"):$(cat "$d/device") $(basename "$(readlink "$d/driver")"): $(for s in "$d"/link/*; do [ -f "$s" ] && printf '%s=%s ' "$(basename "$s")" "$(cat "$s")"; done)"
-  done
-  # Ekran belleği sıkıştırması (FBC) görüntü hareketsizken devreye giriyor; çekirdek satırından kapatılır (/etc/default/grub.d/hama.cfg)
-  [ ! -r /sys/module/i915/parameters/enable_fbc ] || say "ekran sıkıştırması (enable_fbc): $(cat /sys/module/i915/parameters/enable_fbc) (0 = kapalı)"
-  # Çekirdek kilitlenirse donup kalmasın: sebebi kaydeder, 10 saniye sonra yeniden başlar
-  for s in panic=10 panic_on_oops=1 softlockup_panic=1 hardlockup_panic=1; do put "/proc/sys/kernel/${s%%=*}" "${s##*=}"; done
-  say "kilitlenince yeniden başlat: $(cat /proc/sys/kernel/{panic,panic_on_oops,softlockup_panic,hardlockup_panic,nmi_watchdog} 2>/dev/null | tr '\n' ' ')"
-  say "çekirdek kaydı yeri: $(cat /sys/module/pstore/parameters/backend 2>/dev/null || echo yok)"
-  chmod 644 "$ST.new"; mv "$ST.new" "$ST"
-}
-
-# Yalnızca kabuğun kendi komutlarıyla yazıldı: disk yanıt vermezken yeni program başlatılamaz
-nobet() {
-  mac || exit 0
-  local N=/var/lib/hama/nabiz OK=$R/nabiz T=${HAMA_NOBET_ADIM:-15} LIM=${HAMA_NOBET_SINIR:-8} i=0 w W=() f src
-  # Hama USB bellekten çalışıyorsa disk denetlenmez: yavaş bellekte uzun yazma dakikalar sürebilir
-  src=$(findmnt -no SOURCE /); src=$(readlink -f "/sys/class/block/$(basename "$src")" 2>/dev/null)
-  case "$src" in */usb*|"") [ "${HAMA_MAC:-}" = 1 ] || LIM=0 ;; esac
-  exec 9>/dev/kmsg 8>/proc/sysrq-trigger 6<> <(:)
-  # Bekçi sayaçları: bu döngü durursa (sistem kilitlenirse) bilgisayarı onlar yeniden başlatır
-  modprobe softdog soft_margin=90 soft_panic=1 2>/dev/null; modprobe iTCO_wdt heartbeat=120 2>/dev/null; sleep 1
-  for w in /sys/class/watchdog/watchdog*; do
-    f=/dev/$(basename "$w"); case "$(cat "$w/identity" 2>/dev/null)" in "Software Watchdog"|iTCO_wdt*) ;; *) continue ;; esac
-    exec {w}>"$f" && W+=("$w") && echo "nöbetçi: $f" >> "$ST"
-  done 2>/dev/null
-  trap 'for w in "${W[@]}"; do printf V >&"$w"; done; exit 0' TERM INT
-  echo 1 > "$OK"
-  while :; do
-    for w in "${W[@]}"; do printf . >&"$w"; done
-    if [ "$LIM" -gt 0 ]; then
-      if [ -s "$OK" ]; then i=0; : > "$OK"; ( echo "$EPOCHSECONDS" > "$N" && ${HAMA_SYNC:-sync} "$N" && echo 1 > "$OK" ) &
-      else i=$((i+1)); fi
-      if [ "$i" -ge "$LIM" ]; then
-        echo "<2>hama: disk $((i*T)) saniyedir yanit vermiyor, bilgisayar yeniden baslatiliyor" >&9
-        echo w >&8; read -rt 3 -u 6; echo c >&8
-      fi
-    fi
-    read -rt "$T" -u 6
-  done
-}
+KUTU=/var/lib/hama/kara-kutu.txt; PS=${HAMA_PSTORE:-/var/lib/systemd/pstore}
+mkdir -p /var/lib/hama
 
 # systemd-pstore açılışta çekirdeğin son kaydını /var/lib/systemd/pstore altına taşır (yalnızca root okur)
 kutu() {
@@ -84,4 +20,4 @@ kutu() {
     done; } > "$KUTU.new"
   chgrp systemd-journal "$KUTU.new" 2>/dev/null; chmod 640 "$KUTU.new"; mv "$KUTU.new" "$KUTU"
 }
-case "${1:-}" in ayar) kutu; ayar ;; nobet) nobet ;; kutu) kutu ;; *) echo "kullanım: hama-saglam ayar|nobet|kutu" >&2; exit 2 ;; esac
+kutu

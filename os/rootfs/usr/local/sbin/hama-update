@@ -139,8 +139,17 @@ systemctl daemon-reload
 for p in $(pgrep -x systemd); do
   tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q -- '--user' && { prlimit --pid "$p" --rtprio=0:20 --nice=0:31 || true; }
 done
-# Mac'lerde donmaya karşı ayarlar ve nöbetçi bilgisayar kapanmadan da geçerli olsun (başka bilgisayarda bir şey yapmaz)
-systemctl restart --no-block hama-saglam.service hama-nobet.service >/dev/null 2>&1 || true
+# 2.15.7: 2.14.10'daki Mac ayarları ve nöbetçi kaldırıldı (kararlı sürümde yoktu). Hata olunca yeniden başlatma hemen kapanır,
+# diğerleri bilgisayar yeniden başlayınca eski hâline döner
+if [ -e /etc/systemd/system/hama-nobet.service ]; then
+  systemctl disable --now hama-nobet.service >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/hama-nobet.service /etc/systemd/system/multi-user.target.wants/hama-nobet.service
+  if [ -e /run/hama/saglam ]; then
+    for s in panic panic_on_oops softlockup_panic hardlockup_panic; do [ -w "/proc/sys/kernel/$s" ] && echo 0 > "/proc/sys/kernel/$s"; done
+    rm -f /run/hama/saglam
+  fi
+  systemctl daemon-reload
+fi
 # Yeni sürümün istediği sistem paketleri (yazdırma vb.). İnternet sorunu güncellemeyi durdurmaz;
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
 [ -f "$W/x/os/packages-extra.txt" ] && install -m 644 "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt"

@@ -504,10 +504,10 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
        geç çizilirse arkada eski duvar kağıdı değil bu görünür. */
     let phNow = 0; const wall = S.desk.querySelector('.wall'); TV.walls = DUVAR.length; TV.wallNow = () => (st.tvWp >= 1 && st.tvWp <= DUVAR.length ? st.tvWp | 0 : 4);
     async function photo() {
-      const k = TV.wallNow(); if (!lv()) { phNow = 0; wall.style.background = bgOf()[0]; return; } if (phNow === k) return; phNow = k;
+      const k = TV.wallNow(); if (!lv()) { phNow = 0; root.style.removeProperty('--b0'); wall.style.background = bgOf()[0]; return; } if (phNow === k) return; phNow = k;
       const src = `assets/duvar/${k}.webp`, im = new Image(); im.src = src; try { await im.decode(); } catch { /* yine de denenir */ } if (phNow !== k) return;
       const [a, b] = root.querySelectorAll('.htv-ph i'), n = a.classList.contains('on') ? b : a, o = n === a ? b : a; n.style.backgroundImage = `url("${src}")`; n.style.zIndex = 1; o.style.zIndex = 0; n.classList.add('on');
-      wall.style.background = `url("${src}") center/cover no-repeat ${DUVAR[k - 1]}`; document.body.style.backgroundColor = root.style.backgroundColor = DUVAR[k - 1];
+      wall.style.background = `url("${src}") center/cover no-repeat ${DUVAR[k - 1]}`; document.body.style.backgroundColor = DUVAR[k - 1]; root.style.setProperty('--b0', DUVAR[k - 1]); // düz renk #tv kuralından gelir: bar uygulamanın üstünde açılınca (.cek) zemin kalkar, uygulama görünür
       setTimeout(() => { if (phNow === k) { o.classList.remove('on'); o.style.backgroundImage = ''; } }, 1000);
     }
     TV.photo = (k) => { st.tvWp = k; S.save(); photo(); };
