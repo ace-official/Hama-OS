@@ -79,6 +79,7 @@
 </div>
 
 <script src="i18n-en.js"></script>
+<script src="sponsor.js"></script>
 <script src="lib/takvim-core.js"></script>
 <script>
 (()=>{
@@ -684,6 +685,12 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
   const tile=a=>`<div class="sht" data-sd="${a.id}" role="button" tabindex="0">${ICO(a.id)}<span class="shn"><b class="notr">${esc(shName(a))}</b><small>${esc(trUI(a.d||''))}</small></span><span class="shbtns">${btns(a)}</span></div>`;
   const hamaCard=a=>`<div class="shh2" data-sd="${a.id}" role="button" tabindex="0">${ICO(a.id)}<div><span class="sh2t"><b class="notr">${esc(shName(a))}</b><small>${esc(trUI(a.d))}</small></span><span class="shbtns">${btns(a)}</span></div></div>`;
   const featCard=a=>{const on=isInstalled(a.id);return `<div class="shf" data-sd="${a.id}" role="button" tabindex="0"><div class="bn" style="--c:${tint(a)}">${ICO(a.id)}</div><div class="bd"><b class="notr">${esc(shName(a))}</b><small>${esc(trUI(a.d||''))}</small><div class="ft"><span>${esc(sub(a))}</span>${on?`<button class="sbtn ghost" data-sopen="${a.id}">Aç</button>`:`<button class="sbtn" data-sadd="${a.id}">Yükle</button>`}</div></div></div>`};
+  // Sponsorlu yer (sponsor.js): her zaman "Sponsorlu" yazar. Yalnızca https adresi; süresi geçince ya da bilgisi eksikse görünmez
+  const spon=()=>{const s=window.SPONSOR;if(!s||typeof s!=='object'||!s.ad||!/^\d{4}-\d\d-\d\d$/.test(s.bitis||''))return null;
+    const d=new Date(),gun=new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);if(gun>s.bitis)return null;
+    try{const u=new URL(s.adres);return u.protocol==='https:'?{...s,u:u.href,host:u.hostname.replace(/^www\./,'')}:null}catch{return null}};
+  const sponCard=()=>{const s=spon();if(!s)return '';const im=/^[\w-]+\.(png|webp)$/.test(s.resim||'');
+    return `<div class="shsec"><h3>${trUI('Sponsorlu')}</h3></div><div class="sht shsp" data-spon role="button" tabindex="0">${im?`<img src="assets/sponsor/${s.resim}" alt="">`:`<span class="ico" style="background:#687183">${I.globe||''}</span>`}<span class="shn"><b class="notr">${esc(s.ad)}</b><small class="notr">${esc(s.yazi||'')}</small></span><span class="sphost notr">${esc(s.host)}</span></div>`};
   const longOf=a=>a.long||(a.c==='Kendi'?`${a.n}, ${a.u} adresini kendi penceresinde açar.`:`${a.n} (${a.u||''}) Hama'da kendi penceresinde, ayrı bir uygulama gibi açılır. Bildirimleri Hama'nın bildirim merkezine gelir, indirdiklerin İndirilenler klasörüne kaydedilir.`);
   const featsOf=a=>a.feats||['Rafta ve başlatıcıda kendi simgesiyle durur','Hesabın açık kalır, her seferinde giriş yapman gerekmez','Bildirimler ve indirmeler Hama ile çalışır','İstediğin zaman tek tıkla kaldırılır'];
   const drawDetail=a=>{const on=isInstalled(a.id);const sim=items().filter(x=>x.c===a.c&&x.id!==a.id).slice(0,6);
@@ -700,7 +707,7 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
     if(q){const L=items().filter(a=>[a.n,a.d||'',a.u||'',a.g||''].some(x=>x.toLocaleLowerCase('tr').includes(q)));
       html=L.length?`<div class="shsec"><h3>${trUI('Arama sonuçları')}</h3><small>${L.length}</small></div><div class="shgrid">${L.map(tile).join('')}</div>`:`<div class="empty">${trUI('Bu aramaya uyan uygulama yok.')}</div>`}
     else if(cat==='Keşfet'){const d=new Date();
-      html=`<div class="shsec"><h3>${trUI('Bugün öne çıkanlar')}</h3><small class="notr">${d.toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</small></div><div class="shfeat">${featured().map(featCard).join('')}</div>`+
+      html=`<div class="shsec"><h3>${trUI('Bugün öne çıkanlar')}</h3><small class="notr">${d.toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</small></div><div class="shfeat">${featured().map(featCard).join('')}</div>`+sponCard()+
         `<div class="shsec"><h3>${trUI('Hama uygulamaları')}</h3></div><div class="shhama">${NATIVE.filter(a=>!a.gear&&a.id!=='ohmyshell').map(a=>hamaCard({...a,hama:1})).join('')}</div>`+
         ['Sosyal','İletişim','Eğlence','Üretkenlik','Öğrenme'].map(g=>{const G=items().filter(a=>a.c===g);return G.length?`<div class="shsec"><h3>${trUI(g)}</h3><small>${G.length} ${trUI('uygulama')}</small></div><div class="shgrid">${G.map(tile).join('')}</div>`:''}).join('')}
     else{const L=items().filter(a=>cat==='Yüklü'?isInstalled(a.id):a.c===cat);
@@ -723,8 +730,9 @@ function storeInit(el){let cat='Keşfet',detail=null;const CATS=['Keşfet','Yük
     if(d.srm){const id=d.srm;st.apps=installed().filter(x=>x!==id);if(st.pins)st.pins=st.pins.filter(x=>x!==id);if(APPS[id].custom)st.custom=(st.custom||[]).filter(c=>c.id!==id);if(wins[id])closeWin(id,true);
       if(id==='gear'&&H)H.tor('quit').catch(()=>{});save();renderPins();renderLauncher();if(APPS[id]&&APPS[id].custom)detail=null;draw();hint(APPS[id]?APPS[id].n+' kaldırıldı':'Kaldırıldı');return}
     if(d.sopen){openApp(d.sopen);return}
+    if(e.target.closest('[data-spon]')){const s=spon();if(s)openInBrowser(s.u);return}
     const card=e.target.closest('[data-sd]');if(card)show(card.dataset.sd)});
-  el.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-sd]');if(c&&e.target===c)show(c.dataset.sd)}if(e.key==='Escape'&&detail){detail=null;draw()}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest&&e.target.closest('[data-sd],[data-spon]');if(c&&e.target===c)c.hasAttribute('data-spon')?c.click():show(c.dataset.sd)}if(e.key==='Escape'&&detail){detail=null;draw()}});
   el.addEventListener('submit',e=>{if(e.target.id!=='shAdd')return;e.preventDefault();const n=el.querySelector('#shN').value.trim();let u=el.querySelector('#shU').value.trim().replace(/^https?:\/\//i,'').replace(/\/+$/,'');
     if(!n||!/^[a-z0-9.-]+\.[a-z]{2,}(\/[^\s]*)?$/i.test(u)){errBox('Adres geçersiz','Örnek: example.com ya da app.example.com/giris');return}
     addCustomApp(n,u);draw()});
@@ -2937,7 +2945,7 @@ const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaT
   siteBack(id){if(wins[id]&&wins[id].matches('.wyt'))return false;const w=wins[id]&&[...wins[id].querySelectorAll('webview')].find(v=>v.checkVisibility());try{if(w&&w.canGoBack()){w.goBack();return true}}catch{}return false},
   // Esc'i kendi işi için kullanan uygulamalarda (çizim, tarayıcı, siteler) Esc ana ekrana dönmez
   escHome:id=>!['gear','browser','terminal','writer','lcalc','impress'].includes(id)&&!(wins[id]&&wins[id].querySelector('webview')),typing:()=>oskEd(document.activeElement),
-  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;if(curComp){if(!v)H.comp('cursor hide').catch(()=>{});return}curHide();curLater()},curAgain:()=>curAgain()});if(H&&H.onAygit)H.onAygit(curAgain);if(H&&H.comp){
+  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;if(curComp){if(!v)H.comp('cursor hide').catch(()=>{});return}curHide();curGuests();curLater()},curAgain:()=>curAgain()});if(H&&H.onAygit)H.onAygit(curAgain);if(H&&H.comp){
   // İmleci ekran sunucusu gizleyip gösterir (hama-comp, seat.c); bu komutu bilmiyorsa (hama-cage) sayfa kendisi gizler
   const ask=()=>H.comp('cursor').then(r=>{curComp=r===true;curHide()}).catch(()=>{});ask();H.onComp&&H.onComp(e=>{if(e&&e.t==='connect')ask()})}
   if(H&&H.onDock)H.onDock(id=>{const v=[...document.querySelectorAll('.win webview')].find(x=>{try{return x.getWebContentsId()===id}catch{return false}});if(v&&tvOn())TV.site(v,'dock')});if(H&&H.onMouse){H.onMouse(()=>TV.mouse());H.onRemote(v=>TV.hasRemote(v));H.hasRemote().then(v=>TV.hasRemote(v)).catch(()=>{})}return TV}).catch(e=>{tvLoad=null;throw e}));
@@ -3545,6 +3553,7 @@ function hwKey(k){
     if(aodOn()){hideAll();lastAct=0;if(!locked()){lockNow();setTimeout(()=>{if(locked()&&!lastAct)aodShow()},380)}else{toCurtain();aodShow()}return}
     if(!locked()){lockNow();return}pwrS=true;power('suspend');return}
   if(/^(back|home|ok|okup|tvmenu|chup|chdown|n\d)$/.test(k)){if(tvOn())TV.remote(k,1);return}
+  if(tvOn()&&!/^(lid|tablet)/.test(k))TV.tus();
   if(/^m(play|pause|next|prev|stop)$/.test(k)){muKey(k);return}
   lastAct=Date.now();
   if(k==='print'){setTimeout(()=>{if(Date.now()-lastDomPrint>500)takeShot()},150);return}
@@ -4156,7 +4165,12 @@ if(H&&H.display){const ld=()=>H.display().then(d=>{if(d&&d.w)DISP=d}).catch(()=>
 let curOff=false,curComp=false,curN=0;
 // Ok gizliyken ekran sunucusu ya da kapanan bir site oku geri çizebiliyor; sayfa "zaten gizli" sandığı için bir daha göndermiyordu.
 // İki ayrı görünmez imleç arasında geçilir, her geçiş ekrana yeniden "gizle" gönderir
-const curAgain=()=>{if(curOff&&!curComp)document.body.classList.toggle('nc2',!!(curN^=1))};
+const curAgain=()=>{if(curOff&&!curComp){document.body.classList.toggle('nc2',!!(curN^=1));curSites.forEach(v=>curSite(v,1+curN))}};
+// Ok en son bir sitenin üstündeyse onu ancak o site silebilir: gizlenirken ekranda olan sitelere haber verilir, fare oynayınca geri alınır
+const curSites=new Set();const curSite=(v,m)=>{if(!v.isConnected){curSites.delete(v);return}try{H.siteCur(v.getWebContentsId(),m).catch(()=>{})}catch{}};
+const curGuests=()=>{if(!H||!H.siteCur||curComp)return;if(!curOff){curSites.forEach(v=>curSite(v,0));curSites.clear();return}
+  document.querySelectorAll('.win webview').forEach(v=>{if(curSites.has(v)||!v.checkVisibility())return;curSites.add(v);curSite(v,1+curN);
+    if(!v._cur){v._cur=1;v.addEventListener('dom-ready',()=>{if(curOff&&curSites.has(v))curSite(v,1+curN)})}})};
 const curHide=()=>{document.body.classList.toggle('nocur',curOff&&!curComp);if(H&&H.hideCursor)H.hideCursor(!curOff&&!!st.tablet).catch(()=>{})};
 function applyTablet(){const on=!!st.tablet,was=document.body.classList.contains('tablet');document.body.classList.toggle('tablet',on);save();
   if(on&&!was)Object.values(wins).forEach(w=>w.classList.add('max'));if(!on)oskHide();curHide()}

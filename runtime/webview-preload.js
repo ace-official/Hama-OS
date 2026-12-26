@@ -148,6 +148,15 @@ const setVis = (h) => {
 };
 ipcRenderer.on('hama:vis', (_e, h) => setVis(h));
 
+// Ok bu sitenin üstünde kaldıysa ekrandan yalnızca site silebilir (Chromium oku altındaki sayfadan alır). Kumandaya geçilince
+// kabuk haber verir: 0 göster, 1/2 gizle (iki eş değer arasında geçiş, ekrana yeniden "gizle" gönderir).
+let curK = null, curM = 0;
+const CURS = ['', 'none', 'url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=) 0 0,none'];
+function curPut(m) { const k = curK; curK = m ? webFrame.insertCSS(`*,*::before,*::after{cursor:${CURS[m]}!important}`, { cssOrigin: 'user' }) : null; if (k) webFrame.removeInsertedCSS(k); }
+ipcRenderer.on('hama:cur', (_e, m) => { m = CURS[m] ? m : 0; if (m === curM) return; curM = m; try { curPut(m); } catch { /* sayfa kapanıyor */ } });
+// Tıklanabilen yerler imleçten anlaşılır (hands): o sırada stil bir anlığına kalkar, ekrana yansımaz
+function curBare(f) { if (!curM) return f(); try { curPut(0); return f(); } finally { curPut(curM); } }
+
 // Performans günlüğü: sitenin kendi kodunun ekranı ne kadar takdığı (50 ms'den uzun işler), yarım dakikada bir
 if (window.PerformanceObserver) {
   let ms = 0, n = 0;
@@ -238,7 +247,7 @@ if (!TVPAGE) {
   function modal() { let m = null; for (const e of document.querySelectorAll('dialog[open],[aria-modal=true]')) if (e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 60) m = e; return m; }
   function cands() {
     const m = modal(), L = [], A = all(m || document, []), H = new Set(A);
-    for (const e of hands(m || document.body || document.documentElement, [])) if (!H.has(e) && !(e.tagName === 'LABEL' && e.control && H.has(e.control))) A.push(e);
+    for (const e of curBare(() => hands(m || document.body || document.documentElement, []))) if (!H.has(e) && !(e.tagName === 'LABEL' && e.control && H.has(e.control))) A.push(e);
     for (const e of A) {
       if (!ok(e)) continue; const b = rect(e);
       if (b.bottom < -innerHeight || b.top > innerHeight * 2 || b.right < -innerWidth || b.left > innerWidth * 2) continue;

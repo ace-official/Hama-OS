@@ -126,6 +126,7 @@ contextBridge.exposeInMainWorld('hama', {
   clearCache: () => ipcRenderer.invoke('hama:clearCache'),
   // Televizyon arayüzü: kumanda, fare ve kilit bilgisi
   onMouse: (cb) => sub('hama:mouse', () => cb()),
+  siteCur: (id, m) => ipcRenderer.invoke('hama:siteCur', id, m),
   onAygit: (cb) => sub('hama:aygit', () => cb()),
   onRemote: (cb) => sub('hama:remote', (_e, v) => cb(!!v)),
   hasRemote: () => ipcRenderer.invoke('hama:hasRemote'),

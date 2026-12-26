@@ -98,7 +98,7 @@ body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
 #tv.serit{--w:0;--sel:var(--ps);--sh:15.8;--en:15.4;color:var(--pi);background:#C9DBE6}
 #tv.serit .htv-side,#tv.serit .htv-bg,#tv.serit .htv-lab{display:none}
 #tv.serit .htv-ph{display:block;position:absolute;inset:0}.htv-ph i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s linear}.htv-ph i.on{opacity:1}
-#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--pan);transition:transform .36s cubic-bezier(.22,1,.36,1)}
+#tv.serit .htv-main{left:0;right:calc(var(--en)*var(--u));top:auto;bottom:0;height:calc(var(--sh)*var(--u));overflow:auto hidden;touch-action:pan-x;background:var(--panb);transition:transform .36s cubic-bezier(.22,1,.36,1)}
 #tv.serit .htv-rows{display:inline-block;vertical-align:top;padding:calc(1*var(--u)) calc(1.8*var(--u)) 0}
 #tv.serit .htv-g{display:flex;gap:calc(.6*var(--u))}
 #tv.serit .htv-t{width:calc(17*var(--u));height:calc(13.8*var(--u));padding:calc(.8*var(--u)) 0 0;box-sizing:border-box;justify-content:flex-start;flex:none;gap:calc(.7*var(--u))}#tv.serit .htv-t:not(.box) .ic{width:calc(15.4*var(--u));height:calc(8.7*var(--u));border-radius:calc(.3*var(--u));overflow:hidden}
@@ -113,7 +113,7 @@ body.tvserit:not([data-theme=acik]) .htv-yuz::after{content:"";position:absolute
 #tv.serit .htv-t .run{background:var(--pi);bottom:0;height:calc(.3*var(--u))}
 #tv.serit .htv-foot{display:none}
 /* Barın en sağı: hep duran "..." düğmesi, altında saat */
-.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--pan);transition:transform .36s cubic-bezier(.22,1,.36,1)}
+.htv-end{display:none}#tv.serit .htv-end{display:block;position:absolute;z-index:1;right:0;bottom:0;width:calc(var(--en)*var(--u));height:calc(var(--sh)*var(--u));background:var(--panb);transition:transform .36s cubic-bezier(.22,1,.36,1)}
 .htv-end::before{content:"";position:absolute;left:0;top:calc(2.6*var(--u));bottom:calc(2.6*var(--u));width:1px;background:var(--pl)}
 #tv .htv-dots{position:absolute;left:calc(1.2*var(--u));top:calc(1*var(--u));width:calc(13*var(--u));height:calc(13.8*var(--u));padding:calc(.8*var(--u)) 0 0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:calc(.7*var(--u));border-radius:calc(.3*var(--u));outline:none}#tv .htv-dots.f{background:var(--ps)}
 .htv-dots b{width:calc(10.4*var(--u));height:calc(8.7*var(--u));border-radius:calc(.3*var(--u));background:var(--pl);display:flex;align-items:center;justify-content:center;gap:calc(.75*var(--u))}.htv-dots.f b{background:var(--pan)}.htv-dots b i{width:calc(.95*var(--u));height:calc(.95*var(--u));border-radius:50%;background:var(--pi)}
@@ -136,7 +136,7 @@ body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:
 /* Uygulama öndeyken bar ve menü birlikte gelir: ikisi de aynı süre ve eğriyle, menü barın üst kenarından çıkar (kayma: edge) */
 #tv.serit.acik :is(.htv-main,.htv-end){transition-duration:.52s}
 body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);clip-path:inset(-50vh 0 0 0);transition:visibility 0s .36s}body.tvserit #tvs.on{transition:none}body.tvserit #tvs .dim{top:-50vh;background:rgba(16,24,30,.3);transition:opacity .36s cubic-bezier(.22,1,.36,1)}body.tvserit #tvs.on .dim{transition-duration:.52s}
-body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--pan);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(101%);transition:transform .36s cubic-bezier(.22,1,.36,1);will-change:transform}body.tvserit #tvs.on .pan{transform:none;transition-duration:.52s}
+body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--panb);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(101%);transition:transform .36s cubic-bezier(.22,1,.36,1);will-change:transform}body.tvserit #tvs.on .pan{transform:none;transition-duration:.52s}
 /* Menü açılınca arkadaki görüntü de panelle birlikte biraz yukarı itilir */
 #tv.serit :is(.htv-ph,.htv-tv){translate:0 0;transition-property:scale,width,height,top,left,translate}#tv.serit .htv-ph{transition:translate .52s cubic-bezier(.22,1,.36,1);bottom:calc(-3*var(--u))}#tv.serit .htv-tv{transition-duration:.26s,.42s,.42s,.42s,.42s,.52s;transition-timing-function:cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.22,1,.36,1)}body.tvmen #tv.serit:not(.cek,.tam) :is(.htv-ph,.htv-tv){translate:0 calc(-3*var(--u))}
 #tvs .g{display:flex;flex-wrap:wrap;gap:calc(.6*var(--u));margin-bottom:calc(.6*var(--u))}#tvs .g .r{flex:1 1 calc(16*var(--u));width:auto;min-height:calc(5.4*var(--u));gap:0 calc(1.2*var(--u));font-size:calc(1.75*var(--u))}#tvs .g .r.sl{grid-template-columns:calc(2.5*var(--u)) calc(11*var(--u)) minmax(0,1fr) calc(5*var(--u));min-height:calc(4.6*var(--u))}#tvs .g .sl .s{grid-column:3;grid-row:1;margin:0;height:calc(1*var(--u))}#tvs .g .sl em{grid-column:4;grid-row:1;text-align:right}
@@ -148,7 +148,7 @@ body.tvserit #toast{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);
 body.tvserit #toast:not(.dev){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:center}body.tvserit #toast:not(.dev) .nt{font-size:18px;font-weight:500;margin:0}body.tvserit #toast:not(.dev) .nt svg{width:28px;height:28px}body.tvserit #toast:not(.dev) .nb{margin:0;grid-column:1}body.tvserit #toast:not(.dev) #tActs{grid-column:2;grid-row:1/3;margin:0}body.tvserit #tActs .sbtn{font-size:16px;padding:10px 20px}
 body.tvmen #toast,body.tvserit #osd.open~#toast{clip-path:inset(100% 0 0 0)!important}
 /* Sorular, şifreler ve hatalar: ortada kutu açılmaz, şerit yukarı doğru genişler (uygulamadayken ekranın altından gelir) */
-body.tvserit{--pan:#1B2125;--pi:#EDF1F3;--ps:#323B41;--pl:#30393F;--p2:#A9B4BA;--p3:#4C575E}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
+body.tvserit{--pan:#1B2125;--panb:rgb(27 33 37/.9);--pi:#EDF1F3;--ps:#323B41;--pl:#30393F;--p2:#A9B4BA;--p3:#4C575E}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
 body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(16,24,30,.3);transition:opacity .2s,visibility 0s .2s,bottom .4s cubic-bezier(.16,1,.3,1)}body.tvserit #modal.show{transition:opacity .2s,bottom .4s cubic-bezier(.16,1,.3,1)}
 body.tvserit.osk #modal{bottom:max(var(--sb,0px),var(--oskh,0px))}
 body.tvserit #modal .mbox{width:100%;max-width:none;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--pan);border-radius:0;box-shadow:none;border-bottom:1px solid var(--pl);padding:26px max(32px,calc(50% - 380px)) 22px;gap:12px;transform:translateY(100%);transition:transform .28s cubic-bezier(.16,1,.3,1)}body.tvserit #modal.show .mbox{transform:none;transition-duration:.42s}
@@ -717,7 +717,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (onCard() && !card.contains(tgt)) { cardRing(); return true; } if (onCard() && Date.now() - card._at < 500) return true; // tam o an basılan Tamam yanlışlıkla kartı açmasın
       if (!tgt || !okEl(tgt)) return false; const z = S.scope(); if (z && z.id === 'osk') { const k = tgt.dataset.k; if (k === '~bs' || k === '~en') synth[k === '~bs' ? 'Backspace' : 'Enter'] = Date.now(); S.osk.press(k); return true; }
       if (tgt.tagName === 'SELECT') { step(tgt, tgt.selectedIndex === tgt.options.length - 1 ? -tgt.selectedIndex : 1); return true; }
-      const e = tgt, b = e.getBoundingClientRect(); S.tap(e, b.left + b.width / 2, b.top + (e.matches('.kc') ? Math.min(b.height / 2, 9) : b.height / 2), e.matches('.frow') ? 2 : 1); if (S.isText(e)) setTimeout(kbd, 60); return true;
+      const e = tgt, b = e.getBoundingClientRect(); padAt = Date.now(); /* içeride fare tıklaması olarak gider: gerçek fare sanılıp ok geri gelmesin */ S.tap(e, b.left + b.width / 2, b.top + (e.matches('.kc') ? Math.min(b.height / 2, 9) : b.height / 2), e.matches('.frow') ? 2 : 1); if (S.isText(e)) setTimeout(kbd, 60); return true;
     }
     // Çerçeve henüz çıkmadıysa Tamam, odaktaki düğmeye basar
     function tapF() { const a = document.activeElement, z = S.scope(); if (!a || !z || !z.contains(a) || typing() || !a.matches('button,a[href],[role=button]') || !okEl(a)) return false; ringTo(a); return press(); }
@@ -765,7 +765,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     addEventListener('keydown', (e) => {
       if (!TV.on) return; const now = Date.now(); if (synth[e.key] && now - synth[e.key] < 700) { synth[e.key] = 0; return; }
       if (e.isTrusted && e.key.length === 1 && e.key !== ' ' && !S.osk.recent()) { typed = true; if (S.osk.on()) S.osk.hide(); }
-      if (e.ctrlKey || e.metaKey || e.altKey) return; const d = DIR[e.key]; if (d) curHid(true);
+      if (e.ctrlKey || e.metaKey || e.altKey) return; const d = DIR[e.key]; if (d || (/^(Enter|Escape|Backspace|GoBack|BrowserBack)$/.test(e.key) && !typing())) curHid(true);
       if (S.osk.on()) { if (d) { eat(e); nav(d); } else if (e.key === 'Enter' && tgt) { eat(e); if (!e.repeat) press(); } else if (e.key === 'Escape') { eat(e); S.osk.hide(); } return; }
       if (S.locked()) { if (d && !hasKb()) { eat(e); if (typing()) kbd(); else if (!nav(d)) setTimeout(kbd, 220); } else if (e.key === 'Enter' && !hasKb()) { if (!typing()) setTimeout(kbd, 220); else { eat(e); kbd(); } } return; }
       const f = S.front(), over = S.blocked();
@@ -818,6 +818,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const hasRc = () => rc || dev || pads().length > 0;
     function curHid(v) { clearTimeout(curT); if (v === hidC) return; hidC = v; S.cursor(!v); }
     TV.mouse = () => { cenShow(); const w = S.wins()[S.front()]; if (w && (w.matches('.wyt') || S.front() === 'player')) showBar(); if (!hasRc()) { curHid(false); curT = setTimeout(() => curHid(true), 8000); return; } if (pm) ptrOff(); ptr.style.display = 'none'; curHid(false); curT = setTimeout(() => curHid(true), 4000); };
+    TV.tus = () => curHid(true);
     TV.hasRemote = (v) => { dev = v; if (!v) rc = false; curHid(v); };
     addEventListener('gamepaddisconnected', () => { if (!hasRc()) curHid(false); });
     // Aygıt okunamıyorsa kabuğun kendi fare olayları yeter; oyun kolunun ürettikleri sayılmaz

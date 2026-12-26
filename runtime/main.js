@@ -436,6 +436,13 @@ app.on('web-contents-created', (_e, c) => {
   c.once('destroyed', () => curKeys.delete(c.id));
 });
 handle('hama:hideCursor', (on) => { hideCursor = !!on; webContents.getAllWebContents().forEach(cursorTo); return true; });
+// Kumandaya geçilince farenin son bulunduğu sitedeki ok (webview-preload.js 'hama:cur'); alt çerçevelere (gömülü oynatıcı) ayrıca yazılır
+handle('hama:siteCur', (id, m) => {
+  const wc = typeTarget(id); if (!wc || ![0, 1, 2].includes(m)) return false; wc.send('hama:cur', m);
+  const js = `(()=>{let s=window.__hamaCur;if(!s){if(!${m})return;s=window.__hamaCur=new CSSStyleSheet();document.adoptedStyleSheets=[...document.adoptedStyleSheets,s]}s.replaceSync(${m}?'*,*::before,*::after{cursor:none!important}':'')})()`;
+  try { for (const f of wc.mainFrame.framesInSubtree.slice(1, 40)) f.executeJavaScript(js).catch(() => {}); } catch { /* çerçeve kapandı */ }
+  return true;
+});
 // Ekran klavyesinin özel tuşları (silme, Enter, oklar...) odaktaki alana gerçek tuş olarak gider
 const OSK_KEYS = new Set(['Backspace', 'Enter', 'Tab', 'Left', 'Right', 'Up', 'Down', 'Delete', 'Home', 'End']);
 handle('hama:typeKey', (target, key) => {
