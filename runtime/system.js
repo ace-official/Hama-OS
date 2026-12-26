@@ -283,6 +283,7 @@ async function set(key, value) {
   }
 }
 
+const ekranKur = async () => (await run('systemctl', ['start', 'hama-ekran.service'], 15000)) !== null;
 async function power(action) {
   const map = { poweroff: 'poweroff', reboot: 'reboot', suspend: 'suspend' };
   if (!map[action]) return false;
@@ -1623,5 +1624,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

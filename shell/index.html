@@ -4722,14 +4722,16 @@ document.addEventListener('focusin',e=>{if(locked()&&!lock.contains(e.target)&&!
 if(H&&H.lockState)H.lockState(locked());
 function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
 // Uyku: kilit geçişsiz ve fotoğrafıyla tam çizilir, oynayan video durur; sonra uykuya izin verilir. Kilit açılınca video sürer
-const uykuM=new Set();let uykuS=false;
+const uykuM=new Set();let uykuS=false,uykuT=0;
+function uykuCoz(){clearTimeout(uykuT);lock.classList.remove('now','dur')}
+if(H&&H.onUyandi&&!WM)H.onUyandi(()=>setTimeout(uykuCoz,600));
 if(H&&H.onUyku&&!WM)H.onUyku(async()=>{if(!st.live&&!$('#welcome').classList.contains('show')){
   lock.classList.add('now');if(!locked())lockNow();uykuS=true;
   document.querySelectorAll('video,audio').forEach(m=>{if(!m.paused&&!m.srcObject){uykuM.add(m);m.pause()}});
-  document.querySelectorAll('webview').forEach(w=>{try{w.send('hama:uyku',1)}catch{}});
+  document.querySelectorAll('webview').forEach(w=>{try{w.send('hama:uyku',1);w.send('hama:vis',true);w._visSent=true}catch{}});
   for(let i=0;i<18&&!lock.querySelector('.scr.on img');i++)await new Promise(r=>setTimeout(r,50));
   await Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,60)))),new Promise(r=>setTimeout(r,400))]);
-  setTimeout(()=>lock.classList.remove('now'),1500)}
+  lock.classList.add('dur');clearTimeout(uykuT);uykuT=setTimeout(uykuCoz,8000);await new Promise(r=>setTimeout(r,60))}
   H.uykuHazir()});
 function uykuDevam(){if(!uykuS)return;uykuS=false;for(const m of uykuM)if(m.isConnected&&m.paused)m.play().catch(()=>{});uykuM.clear();
   document.querySelectorAll('webview').forEach(w=>{try{w.send('hama:uyku',0)}catch{}})}
@@ -4750,7 +4752,7 @@ let crashBusy=0;
 async function crashNote(){if(!H||!H.lastCrash||WM||crashBusy||locked())return;crashBusy=1;const t=await H.lastCrash().catch(()=>null);crashBusy=0;if(typeof t!=='string'||!t)return;H.lastCrash(true).catch(()=>{});
   notify('settings','Hama OS',trUI('Beklenmedik şekilde kapandı.'),{force:true,acts:[['Kapat'],['Göster',()=>{errBox('Son çökme',t,{info:1});const p=$('#mbox p');p.classList.add('notr','cokme')}]]})}
 setTimeout(crashNote,25000);
-function unlocked(){lock.classList.remove('show','now');uykuDevam();oskHide();if(tvOn())TV.wake();pull();atUnlocked();setTimeout(toCurtain,300);fpMiss=0;setTimeout(crashNote,3000);
+function unlocked(){lock.classList.remove('show','now','dur');uykuDevam();oskHide();if(tvOn())TV.wake();pull();atUnlocked();setTimeout(toCurtain,300);fpMiss=0;setTimeout(crashNote,3000);
   let fr=null;try{fr=localStorage.getItem('hama:firstrun')}catch{}if(!fr&&!st.live){try{localStorage.setItem('hama:firstrun','1')}catch{}}
   if(first){first=false}
 }

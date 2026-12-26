@@ -1,0 +1,10 @@
+#!/bin/sh
+# Uykudan sonra ekran sunucusu çizmeyi bıraktıysa (root, hama-ekran.service): boş bir yazı ekranına geçilip hemen geri
+# dönülür. Ekran sunucusu bu sırada ekranı bırakıp baştan kurar; açık uygulamalar kapanmaz.
+S=${HAMA_SEAT:-/org/freedesktop/login1/seat/seat0}; A=$(cat "${HAMA_TTY0:-/sys/class/tty/tty0/active}" 2>/dev/null); N=${A#tty}
+case "$N" in ''|*[!0-9]*) exit 1 ;; esac
+[ "$N" -le 6 ] || exit 1
+gec() { timeout 5 busctl call org.freedesktop.login1 "$S" org.freedesktop.login1.Seat SwitchTo u "$1" >/dev/null 2>&1; }
+gec 12; sleep 0.7
+for i in 1 2 3; do gec "$N" && exit 0; sleep 0.5; done
+exit 1

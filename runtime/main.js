@@ -64,8 +64,9 @@ if (!gpuSafe) {
     app.commandLine.appendSwitch('enable-features', [...feats].join(','));
   } else app.commandLine.appendSwitch('disable-accelerated-video-decode');
 }
-let gpuCrashes = 0;
+let gpuCrashes = 0, gpuKill = 0;
 app.on('child-process-gone', (_e, d) => {
+  if (d.type === 'GPU' && Date.now() - gpuKill < 5000) return; // uyanınca takılan süreci biz yeniledik, çökme sayılmaz
   if (d.type !== 'GPU' || gpuSafe || d.reason === 'clean-exit') return;
   if (++gpuCrashes >= 2) try { require('fs').mkdirSync(path.dirname(GPU_SAFE), { recursive: true }); require('fs').writeFileSync(GPU_SAFE, `${sys.version()} ${new Date().toISOString()} ${d.reason}\n`); } catch { /* */ }
 });
@@ -1087,10 +1088,40 @@ function sleepGo() { const p = sleepHold; sleepHold = null; if (p) try { p.kill(
 // Uyanınca görüntünün aktığı ölçülür ve sistem raporu için diske yazılır: kabuk ve görünen siteler saniyede kaç kare çiziyor,
 // video ilerliyor mu. Ekran donarsa hangisinin durduğu buradan anlaşılır.
 const WAKE_JS = `new Promise((ok) => { let n = 0, on = true; const V = [...document.querySelectorAll('video')].filter((v) => !v.paused && v.readyState > 1).slice(0, 2).map((v) => [v, v.currentTime, v.getVideoPlaybackQuality().totalVideoFrames]); requestAnimationFrame(function f() { n++; if (on) requestAnimationFrame(f); }); setTimeout(() => { on = false; const L = document.querySelector('#lock'); ok((L ? 'kilit ' + (L.classList.contains('show') ? 'açık' : 'kapalı') + ', ' : '') + n + ' kare/sn' + V.map(([v, t, k]) => ', video ' + (v.currentTime - t).toFixed(1) + ' sn ilerledi ' + (v.getVideoPlaybackQuality().totalVideoFrames - k) + ' kare').join('')); }, 1000); })`;
-let wakeN = 0;
+let wakeN = 0, guardN = 0, wokeAt = -1e9;
+const wakePut = (s) => { try { const file = path.join(app.getPath('home'), '.cache', 'hama-uyku.txt'); let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch { /* ilk kayıt */ } const fd = fs.openSync(file, 'w', 0o600); fs.writeSync(fd, [...old.split('\n').filter(Boolean).slice(-49), s].join('\n') + '\n'); fs.fsyncSync(fd); fs.closeSync(fd); } catch { /* disk dolu */ } };
+/* Uyanınca çizim bekçisi. Mac'te uykudan sonra her şey çalıştığı hâlde ekran saniyede 0 kare çiziyor, bilgisayarı zorla
+   kapatmak gerekiyordu. Çizim durduysa önce kimin durduğu sorulur (ekran sunucusu mu, Electron'un grafik süreci mi), o
+   yenilenir; açık uygulamalar kapanmaz. Hiçbiri tutmazsa oturum yeniden açılır. Ne işe yaradığı rapora yazılır. */
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+const FPS_JS = 'new Promise((ok) => { let n = 0, on = true; requestAnimationFrame(function f() { n++; if (on) requestAnimationFrame(f); }); setTimeout(() => { on = false; ok(n); }, 600); })';
+const drawing = async () => { const L = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && w.isVisible()); if (!L.length) return true; return Math.max(...await Promise.all(L.map((w) => Promise.race([w.webContents.executeJavaScript(FPS_JS).catch(() => 0), bekle(2000).then(() => 0)])))) > 2; }; // takılınca da kuyrukta kalan bir iki kare gelebilir
+const rdLine = (f) => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
+const lidShut = () => { try { return fs.readdirSync('/proc/acpi/button/lid').some((d) => /closed/.test(rdLine(`/proc/acpi/button/lid/${d}/state`))); } catch { return false; } };
+const TTY = rdLine('/sys/class/tty/tty0/active');
+// Ekran sunucusu kare çiziyor mu: 4 piksellik kısa bir animasyon ancak kareler akıyorsa biter. null: sorulamıyor
+async function compAlive() { if (!comp) return null; const r = await compSend('snap hamab 0 0 4 4; anim hamab 0 0 4 4 1 120 0 0 1 1; wait hamab', 1500); compSend('drop hamab', 500); return r.st === 'timeout' ? false : r.st === 'ok' ? true : null; }
+async function wakeGuard(my) {
+  const off = () => my !== guardN || !win || win.isDestroyed() || (TTY && rdLine('/sys/class/tty/tty0/active') !== TTY);
+  const ok = async () => { for (let i = 0; i < 2; i++) { if (await drawing()) return true; await bekle(400); } return false; };
+  await bekle(1000);
+  for (let tur = 0; tur < 8; tur++) {
+    if (off()) return; if (await ok()) { await bekle(4000); continue; } if (off()) return;
+    const c = await compAlive(); wakePut(`ÇİZİM DURDU | ekran sunucusu: ${c === null ? 'sorulamadı' : c ? 'çiziyor' : 'çizmiyor'}`);
+    try { win.webContents.invalidate(); } catch { /* kapanıyor */ }
+    const gpu = ['grafik süreci yenilendi', 2500, () => { const p = app.getAppMetrics().find((m) => m.type === 'GPU'); if (p) { gpuKill = Date.now(); try { process.kill(p.pid, 'SIGKILL'); } catch { /* zaten yok */ } } }];
+    const ekr = ['ekran yeniden kuruldu', 2500, () => sys.ekranKur()];
+    let iyi = await ok(); if (iyi) wakePut('dürtünce düzeldi');
+    for (const [ad, ms, f] of c === false ? [ekr, gpu] : [gpu, ekr]) { if (iyi) break; if (my !== guardN) return; await f(); await bekle(ms); if (my !== guardN) return; iyi = await ok(); wakePut(`${ad}: ${iyi ? 'DÜZELDİ' : 'olmadı'}`); }
+    if (iyi) continue; if (off() || lidShut()) return;
+    wakePut('hiçbiri olmadı, oturum yeniden açılıyor'); const pp = process.ppid;
+    // Ekran sunucusu da takıldıysa kapanmaz: 3 saniye sonra zorla kapatılır, giriş hizmeti oturumu yeniden açar
+    if (rdLine(`/proc/${pp}/comm`) === 'hama-comp') try { spawn('sh', ['-c', `sleep 3; [ "$(cat /proc/${pp}/comm 2>/dev/null)" = hama-comp ] && kill -9 ${pp}`], { detached: true, stdio: 'ignore' }).unref(); } catch { /* */ }
+    app.exit(0); return;
+  }
+}
 function wakeLog() {
-  const my = ++wakeN, file = path.join(app.getPath('home'), '.cache', 'hama-uyku.txt');
-  const put = (s) => { try { let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch { /* ilk kayıt */ } const fd = fs.openSync(file, 'w', 0o600); fs.writeSync(fd, [...old.split('\n').filter(Boolean).slice(-49), s].join('\n') + '\n'); fs.fsyncSync(fd); fs.closeSync(fd); } catch { /* disk dolu */ } };
+  const my = ++wakeN, put = wakePut;
   put(`== uyandı ${new Date().toLocaleString('tr-TR')}`);
   for (const sec of [3, 8, 20]) setTimeout(async () => {
     if (my !== wakeN || !win || win.isDestroyed()) return;
@@ -1218,9 +1249,9 @@ app.whenReady().then(() => {
   // Kabuk kilidi tam çizip oynayan videoyu durdurana kadar uyku en fazla 2 sn bekletilir. Yoksa kilit yarı saydamken ekran
   // donuyor, uyanınca saat ile açık uygulama iç içe görünüyordu.
   holdSleep();
-  powerMonitor.on('suspend', () => { if (win && !win.isDestroyed()) win.webContents.send('hama:uyku'); clearTimeout(sleepT); sleepT = setTimeout(sleepGo, 2000); });
+  powerMonitor.on('suspend', () => { guardN++; if (win && !win.isDestroyed()) win.webContents.send('hama:uyku'); clearTimeout(sleepT); sleepT = setTimeout(sleepGo, 2000); });
   ipcMain.on('hama:uykuHazir', (e) => { if (win && e.sender === win.webContents) { clearTimeout(sleepT); sleepGo(); } });
-  powerMonitor.on('resume', () => { clearTimeout(sleepT); setTimeout(holdSleep, 500); wakeLog(); });
+  powerMonitor.on('resume', () => { clearTimeout(sleepT); setTimeout(holdSleep, 500); if (performance.now() - wokeAt < 1500) return; wokeAt = performance.now(); if (win && !win.isDestroyed()) win.webContents.send('hama:uyandi'); wakeLog(); wakeGuard(++guardN).catch(() => {}); });
   powerMonitor.on('lock-screen', () => win && win.webContents.send('hama:hwkey', 'lid'));
   setInterval(watchInput, 10000);
   // Aygıt takılıp çıkınca (uykudan uyanınca, Bluetooth kumanda bağlanınca) hemen dinlenir. Ekran sunucusu o sırada oku

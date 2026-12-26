@@ -17,6 +17,8 @@ polkit.addRule(function (action, subject) {
   if (here && unit == "hama-rollback.service") return polkit.Result.YES;
   // Hama Security: korumayı açma ve tanımları güncelleme herkes; kapatma yönetici + şifre onayı (betik denetler)
   if (here && unit == "hama-security@" + subject.user + ".service") return polkit.Result.YES;
+  // Uykudan sonra takılan ekranı yeniden kurma (betik yalnızca boş ekrana geçip geri döner)
+  if (here && unit == "hama-ekran.service") return polkit.Result.YES;
   // Kendi şifresini değiştirme (betik eski şifreyi ayrıca doğrular): herkes
   if (here && unit == "hama-passwd.service") return polkit.Result.YES;
   // Kilit ekranından başka kullanıcıya geçme: herkes, sadece kendi adına (betik hedefin şifresini doğrular)

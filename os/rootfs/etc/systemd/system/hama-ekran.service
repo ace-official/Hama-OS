@@ -1,0 +1,10 @@
+[Unit]
+Description=Hama OS: uykudan sonra takılan ekranı yeniden kur
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+TimeoutStartSec=25
+ExecStart=/usr/local/sbin/hama-ekran
