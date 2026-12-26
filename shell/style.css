@@ -1140,6 +1140,7 @@ body.osk.bar-top .win.max{height:calc(100% - var(--barh) - var(--oskh,0px))!impo
 /* Tablet modunda imleç yok */
 body.nocur webview{pointer-events:none!important}
 body.tablet,body.tablet *,body.tablet *::before,body.tablet *::after,body.nocur,body.nocur *,body.nocur *::before,body.nocur *::after{cursor:none!important}
+body.nocur.nc2,body.nocur.nc2 *,body.nocur.nc2 *::before,body.nocur.nc2 *::after{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=) 0 0,none!important}
 body.osk-lock.osk #lock .login{transform:translateY(calc(var(--oskh,0px) / -2.2));transition:opacity .2s,transform .24s}
 /* Hama Gear: solda araç çubuğu, sağda seçili araç */
 .gear{display:flex;height:100%;min-height:0}

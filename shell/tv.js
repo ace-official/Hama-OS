@@ -557,7 +557,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (lv()) flat(); else inner.animate(frames(b), o); const a = lv() ? cov.animate([{ opacity: 0, transform: 'translateY(7%)' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 200, easing: EASE, fill: 'both' }) : cov.animate(clips(b), o);
       const w = () => S.wins()[id], rdy = new Promise((r) => { const t0 = performance.now(); (function f() { const e = w(); if (!e) { if (performance.now() - t0 > 900) return r(); return setTimeout(f, 40); } const wv = e.querySelector('webview[data-src]'); if (wv && !wv.getAttribute('src')) { wv.addEventListener('dom-ready', () => setTimeout(r, 60), { once: true }); return setTimeout(r, 1800); } Promise.race([e._ready || 0, new Promise((x) => setTimeout(x, 900))]).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(r))); })(); });
       const grown = a.finished.catch(() => {}).then(() => document.body.classList.remove('tvgrow'));
-      Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; covOff(); } }); edge(); cen(); });
+      Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; okYine(); if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; covOff(); } }); edge(); cen(); });
     };
     function shrink(id, done) {
       if (lv()) { busy = 1; cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' }).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { covOff(); cov.getAnimations().forEach((a) => a.cancel()); } done && done(); }); return; }
@@ -565,13 +565,13 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       cov.animate(clips(b).reverse(), o).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { covOff(); cov.getAnimations().forEach((a) => a.cancel()); } done && done(); });
     }
     function leaveApp(id, hide, shut) {
-      S.osk.hide(); ringTo(null); ptrOff(); const back = () => { hide(); refresh(); edge(); };
+      S.osk.hide(); ringTo(null); ptrOff(); const back = () => { hide(); refresh(); edge(); okYine(); };
       const w = id && S.win(id) || shut, H = !!(w && w.isConnected); if (noanim() || !H) { back(); return; }
       covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); covOff(); busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
       // Uygulama küçülüp ana ekrandaki kendi yerine girer. Yol boyunca donuktur; yalnızca yerine varırken kaybolur.
       const f = geo(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${4 * q / (1 + (k - 1) * q)}px)`;
       w.style.transformOrigin = '0 0'; const a = lv() ? w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(7%)' }], { duration: 240, easing: EASE, fill: 'both' }) : w.animate([{ transform: 'none', clipPath: cl(0), opacity: 1 }, { transform: at(.8), clipPath: cl(.8), opacity: 1, offset: .55 }, { transform: T, clipPath: cl(1), opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' });
-      a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); edge(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
+      a.finished.catch(() => {}).then(() => { busy = 0; hide(); marks(); info(); edge(); okYine(); requestAnimationFrame(() => { a.cancel(); w.style.transformOrigin = ''; }); });
     }
     // Pencere arka planda açık kalır; kutusunun köşesindeki beyaz üçgen bunu gösterir
     // Site tam ekrandaysa önce o kapanır, yoksa ana ekran onun arkasında kalır
@@ -579,6 +579,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     TV.home = () => { side_(false); fullOut(); const id = S.front(); if (!id || busy) return; if (id === 'player') return S.close(id); leaveApp(id, () => S.hideAll()); };
     TV.closing = (id, end, el) => leaveApp(id, end, el);
     TV.changed = () => { if (TV.on) { marks(); info(); } };
+    // Uygulama açılıp kapanınca oku bir site çizmiş olabilir: gizliyse yeniden gizlenir
+    const okYine = () => { for (const ms of [120, 600, 1600]) setTimeout(() => { if (hidC) S.curAgain(); }, ms); };
     function use(id) { if (!APPS[id] || !S.avail(id)) return; st.tvUse = { ...(st.tvUse || {}), [id]: Date.now() }; S.save(); }
     // Dönünce "son kullanılanlar" yeniden sıralanır; seçili uygulama seçili kalır
     function refresh() { if (mov) return; const a = SEC.length ? it() : null, id = a && a.k === 'app' ? a.id : null; build(); if (id) { let f = null; SEC[sec][1].some((R, r) => { const n = R[1].findIndex((x) => x.k === 'app' && x.id === id); if (n >= 0) f = [r, n]; return n >= 0; }); if (f) { row = f[0]; idx[sec][row] = f[1]; } } tabs(); draw(); }
@@ -819,7 +821,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     TV.hasRemote = (v) => { dev = v; if (!v) rc = false; curHid(v); };
     addEventListener('gamepaddisconnected', () => { if (!hasRc()) curHid(false); });
     // Aygıt okunamıyorsa kabuğun kendi fare olayları yeter; oyun kolunun ürettikleri sayılmaz
-    addEventListener('pointermove', (e) => { if (e.isTrusted && e.pointerType === 'mouse' && (e.movementX || e.movementY) && Date.now() - padAt > 400) TV.mouse(); }, true);
+    // Pencere kapanınca ya da altındaki öğe değişince Chromium fare oynamış gibi tek bir olay üretir; ok ancak ekrandaki yeri art arda iki kez değişirse gelir
+    let mX = -1, mY = -1, mT = 0;
+    addEventListener('pointermove', (e) => { if (!e.isTrusted || e.pointerType !== 'mouse' || Date.now() - padAt < 400 || (e.screenX === mX && e.screenY === mY)) return; mX = e.screenX; mY = e.screenY; const n = Date.now(), iki = n - mT < 500; mT = n; if (iki) TV.mouse(); }, true);
     // Parmakla dokunuldu ya da fare hiç oynatılmadan tıklandı: siteler yeniden girdi alır, bu ilk dokunuş da siteye iletilir
     addEventListener('pointerdown', (e) => { if (!e.isTrusted || !hidC || (e.pointerType !== 'touch' && (e.pointerType !== 'mouse' || e.button || Date.now() - padAt < 400))) return; const x = e.clientX, y = e.clientY, on = e.target; curHid(false); if (on && on.querySelector && on.querySelector('webview')) { pad({ t: 'down', x, y }); pad({ t: 'up', x, y }); } curT = setTimeout(() => curHid(true), e.pointerType === 'touch' ? 60000 : 8000); }, true);
     let padAt = 0; const pad = (o) => { padAt = Date.now(); S.pad(o); };

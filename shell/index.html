@@ -2937,7 +2937,7 @@ const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaT
   siteBack(id){if(wins[id]&&wins[id].matches('.wyt'))return false;const w=wins[id]&&[...wins[id].querySelectorAll('webview')].find(v=>v.checkVisibility());try{if(w&&w.canGoBack()){w.goBack();return true}}catch{}return false},
   // Esc'i kendi işi için kullanan uygulamalarda (çizim, tarayıcı, siteler) Esc ana ekrana dönmez
   escHome:id=>!['gear','browser','terminal','writer','lcalc','impress'].includes(id)&&!(wins[id]&&wins[id].querySelector('webview')),typing:()=>oskEd(document.activeElement),
-  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;if(curComp){if(!v)H.comp('cursor hide').catch(()=>{});return}curHide()}});if(H&&H.comp){
+  awake(){lastAct=Date.now();if(document.body.classList.contains('aod'))aodHide();const d=$('#dim');if(d&&d.classList.contains('show'))d.classList.remove('show')},pad:tvPad,cursor(v){curOff=!v;if(curComp){if(!v)H.comp('cursor hide').catch(()=>{});return}curHide();curLater()},curAgain:()=>curAgain()});if(H&&H.onAygit)H.onAygit(curAgain);if(H&&H.comp){
   // İmleci ekran sunucusu gizleyip gösterir (hama-comp, seat.c); bu komutu bilmiyorsa (hama-cage) sayfa kendisi gizler
   const ask=()=>H.comp('cursor').then(r=>{curComp=r===true;curHide()}).catch(()=>{});ask();H.onComp&&H.onComp(e=>{if(e&&e.t==='connect')ask()})}
   if(H&&H.onDock)H.onDock(id=>{const v=[...document.querySelectorAll('.win webview')].find(x=>{try{return x.getWebContentsId()===id}catch{return false}});if(v&&tvOn())TV.site(v,'dock')});if(H&&H.onMouse){H.onMouse(()=>TV.mouse());H.onRemote(v=>TV.hasRemote(v));H.hasRemote().then(v=>TV.hasRemote(v)).catch(()=>{})}return TV}).catch(e=>{tvLoad=null;throw e}));
@@ -3531,6 +3531,7 @@ if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
 function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.t<400)return;HWSRC[k]={src,t:now};hwKey(k)}
+let curL=[];const curLater=()=>{curL.forEach(clearTimeout);curL=[150,700].map(ms=>setTimeout(curAgain,ms))};
 const DOMHW={BrowserBack:'back',GoBack:'back',Exit:'back',BrowserHome:'home',Select:'ok',MediaRootMenu:'tvmenu',ChannelUp:'chup',ChannelDown:'chdown',AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle',MediaPlayPause:'mplay',MediaPlay:'mplay',MediaPause:'mpause',MediaTrackNext:'mnext',MediaTrackPrevious:'mprev',MediaStop:'mstop'};
 window.addEventListener('keyup',e=>{if(e.key==='Select')hwFrom('dom','okup')},true);
 window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(e.repeat&&/^(back|home|ok|tvmenu)$/.test(k))return;if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
@@ -4152,7 +4153,11 @@ if(H&&H.display){const ld=()=>H.display().then(d=>{if(d&&d.w)DISP=d}).catch(()=>
 /* ---------- Tablet modu ---------- */
 // İmleç tablet modunda ve elde kumanda varken gizlidir. Kumandada sitenin stiline dokunulmaz (sayfa neyin tıklanabildiğini
 // imleçten anlar, runtime/webview-preload.js): site fareyi almaz, imleç arkasındaki kabukta görünmez olur (style.css .nocur)
-let curOff=false,curComp=false;const curHide=()=>{document.body.classList.toggle('nocur',curOff&&!curComp);if(H&&H.hideCursor)H.hideCursor(!curOff&&!!st.tablet).catch(()=>{})};
+let curOff=false,curComp=false,curN=0;
+// Ok gizliyken ekran sunucusu ya da kapanan bir site oku geri çizebiliyor; sayfa "zaten gizli" sandığı için bir daha göndermiyordu.
+// İki ayrı görünmez imleç arasında geçilir, her geçiş ekrana yeniden "gizle" gönderir
+const curAgain=()=>{if(curOff&&!curComp)document.body.classList.toggle('nc2',!!(curN^=1))};
+const curHide=()=>{document.body.classList.toggle('nocur',curOff&&!curComp);if(H&&H.hideCursor)H.hideCursor(!curOff&&!!st.tablet).catch(()=>{})};
 function applyTablet(){const on=!!st.tablet,was=document.body.classList.contains('tablet');document.body.classList.toggle('tablet',on);save();
   if(on&&!was)Object.values(wins).forEach(w=>w.classList.add('max'));if(!on)oskHide();curHide()}
 /* ---------- Ekran klavyesi (tablet modu) ---------- */

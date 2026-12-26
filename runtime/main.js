@@ -1079,7 +1079,7 @@ function watchInput() {
     try { p = spawn(HAS_SETPRIV ? 'setpriv' : 'cat', HAS_SETPRIV ? ['--pdeathsig', 'KILL', 'cat', '/dev/input/' + n] : ['/dev/input/' + n], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { continue; }
     watching.set(n, p); const pad = isPad(n); if (isRemote(n)) { remotes.add(n); remotePush(); }
     global.hamaInput.watching = [...watching.keys()];
-    let buf = Buffer.alloc(0);
+    let buf = Buffer.alloc(0), mvN = 0, mvAt = 0;
     p.stdout.on('data', (d) => {
       buf = Buffer.concat([buf, d]);
       while (buf.length >= 24) {
@@ -1096,7 +1096,10 @@ function watchInput() {
         // EV_SW / SW_TABLET_MODE: 2'si 1 arada bilgisayar katlandı (1) ya da açıldı (0)
         if (type === 5 && code === 1 && win) win.webContents.send('hama:hwkey', value ? 'tablet-on' : 'tablet-off');
         // Gerçek fare ya da touchpad'e dokunuldu: kabuk imleci gösterir
-        if (win && Date.now() - lastMouse > 300 && ((type === 2 && (code < 2 || code === 8 || code === 11)) || (type === 1 && value === 1 && code >= 272 && code <= 279) || (pad && (type === 3 || (type === 1 && value === 1))))) { lastMouse = Date.now(); win.webContents.send('hama:mouse'); }
+        // Titreyen kumanda ya da uykudan uyanan touchpad'in tek tük sinyali sayılmaz: yarım saniyede birkaç birimlik gerçek hareket gerekir
+        const kip = type === 2 && code < 2 ? Math.abs(value) : pad && type === 3 && (code < 2 || code === 53 || code === 54) ? 1 : 0;
+        if (kip) { if (Date.now() - mvAt > 500) mvN = 0; mvAt = Date.now(); mvN += kip; }
+        if (win && Date.now() - lastMouse > 300 && ((kip && mvN >= 6) || (type === 2 && (code === 8 || code === 11)) || (type === 1 && value === 1 && code >= 272 && code <= 279))) { lastMouse = Date.now(); win.webContents.send('hama:mouse'); }
         // Herhangi bir tuş, fare ya da dokunmatik yüzey hareketi: kabuk boşta sayacını sıfırlasın
         if (type >= 1 && type <= 3 && win && Date.now() - lastActivity > 3000) { lastActivity = Date.now(); win.webContents.send('hama:activity'); }
       }
@@ -1182,6 +1185,11 @@ app.whenReady().then(() => {
   powerMonitor.on('suspend', () => win && win.webContents.send('hama:hwkey', 'lid'));
   powerMonitor.on('lock-screen', () => win && win.webContents.send('hama:hwkey', 'lid'));
   setInterval(watchInput, 10000);
+  // Aygıt takılıp çıkınca (uykudan uyanınca, Bluetooth kumanda bağlanınca) hemen dinlenir. Ekran sunucusu o sırada oku
+  // kendisi yeniden çizer; kabuk gizliyse bir daha gizler
+  let aygT = []; const aygit = () => { aygT.forEach(clearTimeout); aygT = [300, 1200, 3500].map((ms) => setTimeout(() => { watchInput(); if (win && !win.isDestroyed()) win.webContents.send('hama:aygit'); }, ms)); };
+  try { fs.watch('/dev/input', aygit).on('error', () => {}); } catch { /* klasör yok */ }
+  powerMonitor.on('resume', aygit);
   // Web uygulamalarına izin verilenler: AceTalk aramaları için kamera/mikrofon, bildirimler, tam ekran.
   const allowed = new Set(['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
   const web = session.fromPartition('persist:web');
