@@ -1075,6 +1075,30 @@ function holdPowerKey() {
   powerHold.on('error', () => {});
   powerHold.on('exit', () => { powerHold = null; setTimeout(holdPowerKey, 30000); });
 }
+// Uykudan hemen önce kısa bir iş yapabilmek için logind'den gecikme istenir (engel değil: kapak yine uyutur)
+let sleepHold = null, sleepT = 0;
+function holdSleep() {
+  if (sleepHold || !['/usr/bin/systemd-inhibit', '/bin/systemd-inhibit'].some((f) => fs.existsSync(f))) return;
+  const args = ['--what=sleep', '--who=Hama OS', '--why=Kilit ekranı çiziliyor', '--mode=delay', 'sleep', 'infinity'];
+  let p; try { p = spawn(HAS_SETPRIV ? 'setpriv' : 'systemd-inhibit', HAS_SETPRIV ? ['--pdeathsig', 'KILL', 'systemd-inhibit', ...args] : args, { stdio: 'ignore' }); } catch { return; }
+  sleepHold = p; const off = () => { if (sleepHold === p) { sleepHold = null; setTimeout(holdSleep, 30000); } }; p.on('error', off); p.on('exit', off);
+}
+function sleepGo() { const p = sleepHold; sleepHold = null; if (p) try { p.kill('SIGTERM'); } catch { /* zaten bitti */ } }
+// Uyanınca görüntünün aktığı ölçülür ve sistem raporu için diske yazılır: kabuk ve görünen siteler saniyede kaç kare çiziyor,
+// video ilerliyor mu. Ekran donarsa hangisinin durduğu buradan anlaşılır.
+const WAKE_JS = `new Promise((ok) => { let n = 0, on = true; const V = [...document.querySelectorAll('video')].filter((v) => !v.paused && v.readyState > 1).slice(0, 2).map((v) => [v, v.currentTime, v.getVideoPlaybackQuality().totalVideoFrames]); requestAnimationFrame(function f() { n++; if (on) requestAnimationFrame(f); }); setTimeout(() => { on = false; const L = document.querySelector('#lock'); ok((L ? 'kilit ' + (L.classList.contains('show') ? 'açık' : 'kapalı') + ', ' : '') + n + ' kare/sn' + V.map(([v, t, k]) => ', video ' + (v.currentTime - t).toFixed(1) + ' sn ilerledi ' + (v.getVideoPlaybackQuality().totalVideoFrames - k) + ' kare').join('')); }, 1000); })`;
+let wakeN = 0;
+function wakeLog() {
+  const my = ++wakeN, file = path.join(app.getPath('home'), '.cache', 'hama-uyku.txt');
+  const put = (s) => { try { let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch { /* ilk kayıt */ } const fd = fs.openSync(file, 'w', 0o600); fs.writeSync(fd, [...old.split('\n').filter(Boolean).slice(-49), s].join('\n') + '\n'); fs.fsyncSync(fd); fs.closeSync(fd); } catch { /* disk dolu */ } };
+  put(`== uyandı ${new Date().toLocaleString('tr-TR')}`);
+  for (const sec of [3, 8, 20]) setTimeout(async () => {
+    if (my !== wakeN || !win || win.isDestroyed()) return;
+    const L = [win.webContents, ...webContents.getAllWebContents().filter((c) => c.getType() === 'webview')].slice(0, 6);
+    const R = await Promise.all(L.map(async (c, i) => { let h = 'kabuk'; if (i) try { h = new URL(c.getURL()).hostname; } catch { h = 'site'; } return `${h}: ${await Promise.race([c.executeJavaScript(WAKE_JS).catch(() => 'okunamadı'), new Promise((r) => setTimeout(r, 2500, 'YANIT YOK'))])}`; }));
+    put(`${sec}. sn | ${R.join(' | ')}`);
+  }, sec * 1000);
+}
 function watchInput() {
   let names = [];
   try { names = fs.readdirSync('/dev/input').filter((n) => /^event\d+$/.test(n)); } catch { return; }
@@ -1189,7 +1213,12 @@ app.whenReady().then(() => {
   holdPowerKey();
   // Uyku: kapak kapanınca sistem uyursa uyanırken ekran kilitli olsun
   const { powerMonitor } = require('electron');
-  powerMonitor.on('suspend', () => win && win.webContents.send('hama:hwkey', 'lid'));
+  // Kabuk kilidi tam çizip oynayan videoyu durdurana kadar uyku en fazla 2 sn bekletilir. Yoksa kilit yarı saydamken ekran
+  // donuyor, uyanınca saat ile açık uygulama iç içe görünüyordu.
+  holdSleep();
+  powerMonitor.on('suspend', () => { if (win && !win.isDestroyed()) win.webContents.send('hama:uyku'); clearTimeout(sleepT); sleepT = setTimeout(sleepGo, 2000); });
+  ipcMain.on('hama:uykuHazir', (e) => { if (win && e.sender === win.webContents) { clearTimeout(sleepT); sleepGo(); } });
+  powerMonitor.on('resume', () => { clearTimeout(sleepT); setTimeout(holdSleep, 500); wakeLog(); });
   powerMonitor.on('lock-screen', () => win && win.webContents.send('hama:hwkey', 'lid'));
   setInterval(watchInput, 10000);
   // Aygıt takılıp çıkınca (uykudan uyanınca, Bluetooth kumanda bağlanınca) hemen dinlenir. Ekran sunucusu o sırada oku

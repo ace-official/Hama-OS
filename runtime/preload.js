@@ -41,6 +41,8 @@ contextBridge.exposeInMainWorld('hama', {
   setKeyboard: (id, id2) => ipcRenderer.invoke('hama:setKeyboard', String(id), String(id2 || '')),
   setLocale: (lang) => ipcRenderer.invoke('hama:setLocale', String(lang)),
   onHwKey: (cb) => sub('hama:hwkey', (_e, k) => cb(String(k))),
+  onUyku: (cb) => sub('hama:uyku', () => cb()),
+  uykuHazir: () => ipcRenderer.send('hama:uykuHazir'),
   onActivity: (cb) => sub('hama:activity', () => cb()),
   onOpenUrl: (cb) => sub('hama:open-url', (_e, id, url, disp) => cb(id, String(url), String(disp || ''))),
   audioOuts: () => ipcRenderer.invoke('hama:audioOuts'),

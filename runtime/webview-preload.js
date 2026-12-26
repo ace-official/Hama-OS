@@ -147,6 +147,12 @@ const setVis = (h) => {
   webFrame.executeJavaScript(`window.__hamaVis && window.__hamaVis(${h ? 'true' : 'false'})`).catch(() => {});
 };
 ipcRenderer.on('hama:vis', (_e, h) => setVis(h));
+// Uykudan önce oynayan video ve ses durur, kilit açılınca kaldığı yerden devam eder. Aramalara (srcObject) dokunulmaz.
+let uyuyan = [];
+ipcRenderer.on('hama:uyku', (_e, u) => {
+  if (u) { for (const m of document.querySelectorAll('video,audio')) if (!m.paused && !m.srcObject && !uyuyan.includes(m)) { uyuyan.push(m); m.pause(); } return; }
+  const L = uyuyan; uyuyan = []; for (const m of L) if (m.isConnected && m.paused) m.play().catch(() => {});
+});
 
 // Ok bu sitenin üstünde kaldıysa ekrandan yalnızca site silebilir (Chromium oku altındaki sayfadan alır). Kumandaya geçilince
 // kabuk haber verir: 0 göster, 1/2 gizle (iki eş değer arasında geçiş, ekrana yeniden "gizle" gönderir).

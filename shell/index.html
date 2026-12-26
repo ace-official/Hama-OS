@@ -3542,7 +3542,8 @@ function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.
 let curL=[];const curLater=()=>{curL.forEach(clearTimeout);curL=[150,700].map(ms=>setTimeout(curAgain,ms))};
 const DOMHW={BrowserBack:'back',GoBack:'back',Exit:'back',BrowserHome:'home',Select:'ok',MediaRootMenu:'tvmenu',ChannelUp:'chup',ChannelDown:'chdown',AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle',MediaPlayPause:'mplay',MediaPlay:'mplay',MediaPause:'mpause',MediaTrackNext:'mnext',MediaTrackPrevious:'mprev',MediaStop:'mstop'};
 window.addEventListener('keyup',e=>{if(e.key==='Select')hwFrom('dom','okup')},true);
-window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(e.repeat&&/^(back|home|ok|tvmenu)$/.test(k))return;if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
+// Çekirdek uyanınca kendisi bir "uyanma tuşu" gönderir: kimse basmadan kilidi açıyordu
+window.addEventListener('keydown',e=>{if(e.key==='WakeUp'||e.code==='WakeUp'){e.preventDefault();e.stopImmediatePropagation();return}const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(e.repeat&&/^(back|home|ok|tvmenu)$/.test(k))return;if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
 let pwrAt=-1e9,pwrS=false;
 function hwKey(k){
@@ -4715,6 +4716,18 @@ new MutationObserver(()=>{const v=locked();if(H&&H.lockState)H.lockState(v);if(v
 document.addEventListener('focusin',e=>{if(locked()&&!lock.contains(e.target)&&!$('#modal').contains(e.target)&&!$('#welcome').classList.contains('show'))setTimeout(lockFocus)},true);
 if(H&&H.lockState)H.lockState(locked());
 function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
+// Uyku: kilit geçişsiz ve fotoğrafıyla tam çizilir, oynayan video durur; sonra uykuya izin verilir. Kilit açılınca video sürer
+const uykuM=new Set();let uykuS=false;
+if(H&&H.onUyku&&!WM)H.onUyku(async()=>{if(!st.live&&!$('#welcome').classList.contains('show')){
+  lock.classList.add('now');if(!locked())lockNow();uykuS=true;
+  document.querySelectorAll('video,audio').forEach(m=>{if(!m.paused&&!m.srcObject){uykuM.add(m);m.pause()}});
+  document.querySelectorAll('webview').forEach(w=>{try{w.send('hama:uyku',1)}catch{}});
+  for(let i=0;i<18&&!lock.querySelector('.scr.on img');i++)await new Promise(r=>setTimeout(r,50));
+  await Promise.race([new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,60)))),new Promise(r=>setTimeout(r,400))]);
+  setTimeout(()=>lock.classList.remove('now'),1500)}
+  H.uykuHazir()});
+function uykuDevam(){if(!uykuS)return;uykuS=false;for(const m of uykuM)if(m.isConnected&&m.paused)m.play().catch(()=>{});uykuM.clear();
+  document.querySelectorAll('webview').forEach(w=>{try{w.send('hama:uyku',0)}catch{}})}
 async function unlock(){
   if(lockNoPw()){if(lockSel){const r=await H.switchUser(lockSel.user,'').catch(()=>({error:'fail'}));if(r&&r.ok){boot('Oturum açılıyor...');return}$('#perr').textContent='Misafir oturumu açılamadı';return}
     unlocked();return}
@@ -4732,7 +4745,7 @@ let crashBusy=0;
 async function crashNote(){if(!H||!H.lastCrash||WM||crashBusy||locked())return;crashBusy=1;const t=await H.lastCrash().catch(()=>null);crashBusy=0;if(typeof t!=='string'||!t)return;H.lastCrash(true).catch(()=>{});
   notify('settings','Hama OS',trUI('Beklenmedik şekilde kapandı.'),{force:true,acts:[['Kapat'],['Göster',()=>{errBox('Son çökme',t,{info:1});const p=$('#mbox p');p.classList.add('notr','cokme')}]]})}
 setTimeout(crashNote,25000);
-function unlocked(){lock.classList.remove('show');oskHide();if(tvOn())TV.wake();pull();atUnlocked();setTimeout(toCurtain,300);fpMiss=0;setTimeout(crashNote,3000);
+function unlocked(){lock.classList.remove('show','now');uykuDevam();oskHide();if(tvOn())TV.wake();pull();atUnlocked();setTimeout(toCurtain,300);fpMiss=0;setTimeout(crashNote,3000);
   let fr=null;try{fr=localStorage.getItem('hama:firstrun')}catch{}if(!fr&&!st.live){try{localStorage.setItem('hama:firstrun','1')}catch{}}
   if(first){first=false}
 }

@@ -853,6 +853,7 @@ kbd{display:inline-block;min-width:22px;padding:2px 7px;border-radius:4px;backgr
 body{--logo:#14181B}body[data-theme=koyu],#tv,#tvs,#tvc,#lock{--logo:#fff}
 #lock{position:fixed;inset:0;z-index:8000;color:#fff;background:#000;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .35s ease-out,visibility 0s .35s}
 #lock.show{opacity:1;visibility:visible;transition:opacity .3s}
+#lock.now,#lock.now *{transition:none!important}
 #lock:not(.mv):not(.auth),#lock:not(.mv):not(.auth) .curtain{cursor:none}
 .scr{position:absolute;inset:-4%;opacity:0;transition:opacity 2s ease;overflow:hidden;will-change:opacity,transform}
 .scr.on{opacity:1}.scr.zoom{animation:scrZoom 20s ease-in-out forwards}
