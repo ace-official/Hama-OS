@@ -120,10 +120,11 @@ body.tvserit:not([data-theme=acik]) .htv-yuz::after{content:"";position:absolute
 #tv.serit .htv-st{display:flex;align-items:center;gap:calc(.6*var(--u));font-size:calc(1.75*var(--u));line-height:1.3;font-variant-numeric:tabular-nums}.htv-st i{width:calc(1.7*var(--u));height:calc(1.7*var(--u))}
 /* Uygulama açıkken aynı bar alttan çekilir; kapalıyken yalnızca küçük bir çentik durur */
 #tv.serit.cek{z-index:5650;background:none;pointer-events:none}#tv.serit.cek :is(.htv-ph,.htv-tv){display:none}#tv.cek :is(.htv-main,.htv-end){pointer-events:auto}
-#tv.serit.cek.acik::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--alth,0px);background-color:var(--alt,var(--pan))}
 #tv.serit:is(.cek,.tam):not(.acik) :is(.htv-main,.htv-end){transform:translateY(100%)}#tv.serit.tam :is(.htv-main,.htv-end){z-index:4}
-#tvn{position:absolute;left:0;right:0;bottom:0;height:10px;z-index:5640;display:none;cursor:pointer;touch-action:none;background:var(--pan);transition:opacity .25s}#tvn::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}#tvn::after{content:"";position:absolute;left:50%;top:3px;width:88px;height:3px;margin-left:-44px;border-radius:2px;background:#98A2A8}
-body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:none}body.tvserit{--barh:10px}body.tvserit .win:is(.wyt,.wplayer){--barh:0px}
+#tvn{position:absolute;left:0;right:0;bottom:0;height:10px;z-index:5640;display:none;cursor:pointer;touch-action:none;background:var(--panb);transition:opacity .25s}#tvn::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}#tvn::after{content:"";position:absolute;left:50%;top:3px;width:88px;height:3px;margin-left:-44px;border-radius:2px;background:#98A2A8}
+body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:none}body.tvserit{--barh:0px}
+/* Uygulama ekranın en altına kadar iner: saydam çizginin ve barın altında uygulamanın kendisi görünür. Hama uygulamalarında son 10 piksel boş bırakılır, yazı çizginin altında kalmaz */
+body.tvserit .win.max:not(.wyt,.wplayer)>.wb:not(:has(webview)){border-bottom:10px solid transparent}
 :is(#tvn,#osd)[popover]{margin:0;border:0;padding:0;overflow:visible}#tvn[popover]{inset:auto 0 0 0;width:auto;pointer-events:none}#osd[popover]{padding:0 max(32px,calc(50% - 300px))}
 #tvd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:none;overflow:hidden;outline:none}#tvd::backdrop{background:none}#tv .htv-main{outline:none}
 #tv.serit .htv-tv{--g:calc(2.6*var(--u));display:block;position:absolute;z-index:1;top:var(--g);height:calc(100% - var(--sh)*var(--u) - 2*var(--g));left:var(--g);width:calc(100% - 2*var(--g));overflow:hidden;outline:none;background:rgba(24,31,36,.72);color:#fff;border-radius:calc(.3*var(--u));transition:scale .26s cubic-bezier(.16,1,.3,1),width .42s cubic-bezier(.16,1,.3,1),height .42s cubic-bezier(.16,1,.3,1),top .42s cubic-bezier(.16,1,.3,1),left .42s cubic-bezier(.16,1,.3,1)}
@@ -528,19 +529,9 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const dlg = document.createElement('dialog'); dlg.id = 'tvd'; S.desk.appendChild(dlg); dlg.addEventListener('cancel', (e) => e.preventDefault());
     dlg.tabIndex = -1; addEventListener('pointerdown', (e) => { if (dock && !menu && !(e.target.closest && e.target.closest('.htv-main,.htv-end,#tvs,#modal,#osk'))) side_(false); }, true);
     let dockT = 0;
-    // Uygulama alttaki çizginin üstünde biter. Bar açılınca çizgi kalkar; saydam barın altında o şeritte duvar kağıdı
-    // görünmesin diye şerit uygulamanın en alttaki rengini alır.
-    function altAt(e) { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor, a = c.match(/[,/] *([\d.]+)\)$/); if (c !== 'transparent' && !(a && /^rgba|\//.test(c) && +a[1] < .5)) return c; } return ''; }
-    let altN = 0;
-    function altSer(f) {
-      const my = ++altN, w = f && S.wins()[f], b = w && w.getBoundingClientRect(), h = b ? Math.max(0, Math.min(24, innerHeight - b.bottom)) : 0; root.style.setProperty('--alth', h + 'px'); root.style.removeProperty('--alt'); if (!h) return;
-      const set = (c) => { if (my === altN && c && typeof c === 'string' && c.length < 80 && window.CSS.supports('color', c)) root.style.setProperty('--alt', c); };
-      const e = document.elementsFromPoint(innerWidth / 2, b.bottom - 3).find((x) => w.contains(x)); set(altAt(e)); // site zemin vermiyorsa arkasındaki pencere görünür
-      if (e && e.tagName === 'WEBVIEW') try { e.executeJavaScript(`(${altAt})(document.elementFromPoint(innerWidth/2,innerHeight-3))`).then(set, () => {}); } catch { /* site hazır değil */ }
-    }
     function dock_(v, now) {
       if (dock === v) return; drop(true); dock = v; clearTimeout(dockT); const f = S.front();
-      if (v) { ptrOff(); const T = f && tileOf(f); if (T) { row = T.r; idx[sec][row] = T.n; } zone = 'grid'; altSer(f); root.classList.toggle('cek', !!f); if (document.fullscreenElement) { dlg.append(root, side); dlg.showModal(); dlg.focus(); } marks(); lay(true); const B = [main, $('.htv-end')]; for (const e of B) e.style.transition = 'none'; void main.offsetWidth; for (const e of B) e.style.transition = ''; root.classList.add('acik'); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
+      if (v) { ptrOff(); const T = f && tileOf(f); if (T) { row = T.r; idx[sec][row] = T.n; } zone = 'grid'; root.classList.toggle('cek', !!f); if (document.fullscreenElement) { dlg.append(root, side); dlg.showModal(); dlg.focus(); } marks(); lay(true); const B = [main, $('.htv-end')]; for (const e of B) e.style.transition = 'none'; void main.offsetWidth; for (const e of B) e.style.transition = ''; root.classList.add('acik'); const a = document.activeElement; if (a && a.tagName === 'WEBVIEW') a.blur(); }
       else { root.classList.remove('acik'); const end = () => { root.classList.remove('cek'); if (dlg.open) { dlg.close(); S.desk.append(root, side); if (S.front() === f && f && !now) S.focusInto(f); } }; if (now || noanim()) end(); else dockT = setTimeout(end, 400); if (full && !f) zone = 'tv'; else zone = 'grid'; lay(true, true); if (f && !now) S.focusInto(f); }
       edge(); cen();
     }
