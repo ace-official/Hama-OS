@@ -139,6 +139,10 @@ systemctl daemon-reload
 for p in $(pgrep -x systemd); do
   tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q -- '--user' && { prlimit --pid "$p" --rtprio=0:20 --nice=0:31 || true; }
 done
+# 2.15.9: uyanınca Bluetooth sürücüsünü yeniden yükleyen betik kaldırıldı (kararlı sürümde yoktu, uyanmayı geciktiriyordu);
+# kapak ayarı (logind.conf.d/20-hama-uyku.conf) hemen geçerli olsun
+rm -f /usr/lib/systemd/system-sleep/hama-bt
+systemctl daemon-reload; systemctl reload systemd-logind >/dev/null 2>&1 || true
 # 2.15.7: 2.14.10'daki Mac ayarları ve nöbetçi kaldırıldı (kararlı sürümde yoktu). Hata olunca yeniden başlatma hemen kapanır,
 # diğerleri bilgisayar yeniden başlayınca eski hâline döner
 if [ -e /etc/systemd/system/hama-nobet.service ]; then

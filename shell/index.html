@@ -3546,10 +3546,15 @@ window.addEventListener('keyup',e=>{if(e.key==='Select')hwFrom('dom','okup')},tr
 window.addEventListener('keydown',e=>{if(e.key==='WakeUp'||e.code==='WakeUp'){e.preventDefault();e.stopImmediatePropagation();return}const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(e.repeat&&/^(back|home|ok|tvmenu)$/.test(k))return;if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
 let pwrAt=-1e9,pwrS=false;
+// Uyandıktan sonraki ilk 3 saniye güç tuşu sayılmaz: uyandırmak için basılan tuş yeniden uyutmasın.
+// performance.now() uykuda durur, Date.now() ilerler: aradaki fark büyüdüyse bilgisayar uyumuştur
+let clkD=Date.now()-performance.now(),wokeAt=-1e9;
+function wokeNow(){const d=Date.now()-performance.now();if(d-clkD>1500)wokeAt=performance.now();clkD=d;return performance.now()-wokeAt<3000}
+setInterval(wokeNow,1000);
 function hwKey(k){
   // Güç tuşu: ilk basış fotoğrafların döndüğü kilit ekranını açar, oradayken ikinci basış uyutur.
   // performance.now() uykuda ilerlemez: uyandıran basış (uyanınca gelen olay) yeniden uyutmasın diye uykudan sonra 3 sn beklenir
-  if(k==='power'){const t=performance.now();if(t-pwrAt<(pwrS?3000:350)||st.live||$('#welcome').classList.contains('show'))return;pwrAt=t;pwrS=false;
+  if(k==='power'){const t=performance.now();if(wokeNow()||t-pwrAt<(pwrS?3000:350)||st.live||$('#welcome').classList.contains('show'))return;pwrAt=t;pwrS=false;
     if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide();return}
     if(aodOn()){hideAll();lastAct=0;if(!locked()){lockNow();setTimeout(()=>{if(locked()&&!lastAct)aodShow()},380)}else{toCurtain();aodShow()}return}
     if(!locked()){lockNow();return}pwrS=true;power('suspend');return}

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Hama OS: uykuya girerken ve uyanınca çalışır (root). Kısa kalmalı: bitene kadar uyanma tamamlanmaz.
+# Mac'lerde kapak ve USB sahte uyandırma sinyali gönderebiliyor (uyurken kapağı kapatmak bilgisayarı uyandırıyordu):
+#  - USB (XHC1) uyandıramaz.
+#  - Kapak açıkken uyuduysa (güç tuşu) kapak da uyandıramaz, güç tuşu uyandırır. Kapak kapalıyken uyuduysa açınca uyanır.
+W=${HAMA_WAKEUP:-/proc/acpi/wakeup}; LID=${HAMA_LID:-/proc/acpi/button/lid}; V=${HAMA_VENDOR:-/sys/class/dmi/id/sys_vendor}; LOG=${HAMA_UYKU:-/var/lib/hama/uyku.log}
+kapak() { cat "$LID"/*/state 2>/dev/null | grep -q closed && echo kapali || echo acik; }
+# Dosyaya ad yazmak ayarı ters çevirir; bu yüzden önce şimdiki duruma bakılır
+ayarla() { s=$(awk -v d="$1" '$1==d{print ($3 ~ /enabled/) ? "enabled" : "disabled"; exit}' "$W" 2>/dev/null); [ -z "$s" ] || [ "$s" = "$2" ] || echo "$1" > "$W"; }
+K=$(kapak)
+if [ "$1" = pre ] && grep -q '^Apple' "$V" 2>/dev/null; then
+  ayarla XHC1 disabled
+  if [ "$K" = kapali ]; then ayarla LID0 enabled; else ayarla LID0 disabled; fi
+fi
+# Sistem raporu için: ekran donarsa bilgisayarın gerçekten uyanıp uyanmadığı buradan görülür
+mkdir -p "${LOG%/*}"; { tail -n 59 "$LOG" 2>/dev/null; echo "$(date '+%d.%m %H:%M:%S') $([ "$1" = pre ] && echo uyuyor || echo uyandi) kapak=$K"; } > "$LOG.new" && chmod 644 "$LOG.new" && mv "$LOG.new" "$LOG" && sync "$LOG"
+exit 0

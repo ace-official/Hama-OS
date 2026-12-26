@@ -1114,8 +1114,10 @@ function watchInput() {
     p.stdout.on('data', (d) => {
       buf = Buffer.concat([buf, d]);
       while (buf.length >= 24) {
-        const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20);
+        const type = buf.readUInt16LE(16), code = buf.readUInt16LE(18), value = buf.readInt32LE(20), at = Number(buf.readBigInt64LE(0)) * 1000;
         buf = buf.subarray(24);
+        // Uyanırken donuk ekranda basılan tuşlar birikip sonradan topluca gelmesin (güç tuşu yeniden uyutuyordu). Kapak sayılır
+        if (type === 1 && value > 0 && at > 0 && Date.now() - at > 3000) continue;
         if (type === 1 && value === 1 && HWKEYS[code]) { const L = global.hamaInput.last; L.push(`${n}:${code}`); if (L.length > 12) L.shift(); }
         // Güç tuşu basılı tutulunca tekrar gelmesin (value 2): bir basış = bir olay
         if (type === 1 && value > 0 && HWKEYS[code] && win && !(value !== 1 && (code === 116 || /^(back|home|ok|tvmenu)$/.test(HWKEYS[code])))) win.webContents.send('hama:hwkey', HWKEYS[code]);
