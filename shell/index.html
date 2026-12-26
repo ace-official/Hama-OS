@@ -2920,7 +2920,7 @@ const tvPad=o=>{if(!H)return;if(o.t==='key'){const a=document.activeElement;if(a
   if(e&&e.tagName==='WEBVIEW'){const b=e.getBoundingClientRect(),q={x:Math.round(o.x-b.left),y:Math.round(o.y-b.top)};if(o.t==='down')e.focus();
     try{e.sendInputEvent(o.t==='wheel'?{type:'mouseWheel',...q,deltaX:o.dx,deltaY:o.dy,canScroll:true}:{type:o.t==='move'?'mouseMove':o.t==='down'?'mouseDown':'mouseUp',...q,button:o.b||'left',clickCount:o.t==='move'?0:1,modifiers:o.d?['leftButtonDown']:[]})}catch{}}
   else if(H.padInput)H.padInput(o).catch(()=>{})};
-const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaTV({st,APPS,I,STORE,NATIVE:NATIVE.filter(a=>a.id!=='ohmyshell'),GAMES:GAMEAPPS,videos:async()=>{const D=await H.userDirs(),r=await H.fsList(D.videos);return{dir:D.videos,items:r.items||[]}},play:p=>openDoc('player',p),form:formBox,mute(){const t=$('#toast');t.classList.remove('open');clearTimeout(t._hide)},hls:async()=>{await loadScript('lib/hls.light.min.js');return window.Hls},m3u:u=>H.m3u(u),readText:p=>H.fsRead(p,'text'),desk:$('#desk'),t:x=>trUI(x),esc,lang:()=>LANG(),loc:()=>LOC(),music:MUSAPI,clock:CKAPI,
+const tvLib=()=>tvLoad||(tvLoad=loadScript('tv.js').then(()=>{let mk='';TV=HamaTV({st,APPS,I,STORE,NATIVE:NATIVE.filter(a=>a.id!=='ohmyshell'),GAMES:GAMEAPPS,videos:async()=>{const D=await H.userDirs(),r=await H.fsList(D.videos);return{dir:D.videos,items:r.items||[]}},play:p=>openDoc('player',p),form:formBox,mute(){const t=$('#toast');t.classList.remove('open');clearTimeout(t._hide)},hls:async()=>{await loadScript('lib/hls.min.js');return window.Hls},m3u:u=>H.m3u(u),tvHead:o=>H&&H.tvHead?H.tvHead(o).catch(()=>{}):Promise.resolve(),online:()=>st.online!==false,readText:p=>H.fsRead(p,'text'),desk:$('#desk'),t:x=>trUI(x),esc,lang:()=>LANG(),loc:()=>LOC(),music:MUSAPI,clock:CKAPI,
   cal:{today(){const k=HamaCal.key(new Date());return HamaCal.occ(calD.evs,k,k)}},musicDirty(){const k=[muD.fav.length,...muD.pl.map(p=>p.id+p.n+p.p.length)].join();if(k===mk)return false;mk=k;return true},
   layout:layoutGet,avail:id=>avail(id)&&!HIDDEN_APPS.includes(id),isInstalled,wins:()=>wins,front:()=>front,open:id=>openApp(id),close:id=>closeWin(id),install:async id=>{const a=NATIVE.find(x=>x.id===id)||STORE.find(x=>x.id===id);return !!a&&appAdd(a)},
   vol:v=>setVol(v,true),volStep:n=>setVol(Math.max(0,Math.min(100,st.vol+n))),bri:v=>setBri(v),toggle:k=>toggle(k),power:a=>power(a),pull:()=>pull(),save,focusInto:id=>wins[id]&&focusInto(wins[id]),
@@ -3532,7 +3532,7 @@ if(H&&H.onActivity)H.onActivity(()=>{lastAct=Date.now()});
 const HWSRC={};
 // Fn tuşları iki yoldan gelir: çekirdek (onHwKey) ve kabuğun kendi klavye olayları. Hangisi önce gelirse o işlenir.
 function hwFrom(src,k){const now=Date.now(),o=HWSRC[k];if(o&&o.src!==src&&now-o.t<400)return;HWSRC[k]={src,t:now};hwKey(k)}
-const DOMHW={BrowserBack:'back',GoBack:'back',Exit:'back',BrowserHome:'home',Select:'ok',MediaRootMenu:'tvmenu',AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle',MediaPlayPause:'mplay',MediaPlay:'mplay',MediaPause:'mpause',MediaTrackNext:'mnext',MediaTrackPrevious:'mprev',MediaStop:'mstop'};
+const DOMHW={BrowserBack:'back',GoBack:'back',Exit:'back',BrowserHome:'home',Select:'ok',MediaRootMenu:'tvmenu',ChannelUp:'chup',ChannelDown:'chdown',AudioVolumeUp:'volup',AudioVolumeDown:'voldown',AudioVolumeMute:'mute',MicrophoneMuteToggle:'micmute',MicrophoneToggle:'micmute',BrightnessUp:'briup',BrightnessDown:'bridown',MonBrightnessUp:'briup',MonBrightnessDown:'bridown',KbdIllumUp:'kbdup',KbdIllumDown:'kbddown',KbdIllumToggle:'kbdtoggle',MediaPlayPause:'mplay',MediaPlay:'mplay',MediaPause:'mpause',MediaTrackNext:'mnext',MediaTrackPrevious:'mprev',MediaStop:'mstop'};
 window.addEventListener('keyup',e=>{if(e.key==='Select')hwFrom('dom','okup')},true);
 window.addEventListener('keydown',e=>{const k=DOMHW[e.key]||DOMHW[e.code];if(!k)return;e.preventDefault();e.stopPropagation();if(e.repeat&&/^(back|home|ok|tvmenu)$/.test(k))return;if(WM){H.winCall('hw',[k]);return}if(!locked()||/^(back|ok)$|^vol|mute|bri|^m(play|pause|next|prev|stop)/.test(k))hwFrom('dom',k)},true);
 if(H&&H.onHwKey)H.onHwKey(k=>hwFrom('kernel',k));
@@ -3544,7 +3544,7 @@ function hwKey(k){
     if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide();return}
     if(aodOn()){hideAll();lastAct=0;if(!locked()){lockNow();setTimeout(()=>{if(locked()&&!lastAct)aodShow()},380)}else{toCurtain();aodShow()}return}
     power('suspend');return}
-  if(/^(back|home|ok|okup|tvmenu)$/.test(k)){if(tvOn())TV.remote(k,1);return}
+  if(/^(back|home|ok|okup|tvmenu|chup|chdown|n\d)$/.test(k)){if(tvOn())TV.remote(k,1);return}
   if(/^m(play|pause|next|prev|stop)$/.test(k)){muKey(k);return}
   lastAct=Date.now();
   if(k==='print'){setTimeout(()=>{if(Date.now()-lastDomPrint>500)takeShot()},150);return}

@@ -439,32 +439,59 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const ch = () => chs.L[chs.i] || null, chInfo = () => (ch() ? `${ch().n} · ${chs.i + 1}/${chs.L.length}` : t('Kanal listesi eklemek için seç'));
     function m3u(s, src) {
       s = String(s || '').replace(/^\uFEFF/, ''); if (/#EXT-X-(STREAM-INF|TARGETDURATION)/.test(s)) return /^https?:/.test(src) ? [{ n: new URL(src).hostname, u: src }] : [];
-      const L = []; let n = ''; for (const x of s.split(/\r?\n/)) { const l = x.trim(); if (/^#EXTINF/i.test(l)) n = l.replace(/^#EXTINF:[^,"]*(?:"[^"]*"[^,"]*)*,?/i, '').trim(); else if (/^https?:\/\//i.test(l)) { L.push({ n: (n || new URL(l).hostname).slice(0, 80), u: l }); n = ''; if (L.length >= 1500) break; } } return L;
+      // Aynı kanal listede birkaç adresle geçebilir: tek kanal olur, biri açılmazsa sıradaki adres denenir (a). r, g, o: yayının istediği Referer, tarayıcı kimliği, Origin
+      const L = [], M = new Map(); let n = '', o = {}, say = 0; for (const x of s.split(/\r?\n/)) { const l = x.trim(); let m;
+        if (/^#EXTINF/i.test(l)) { n = l.replace(/^#EXTINF:[^,"]*(?:"[^"]*"[^,"]*)*,?/i, '').trim(); o = {}; } else if ((m = /^#EXTVLCOPT:http-(referrer|user-agent|origin)=(.+)$/i.exec(l))) o[{ r: 'r', u: 'g', o: 'o' }[m[1][0].toLowerCase()]] = m[2].trim();
+        else if (/^https?:\/\//i.test(l)) {
+          const [u, ek] = l.split('|'); for (const e of (ek || '').split('&')) { m = /^(referer|user-agent|origin)=(.+)$/i.exec(e); if (m) try { o[{ r: 'r', u: 'g', o: 'o' }[m[1][0].toLowerCase()]] = decodeURIComponent(m[2]); } catch { /* bozuk ek */ } }
+          let h = ''; try { h = new URL(u).hostname; } catch { n = ''; o = {}; continue; }
+          const geo = /\[geo-blocked\]/i.test(n), ad = (n.replace(/\s*(\[[^\]]*\]|\(\d+[pi]\))/g, '').trim() || h).slice(0, 80), k = ad.toLowerCase().replace(/\s+(f?hd|sd)$/, ''), a = { u, ...o, ...(geo ? { z: 1 } : {}) }; let c = M.get(k);
+          if (!c) { c = { n: ad, a: [] }; M.set(k, c); L.push(c); } c.a.push(a); n = ''; o = {}; if (++say >= 1500) break; } }
+      for (const c of L) c.a.sort((p, q) => (p.z || 0) - (q.z || 0)); return L;
     }
-    function chSet(L, src) { chs.L = L; chs.i = 0; chs.src = src; chSave(); stop(); bad = 0; sync(); info(); }
+    // olu: bu oturumda açılmayan kanallar (10 dk atlanır). ara: açılmayan kanalda aynı yöne en çok kaç kanal daha denenecek
+    const olu = new Map(), oldu = (c) => Date.now() - (olu.get(c) || -1e9) < 6e5; let ara = null, si = 0;
+    function chSet(L, src) { chs.L = L; chs.i = 0; chs.src = src; chs.v = 2; chs.t = Date.now(); chSave(); stop(); bad = 0; olu.clear(); ara = { d: 1, n: 12 }; sync(); info(); }
+    // Yayın adresleri sık değişir: internetten eklenen liste günde bir yenilenir, izlenen kanal yerinde kalır
+    let yen = 0; async function chYen() { if (yen || !/^https?:/.test(chs.src) || (chs.v === 2 && Date.now() - (chs.t || 0) < 864e5) || !S.online()) return; yen = 1; const src = chs.src, r = await S.m3u(src).catch(() => null), L = r ? m3u(r, src) : []; setTimeout(() => { yen = 0; }, 6e5); if (!L.length || chs.src !== src) return; const c = ch(), i = c ? L.findIndex((x) => x.n === c.n) : 0; chs.L = L; chs.i = Math.max(0, i); chs.v = 2; chs.t = Date.now(); chSave(); olu.clear(); if (!box.classList.contains('play')) { stop(); bad = 0; } sync(); info(); }
     TV.chans = () => ({ n: chs.L.length, src: chs.src }); TV.chClear = () => chSet([], '');
     TV.chAdd = () => S.form('TV kanalları', [{ k: 'u', label: 'Kanal listesinin adresi (M3U)', val: /^http/.test(chs.src) ? chs.src : 'https://', max: 1000 }], 'Ekle', async (v) => {
       const u = v.u.trim(); if (!/^https?:\/\/[^/]+\../i.test(u)) return { msg: 'Adres http:// ya da https:// ile başlamalı.' };
-      const r = await S.m3u(u); if (!r) return { msg: 'Liste indirilemedi. Adresi ve interneti kontrol et.' }; const L = m3u(r, u); if (!L.length) return { msg: 'Bu adreste kanal listesi yok.' }; chSet(L, u); return { ok: true };
+      const r = await S.m3u(u).catch(() => null); if (!r) return { msg: 'Liste indirilemedi. Adresi ve interneti kontrol et.' }; const L = m3u(r, u); if (!L.length) return { msg: 'Bu adreste kanal listesi yok.' }; chSet(L, u); return { ok: true };
     });
     const label = (h, s) => { const n = box.querySelector('.ns'); n.children[0].textContent = h; n.children[1].textContent = s; n.classList.toggle('bos', !ch()); };
-    function stop() { if (!cur) return; cur = ''; if (hls) { hls.destroy(); hls = null; } box.classList.remove('play', 'name'); vid.removeAttribute('src'); vid.load(); }
-    const fail = () => { if (!cur) return; if (hls) { hls.destroy(); hls = null; } bad = Date.now(); box.classList.remove('play'); sync(); };
+    function stop() { clearTimeout(bekT); si = 0; if (!cur) return; cur = ''; S.tvHead(null); if (hls) { hls.destroy(); hls = null; } box.classList.remove('play', 'name'); vid.removeAttribute('src'); vid.load(); }
+    let bekT = 0; const adr = (c) => c.a || [{ u: c.u }];
+    // Açılmadı: önce kanalın öteki adresi, sonra (kanal değiştirilirken) aynı yöndeki sıradaki kanal
+    const fail = () => {
+      if (!cur) return; clearTimeout(bekT); if (hls) { hls.destroy(); hls = null; } box.classList.remove('play'); const c = ch(); if (!c) return stop();
+      if (S.online() && si < adr(c).length - 1) { si++; return tune(adr(c)[si]); }
+      if (S.online()) { olu.set(c, Date.now()); if (ara && ara.n-- > 0 && adim(ara.d)) return; } ara = null; bad = Date.now(); chSave(); sync();
+    };
+    // Sıradaki kanala geçer; bu oturumda açılmadığı görülenler atlanır
+    function adim(d) { const n = chs.L.length; let i = chs.i; for (let k = 1; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) { chs.i = i; stop(); bad = 0; sync(); name_(); info(); return true; } } return false; }
     // .mp4 / .webm gibi düz dosyalar doğrudan, canlı yayın (HLS) hls.js ile açılır
-    async function tune(u) {
-      if (hls) { hls.destroy(); hls = null; } if (/\.(mp4|webm|mkv|ogv)(\?|$)/i.test(u)) { vid.src = u; vid.play().catch(() => {}); return; }
-      const H = await S.hls().catch(() => null); if (cur !== u) return; if (!H || !H.isSupported()) return fail();
-      const h = hls = new H({ maxBufferLength: 20, backBufferLength: 10, capLevelToPlayerSize: true }); let fix = 0;
+    async function tune(a) {
+      const u = a.u, c0 = cur; if (hls) { hls.destroy(); hls = null; } clearTimeout(bekT); bekT = setTimeout(() => { if (cur === c0 && !box.classList.contains('play')) fail(); }, 15000);
+      await S.tvHead({ r: a.r, g: a.g, o: a.o }); if (cur !== c0) return; if (/\.(mp4|webm|mkv|ogv)(\?|$)/i.test(u)) { vid.src = u; vid.play().catch(() => {}); return; }
+      const H = await S.hls().catch(() => null); if (cur !== c0) return; if (!H || !H.isSupported()) return fail();
+      const h = hls = new H({ maxBufferLength: 20, backBufferLength: 10, capLevelToPlayerSize: true, manifestLoadingTimeOut: 7000, manifestLoadingMaxRetry: 0, levelLoadingTimeOut: 7000, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 3 }); let fix = 0;
       h.on(H.Events.ERROR, (_e, d) => { if (!d.fatal || h !== hls) return; if (d.type === H.ErrorTypes.MEDIA_ERROR && fix++ < 2) h.recoverMediaError(); else fail(); });
       h.on(H.Events.MANIFEST_PARSED, () => vid.play().catch(() => {})); h.loadSource(u); h.attachMedia(vid);
     }
     function sync() {
-      const c = ch(), want = lv() && TV.on && c && !S.front() && !S.locked() && !S.asleep() && !document.hidden && !busy ? c.u : ''; label(t('Sinyal yok..'), !c ? t('Kanal listesi eklemek için seç') : bad ? (en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`) : c.n);
-      if (!want) return stop(); if (cur === want && !(bad && Date.now() - bad > 20000)) return; cur = want; bad = 0; box.classList.remove('play'); tune(want);
+      const c = ch(), want = lv() && TV.on && c && !S.front() && !S.locked() && !S.asleep() && !document.hidden && !busy ? adr(c)[0].u : ''; label(t('Sinyal yok..'), !c ? t('Kanal listesi eklemek için seç') : bad ? (en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`) : c.n);
+      if (!want) return stop(); chYen(); if (cur === want && !(bad && Date.now() - bad > 20000)) return; cur = want; bad = 0; si = 0; box.classList.remove('play'); tune(adr(c)[0]);
     }
-    vid.addEventListener('playing', () => { if (cur) { bad = 0; box.classList.add('play'); } }); vid.addEventListener('error', () => { if (cur && !hls && vid.getAttribute('src')) fail(); });
+    vid.addEventListener('playing', () => { if (cur) { bad = 0; clearTimeout(bekT); box.classList.add('play'); olu.delete(ch()); if (ara) { ara = null; chSave(); } } }); vid.addEventListener('error', () => { if (cur && !hls && vid.getAttribute('src')) fail(); });
     function name_() { const c = ch(); if (!c) return; box.querySelector('.ch').textContent = `${chs.i + 1}  ${c.n}`; box.classList.add('name'); clearTimeout(nameT); nameT = setTimeout(() => box.classList.remove('name'), 3000); }
-    function chan(d) { const n = chs.L.length; if (n < 2) return; chs.i = (chs.i + d + n) % n; bad = 0; stop(); clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); name_(); info(); }
+    function chan(d, git) {
+      const n = chs.L.length; if (n < 2) return; let i = git == null ? chs.i : git; if (git == null) for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) break; }
+      chs.i = i; bad = 0; stop(); ara = git == null ? { d, n: 12 } : null; clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); name_(); info();
+    }
+    // Sayı tuşları: kanal numarası yazılır, bir saniye beklenince geçilir
+    let say = '', sayT = 0; const chOn = () => TV.on && !menu && !dock && !S.front() && !S.blocked() && !S.locked() && chs.L.length > 0;
+    function rakam(k) { if (!chOn()) return; if (say.length >= 4 || (!say && k === '0')) return; say += k; box.querySelector('.ch').textContent = say; box.classList.add('name'); clearTimeout(nameT); clearTimeout(sayT); sayT = setTimeout(() => { const i = +say - 1; say = ''; if (i < chs.L.length) { olu.delete(chs.L[i]); if (i !== chs.i) chan(0, i); else name_(); } else name_(); }, 1100); }
     function setFull(v) { if (full === v) return; full = v; root.classList.toggle('tam', v); if (v) name_(); else if (dock) dock_(false, true); edge(); cen(); }
     const boxOk = (add) => { if (full && add && !chs.L.length) TV.chAdd(); else setFull(!full); }; // kanal yokken: önce tam ekran, orada Tamam ya da yazı liste ekler
     box.addEventListener('click', (e) => { if (busy) return; if (menu || dock) return side_(false); zone = 'tv'; lay(true, true); boxOk(!!e.target.closest('small')); });
@@ -627,6 +654,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     /* ---------- Klavye, fare, dokunma ---------- */
     function key(k) {
       awake();
+      if ((k === 'lb' || k === 'rb') && lv() && !mov && (full || zone === 'tv') && chOn()) return chan(k === 'lb' ? 1 : -1);
       if (mov) { if (k === 'left' || k === 'right') { if (mov.ptr) return; movKeep(); yerles(idx[sec][row] + (k === 'left' ? -1 : 1)); return uc(); } if (k === 'back') return drop(false); drop(true); if (k !== 'menu' && k !== 'home') return; }
       if (menu && lv() && DIR['Arrow' + k[0].toUpperCase() + k.slice(1)]) return mvMenu(k);
       if (menu) { if (k === 'up' || k === 'down') { mf = Math.max(0, Math.min(mrows.length - 1, mf + (k === 'up' ? -1 : 1))); menuDraw(); } else if (k === 'left' || k === 'right') adj(k === 'left' ? -1 : 1); else if (k === 'ok') act(mf); else if (k === 'back' || k === 'menu') side_(false); else if (k === 'home') { side_(false); TV.home(); } return; }
@@ -733,7 +761,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     addEventListener('pointermove', () => { if (TV.on && S.front() === 'player') showBar(); });
     function vkey(k) { const v = S.front() === 'player' && !S.blocked() && !menu && S.wins().player.querySelector('video'); if (!v) return false; if (k === 'ok') { v.paused ? v.play().catch(() => {}) : v.pause(); } else if (k === 'left' || k === 'right') v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - .5, v.currentTime + (k === 'left' ? -10 : 10))); else if (k === 'up' || k === 'down') S.volStep(k === 'up' ? 5 : -5); else return false; showBar(); return true; }
     // Kumandanın kendi tuşları (Geri, Ana ekran, Menü, Tamam)
-    TV.remote = (k, tut) => { if (!TV.on) return; if (k === 'okup') return okUp(); rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') { if (onCard()) cardOff(); if (!S.blocked()) side_(!menu); } else if (k === 'ok') { if (!S.blocked() && (menu || dock || !S.front())) { if (tut) okDown(); else key('ok'); } else if (!vkey('ok') && !press() && !toSite('ok') && !tapF()) S.pad({ t: 'key', k: 'Enter' }); } };
+    TV.remote = (k, tut) => { if (!TV.on) return; if (k === 'okup') return okUp(); rc = true; curHid(true); if (S.asleep()) return; S.awake(); if (S.wake()) return; if (pm && k === 'back') ptrOff(); else if (pm && k === 'ok') ptrTap(); else if (k === 'back') goBack(); else if (S.locked()) { if (k === 'ok') lockOk(); } else if (/^(ch|n\d)/.test(k)) { if (k[0] === 'n') rakam(k[1]); else if (chOn()) chan(k === 'chup' ? 1 : -1); } else if (k === 'home') { if (S.osk.on()) S.osk.hide(); key('home'); } else if (k === 'tvmenu') { if (onCard()) cardOff(); if (!S.blocked()) side_(!menu); } else if (k === 'ok') { if (!S.blocked() && (menu || dock || !S.front())) { if (tut) okDown(); else key('ok'); } else if (!vkey('ok') && !press() && !toSite('ok') && !tapF()) S.pad({ t: 'key', k: 'Enter' }); } };
     function lockOk() { if (S.osk.on() || (tgt && okEl(tgt) && !typing())) return press(); if (!typing()) S.pad({ t: 'key', k: 'Enter' }); setTimeout(kbd, 220); }
     const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
     addEventListener('keydown', (e) => {
@@ -745,6 +773,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       const f = S.front(), over = S.blocked();
       if (over && onCard() && (e.key === 'Escape' || e.key === 'Backspace')) { eat(e); S.mute(); return; }
       if (pm && !menu && !dock) { if (d) { eat(e); ptrGo(d, true); return; } if (e.key === 'Enter') { eat(e); if (!e.repeat) ptrTap(); return; } if (e.key === 'Escape' || e.key === 'Backspace') { eat(e); ptrOff(); return; } }
+      if (!over && (full || zone === 'tv') && !e.repeat && /^\d$/.test(e.key) && chOn()) { eat(e); return rakam(e.key); }
       if (!over && (menu || dock || !f)) { const k = KM[e.key]; if (!k) return; eat(e); if (e.repeat) hRep = performance.now(); if (e.repeat && /ok|menu|kill|back/.test(k)) return; setKind('tus'); if (k === 'ok') return okDown(); if (!DIR[e.key]) return key(k);
         if (e.repeat) { if (hk !== k) holdOn(k); return; } okT = clearTimeout(okT) || 0; key(k); holdOn(k); return; }
       // Uygulamada ya da bir pencerede

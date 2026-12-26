@@ -208,7 +208,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-==== hls.js 1.7.5 (hls.light.min.js) — https://github.com/video-dev/hls.js ====
+==== hls.js 1.7.5 (hls.min.js) — https://github.com/video-dev/hls.js ====
 Copyright (c) 2017 Dailymotion (http://www.dailymotion.com)
 
 Licensed under the Apache License, Version 2.0 (the "License");

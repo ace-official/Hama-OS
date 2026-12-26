@@ -890,6 +890,15 @@ handle('hama:adblockSet', (req) => adblock.set(req && typeof req === 'object' ? 
 // Aygıt kartının fotoğrafı: Wikipedia araması ve küçük resim. Kabuk değil buradan istenir; Wikimedia, tarayıcı kimliğiyle
 // gelen otomatik istekleri engelliyor; kimliğinde iletişim adresi (proje sayfası) olan istemciye izin veriyor. Yalnızca modelin adı gider, kişisel bilgi yok.
 const WIKI_UA = 'HamaOS/1 (https://github.com/ace-official/Hama-OS)';
+// TV yayını açıkken kabuğun yayın istekleri: listede kanal için yazan Referer ve tarayıcı kimliği gönderilir. Oynatıcı
+// programların yollamadığı Origin çıkarılır, sunucuların bir kısmı "Origin: file://" görünce yayını vermiyor.
+let tvHead = null;
+const tvReq = (d) => d.resourceType === 'xhr' && win && !win.isDestroyed() && d.webContentsId === win.webContents.id && !/^https:\/\/[^/]*\.(open-meteo\.com|unsplash\.com|wikimedia\.org)\//.test(d.url);
+const tvHeaders = (h) => { for (const k of Object.keys(h)) if (/^(origin|referer|user-agent)$/i.test(k)) delete h[k]; h['User-Agent'] = tvHead.g || CHROME_UA; if (tvHead.r) { h.Referer = tvHead.r; if (tvHead.o) h.Origin = tvHead.o; } };
+handle('hama:tvHead', (o) => {
+  const s = (v) => { v = String(v || '').slice(0, 500); return /^[\x20-\x7e]+$/.test(v) ? v : ''; };
+  tvHead = o && typeof o === 'object' ? { r: s(o.r), g: s(o.g), o: s(o.o) } : null; return true;
+});
 // TV kanalları: kullanıcının yazdığı adresteki M3U listesi (en çok 5 MB metin)
 handle('hama:m3u', async (u) => {
   if (!/^https?:\/\//i.test(String(u || ''))) return null;
@@ -1027,7 +1036,9 @@ handle('hama:authed', () => { const a = AUTHED; AUTHED = false; return a; });
 // Fn tuşları (ses, parlaklık, klavye ışığı): doğrudan çekirdekten okunur, kabuğa iletilir.
 // input_event (64 bit): 16 bayt zaman + 2 bayt tür + 2 bayt kod + 4 bayt değer
 const fs = require('fs');
-const HWKEYS = { 158: 'back', 174: 'back', 172: 'home', 139: 'tvmenu', 618: 'tvmenu', 352: 'ok', 353: 'ok', 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power', 163: 'mnext', 164: 'mplay', 165: 'mprev', 166: 'mstop', 200: 'mplay', 201: 'mpause', 207: 'mplay' };
+const HWKEYS = { 158: 'back', 174: 'back', 172: 'home', 139: 'tvmenu', 618: 'tvmenu', 352: 'ok', 353: 'ok', 99: 'print', 113: 'mute', 114: 'voldown', 115: 'volup', 248: 'micmute', 190: 'micmute', 224: 'bridown', 225: 'briup', 228: 'kbdtoggle', 229: 'kbddown', 230: 'kbdup', 116: 'power', 163: 'mnext', 164: 'mplay', 165: 'mprev', 166: 'mstop', 200: 'mplay', 201: 'mpause', 207: 'mplay',
+  // Kumandanın kanal ve sayı tuşları
+  402: 'chup', 403: 'chdown', ...Object.fromEntries([...Array(10)].map((_, i) => [512 + i, 'n' + i])) };
 const { spawn } = require('child_process');
 const watching = new Map();
 const HAS_SETPRIV = fs.existsSync('/usr/bin/setpriv');
@@ -1181,6 +1192,7 @@ app.whenReady().then(() => {
     s.setUserAgent(CHROME_UA);
     s.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
+      if (tvHead && s === session.defaultSession && tvReq(d)) { tvHeaders(h); cb({ requestHeaders: h }); return; }
       const ua = d.resourceType === 'mainFrame' ? (isAuthUrl(d.url) ? FIREFOX_UA : CHROME_UA) : ((d.webContents && d.webContents.getUserAgent()) || CHROME_UA);
       if (h['User-Agent']) h['User-Agent'] = ua === FIREFOX_UA ? FIREFOX_UA : CHROME_UA;
       if (ua === FIREFOX_UA) for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];
