@@ -91,7 +91,7 @@ body.tvos .win.wbrowser .wt{padding-left:0}body.tvos .win.wbrowser .wt .tvb{marg
 .wt .tvb svg{width:16px;height:16px}
 body.tvos .win>.rz{display:none}
 body.tvos .vplay{position:absolute;inset:0;padding:0}body.tvos .vplay video{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
-body.tvos .win:is(:has(.vplay),.wyt) .wt{position:absolute;left:0;right:0;top:0;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s}body.tvos.tvmv .win:is(:has(.vplay),.wyt) .wt{opacity:1;pointer-events:auto}body.tvos .win.wyt:has(.wverr) .wt{opacity:1;pointer-events:auto}body.tvos:not(.tvmv) .win:has(.vplay){cursor:none}
+body.tvos .win:is(.wplayer,.wyt) .wt{position:absolute;left:0;right:0;top:0;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s}body.tvos.tvmv .win:is(.wplayer,.wyt) .wt{opacity:1;pointer-events:auto}body.tvos .win.wyt.whata .wt{opacity:1;pointer-events:auto}body.tvos:not(.tvmv) .win.wplayer{cursor:none}
 /* ---- Şerit düzeni (açık): arkada fotoğraf, ortada yayın karesi, altta boydan boya uygulama şeridi ---- */
 .htv-ph,.htv-tv,.htv-st{display:none}
 body.tvserit[data-theme=acik] :is(#tv,#tvc){--logo:#1B2226}
@@ -122,7 +122,7 @@ body.tvserit:not([data-theme=acik]) .htv-yuz::after{content:"";position:absolute
 #tv.serit.cek{z-index:5650;background:none;pointer-events:none}#tv.serit.cek :is(.htv-ph,.htv-tv){display:none}#tv.cek :is(.htv-main,.htv-end){pointer-events:auto}
 #tv.serit:is(.cek,.tam):not(.acik) :is(.htv-main,.htv-end){transform:translateY(100%)}#tv.serit.tam :is(.htv-main,.htv-end){z-index:4}
 #tvn{position:absolute;left:0;right:0;bottom:0;height:10px;z-index:5640;display:none;cursor:pointer;touch-action:none;background:var(--pan);transition:opacity .25s}#tvn::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}#tvn::after{content:"";position:absolute;left:50%;top:3px;width:88px;height:3px;margin-left:-44px;border-radius:2px;background:#98A2A8}
-body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:none}body.tvserit{--barh:10px}body.tvserit .win:is(.wyt,:has(.vplay)){--barh:0px}
+body.tvcen #tvn{display:block}body:not(.tvcm) #tvn.vid{opacity:0;pointer-events:none}body.tvserit{--barh:10px}body.tvserit .win:is(.wyt,.wplayer){--barh:0px}
 :is(#tvn,#osd)[popover]{margin:0;border:0;padding:0;overflow:visible}#tvn[popover]{inset:auto 0 0 0;width:auto;pointer-events:none}#osd[popover]{padding:0 max(32px,calc(50% - 300px))}
 #tvd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:none;overflow:hidden;outline:none}#tvd::backdrop{background:none}#tv .htv-main{outline:none}
 #tv.serit .htv-tv{--g:calc(2.6*var(--u));display:block;position:absolute;z-index:1;top:var(--g);height:calc(100% - var(--sh)*var(--u) - 2*var(--g));left:var(--g);width:calc(100% - 2*var(--g));overflow:hidden;outline:none;background:rgba(24,31,36,.72);color:#fff;border-radius:calc(.3*var(--u));transition:scale .26s cubic-bezier(.16,1,.3,1),width .42s cubic-bezier(.16,1,.3,1),height .42s cubic-bezier(.16,1,.3,1),top .42s cubic-bezier(.16,1,.3,1),left .42s cubic-bezier(.16,1,.3,1)}
@@ -146,7 +146,7 @@ body.tvserit #tvs .r.f{background:var(--ps)}body.tvserit #tvs :is(.r small,.r em
 body.tvserit #osd{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;height:54px;box-sizing:border-box;padding:0 max(32px,calc(50% - 300px));border-radius:0;box-shadow:none;background:var(--pan);color:var(--pi);border-bottom:1px solid var(--pl);z-index:6600;transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .28s cubic-bezier(.16,1,.3,1),visibility 0s .28s}body.tvserit #osd.open{clip-path:inset(0);transition:clip-path .36s cubic-bezier(.16,1,.3,1)}body.tvserit #osd .track{height:10px;background:var(--pl)}body.tvserit #osd.txt{justify-content:center}body.tvserit #osd.txt #osdTxt{flex:none;font-size:17px;font-weight:500}body.tvmen #osd{display:none}
 body.tvserit #toast{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);width:auto;box-sizing:border-box;padding:18px max(32px,calc(50% - 380px));border-radius:0;box-shadow:none;background:var(--pan);border-bottom:1px solid var(--pl);transform:none;opacity:1;clip-path:inset(100% 0 0 0);transition:clip-path .28s cubic-bezier(.16,1,.3,1),visibility 0s .28s}body.tvserit #toast.open{clip-path:inset(0);transition:clip-path .42s cubic-bezier(.16,1,.3,1)}
 body.tvserit #toast:not(.dev){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:center}body.tvserit #toast:not(.dev) .nt{font-size:18px;font-weight:500;margin:0}body.tvserit #toast:not(.dev) .nt svg{width:28px;height:28px}body.tvserit #toast:not(.dev) .nb{margin:0;grid-column:1}body.tvserit #toast:not(.dev) #tActs{grid-column:2;grid-row:1/3;margin:0}body.tvserit #tActs .sbtn{font-size:16px;padding:10px 20px}
-body.tvmen #toast,body.tvserit:has(#osd.open) #toast{clip-path:inset(100% 0 0 0)!important}
+body.tvmen #toast,body.tvserit #osd.open~#toast{clip-path:inset(100% 0 0 0)!important}
 /* Sorular, şifreler ve hatalar: ortada kutu açılmaz, şerit yukarı doğru genişler (uygulamadayken ekranın altından gelir) */
 body.tvserit{--pan:#1B2125;--pi:#EDF1F3;--ps:#323B41;--pl:#30393F;--p2:#A9B4BA;--p3:#4C575E}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
 body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(16,24,30,.3);transition:opacity .2s,visibility 0s .2s,bottom .4s cubic-bezier(.16,1,.3,1)}body.tvserit #modal.show{transition:opacity .2s,bottom .4s cubic-bezier(.16,1,.3,1)}
@@ -181,8 +181,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     tepe: ['#10252E', '#364850', '#14262D', '<path fill="#143039" d="M0 30C22 14 44 20 64 33s42 16 64-6v45H0z"/><path fill="#183B45" d="M0 50c18-12 36-9 54 0s46 14 74-10v32H0z"/><path fill="#1D4852" d="M0 66c20-9 40-6 60-1s44 4 68-11v18H0z"/>'],
   };
 
-  // Şerit düzeninin fotoğrafları (Unsplash): yalnızca aydınlık olanlar. İnternet yoksa sistemle gelen aydınlık üçü kullanılır.
-  const PHOTOS = ['1465146344425-f00d5f5c8f07','1499346030926-9a72daac6c63','1507525428034-b723cf961d3e','1519046904884-53103b34b206','1454496522488-7a8e488e8606','1500534314209-a25ddb2bd429','1418065460487-3e41a6c84dc5','1502082553048-f009c37129b9','1506744038136-46273834b3fb','1518495973542-4542c06a5843','1469854523086-cc02fe5d8800','1501785888041-af3ef285b470','1490750967868-88aa4486c946','1475924156734-496f6cac6ec1','1505142468610-359e7d316be0','1500622944204-b135684e99fd','1494500764479-0c8f2919a3d8','1472214103451-9374bd1c798e','1470770841072-f978cf4d019e','1500382017468-9049fed747ef','1516483638261-f4dbaf036963','1476514525535-07fb3b4ae5f1','1439066615861-d1af74d74000','1470071459604-3b5ec3a7fe05','1464822759023-fed622ff2c3b','1439405326854-014607f694d7','1506905925346-21bda4d32df4'], LOCAL = [1, 4, 7];
+  // Ana ekranın duvar kağıtları (Unsplash, assets/duvar): sistemle gelir, internet gerekmez. Yanlarındaki renk fotoğrafın ortalamasıdır, resim çizilene kadar o görünür
+  const DUVAR = ['#A2AFC8', '#BCC4CC', '#BBB9B4', '#6B8F87', '#DBD0B7', '#8C977F', '#6E8D6B', '#7C7D69', '#5B6B71', '#618B92'];
 
   window.HamaTV = function (S) {
     const { st, APPS, I } = S, IC = icons(I), t = S.t, esc = S.esc, MU = S.music;
@@ -461,12 +461,13 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     });
     const label = (h, s) => { const n = box.querySelector('.ns'); n.children[0].textContent = h; n.children[1].textContent = s; n.classList.toggle('bos', !ch()); };
     function stop() { clearTimeout(bekT); si = 0; if (!cur) return; cur = ''; S.tvHead(null); if (hls) { hls.destroy(); hls = null; } box.classList.remove('play', 'name'); vid.removeAttribute('src'); vid.load(); }
-    let bekT = 0; const adr = (c) => c.a || [{ u: c.u }];
+    // kotu: açılmadığı görülen kanal; arkada yeniden denenirken de "Sinyal Yok" yazar, açılırsa silinir
+    let bekT = 0, kotu = null; const adr = (c) => c.a || [{ u: c.u }];
     // Açılmadı: önce kanalın öteki adresi, sonra (kanal değiştirilirken) aynı yöndeki sıradaki kanal
     const fail = () => {
       if (!cur) return; clearTimeout(bekT); if (hls) { hls.destroy(); hls = null; } box.classList.remove('play'); const c = ch(); if (!c) return stop();
       if (S.online() && si < adr(c).length - 1) { si++; return tune(adr(c)[si]); }
-      if (S.online()) { olu.set(c, Date.now()); if (ara && ara.n-- > 0 && adim(ara.d)) return; } ara = null; bad = Date.now(); chSave(); sync();
+      if (S.online()) { olu.set(c, Date.now()); if (ara && ara.n-- > 0 && adim(ara.d)) return; } ara = null; bad = Date.now(); kotu = c; chSave(); sync();
     };
     // Sıradaki kanala geçer; bu oturumda açılmadığı görülenler atlanır
     function adim(d) { const n = chs.L.length; let i = chs.i; for (let k = 1; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) { chs.i = i; stop(); bad = 0; sync(); name_(); info(); return true; } } return false; }
@@ -479,15 +480,17 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       h.on(H.Events.ERROR, (_e, d) => { if (!d.fatal || h !== hls) return; if (d.type === H.ErrorTypes.MEDIA_ERROR && fix++ < 2) h.recoverMediaError(); else fail(); });
       h.on(H.Events.MANIFEST_PARSED, () => vid.play().catch(() => {})); h.loadSource(u); h.attachMedia(vid);
     }
+    // Kanal gelene kadar "Biraz Bekle..", hiçbir adresi açılmazsa ya da kanal yoksa "Sinyal Yok"
+    const ns_ = () => { const c = ch(); label(t(c && kotu !== c ? 'Biraz Bekle..' : 'Sinyal Yok'), !c ? t('Kanal listesi eklemek için seç') : kotu === c ? (en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`) : c.n); };
     function sync() {
-      const c = ch(), want = lv() && TV.on && c && !S.front() && !S.locked() && !S.asleep() && !document.hidden && !busy ? adr(c)[0].u : ''; label(t('Sinyal yok..'), !c ? t('Kanal listesi eklemek için seç') : bad ? (en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`) : c.n);
+      const c = ch(), want = lv() && TV.on && c && !S.front() && !S.locked() && !S.asleep() && !document.hidden && !busy ? adr(c)[0].u : ''; ns_();
       if (!want) return stop(); chYen(); if (cur === want && !(bad && Date.now() - bad > 20000)) return; cur = want; bad = 0; si = 0; box.classList.remove('play'); tune(adr(c)[0]);
     }
-    vid.addEventListener('playing', () => { if (cur) { bad = 0; clearTimeout(bekT); box.classList.add('play'); olu.delete(ch()); if (ara) { ara = null; chSave(); } } }); vid.addEventListener('error', () => { if (cur && !hls && vid.getAttribute('src')) fail(); });
+    vid.addEventListener('playing', () => { if (cur) { bad = 0; kotu = null; clearTimeout(bekT); box.classList.add('play'); olu.delete(ch()); if (ara) { ara = null; chSave(); } } }); vid.addEventListener('error', () => { if (cur && !hls && vid.getAttribute('src')) fail(); });
     function name_() { const c = ch(); if (!c) return; box.querySelector('.ch').textContent = `${chs.i + 1}  ${c.n}`; box.classList.add('name'); clearTimeout(nameT); nameT = setTimeout(() => box.classList.remove('name'), 3000); }
     function chan(d, git) {
       const n = chs.L.length; if (n < 2) return; let i = git == null ? chs.i : git; if (git == null) for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) break; }
-      chs.i = i; bad = 0; stop(); ara = git == null ? { d, n: 12 } : null; clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); name_(); info();
+      chs.i = i; bad = 0; kotu = null; stop(); ara = git == null ? { d, n: 12 } : null; clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); ns_(); name_(); info();
     }
     // Sayı tuşları: kanal numarası yazılır, bir saniye beklenince geçilir
     let say = '', sayT = 0; const chOn = () => TV.on && !menu && !dock && !S.front() && !S.blocked() && !S.locked() && chs.L.length > 0;
@@ -496,31 +499,22 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const boxOk = (add) => { if (full && add && !chs.L.length) TV.chAdd(); else setFull(!full); }; // kanal yokken: önce tam ekran, orada Tamam ya da yazı liste ekler
     box.addEventListener('click', (e) => { if (busy) return; if (menu || dock) return side_(false); zone = 'tv'; lay(true, true); boxOk(!!e.target.closest('small')); });
 
-    /* ---------- Arkadaki fotoğraf: her gün başka biri, son inenler internetsiz de görünsün diye saklanır ---------- */
-    const pdb = new Promise((r) => { try { const q = indexedDB.open('hama-anaekran', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
-    const pq = async (m, f) => { const d = await pdb; return d ? new Promise((r) => { try { const q = f(d.transaction('f', m).objectStore('f')); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } }) : null; };
-    let phNow = '', phBusy = false, phTry = 0;
-    const phWant = () => PHOTOS[(Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + (st.tvPh || 0)) % PHOTOS.length];
-    async function phPut(k, src) {
-      const im = new Image(); im.src = src; try { await im.decode(); } catch { return false; }
-      const [a, b] = root.querySelectorAll('.htv-ph i'), n = a.classList.contains('on') ? b : a, o = n === a ? b : a, old = o._u; n.style.backgroundImage = `url("${src}")`; n._u = src; n.style.zIndex = 1; o.style.zIndex = 0; n.classList.add('on'); phNow = k; setTimeout(() => { o.classList.remove('on'); o.style.backgroundImage = ''; o._u = ''; if (/^blob:/.test(old || '')) URL.revokeObjectURL(old); }, 1000); return true;
-    }
+    /* ---------- Duvar kağıdı ----------
+       Aynı fotoğraf pencerelerin altındaki masaüstü katmanında da (.wall) hazır durur: uygulama kapanırken ana ekran
+       geç çizilirse arkada eski duvar kağıdı değil bu görünür. */
+    let phNow = 0; const wall = S.desk.querySelector('.wall'); TV.walls = DUVAR.length; TV.wallNow = () => (st.tvWp >= 1 && st.tvWp <= DUVAR.length ? st.tvWp | 0 : 4);
     async function photo() {
-      if (!lv() || phBusy) return; const k = phWant(); if (phNow === k) return; phBusy = true;
-      try {
-        let b = await pq('readonly', (s) => s.get(k));
-        if (!b && !phNow) { const K = (await pq('readonly', (s) => s.getAllKeys())) || [], l = K.length && await pq('readonly', (s) => s.get(K[K.length - 1])); await phPut('eski', l ? URL.createObjectURL(l) : `assets/photos/${LOCAL[Math.floor(Math.random() * LOCAL.length)]}.webp`); }
-        if (!b && st.online && Date.now() > phTry) {
-          phTry = Date.now() + 60000; const d = Math.min(devicePixelRatio || 1, 2), [w, h] = [innerWidth, innerHeight].map((x) => Math.min(2560, Math.round(x * d)));
-          const r = await fetch(`https://images.unsplash.com/photo-${k}?w=${w}&h=${h}&fit=crop&auto=format&q=80`, { signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.ok) b = await r.blob(); if (!b || !/^image\//.test(b.type)) b = null;
-          if (b) { phTry = 0; await pq('readwrite', (s) => s.put(b, k)); for (const x of ((await pq('readonly', (s) => s.getAllKeys())) || []).filter((x) => x !== k).slice(3)) await pq('readwrite', (s) => s.delete(x)); }
-        }
-        if (b) await phPut(k, URL.createObjectURL(b));
-      } catch { /* internet yok: eldeki fotoğraf kalır */ } finally { phBusy = false; }
+      const k = TV.wallNow(); if (!lv()) { phNow = 0; wall.style.background = bgOf()[0]; return; } if (phNow === k) return; phNow = k;
+      const src = `assets/duvar/${k}.webp`, im = new Image(); im.src = src; try { await im.decode(); } catch { /* yine de denenir */ } if (phNow !== k) return;
+      const [a, b] = root.querySelectorAll('.htv-ph i'), n = a.classList.contains('on') ? b : a, o = n === a ? b : a; n.style.backgroundImage = `url("${src}")`; n.style.zIndex = 1; o.style.zIndex = 0; n.classList.add('on');
+      wall.style.background = `url("${src}") center/cover no-repeat ${DUVAR[k - 1]}`; document.body.style.backgroundColor = root.style.backgroundColor = DUVAR[k - 1];
+      setTimeout(() => { if (phNow === k) { o.classList.remove('on'); o.style.backgroundImage = ''; } }, 1000);
     }
-    TV.photo = () => { st.tvPh = ((st.tvPh || 0) + 1) % PHOTOS.length; S.save(); phTry = 0; photo(); };
+    TV.photo = (k) => { st.tvWp = k; S.save(); photo(); };
     // Barın üstünde açılan her şey (soru, hata, ses, bildirim, hızlı menü) --sb yüksekliğinden başlar: bar görünürken barın boyu, değilken 0
-    let sbH = -1; const edge = () => { const h = lv() && TV.on && !S.locked() && (dock || (!S.front() && !full)) && !document.querySelector('#welcome.show') ? main.offsetHeight : 0, d = h - sbH; if (!d) return; sbH = h; document.body.style.setProperty('--sb', h + 'px');
+    // Değer body'ye değil yalnızca kullanan beş öğeye yazılır, yoksa her açılıp kapanmada bütün sayfanın stili yeniden hesaplanıyor
+    const sbE = ['#modal', '#hint', '#osd', '#toast'].map((q) => document.querySelector(q)).concat(side).filter(Boolean);
+    let sbH = -1; const edge = () => { const h = lv() && TV.on && !S.locked() && (dock || (!S.front() && !full)) && !document.querySelector('#welcome.show') ? main.offsetHeight : 0, d = h - sbH; if (!d) return; sbH = h; for (const e of sbE) e.style.setProperty('--sb', h + 'px');
       if (lv() && !noanim()) side.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: d > 0 ? 520 : 360, easing: 'cubic-bezier(.22,1,.36,1)' }); };
     // Site tam ekrandayken üstünde yalnızca "popover" katmanı görünür
     const lift = (e, v) => { if (!e) return; try { if (v && document.fullscreenElement) { if (!e.matches(':popover-open')) { e.popover = 'manual'; e.showPopover(); } } else if (e.hasAttribute('popover')) { if (e.matches(':popover-open')) e.hidePopover(); e.removeAttribute('popover'); } } catch { /* katman kapanmış */ } };
@@ -541,7 +535,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     }
     { let y0 = null; notch.addEventListener('pointerdown', (e) => { y0 = e.clientY; notch.setPointerCapture(e.pointerId); }); notch.addEventListener('pointermove', (e) => { if (y0 !== null && y0 - e.clientY > 24) { y0 = null; dock_(true); } }); notch.addEventListener('pointerup', () => { if (y0 !== null) { y0 = null; dock_(true); } }); }
     // Ayarlar'dan düzen değişince ana ekran yeniden kurulur
-    function mode() { const v = lv(); root.classList.toggle('serit', v); document.body.classList.toggle('tvserit', v); if (v) photo(); else { setFull(false); stop(); } edge(); cen(); }
+    function mode() { const v = lv(); root.classList.toggle('serit', v); document.body.classList.toggle('tvserit', v); photo(); if (!v) { setFull(false); stop(); } edge(); cen(); }
     TV.layout = () => { drop(true); mode(); idx = []; sec = nf = row = 0; zone = 'grid'; sig = ''; build(); bgDraw(); tabs(); draw(true); sync(); };
     function kill() { const a = it(); if (a.k === 'app' && S.wins()[a.id]) S.close(a.id); }
 
@@ -551,6 +545,8 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     function rectOf(id) { const f = geo(), T = tileOf(id), b = T && T.e.getBoundingClientRect(), i = b && T.e.querySelector('.ic').getBoundingClientRect(), v = main.getBoundingClientRect(); return b && b.width && b.bottom > v.top + 20 && b.top < v.bottom - 20 ? { left: b.left, top: b.top, width: b.width, height: b.height, i } : { left: f.w / 2 - 90, top: f.h / 2 - 90, width: 180, height: 180, i: { left: f.w / 2 - 50, top: f.h / 2 - 50, width: 100, height: 100 } }; }
     function frames(b) { const f = geo(), i = b.i, k = Math.min(i.width, i.height) / f.M; return [{ transform: `translate(${i.left + (i.width - f.M * k) / 2}px,${i.top + (i.height - f.M * k) / 2}px) scale(${k})` }, { transform: `translate(${f.x}px,${f.y}px)` }]; }
     function clips(b) { const f = geo(); return [{ clipPath: `inset(${b.top}px ${f.w - b.left - b.width}px ${f.h - b.top - b.height}px ${b.left}px round 4px)`, backgroundColor: bgOf()[1] }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: lv() && st.theme !== 'koyu' ? '#F1F3F5' : '#1C2125' }]; }
+    // Örtü kalkınca içi boşaltılır: görünmeyen çark dönmeye devam edip ekranı saniyede 60 kez boşuna çizdiriyordu
+    function covOff() { cov.style.visibility = 'hidden'; inner.innerHTML = ''; }
     function fill(id) { const f = geo(); inner.innerHTML = lv() ? '<i class="htv-cark"></i>' : appArt(id); inner.style.width = inner.style.height = f.M + 'px'; cov.style.visibility = 'visible'; cov.style.opacity = 1; cov.getAnimations().forEach((a) => a.cancel()); }
     
     function flat() { const f = geo(); inner.getAnimations().forEach((a) => a.cancel()); inner.style.transform = `translate(${f.x}px,${f.y}px) scale(1)`; cov.style.backgroundColor = st.theme !== 'koyu' ? '#F1F3F5' : '#1C2125'; }
@@ -561,17 +557,17 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (lv()) flat(); else inner.animate(frames(b), o); const a = lv() ? cov.animate([{ opacity: 0, transform: 'translateY(7%)' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 200, easing: EASE, fill: 'both' }) : cov.animate(clips(b), o);
       const w = () => S.wins()[id], rdy = new Promise((r) => { const t0 = performance.now(); (function f() { const e = w(); if (!e) { if (performance.now() - t0 > 900) return r(); return setTimeout(f, 40); } const wv = e.querySelector('webview[data-src]'); if (wv && !wv.getAttribute('src')) { wv.addEventListener('dom-ready', () => setTimeout(r, 60), { once: true }); return setTimeout(r, 1800); } Promise.race([e._ready || 0, new Promise((x) => setTimeout(x, 900))]).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(r))); })(); });
       const grown = a.finished.catch(() => {}).then(() => document.body.classList.remove('tvgrow'));
-      Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; cov.style.visibility = 'hidden'; } }); edge(); cen(); });
+      Promise.all([grown, rdy]).then(() => { if (covId !== id) return; const e = w(); busy = 0; if (!e || e.classList.contains('min')) { covId = null; return shrink(id); } const g = cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'both' }); g.finished.catch(() => {}).then(() => { if (covId === id) { covId = null; covOff(); } }); edge(); cen(); });
     };
     function shrink(id, done) {
-      if (lv()) { busy = 1; cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' }).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { cov.style.visibility = 'hidden'; cov.getAnimations().forEach((a) => a.cancel()); } done && done(); }); return; }
+      if (lv()) { busy = 1; cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'both' }).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { covOff(); cov.getAnimations().forEach((a) => a.cancel()); } done && done(); }); return; }
       const b = rectOf(id), o = { duration: 380, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' }; busy = 1; inner.getAnimations().forEach((a) => a.cancel()); inner.animate(frames(b).reverse(), o);
-      cov.animate(clips(b).reverse(), o).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { cov.style.visibility = 'hidden'; cov.getAnimations().forEach((a) => a.cancel()); } done && done(); });
+      cov.animate(clips(b).reverse(), o).finished.catch(() => {}).then(() => { busy = 0; if (covId === null) { covOff(); cov.getAnimations().forEach((a) => a.cancel()); } done && done(); });
     }
     function leaveApp(id, hide, shut) {
       S.osk.hide(); ringTo(null); ptrOff(); const back = () => { hide(); refresh(); edge(); };
       const w = id && S.win(id) || shut, H = !!(w && w.isConnected); if (noanim() || !H) { back(); return; }
-      covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); cov.style.visibility = 'hidden'; busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
+      covId = null; document.body.classList.remove('tvgrow'); cov.getAnimations().forEach((a) => a.cancel()); covOff(); busy = 1; refresh(); { const T = tileOf(id); if (T && T.a.k === 'app') { row = T.r; idx[sec][row] = T.n; zone = 'grid'; lay(true); } } awake(); if (!(+w.style.zIndex > 9)) w.style.zIndex = 9000;
       // Uygulama küçülüp ana ekrandaki kendi yerine girer. Yol boyunca donuktur; yalnızca yerine varırken kaybolur.
       const f = geo(), b = rectOf(id), k = Math.max(b.height / f.h, b.width / f.w), cx = (f.w - b.width / k) / 2, cy = (f.h - b.height / k) / 2, T = `translate(${b.left - cx * k}px,${b.top - cy * k}px) scale(${k})`, at = (q) => `translate(${(b.left - cx * k) * q}px,${(b.top - cy * k) * q}px) scale(${1 + (k - 1) * q})`, cl = (q) => `inset(${cy * q}px ${cx * q}px round ${4 * q / (1 + (k - 1) * q)}px)`;
       w.style.transformOrigin = '0 0'; const a = lv() ? w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(7%)' }], { duration: 240, easing: EASE, fill: 'both' }) : w.animate([{ transform: 'none', clipPath: cl(0), opacity: 1 }, { transform: at(.8), clipPath: cl(.8), opacity: 1, offset: .55 }, { transform: T, clipPath: cl(1), opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both' });

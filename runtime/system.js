@@ -75,10 +75,14 @@ function battery() {
   return { bat: null, charging: false };
 }
 
+// Durum birkaç saniyede bir sorulur ve zayıf işlemcide her süreç yüktür: aynı anda soranlar tek nmcli'yi paylaşır
+const ortak = (a) => { let p = null; return () => { if (!p) { p = run('nmcli', ['-t', '-f', ...a]); p.finally(() => { p = null; }); } return p; }; };
+const nmDev = ortak(['TYPE,STATE', 'device']);
+const nmGen = ortak(['WIFI,STATE,CONNECTIVITY', 'general']);
 async function wifi() {
-  const r = await run('nmcli', ['-t', '-f', 'WIFI', 'radio']);
+  const r = await nmGen();
   if (r === null) return { wifi: null };
-  const on = r.trim() === 'enabled';
+  const on = r.trim().split(':')[0] === 'enabled';
   let ssid = '';
   let nets = [];
   if (on) {
@@ -127,8 +131,8 @@ function displayName() {
 // 2) hiç bağlantı yoksa hayır; 3) emin değilsek iki siteye gerçek istek (sonuç 30 sn saklanır)
 let netCache = { at: 0, ok: false };
 async function online() {
-  const o = await run('nmcli', ['-t', '-f', 'STATE,CONNECTIVITY', 'general']);
-  const [state = '', conn = ''] = (o || '').trim().split(':');
+  const o = await nmGen();
+  const [, state = '', conn = ''] = (o || '').trim().split(':');
   if (conn === 'full' || state === 'connected') return true;
   if (state === 'disconnected' || state === 'asleep') return false;
   try { const { net } = require('electron'); if (net && net.isOnline && !net.isOnline()) return false; } catch { /* Electron dışı */ }
@@ -156,14 +160,14 @@ function cursorPref() {
 // Yerel uygulamalar (GTK): tam sayı ölçek ya da yazı tipi ölçeği
 // Kablolu ağ: kart var mı, bağlı mı (NetworkManager)
 async function ethernet() {
-  const o = await run('nmcli', ['-t', '-f', 'TYPE,STATE', 'device']);
+  const o = await nmDev();
   if (o === null) return { present: false, connected: false };
   const eth = o.split('\n').map((l) => l.trim().split(':')).filter(([t]) => t === 'ethernet');
   return { present: eth.length > 0, connected: eth.some(([, st]) => /^connected/.test(st || '')) };
 }
 async function hasWifiCard() {
-  const o = await run('nmcli', ['-t', '-f', 'TYPE', 'device']);
-  return !!o && o.split('\n').some((l) => l.trim() === 'wifi');
+  const o = await nmDev();
+  return !!o && o.split('\n').some((l) => l.trim().split(':')[0] === 'wifi');
 }
 
 // Dahili ekranın paneli: EDID'deki ad ve metinlerden OLED olup olmadığı anlaşılır (Her zaman açık ekran için)
