@@ -39,12 +39,19 @@ def android():
         print('\nNot installed: %s. They come with the next update of normal Hama OS.' % ', '.join(miss))
     print('\nConnected phones:')
     found = []
+    # Burada başlayan adb sunucusu arkada kalıp telefonu tutmasın (tarayıcıdaki siteler bağlanamaz)
+    s = socket.socket()
+    s.settimeout(1)
+    vardi = s.connect_ex(('127.0.0.1', 5037)) == 0
+    s.close()
     for cmd in (['adb', 'devices'], ['fastboot', 'devices']):
         try:
             out = subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout
         except (OSError, subprocess.SubprocessError):
             continue
         found += ['  %s (%s)' % (' '.join(l.split()), cmd[0]) for l in out.splitlines() if '\t' in l]
+    if not vardi and shutil.which('adb'):
+        subprocess.run(['adb', 'kill-server'], capture_output=True)
     print('\n'.join(found) or '  None. On the phone, turn on USB debugging and accept the question on its screen.')
 
 

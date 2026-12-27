@@ -98,6 +98,7 @@ EX=(); [ -n "$REC" ] && [ ! -f "$W/x/os/rootfs/etc/grub.d/11_hama" ] && [ -f /et
 tar -C "$W/x/os/rootfs" --exclude='./etc/systemd/system/getty@tty1.service.d' "${EX[@]}" -cf - . | tar -C / --no-same-owner -xf -
 [ $ARM = 0 ] || tar -C "$W/x/os/rootfs-arm64" -cf - . | tar -C / --no-same-owner -xf -
 chmod 755 /usr/local/bin/hama-session /usr/local/sbin/hama-*
+udevadm control --reload >/dev/null 2>&1 || true
 # Hama Recovery'nin kendi (yetkisiz) kullanıcısı
 command -v systemd-sysusers >/dev/null && { systemd-sysusers /etc/sysusers.d/hama.conf || echo "kurtarma kullanıcısı oluşturulamadı"; }
 # 0.9.2.11: tty1 girişi hama-login ile (çoklu kullanıcı). Sadece Hama'nın eski otomatik giriş ayarı değiştirilir;

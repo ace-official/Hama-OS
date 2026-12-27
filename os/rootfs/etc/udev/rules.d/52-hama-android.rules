@@ -1,0 +1,3 @@
+# adb (ff4201) ya da fastboot (ff4203) konuşan her telefona oturumdaki kullanıcı erişir; marka listesine bakılmaz.
+# (android-udev-rules yalnızca bildiği modelleri açar.) Tarayıcıdaki WebUSB siteleri ve adb bunu kullanır.
+ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:ff420[13]:*", MODE="0660", GROUP="plugdev", TAG+="uaccess"

@@ -34,13 +34,11 @@ const DEVMODE = sys.devMode();
 // geçiyor; WhatsApp Web gibi siteler bu yüzden "tarayıcın desteklenmiyor" deyip açılmıyordu.
 const CHROME_MAJOR = String(process.versions.chrome || '130').split('.')[0];
 const CHROME_UA = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHROME_MAJOR}.0.0.0 Safari/537.36`;
+// Google girişi: Google, kimliği taklit edilmiş tarayıcıyı e-posta adımında "Bu tarayıcı veya uygulama güvenli olmayabilir"
+// diye kesiyor (Chrome taklidi de, 1.5.1.1'den beri kullanılan Firefox taklidi de). Giriş sayfaları bu yüzden Electron'un kendi
+// gerçek kimliğiyle açılır: istek başlığı, navigator.userAgent ve istemci ipuçları aynı tarayıcıyı anlatır.
+const REAL_UA = app.userAgentFallback;
 app.userAgentFallback = CHROME_UA;
-// Google girişi: Google, uygulama içine gömülü Chromium'u ayırt edip girişi "Bu tarayıcı veya uygulama güvenli
-// olmayabilir" diye kesiyor (Google ile giriş yapan Claude gibi siteler de bu yüzden açılmıyordu). Giriş sayfaları
-// Firefox kimliğiyle açılır: hem istek başlığı hem sayfanın gördüğü navigator.userAgent. Sürüm tarihten hesaplanır
-// (Firefox dört haftada bir çıkıyor; eski sürüm görünmesin diye bir geriden gidilir).
-const FF_MAJOR = 146 + Math.max(0, Math.floor((Date.now() - Date.UTC(2025, 11, 9)) / (28 * 864e5)) - 1);
-const FIREFOX_UA = `Mozilla/5.0 (X11; Linux x86_64; rv:${FF_MAJOR}.0) Gecko/20100101 Firefox/${FF_MAJOR}.0`;
 const AUTH_HOSTS = new Set(['accounts.google.com', 'accounts.youtube.com']);
 const isAuthUrl = (u) => { try { return AUTH_HOSTS.has(new URL(u).hostname); } catch { return false; } };
 
@@ -243,25 +241,25 @@ app.on('web-contents-created', (_e, wc) => {
 
 const browserTabs = new Set(), findOpen = new Set(), popOpen = new Set();
 
-// Giriş sayfasına geçerken sayfanın kimliği Firefox'a çevrilir. Sayfa yüklenirken kimlik değişirse Chromium sayfayı
+// Giriş sayfasına geçerken sayfanın kimliği gerçek kimliğe çevrilir. Sayfa yüklenirken kimlik değişirse Chromium sayfayı
 // yeniden yükler; bu yüzden gidiş durdurulur, kimlik değişir, aynı adres yeniden açılır (adres çubuğu ve açılır
 // pencerelerde gidiş başlamış olur, o zaman hemen ardından yeniden açılır; window.opener bağı korunur).
 // Girişten çıkarken gidiş bozulmasın diye (giriş sonucu POST ile dönebilir) Chrome kimliğine sayfa yüklenince dönülür.
 app.on('web-contents-created', (_e, wc) => {
   const shellWin = () => win && !win.isDestroyed() && wc.id === win.webContents.id;
   const enter = (e, url, main) => {
-    if (e.defaultPrevented || !main || shellWin() || !isAuthUrl(url) || wc.getUserAgent() === FIREFOX_UA) return;
-    e.preventDefault(); wc.setUserAgent(FIREFOX_UA); wc.loadURL(url).catch(() => {});
+    if (e.defaultPrevented || !main || shellWin() || !isAuthUrl(url) || wc.getUserAgent() === REAL_UA) return;
+    e.preventDefault(); wc.setUserAgent(REAL_UA); wc.loadURL(url).catch(() => {});
   };
   wc.on('will-navigate', (e, url) => enter(e, e.url || url, true));
   wc.on('will-redirect', (e, url, _ip, main) => enter(e, e.url || url, e.isMainFrame ?? main));
   wc.on('did-start-navigation', (e, url, _ip, main) => {
     const u = e.url || url;
-    if (!(e.isMainFrame ?? main) || e.isSameDocument || shellWin() || !isAuthUrl(u) || wc.getUserAgent() === FIREFOX_UA) return;
-    setImmediate(() => { if (wc.isDestroyed()) return; wc.setUserAgent(FIREFOX_UA); wc.loadURL(u).catch(() => {}); });
+    if (!(e.isMainFrame ?? main) || e.isSameDocument || shellWin() || !isAuthUrl(u) || wc.getUserAgent() === REAL_UA) return;
+    setImmediate(() => { if (wc.isDestroyed()) return; wc.setUserAgent(REAL_UA); wc.loadURL(u).catch(() => {}); });
   });
   wc.on('did-stop-loading', () => {
-    if (wc.getUserAgent() === FIREFOX_UA && !isAuthUrl(wc.getURL())) wc.setUserAgent(CHROME_UA);
+    if (wc.getUserAgent() === REAL_UA && !isAuthUrl(wc.getURL())) wc.setUserAgent(CHROME_UA);
   });
 });
 
@@ -903,7 +901,7 @@ function permPut(o, k, v) {
 }
 const permWait = new Map(); let permSeq = 0;
 // Kayıtlı karar varsa hemen, yoksa kabuk sekmede sorar; cevap hatırlanır
-function permAsk(wc, origin, kinds) {
+function permAsk(wc, origin, kinds, ek) {
   if (!origin) return Promise.resolve(false);
   const d = kinds.map((k) => permGet(origin, k));
   if (d.includes('block')) return Promise.resolve(false);
@@ -913,9 +911,41 @@ function permAsk(wc, origin, kinds) {
     const id = ++permSeq;
     const t = setTimeout(() => { if (permWait.delete(id)) { res(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); } }, 5 * 60000);
     permWait.set(id, { origin, kinds, done: (ok) => { clearTimeout(t); res(ok); } });
-    win.webContents.send('hama:perm-ask', { id, wcid: wc.id, origin, kinds });
+    if (ek && ek.no) ek.no(id);
+    win.webContents.send('hama:perm-ask', { id, wcid: wc.id, origin, kinds, dev: ek ? ek.dev : undefined });
     wc.once('destroyed', () => { const w = permWait.get(id); if (w) { permWait.delete(id); w.done(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); } });
   });
+}
+// Soru kendiliğinden kapanır (cevap beklenmez)
+function permDrop(id) { const w = permWait.get(id); if (!w) return; permWait.delete(id); w.done(false); if (win && !win.isDestroyed()) win.webContents.send('hama:perm-ask', { id, gone: true }); }
+// WebUSB: siteler (WebADB, flash.android.com...) yalnızca adb ya da fastboot konuşan telefonları görebilir. Her seferinde
+// sorulur, karar kaydedilmez. Telefon takılı değilse kart telefonu bekler.
+// Arayüzler çekirdekten okunur: Electron yalnızca son arayüzü bildiriyor, dosya aktarımı da açık telefonlarda adb görünmüyordu.
+function isPhone(d) {
+  const R = '/sys/bus/usb/devices', rd = (...f) => { try { return pfs.readFileSync(path.join(R, ...f), 'utf8').trim(); } catch { return ''; } };
+  const hex = (n) => Number(n).toString(16).padStart(4, '0');
+  let all; try { all = pfs.readdirSync(R); } catch { return false; }
+  return !!d && all.some((n) => !n.includes(':') && rd(n, 'idVendor') === hex(d.vendorId) && rd(n, 'idProduct') === hex(d.productId)
+    && (!d.serialNumber || rd(n, 'serial') === d.serialNumber)
+    && all.some((x) => x.startsWith(n + ':') && rd(x, 'bInterfaceClass') === 'ff' && rd(x, 'bInterfaceSubClass') === '42' && /^0[13]$/.test(rd(x, 'bInterfaceProtocol'))));
+}
+const phoneName = (d) => (String(d.productName || d.manufacturerName || '').replace(/[\x00-\x1f]/g, '').replace(/_/g, ' ').trim() || 'Android').slice(0, 40);
+async function usbPick(s, wc, origin, list) {
+  const q = (list || []).filter(isPhone); let wake = null;
+  if (!q.length && list && list.length) return undefined; // site telefon değil, başka bir aygıt arıyor
+  // Yeni takılan telefonun arayüzleri çekirdekte bir an sonra belirir
+  const add = (_e, d, w) => { if (w && w.id !== wc.id) return; setTimeout(() => { if (!isPhone(d) || q.some((x) => x.deviceId === d.deviceId)) return; q.push(d); if (wake) wake(); }, 400); };
+  s.on('usb-device-added', add);
+  try {
+    for (;;) {
+      const d = q.shift();
+      if (d) { if (await permAsk(wc, origin, ['usb'], { dev: phoneName(d) })) return d.deviceId; if (q.length) continue; return undefined; }
+      let no = 0;
+      const r = await Promise.race([permAsk(wc, origin, ['usb'], { dev: '', no: (i) => { no = i; } }), new Promise((k) => { wake = () => k('geldi'); })]);
+      if (r !== 'geldi') return undefined;
+      wake = null; permDrop(no);
+    }
+  } finally { s.removeListener('usb-device-added', add); }
 }
 handle('hama:permReply', (id, allow) => {
   const w = permWait.get(id); if (!w) return false; permWait.delete(id);
@@ -1309,15 +1339,14 @@ app.whenReady().then(() => {
   const web = session.fromPartition('persist:web');
   // Tarayıcı kimliği: Chrome gibi (yukarıdaki CHROME_UA). İstemci ipuçlarına (sec-ch-ua) dokunulmaz: sayfanın
   // navigator.userAgentData ile gördüğüyle aynı kalmalı, ikisi tutmazsa Google ve Cloudflare tarayıcıyı şüpheli sayıyor.
-  // Giriş sayfaları (isAuthUrl) Firefox kimliğiyle gider; Firefox istemci ipucu göndermez.
+  // Giriş sayfaları (isAuthUrl) Electron'un gerçek kimliğiyle gider.
   for (const s of [web, session.defaultSession]) {
     s.setUserAgent(CHROME_UA);
     s.webRequest.onBeforeSendHeaders((d, cb) => {
       const h = d.requestHeaders;
       if (tvHead && s === session.defaultSession && tvReq(d)) { tvHeaders(h); cb({ requestHeaders: h }); return; }
-      const ua = d.resourceType === 'mainFrame' ? (isAuthUrl(d.url) ? FIREFOX_UA : CHROME_UA) : ((d.webContents && d.webContents.getUserAgent()) || CHROME_UA);
-      if (h['User-Agent']) h['User-Agent'] = ua === FIREFOX_UA ? FIREFOX_UA : CHROME_UA;
-      if (ua === FIREFOX_UA) for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k];
+      const ua = d.resourceType === 'mainFrame' ? (isAuthUrl(d.url) ? REAL_UA : CHROME_UA) : ((d.webContents && d.webContents.getUserAgent()) || CHROME_UA);
+      if (h['User-Agent']) h['User-Agent'] = ua === REAL_UA ? REAL_UA : CHROME_UA;
       cb({ requestHeaders: h });
     });
   }
@@ -1354,7 +1383,15 @@ app.whenReady().then(() => {
     const o = originOf(origin || (details && details.requestingUrl) || wc.getURL());
     if (perm === 'media') { const k = details && details.mediaType === 'audio' ? 'microphone' : details && details.mediaType === 'video' ? 'camera' : null; return !!k && permGet(o, k) === 'allow'; }
     if (perm === 'notifications') return permGet(o, 'notifications') === 'allow';
+    if (perm === 'usb') return true; // hangi telefon olduğu select-usb-device'ta sorulur
     return false;
+  });
+  web.on('select-usb-device', (e, details, cb) => {
+    e.preventDefault();
+    const fr = details.frame, wc = fr && webContents.fromFrame(fr);
+    const end = (id) => { try { if (id) cb(id); else cb(); } catch { /* sayfa kapandı */ } };
+    if (!wc || !browserTabs.has(wc.id)) { end(); return; }
+    usbPick(web, wc, originOf(fr.origin || wc.getURL()), details.deviceList).then(end, () => end());
   });
   // İndirmeler İndirilenler klasörüne; aynı adlı dosya varsa numara eklenir.
   // Kayıt yeri olayın içinde hemen (beklemeden) verilmeli; yoksa Electron kendi (GTK) kaydet penceresini açıyor.
