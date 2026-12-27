@@ -9,6 +9,7 @@ HELP = '''Usage: hama <command>
   list              Show all Store apps
   search "word"     Search the Store
   open "app"        Open an app
+  android           Show the Android tools and connected phones
   reload            Reload the desktop (after editing /opt/hama/shell)
   log               Show the desktop log
   reset             Clear everything in Developer at the next restart
@@ -16,6 +17,35 @@ HELP = '''Usage: hama <command>
   help              Show this text
 
 Only Store apps can be installed. Normal Hama OS never changes.'''
+
+
+# (komut, açıklama): yalnızca kurulu olanlar gösterilir
+ANDROID = [('adb', 'Talk to a phone that is on (shell, install, push, pull, logcat)'), ('fastboot', 'Flash and unlock in bootloader mode'),
+           ('heimdall', 'Flash Samsung phones in download mode'), ('mtp-files', 'List files on a phone over MTP'),
+           ('aapt', 'Look inside and build APK files'), ('aidl', 'Compile AIDL interfaces'), ('zipalign', 'Align APK files'), ('apksigner', 'Sign and verify APK files'),
+           ('dexdump', 'Show DEX code'), ('apktool', 'Unpack and rebuild APK files'), ('simg2img', 'Sparse image to raw image'), ('img2simg', 'Raw image to sparse image'),
+           ('mkbootimg', 'Build boot images'), ('unpack_bootimg', 'Unpack boot images'), ('abootimg', 'Read and change boot images')]
+
+
+def android():
+    import shutil, subprocess
+    have = [(c, d) for c, d in ANDROID if shutil.which(c)]
+    if not have:
+        die('The Android tools are not installed yet. Restart into normal Hama OS and update it once.')
+    for c, d in have:
+        print('  %-15s %s' % (c, d))
+    miss = [c for c, _ in ANDROID if not shutil.which(c)]
+    if miss:
+        print('\nNot installed: %s. They come with the next update of normal Hama OS.' % ', '.join(miss))
+    print('\nConnected phones:')
+    found = []
+    for cmd in (['adb', 'devices'], ['fastboot', 'devices']):
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        found += ['  %s (%s)' % (' '.join(l.split()), cmd[0]) for l in out.splitlines() if '\t' in l]
+    print('\n'.join(found) or '  None. On the phone, turn on USB debugging and accept the question on its screen.')
 
 
 def die(msg, code=1):
@@ -72,6 +102,8 @@ def main():
             die('No app in the Hama Store matches "%s".' % arg)
         table(apps)
         print('\n* installed')
+    elif op == 'android':
+        android()
     elif op == 'reload':
         ask('reload')
         print('Reloading the desktop.')

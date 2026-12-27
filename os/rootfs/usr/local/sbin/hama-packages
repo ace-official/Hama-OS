@@ -9,6 +9,8 @@ L=${1:-/opt/hama/packages-extra.txt}
 MAIN=0; [ "$L" = /opt/hama/packages-extra.txt ] && MAIN=1
 S=/run/hama-packages; mkdir -p "$S"; chmod 755 "$S"
 st() { printf '{"state":"%s","msg":"%s","time":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
+# Developer araçlarının (Android) durumu Yazıcılar uygulamasını ilgilendirmez
+case "$L" in */packages-dev.txt) st() { :; } ;; esac
 exec 9>/run/hama-packages.lock
 flock -w 3600 9 || { st error "Başka bir kurulum sürüyor"; exit 1; }
 [ -f "$L" ] || { st error "Paket listesi yok"; exit 1; }

@@ -411,6 +411,18 @@ function version() {
   }
   return '0.0.0';
 }
+// "Hama OS Developer" açılışı: ayrı katman gerçekten kurulduysa (initramfs) bu işaret vardır
+const devMode = () => fs.existsSync('/run/hama-dev-active');
+// Developer terminali: root kabuk servisi. Yönetici ve şifre onayı ister (betik de denetler).
+async function devShell() {
+  if (!devMode()) return { error: 'fail' };
+  if (!isAdmin()) return { error: 'admin' };
+  if (!authOk()) return { error: 'auth' };
+  const unit = `hama-devshell@${ME}.service`;
+  if ((await run('systemctl', ['start', unit], 20000)) !== null) return { ok: true };
+  const code = parseInt(await run('systemctl', ['show', '-p', 'ExecMainStatus', '--value', unit]) || '', 10);
+  authAt = 0; return { error: code === 10 ? 'auth' : 'fail' };
+}
 function isLive() {
   try { return /\bboot=casper\b/.test(fs.readFileSync('/proc/cmdline', 'utf8')); } catch { return false; }
 }
@@ -574,6 +586,8 @@ async function rollback() {
 // Masaüstü sorunsuz açıldı: güncelleme sonrası geri dönme gerekmez.
 function healthy() {
   const f = path.join(HAMA_DIR, 'state', `ok-${version()}`);
+  // Developer katmanı bu işareti göremezse her üç açılışta bir kendini sıfırlar (initramfs, hama-dev)
+  if (devMode()) try { fs.writeFileSync(path.join(HAMA_DIR, 'state', 'dev-ok'), ''); } catch { /* */ }
   // Başka bir kullanıcı daha önce yazdıysa dosya onundur (yazılamaz) ama işaret yerinde
   try { fs.writeFileSync(f, new Date().toISOString()); return true; } catch { return fs.existsSync(f); }
 }
@@ -1624,5 +1638,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

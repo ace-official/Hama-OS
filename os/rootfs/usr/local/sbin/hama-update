@@ -158,6 +158,12 @@ fi
 # eksik kalırsa Yazıcılar uygulamasından ya da bir sonraki güncellemede yeniden denenir.
 [ -f "$W/x/os/packages-extra.txt" ] && install -m 644 "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt"
 if [ -x /usr/local/sbin/hama-packages ]; then status running "Sistem paketleri kuruluyor" 85; /usr/local/sbin/hama-packages || echo "paketler eksik kaldı"; fi
+# 2.15.15: Developer'daki Android araçları (yaklaşık 100 MB indirme, 360 MB disk). Yer azsa atlanır, güncelleme yine biter.
+[ -f "$W/x/os/packages-dev.txt" ] && install -m 644 "$W/x/os/packages-dev.txt" "$HAMA/packages-dev.txt"
+if [ -f "$HAMA/packages-dev.txt" ] && [ -x /usr/local/sbin/hama-packages ]; then
+  if [ "$(df --output=avail -k / | tail -1)" -gt 2000000 ]; then status running "Android araçları kuruluyor" 86; /usr/local/sbin/hama-packages "$HAMA/packages-dev.txt" || echo "Android araçları eksik kaldı"
+  else echo "Disk dolu, Android araçları kurulmadı"; fi
+fi
 # 0.9.25 Hama Security: güvenlik duvarı bir kez açılır, virüs tanımları güncellenmeye başlar
 [ -x /usr/local/sbin/hama-security-setup ] && { /usr/local/sbin/hama-security-setup || echo "güvenlik duvarı açılamadı"; }
 systemctl enable --now clamav-freshclam.service >/dev/null 2>&1 || true

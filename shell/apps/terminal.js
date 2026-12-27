@@ -12,7 +12,7 @@
 .tm-add{width:28px;height:28px;flex:none;border:0;border-radius:3px;background:none;color:#b9b2c6;display:grid;place-items:center;cursor:pointer}.tm-add:hover{background:#2a2534;color:#fff}
 .tm-add svg{width:16px;height:16px}
 .tm-body{flex:1;min-height:0;position:relative}
-.tm-pane{position:absolute;inset:0;padding:10px 4px 6px 12px;visibility:hidden}.tm-pane.on{visibility:visible}
+.tm-pane{position:absolute;inset:0;padding:10px 4px 6px 12px;visibility:hidden}.tm-pane.on{visibility:inherit}
 .tm-pane .xterm{height:100%}.tm-pane .xterm-viewport{background:transparent!important}
 .tm-pane .xterm-viewport{scrollbar-color:#ffffff2e transparent}
 .tm-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-size:14px;color:#cfc8db}

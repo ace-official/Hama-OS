@@ -1,0 +1,18 @@
+# Hama OS Developer: Android araçları. Her güncellemede eksikler kurulur; terminal yalnızca Developer'da olduğu için orada kullanılır.
+# Arka planda çalışan hiçbir servis eklemez.
+# Telefona bağlanma ve yazma
+adb
+fastboot
+android-sdk-platform-tools
+android-sdk-platform-tools-common
+heimdall-flash
+mtp-tools
+# Uygulama (APK) paketleme, imzalama, inceleme: aapt, aidl, zipalign, apksigner, dexdump, apktool
+android-sdk-build-tools
+apktool
+dexdump
+default-jre-headless
+# Disk ve açılış imajları: simg2img, img2simg, mkbootimg, unpack_bootimg, abootimg
+android-sdk-libsparse-utils
+mkbootimg
+abootimg

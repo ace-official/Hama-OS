@@ -24,6 +24,9 @@ BindReadOnlyPaths=-/run/systemd/resolve
 InaccessiblePaths=-/usr/bin/apt -/usr/bin/apt-get -/usr/bin/aptitude -/usr/bin/dpkg -/usr/bin/dpkg-deb -/usr/bin/snap -/usr/bin/flatpak -/usr/bin/pip -/usr/bin/pip3 -/usr/bin/npm -/usr/bin/npx -/usr/bin/gem -/usr/bin/cargo -/usr/bin/add-apt-repository
 InaccessiblePaths=-/run/hama-dev -/run/hama-auth -/run/dbus/system_bus_socket -/.hama-dev
 PrivateDevices=yes
+# Android araçları (adb, fastboot, heimdall): USB'ye takılı telefonlar görünür. Diskler ve diğer aygıtlar yine kapalı.
+BindPaths=-/dev/bus/usb
+DeviceAllow=char-usb_device rw
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes

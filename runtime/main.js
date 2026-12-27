@@ -27,6 +27,8 @@ const devices = optional('./devices', { start: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
 const DEV = !!process.env.HAMA_DEV;
+// "Hama OS Developer" açılışı (ayrı katman): terminal yalnızca burada
+const DEVMODE = sys.devMode();
 
 // Siteler Hama'yı normal Chrome olarak görsün. Electron'un varsayılan kimliğinde "hama-shell/…" ve "Electron/…"
 // geçiyor; WhatsApp Web gibi siteler bu yüzden "tarayıcın desteklenmiyor" deyip açılmıyordu.
@@ -121,7 +123,7 @@ function createWindow() {
       webviewTag: true,
       zoomFactor: ZOOM,
       // Kabuk, ekran sunucusuna koordinat gönderirken bunu bilmeli (yerel ölçekte çarpan 1)
-      additionalArguments: NATIVE_SCALE ? ['--hama-native-scale'] : [],
+      additionalArguments: [...(NATIVE_SCALE ? ['--hama-native-scale'] : []), ...(DEVMODE ? ['--hama-dev'] : [])],
       // Güvenlik: geliştirici araçları kapalı. Açık olsaydı kilit ekranında Ctrl+Shift+I ile kabuğun
       // konsolu açılıp kilit atlanabilir ve sistem köprüsü kullanılabilirdi.
       devTools: DEV,
@@ -582,6 +584,49 @@ handle('hama:installStatus', () => sys.installStatus());
 handle('hama:updateCheck', () => sys.updateCheck());
 handle('hama:updateApply', () => sys.updateApply());
 handle('hama:updateStatus', () => sys.updateStatus());
+// ---------------- Hama OS Developer: root terminali ve "hama" komutu ----------------
+if (DEVMODE) {
+  const net = require('net'), TSOCK = '/run/hama-devshell/term.sock';
+  const terms = new Map(); let termSeq = 0;
+  const conn = () => new Promise((ok) => { const c = net.createConnection(TSOCK); c.once('connect', () => { c.removeAllListeners('error'); ok(c); }); c.once('error', () => ok(null)); });
+  const frame = (k, d) => { const b = Buffer.from(d, 'utf8'), h = Buffer.alloc(5); h.write(k, 0); h.writeUInt32BE(b.length, 1); return Buffer.concat([h, b]); };
+  const trusted = (e) => win && !win.isDestroyed() && e.sender === win.webContents;
+  ipcMain.handle('hama:termOpen', async (e, cols, rows) => {
+    if (!trusted(e)) throw new Error('izin yok');
+    let c = await conn();
+    if (!c) {
+      const r = await sys.devShell(); if (!r.ok) return r;
+      for (let i = 0; i < 30 && !c; i++) { c = await conn(); if (!c) await new Promise((k) => setTimeout(k, 100)); }
+      if (!c) return { error: 'fail' };
+    }
+    const id = ++termSeq, wc = e.sender; terms.set(id, { c, wc });
+    const send = (m) => { if (!wc.isDestroyed()) wc.send('hama:term', { id, ...m }); };
+    const dec = new (require('string_decoder').StringDecoder)('utf8');
+    c.on('data', (d) => send({ d: dec.write(d) }));
+    c.on('error', () => {});
+    c.on('close', () => { terms.delete(id); send({ end: true }); });
+    wc.once('destroyed', () => c.destroy());
+    c.write(frame('r', `${cols} ${rows}`));
+    return { id };
+  });
+  ipcMain.on('hama:termIn', (e, id, k, d) => { const t = terms.get(id); if (!t || t.wc !== e.sender) return; if (k === 'x') t.c.destroy(); else if (k === 'i' || k === 'r') t.c.write(frame(k, String(d))); });
+  // "hama" komutu (/usr/local/bin/hama): tek satır JSON istek, tek satır JSON cevap; işi kabuk yapar
+  const DSOCK = path.join(process.env.XDG_RUNTIME_DIR || `/run/user/${process.getuid()}`, 'hama-dev.sock');
+  const waits = new Map(); let cmdSeq = 0;
+  ipcMain.on('hama:devReply', (e, rid, v) => { if (!win || e.sender !== win.webContents) return; const f = waits.get(rid); if (f) { waits.delete(rid); f(v); } });
+  try { require('fs').rmSync(DSOCK, { force: true }); } catch { /* */ }
+  net.createServer((c) => {
+    let b = ''; c.setEncoding('utf8'); c.on('error', () => {});
+    c.on('data', (d) => {
+      b += d; if (b.length > 65536) return c.destroy(); const i = b.indexOf('\n'); if (i < 0) return;
+      let q = null; try { q = JSON.parse(b.slice(0, i)); } catch { /* */ } b = '';
+      if (!q || !['install', 'remove', 'open', 'list', 'reload'].includes(q.op) || !win || win.isDestroyed()) return c.end('{}\n');
+      const rid = ++cmdSeq, end = (v) => { waits.delete(rid); if (!c.destroyed) c.end(JSON.stringify(v || {}) + '\n'); };
+      waits.set(rid, end); setTimeout(() => { if (waits.has(rid)) end({ msg: 'The Hama OS desktop did not answer.' }); }, 60000);
+      win.webContents.send('hama:devCmd', { rid, op: q.op, arg: String(q.arg || '').slice(0, 100) });
+    });
+  }).on('error', (er) => console.error('hama-dev.sock', er.message)).listen(DSOCK, () => { try { require('fs').chmodSync(DSOCK, 0o600); } catch { /* */ } });
+}
 handle('hama:healthy', () => sys.healthy());
 handle('hama:rollback', () => sys.rollback());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.

@@ -8,5 +8,6 @@ if [ -z "${HAMA_MOTD:-}" ]; then
   export HAMA_MOTD=1
   printf '\e[1mHama OS Developer\e[0m %s\n' "$(cat /opt/hama/VERSION 2>/dev/null)"
   printf 'You are root. Everything you change stays in Developer; normal Hama OS is untouched.\n'
+  command -v adb >/dev/null && printf 'Android tools are ready: \e[1madb\e[0m, \e[1mfastboot\e[0m and more. See \e[1mhama android\e[0m.\n'
   printf 'Install Store apps with \e[1mhama install "app"\e[0m. Type \e[1mhama help\e[0m for more.\n\n'
 fi
