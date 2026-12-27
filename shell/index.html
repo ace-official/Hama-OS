@@ -3123,9 +3123,10 @@ async function morph(el,apply,pre){
     requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.remove('noanim');g.remove()})))}
   finally{el._morph=false}}
 const takePre=el=>{const p=el._pre&&Date.now()-el._pre.t<4000?el._pre.p:null;el._pre=null;return p};
-function toggleMax(id){const el=wins[id];if(!el)return;
+// TV'de pencereler hep tam ekrandır: başlığa çift tıklama, sürükleme ve kısayollar boyutu değiştirmez
+function toggleMax(id){const el=wins[id];if(!el||tvOn())return;
   morph(el,()=>{const sn=el.classList.contains('snapL')||el.classList.contains('snapR');el.classList.remove('full','snapL','snapR');el.classList.toggle('max',sn||!el.classList.contains('max'))},takePre(el))}
-function toggleFull(id){const el=wins[id];if(!el)return;el.classList.toggle('full')}
+function toggleFull(id){const el=wins[id];if(!el||tvOn())return;el.classList.toggle('full')}
 function nextWin(){const ids=Object.keys(wins).filter(k=>onDesk(k)&&!wins[k]._bg).sort((a,b)=>(+wins[a].style.zIndex||0)-(+wins[b].style.zIndex||0));if(!ids.length)return;focusWin(ids[0])}
 function wanim(el){el.classList.add('wanim');clearTimeout(el._wa);el._wa=setTimeout(()=>el.classList.remove('wanim'),380)}
 // Küçültme/açma: içinde site olan pencerelerde gerçek pencere ölçeklenmez; pencerenin anlık görüntüsü uçar.
@@ -3258,7 +3259,7 @@ function resizable(el,id){const A=APPS[id];if(A.fixed)return;
   let s=null,raf=0,nx=null;
   const apply=()=>{raf=0;if(!nx)return;const v=nx;nx=null;el.style.left=v.l+'px';el.style.top=v.t+'px';el.style.width=v.w+'px';el.style.height=v.h+'px'};
   el.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.rz');if(!h||e.button!==0||h.parentElement!==el)return;
-    if(['max','snapL','snapR','full','min'].some(c=>el.classList.contains(c)))return;
+    if(tvOn()||['max','snapL','snapR','full','min'].some(c=>el.classList.contains(c)))return;
     e.preventDefault();const d=$('#desk');
     s={d:h.dataset.rz,x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight,W:d.clientWidth,H:d.clientHeight-(document.body.classList.contains('bar-top')?0:(parseFloat(getComputedStyle(document.body).getPropertyValue('--barh'))||60)),T:barTop()};
     h.setPointerCapture(e.pointerId);el.classList.add('dragging','resizing');document.body.classList.add('rzing');document.body.dataset.rz=s.d});
@@ -3276,7 +3277,7 @@ function drag(el,handle){
   // Tam ekran ya da yapışık pencere çekilince eski boyutuna döner; ekran kenarına bırakılınca yapışır
   const snapped=()=>['max','snapL','snapR'].some(c=>el.classList.contains(c));
   let sx,sy,ox,oy,pre,moved=false,zone=null;
-  handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,.tab,input,.nodrag')||el.classList.contains('full'))return;
+  handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,.tab,input,.nodrag')||el.classList.contains('full')||tvOn())return;
     sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;pre=snapped()?null:{l:el.style.left,t:el.style.top};moved=false;zone=null;handle.setPointerCapture(e.pointerId);if(!snapped())preShot(el)});
   handle.addEventListener('pointermove',e=>{if(sx==null||!handle.hasPointerCapture(e.pointerId))return;
     if(!moved){if(Math.hypot(e.clientX-sx,e.clientY-sy)<6)return;moved=true;el.classList.remove('snapping');el.classList.add('dragging');
