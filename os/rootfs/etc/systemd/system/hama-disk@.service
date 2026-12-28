@@ -1,0 +1,12 @@
+[Unit]
+Description=Hama OS USB biçimlendirme ve ISO yazdırma (%i)
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+# Büyük ISO'lar uzun sürer; yazarken bilgisayar uyumasın
+TimeoutStartSec=infinity
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+ExecStart=/usr/bin/systemd-inhibit --what=sleep:handle-lid-switch --who=Hama --why=Disk --mode=block /usr/local/sbin/hama-disk %i

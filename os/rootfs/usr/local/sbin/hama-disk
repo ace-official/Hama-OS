@@ -1,0 +1,227 @@
+#!/bin/bash
+# Dosyalar > Diskler: USB bellek / SD kart biçimlendirme ve ISO yazdırma (root). hama-disk@<kullanıcı>.service başlatır.
+# İstek: /run/user/<uid>/hama-disk satırları:
+#   format | disk (sdb) | kimlik | exfat|vfat|ntfs|ext4 | base64 ad | istek no
+#   iso    | disk (sdb) | kimlik | base64 ISO yolu | boş | istek no
+# Kimlik: "boyut:seri" (hama-disk id sdb). Sorulan bellek ile silinen bellek aynı olsun diye baştan ve silmeden hemen önce bakılır.
+# İptal: kullanıcı /run/user/<uid>/hama-disk-iptal dosyasını oluşturur.
+# Durum: /run/hama-disk/status.json  {"no","op","disk","state":"run|done|error","step","done","total","err"}
+# Yalnızca çıkarılabilir diskler: USB'den takılı ya da SD kart. Sistemin açıldığı ya da kullandığı disk hiçbir zaman kabul edilmez.
+set -uo pipefail
+export LC_ALL=C.UTF-8   # Türkçe harfli bellek adları için (C'de lsblk adları \xc3 diye yazar)
+LOG=/var/log/hama-disk.log
+S=/run/hama-disk
+
+disk_id() {
+  local sr; sr=$(udevadm info -q property -n "/dev/$1" 2>/dev/null | sed -n 's/^ID_SERIAL=//p' | head -1 | tr -cd 'A-Za-z0-9._-')
+  printf '%s:%s' "$(blockdev --getsize64 "/dev/$1" 2>/dev/null)" "$sr"
+}
+# Çıkarılabilir bütün bir disk mi? (bölüm, sanal aygıt, dahili disk ve dahili eMMC değil)
+disk_ok() {
+  local d=$1 b=/sys/block/$1
+  [[ $d =~ ^(sd[a-z]{1,3}|mmcblk[0-9]{1,3})$ ]] || return 1
+  [ -b "/dev/$d" ] && [ -d "$b" ] && [ "$(cat "$b/size")" -gt 0 ] || return 1
+  case "$d" in
+    mmcblk*) [ "$(cat "$b/device/type" 2>/dev/null)" = SD ] || return 1 ;;
+    *) [ "$(lsblk -dno TRAN "/dev/$d" 2>/dev/null | tr -d ' ')" = usb ] || [ "$(cat "$b/removable")" = 1 ] || return 1 ;;
+  esac
+}
+# Diskte Dosyalar'ın bağladığından başka bağlı yer, takas alanı ya da üstüne kurulu aygıt (LVM, şifreli disk) varsa kullanımdadır
+disk_free() {
+  local mp h
+  while IFS= read -r mp; do
+    [ -z "$mp" ] && continue
+    case "$mp" in /media/*) ;; *) return 1 ;; esac
+  done < <(lsblk -lno MOUNTPOINTS "/dev/$1" 2>/dev/null)
+  for h in /sys/block/"$1"/holders/* /sys/block/"$1"/"$1"*/holders/*; do [ -e "$h" ] && return 1; done
+  return 0
+}
+if [ "${1:-}" = id ]; then disk_ok "${2:-}" || exit 4; disk_id "$2"; exit 0; fi
+
+REQ=${1:-}
+[[ $REQ =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || exit 2
+RUID=$(id -u "$REQ" 2>/dev/null) || exit 2
+[ "$RUID" -ge 1000 ] && [ "$RUID" -lt 60000 ] || exit 2
+RGID=$(id -g "$REQ")
+F=/run/user/$RUID/hama-disk; C=/run/user/$RUID/hama-disk-iptal
+[ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = "$RUID" ] || exit 2
+mapfile -t L < <(head -c 16384 "$F"); rm -f "$F" "$C"
+OP=${L[0]:-}; DISK=${L[1]:-}; WANT=${L[2]:-}
+NO=${L[5]:-}
+[[ $DISK =~ ^[a-z0-9]{1,16}$ ]] && [[ $NO =~ ^[0-9]{1,16}$ ]] && [[ $OP =~ ^(format|iso)$ ]] || exit 2
+
+install -d -m 755 "$S"
+exec 9>"$S/lock"; flock -n 9 || exit 7
+STEP=hazir; TOTAL=0
+st() { # durum yapılan [hata]
+  printf '{"no":"%s","op":"%s","disk":"%s","state":"%s","step":"%s","done":%s,"total":%s,"err":"%s"}\n' "$NO" "$OP" "$DISK" "$1" "$STEP" "${2:-0}" "$TOTAL" "${3:-}" > "$S/status.tmp"
+  chmod 644 "$S/status.tmp"; mv -f "$S/status.tmp" "$S/status.json"
+}
+MNT=""; ISOM=""
+clean() {
+  [ -n "$MNT" ] && { umount "$MNT" 2>/dev/null || umount -l "$MNT" 2>/dev/null; rmdir "$MNT" 2>/dev/null; }
+  [ -n "$ISOM" ] && { umount "$ISOM" 2>/dev/null; rmdir "$ISOM" 2>/dev/null; }
+  MNT=""; ISOM=""; rm -f "$C"
+}
+die() { st error 0 "$1"; echo "$(date) $REQ $OP $DISK: $1" >> "$LOG"; clean; exit "${2:-8}"; }
+trap 'die fail 8' TERM INT
+st run 0
+
+. /usr/local/lib/hama/auth.sh
+grep -qw boot=casper /proc/cmdline || hama_auth_ok "$REQ" || die auth 10
+disk_ok "$DISK" || die disk 4
+D=/dev/$DISK
+[ "$(cat "/sys/block/$DISK/ro")" = 0 ] || die ro 4
+disk_free "$DISK" || die sistem 4
+[ "$(disk_id "$DISK")" = "$WANT" ] || die degisti 4
+SIZE=$(blockdev --getsize64 "$D")
+
+unmount_all() {
+  local p
+  sync
+  while IFS= read -r p; do
+    case "$p" in /media/*) umount "$p" 2>/dev/null || die mesgul 7; rmdir "$p" 2>/dev/null ;; esac
+  done < <(lsblk -lno MOUNTPOINTS "$D" 2>/dev/null)
+  disk_free "$DISK" || die sistem 4
+  [ "$(disk_id "$DISK")" = "$WANT" ] || die degisti 4
+}
+# Sistem yeni biçimi hemen tanısın (yoksa Dosyalar belleği bir süre boş sanıyor)
+fresh() { udevadm trigger --action=change "$@" 2>/dev/null; udevadm settle -t 10 2>/dev/null; }
+# Tek bölümlü yeni tablo + dosya sistemi. Sonuç: P (bölüm)
+make_fs() { # biçim ad
+  local fs=$1 name=$2 hint tbl=msdos
+  [ "$SIZE" -gt 2199023255552 ] && tbl=gpt
+  case "$fs" in vfat) hint=fat32 ;; exfat|ntfs) hint=ntfs ;; ext4) hint=ext4 ;; esac
+  unmount_all
+  wipefs -a "$D"[0-9]* "$D"p[0-9]* >/dev/null 2>&1
+  # wipefs diski özel (O_EXCL) açar: herhangi bir yerde kullanılıyorsa çekirdek reddeder
+  wipefs -a "$D" >/dev/null 2>>"$LOG" || die mesgul 7
+  if [ $tbl = gpt ]; then parted -s -a optimal "$D" mklabel gpt mkpart Hama "$hint" 1MiB 100%
+  else parted -s -a optimal "$D" mklabel msdos mkpart primary "$hint" 1MiB 100%; fi >>"$LOG" 2>&1 || die yaz
+  partprobe "$D" 2>/dev/null; udevadm settle -t 10 2>/dev/null
+  case "$DISK" in mmcblk*) P=${D}p1 ;; *) P=${D}1 ;; esac
+  local i; for i in 1 2 3 4 5 6 7 8 9 10; do [ -b "$P" ] && break; sleep .5; done
+  [ -b "$P" ] || die yaz
+  wipefs -a "$P" >/dev/null 2>&1
+  case "$fs" in
+    vfat) mkfs.vfat -F 32 -n "$name" "$P" ;;
+    exfat) mkfs.exfat -L "$name" "$P" ;;
+    ntfs) mkfs.ntfs -Q -L "$name" "$P" ;;
+    ext4) mkfs.ext4 -q -F -m 0 -L "$name" "$P" ;;
+  esac >>"$LOG" 2>&1 9>&- || die yaz
+  sync; fresh "$P"
+}
+
+if [ "$OP" = format ]; then
+  FS=${L[3]:-}; NAME=$(printf '%s' "${L[4]:-}" | base64 -d 2>/dev/null | tr -d '\000-\037\177' | tr -d '"*/:<>?\\|+,.;=[]')
+  case "$FS" in
+    exfat) command -v mkfs.exfat >/dev/null || die paket 9; N=11 ;;
+    vfat) command -v mkfs.vfat >/dev/null || die paket 9; N=11 ;;
+    ntfs) command -v mkfs.ntfs >/dev/null || die paket 9; N=32 ;;
+    ext4) N=16 ;;
+    *) die istek 2 ;;
+  esac
+  # FAT32'de yalnız sade büyük harfler (Türkçe harfler sadeleşir); ext4'te sınır bayt, ötekilerde harf sayısıdır
+  if [ "$FS" = vfat ]; then
+    NAME=$(printf '%s' "$NAME" | sed 's/ç/c/g;s/Ç/C/g;s/ğ/g/g;s/Ğ/G/g;s/ı/i/g;s/İ/I/g;s/ö/o/g;s/Ö/O/g;s/ş/s/g;s/Ş/S/g;s/ü/u/g;s/Ü/U/g;s/ə/e/g;s/Ə/E/g'); NAME=${NAME^^}
+    NAME=$(printf '%s' "$NAME" | tr -cd 'A-Z0-9 _-'); NAME=${NAME:0:N}
+  else NAME=${NAME:0:N}; while [ "$FS" = ext4 ] && [ "$(printf %s "$NAME" | wc -c)" -gt $N ]; do NAME=${NAME%?}; done; fi
+  [ -n "${NAME// /}" ] || NAME=USB
+  STEP=bicim; st run 0
+  make_fs "$FS" "$NAME"
+  st done 0; echo "$(date) $REQ biçimlendirdi: $DISK $FS" >> "$LOG"; clean; exit 0
+fi
+
+[ "$OP" = iso ] || die istek 2
+ISO=$(printf '%s' "${L[3]:-}" | base64 -d 2>/dev/null)
+AS=(setpriv --reuid "$RUID" --regid "$RGID" --init-groups --no-new-privs)
+# Dosya isteyen kullanıcının yetkisiyle açılır: root yetkisiyle başka bir dosya okunamaz
+ISO=$("${AS[@]}" realpath -e -- "$ISO" 2>/dev/null) && [ -n "$ISO" ] && "${AS[@]}" test -f "$ISO" -a -r "$ISO" || die dosya 4
+TOTAL=$(stat -c %s "$ISO")
+[ "$TOTAL" -gt 1048576 ] || die dosya 4
+# Dosya, silinecek belleğin içinde olmasın
+SRC=$(findmnt -no SOURCE -T "$ISO" 2>/dev/null)
+SP=$(lsblk -no PKNAME "$SRC" 2>/dev/null | head -1)
+{ [ "$SP" = "$DISK" ] || [ "$SRC" = "$D" ]; } && die icinde 4
+
+# 1) Doğrudan yazılabilen imaj (Linux dağıtımları, Hama OS, .img): içinde disk bölüm tablosu vardır
+bootable=$("${AS[@]}" head -c 512 -- "$ISO" | perl -e 'binmode STDIN; read(STDIN,$b,512)==512 or exit; exit if substr($b,510,2) ne "\x55\xAA"; for(0..3){ my($t,$s,$n)=(unpack("x4C",substr($b,446+16*$_,16)),unpack("x8VV",substr($b,446+16*$_,16))); if($t && $n){print 1;last} }')
+if [ "$bootable" = 1 ]; then
+  [ "$TOTAL" -le "$SIZE" ] || die kucuk 4
+  unmount_all
+  wipefs -a "$D"[0-9]* "$D"p[0-9]* >/dev/null 2>&1
+  export DEV_=$D CAN_=$C ST_=$S TOTAL_=$TOTAL OP_=$OP DISK_=$DISK NO_=$NO
+  # Disk özel (O_EXCL) açılır, yazılanlar düzenli olarak belleğe indirilir ki gösterilen yüzde gerçek olsun;
+  # sonra baştan okunup kaynakla karşılaştırılır.
+  WR='use strict; use Fcntl; use IO::Handle;
+    my ($dev,$can,$st,$tot)=@ENV{qw(DEV_ CAN_ ST_ TOTAL_)}; my $mode=$ARGV[0]; my $last=0;
+    sub say_ { my $n=shift; my $t=time; return if $t==$last && $n<$tot; $last=$t;
+      open(my $o,">","$st/status.tmp") or return; print $o qq({"no":"$ENV{NO_}","op":"$ENV{OP_}","disk":"$ENV{DISK_}","state":"run","step":"$mode","done":$n,"total":$tot,"err":""}\n); close $o; chmod 0644,"$st/status.tmp"; rename "$st/status.tmp","$st/status.json"; }
+    sub full { my ($f,$n)=@_; my $b=""; while(length($b)<$n){ my $r=sysread($f,$b,$n-length($b),length($b)); defined $r or exit 21; last if !$r } $b }
+    binmode STDIN; my $N=4<<20; my $done=0;
+    sysopen(my $d,$dev,($mode eq "yaz"?O_WRONLY:O_RDONLY)|O_EXCL) or exit 22; binmode $d;
+    ioctl($d,0x1261,0) if $mode ne "yaz";
+    while($done<$tot){ my $want=$tot-$done<$N?$tot-$done:$N; my $b=full(\*STDIN,$want); length($b)==$want or exit 21;
+      if($mode eq "yaz"){ my $o=0; while($o<$want){ my $w=syswrite($d,$b,$want-$o,$o); defined $w or exit 23; $o+=$w }
+        if((($done/$N)%8)==7){ $d->sync or exit 23 } }
+      else { my $c=full($d,$want); $c eq $b or exit 24 }
+      $done+=$want; say_($done); exit 25 if -e $can }
+    if($mode eq "yaz"){ $d->sync or exit 23 } exit 0;'
+  for STEP in yaz denetle; do
+    st run 0
+    "${AS[@]}" cat -- "$ISO" 9>&- | perl -e "$WR" "$STEP"; r=${PIPESTATUS[1]}
+    case $r in 0) ;; 21) die oku ;; 22) die mesgul 7 ;; 23) die yaz ;; 24) die bozuk ;; 25) partprobe "$D" 2>/dev/null; die iptal 11 ;; *) die fail ;; esac
+  done
+  # Yedek GPT diskin sonunda değildir; tablo yeniden okunur, bellek hemen takılıp açılabilir
+  partprobe "$D" 2>/dev/null; fresh "$D"
+  st done "$TOTAL"; echo "$(date) $REQ ISO yazdı: $DISK $TOTAL bayt" >> "$LOG"; clean; exit 0
+fi
+
+# 2) Windows kurulum ISO'su: doğrudan yazılınca açılmaz. FAT32 bölüme dosyaları kopyalanır (UEFI ile açılır);
+#    FAT32'ye sığmayan (4 GB üstü) install.wim parçalanır.
+exec 8<"$ISO" || die dosya 4
+[ "$(readlink /proc/self/fd/8)" = "$ISO" ] || die dosya 4
+ISOM=$(mktemp -d /run/hama-disk/iso.XXXXXX)
+mount -o loop,ro,nosuid,nodev,noexec /proc/self/fd/8 "$ISOM" 2>>"$LOG" || { rmdir "$ISOM"; ISOM=""; die acilmaz 4; }
+W=$(find "$ISOM" -maxdepth 2 -ipath '*/sources/install.wim' -o -maxdepth 2 -ipath '*/sources/install.esd' | head -1)
+B=$(find "$ISOM" -maxdepth 3 -ipath '*/efi/boot/boot*.efi' | head -1)
+[ -n "$W" ] && [ -n "$B" ] || die acilmaz 4
+TOTAL=$(du -sb "$ISOM" | cut -f1)
+[ $((TOTAL + TOTAL / 50 + 67108864)) -le "$SIZE" ] || die kucuk 4
+WS=$(stat -c %s "$W"); BIG=0
+if [ "$WS" -ge 4294967295 ]; then
+  case "${W,,}" in *.wim) BIG=1; command -v wimlib-imagex >/dev/null || die paket 9 ;; *) die acilmaz 4 ;; esac
+fi
+STEP=bicim; st run 0
+make_fs vfat WINDOWS
+MNT=$(mktemp -d /run/hama-disk/usb.XXXXXX)
+mount -t vfat -o nosuid,nodev,noexec "$P" "$MNT" || { rmdir "$MNT"; MNT=""; die yaz; }
+STEP=yaz; st run 0
+(
+  set -e
+  if [ $BIG = 1 ]; then
+    REL=${W#"$ISOM"/}
+    (cd "$ISOM" && find . -type d -exec mkdir -p "$MNT/{}" \; && find . -type f ! -path "./$REL" -print0 | while IFS= read -r -d '' f; do cp --no-preserve=mode,ownership "$f" "$MNT/$f" || exit 1; done)
+    wimlib-imagex split "$W" "$MNT/${REL%.*}.swm" 3800 >/dev/null
+  else cp -r --no-preserve=mode,ownership "$ISOM/." "$MNT/"; fi
+  sync -f "$MNT"
+) 2>>"$LOG" 9>&- &
+JOB=$!
+while kill -0 $JOB 2>/dev/null; do
+  if [ -e "$C" ]; then kill $JOB 2>/dev/null; pkill -P $JOB 2>/dev/null; wait $JOB 2>/dev/null; die iptal 11; fi
+  U=$(df -B1 --output=used "$MNT" 2>/dev/null | tail -1 | tr -d ' '); U=${U:-0}
+  # Kalan, önbellekten belleğe inmeyi bekleyen veridir; inmeden yapılmış sayılmaz
+  DI=$(awk '/^(Dirty|Writeback):/{s+=$2} END{print s*1024}' /proc/meminfo); U=$((U - DI)); [ "$U" -lt 0 ] && U=0; [ "$U" -gt "$TOTAL" ] && U=$TOTAL
+  st run "$U"; sleep 1
+done
+wait $JOB || die yaz
+umount "$MNT" || die yaz; rmdir "$MNT"; MNT=""
+# Dosya sistemi ve büyük dosya denetimi
+STEP=denetle; st run "$TOTAL"
+MNT=$(mktemp -d /run/hama-disk/usb.XXXXXX); blockdev --flushbufs "$P"
+mount -t vfat -o ro,nosuid,nodev,noexec "$P" "$MNT" || { rmdir "$MNT"; MNT=""; die bozuk; }
+if [ $BIG = 1 ]; then REL=${W#"$ISOM"/}; wimlib-imagex verify "$MNT/${REL%.*}.swm" --ref="$MNT/${REL%.*}*.swm" >/dev/null 2>>"$LOG" || die bozuk
+  EX=(-x "$(basename "$W")" -x '*.swm'); else EX=(); fi
+diff -rq "${EX[@]}" "$ISOM" "$MNT" >>"$LOG" 2>&1 || die bozuk
+umount "$MNT"; rmdir "$MNT"; MNT=""
+st done "$TOTAL"; echo "$(date) $REQ Windows ISO yazdı: $DISK" >> "$LOG"; clean; exit 0

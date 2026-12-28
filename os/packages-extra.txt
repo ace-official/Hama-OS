@@ -48,3 +48,5 @@ fonts-ubuntu-classic
 fonts-dejavu-core
 # Sistem raporunda ekran kartı, disk ve Wi-Fi yongasının adı (2.14.10)
 pciutils
+# Dosyalar > Diskler (2.15.17): exFAT ve NTFS biçimlendirme, 4 GB'tan büyük Windows kurulum dosyasını parçalama
+exfatprogs ntfs-3g wimtools

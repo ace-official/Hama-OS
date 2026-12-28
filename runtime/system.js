@@ -6,8 +6,10 @@ const os = require('os');
 
 // Komutlar her zaman İngilizce çıktı versin (çıktıdaki "full", "yes", "enabled" gibi kelimeler aranıyor)
 const CMD_ENV = { ...process.env, LC_ALL: 'C', LANG: 'C' };
+// lsblk, C dilinde Türkçe harfli bellek adlarını \xc3 diye yazar
+const UTF_ENV = { ...CMD_ENV, LC_ALL: 'C.UTF-8' };
 const run = (cmd, args, timeout = 4000) => new Promise((resolve) => {
-  execFile(cmd, args, { timeout, env: CMD_ENV }, (err, stdout) => resolve(err ? null : String(stdout)));
+  execFile(cmd, args, { timeout, env: cmd === 'lsblk' ? UTF_ENV : CMD_ENV }, (err, stdout) => resolve(err ? null : String(stdout)));
 });
 // İnternet istekleri Chromium'un ağ katmanıyla (sistem DNS'i, IPv4/IPv6 seçimi, vekil sunucu)
 const webFetch = (url, opts = {}) => {
@@ -879,6 +881,7 @@ function inHome(p) {
 const isMediaRoot = (f) => path.dirname(f) === MEDIA;
 
 // ---------------- USB bellekler ----------------
+const FS_OK = /^(vfat|exfat|ntfs|ext2|ext3|ext4|btrfs|xfs)$/;
 const LIVE_MP = /^\/(cdrom|rofs|isodevice|run\/live|boot|$)/;
 async function drives() {
   const o = await run('lsblk', ['-J', '-b', '-o', 'NAME,TYPE,TRAN,RM,HOTPLUG,SIZE,LABEL,FSTYPE,MOUNTPOINT,MODEL']);
@@ -894,12 +897,14 @@ async function drives() {
     const all = [d, ...(d.children || [])];
     // Sistemin kendisinin açıldığı USB (canlı oturum) listelenmez
     if (all.some((x) => x.mountpoint && (LIVE_MP.test(x.mountpoint) || !x.mountpoint.startsWith('/media/')))) continue;
-    const model = (d.model || '').trim();
+    const model = (d.model || '').trim(), n0 = out.length;
     for (const x of parts) {
-      if (!/^(vfat|exfat|ntfs|ext2|ext3|ext4|btrfs|xfs)$/.test(x.fstype || '')) continue;
+      if (!FS_OK.test(x.fstype || '')) continue;
       const size = Number(x.size) || 0;
       out.push({ dev: x.name, label: (x.label || '').trim() || model || 'USB bellek', size, fstype: x.fstype, mount: x.mountpoint || null, disk: d.name });
     }
+    // Biçimlendirilmemiş ya da ISO yazılmış bellek: açılamaz ama görünür ki yeniden biçimlendirilebilsin
+    if (out.length === n0 && Number(d.size) > 0) out.push({ dev: d.name, label: model || 'USB bellek', size: Number(d.size), fstype: '', mount: null, disk: d.name, raw: true });
   }
   return out;
 }
@@ -912,6 +917,73 @@ async function driveOp(op, dev) {
   if (op === 'mount') return after && after.mount ? { ok: true, mount: after.mount } : { ok: false };
   return { ok: ok && !(after && after.mount) };
 }
+// ---------------- Diskler sayfası: doluluk, biçimlendirme, ISO yazdırma ----------------
+// Silen işi root betiği yapar (hama-disk@<kullanıcı>); diskin çıkarılabilir, boşta ve sorulan disk olduğunu o yeniden denetler.
+async function diskList() {
+  const o = await run('lsblk', ['-J', '-b', '-o', 'NAME,TYPE,TRAN,RM,RO,SIZE,LABEL,FSTYPE,MOUNTPOINTS,MODEL,VENDOR']);
+  const use = (m) => { try { const f = fs.statfsSync(m); return { total: f.blocks * f.bsize, free: f.bavail * f.bsize }; } catch { return {}; } };
+  const root = { ...use('/'), home: HOME };
+  try { if (fs.statSync('/').dev !== fs.statSync(HOME).dev) root.homeUse = use(HOME); } catch { /* aynı disk say */ }
+  const out = { root, usb: [] };
+  let j; try { j = JSON.parse(o || '{}'); } catch { return out; }
+  const yes = (v) => v === true || v === '1' || v === 1;
+  for (const d of j.blockdevices || []) {
+    if (d.type !== 'disk' || !/^(sd[a-z]{1,3}|mmcblk\d{1,3})$/.test(d.name) || !(Number(d.size) > 0)) continue;
+    if (/^mmc/.test(d.name)) { let t = ''; try { t = fs.readFileSync(`/sys/block/${d.name}/device/type`, 'utf8').trim(); } catch { /* bilinmiyor */ } if (t !== 'SD') continue; } else if (d.tran !== 'usb' && !yes(d.rm)) continue;
+    const all = []; const walk = (x) => { all.push(x); (x.children || []).forEach(walk); }; walk(d);
+    const mps = (x) => (x.mountpoints || []).filter(Boolean);
+    if (all.some((x) => mps(x).some((m) => !m.startsWith('/media/')))) continue; // sistemin kendi diski
+    const parts = (d.children && d.children.length ? d.children : [d]).filter((x) => FS_OK.test(x.fstype || '')).map((x) => {
+      const m = mps(x)[0] || null, u = m ? use(m) : {};
+      return { dev: x.name, label: (x.label || '').trim(), fs: x.fstype, size: Number(x.size) || 0, mount: m, free: u.free };
+    });
+    const name = [(d.vendor || '').trim(), (d.model || '').trim()].filter(Boolean).join(' ').replace(/_/g, ' ');
+    const iso = all.find((x) => x.fstype === 'iso9660');
+    out.usb.push({ disk: d.name, name: name || (/^mmc/.test(d.name) ? 'SD kart' : 'USB bellek'), sd: /^mmc/.test(d.name), size: Number(d.size), ro: yes(d.ro), parts, count: (d.children || []).length, iso: iso ? (iso.label || 'ISO').trim() : '' });
+  }
+  return out;
+}
+async function diskIdent(disk) {
+  const d = (await diskList()).usb.find((x) => x.disk === disk); if (!d) return null;
+  const p = await run('udevadm', ['info', '-q', 'property', '-n', `/dev/${disk}`]) || '', m = /^ID_SERIAL=(.*)$/m.exec(p);
+  return `${d.size}:${(m ? m[1] : '').replace(/[^A-Za-z0-9._-]/g, '')}`;
+}
+const diskRun = () => process.env.XDG_RUNTIME_DIR || `/run/user/${os.userInfo().uid}`;
+const diskUnit = () => `hama-disk@${ME}.service`;
+let diskNo = '';
+async function diskStart(op, disk, a, b) {
+  if (!['format', 'iso'].includes(op) || !/^[a-z0-9]{1,16}$/.test(String(disk))) return { error: 'istek' };
+  if (!isLive() && !authOk()) return { error: 'auth' };
+  if ((await diskStatus()).state === 'run') return { error: 'mesgul' };
+  const id = await diskIdent(disk); if (!id) return { error: 'disk' };
+  if (op === 'iso') { b = inHome(a); if (!b) return { error: 'dosya' }; a = b; b = ''; } else if (!['exfat', 'vfat', 'ntfs', 'ext4'].includes(a)) return { error: 'istek' };
+  const file = path.join(diskRun(), 'hama-disk'), no = String(Date.now());
+  const L = op === 'iso' ? [op, disk, id, b64(a), '', no] : [op, disk, id, a, b64(String(b || '').slice(0, 64)), no];
+  try { fs.rmSync(file, { force: true }); fs.writeFileSync(file, L.join('\n') + '\n', { mode: 0o600, flag: 'wx' }); } catch { return { error: 'fail' }; }
+  // İş uzun sürer: servis beklenmez, durumu /run/hama-disk/status.json'dan okunur
+  if (await run('systemctl', ['start', '--no-block', diskUnit()], 15000) === null) { try { fs.rmSync(file, { force: true }); } catch { /* yok */ } return { error: 'fail' }; }
+  diskNo = no; return { ok: true };
+}
+async function diskStatus() {
+  let s = null; try { s = JSON.parse(fs.readFileSync('/run/hama-disk/status.json', 'utf8')); } catch { /* hiç çalışmadı */ }
+  const mine = s && (!diskNo || s.no === diskNo);
+  if (mine && s.state !== 'run') return s;
+  const act = ((await run('systemctl', ['show', '-p', 'ActiveState', '--value', diskUnit()])) || '').trim();
+  if (/^(activating|active|reloading)$/.test(act)) return mine ? s : { state: 'run', step: 'hazir', done: 0, total: 0 };
+  if (!mine && !diskNo) return { state: 'none' };
+  // Bu arada bitmiş olabilir: bir kez daha bakılır
+  try { const t = JSON.parse(fs.readFileSync('/run/hama-disk/status.json', 'utf8')); if ((!diskNo || t.no === diskNo) && t.state !== 'run') return t; } catch { /* yok */ }
+  return { state: 'error', err: 'fail', disk: s ? s.disk : '', op: s ? s.op : '' };
+}
+function diskCancel() { try { fs.writeFileSync(path.join(diskRun(), 'hama-disk-iptal'), ''); return true; } catch { return false; } }
+// Doğrulama kodu (SHA-256): indirilen dosyanın sağlam olduğunu karşılaştırmak için
+function fsHash(p) {
+  const f = inHome(p); if (!f) return null;
+  return new Promise((res) => {
+    const h = require('crypto').createHash('sha256'), r = fs.createReadStream(f, { highWaterMark: 1 << 20 });
+    r.on('data', (d) => h.update(d)); r.on('error', () => res(null)); r.on('end', () => res(h.digest('hex')));
+  });
+}
 function fsList(dir, hidden) {
   const d = inHome(dir);
   if (!d) return { error: 'Bu klasöre erişilemez' };
@@ -923,7 +995,7 @@ function fsList(dir, hidden) {
     if (!hidden && n.startsWith('.')) continue;
     try {
       const full = path.join(d, n), ls = fs.lstatSync(full), st = ls.isSymbolicLink() ? fs.statSync(full) : ls;
-      const it = { name: n, dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs, link: ls.isSymbolicLink() || undefined };
+      const it = { name: n, dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs, ctime: st.birthtimeMs || undefined, mode: (st.mode & 0o777).toString(8), link: ls.isSymbolicLink() || undefined };
       // Çöpteki öğenin eski yeri ve silinme zamanı
       if (inTrash) { try { const inf = fs.readFileSync(path.join(T, 'info', n + '.trashinfo'), 'utf8'); const m = /^Path=(.*)$/m.exec(inf), t = /^DeletionDate=(.*)$/m.exec(inf); if (m) it.orig = decodeURI(m[1]); if (t) it.del = Date.parse(t[1]) || undefined; } catch { /* bilgi yok */ } }
       items.push(it);
@@ -933,12 +1005,14 @@ function fsList(dir, hidden) {
   let free = null; try { const f = fs.statfsSync(d); free = f.bavail * f.bsize; } catch { /* bilinmiyor */ }
   return { path: d, items, free };
 }
+const ownerName = (uid) => { try { const l = fs.readFileSync('/etc/passwd', 'utf8').split('\n').find((x) => x.split(':')[2] === String(uid)); return l ? l.split(':')[0] : String(uid); } catch { return String(uid); } };
 // Özellikler: klasörün toplam boyutu ve içindeki öğe sayısı (süre ve öğe sınırlı)
 async function fsInfo(p) {
   const f = inHome(p); if (!f) return null;
   try {
     const st = await fs.promises.stat(f);
     const o = { dir: st.isDirectory(), size: st.size, mtime: st.mtimeMs, ctime: st.birthtimeMs || st.ctimeMs, mode: (st.mode & 0o777).toString(8), files: 0, dirs: 0, partial: false };
+    o.owner = ownerName(st.uid); try { if ((await fs.promises.lstat(p)).isSymbolicLink()) o.link = await fs.promises.readlink(p); } catch { /* bağ değil */ }
     if (!o.dir) return o;
     o.size = 0; const t0 = Date.now(); let stack = [f], n = 0;
     while (stack.length) {
@@ -1638,5 +1712,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { diskList, diskStart, diskStatus, diskCancel, fsHash, devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

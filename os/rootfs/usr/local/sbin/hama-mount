@@ -2,7 +2,7 @@
 # Dosyalar > USB bellek ve SD kart bağlama/çıkarma (root).
 # hama-mount@sdb1.service ve hama-umount@sdb1.service başlatır. Sadece çıkarılabilir aygıtlar.
 set -uo pipefail
-export LC_ALL=C
+export LC_ALL=C.UTF-8   # adında Türkçe harf olan bellekler (C'de lsblk adı \xc3 diye yazıyordu)
 OP=${1:-}; DEV=${2:-}
 [[ $DEV =~ ^[a-z0-9]+$ ]] || exit 2
 B=/dev/$DEV
@@ -32,13 +32,15 @@ if [ "$OP" = mount ]; then
   CUR=$(findmnt -rno TARGET --source "$B" 2>/dev/null | head -1)
   [ -n "$CUR" ] && exit 0
   FS=$(lsblk -no FSTYPE "$B" | head -1); LABEL=$(lsblk -no LABEL "$B" | head -1)
+  # Yeni biçimlenen bellekte sistemin kaydı geç gelebilir: doğrudan bellekten oku
+  [ -n "$FS" ] || FS=$(blkid -p -s TYPE -o value "$B" 2>/dev/null); [ -n "$LABEL" ] || LABEL=$(blkid -p -s LABEL -o value "$B" 2>/dev/null)
   case "$FS" in
     vfat|exfat) T=$FS; O="nosuid,nodev,uid=$UID_,gid=$GID_,umask=022" ;;
     ntfs) T=ntfs3; O="nosuid,nodev,uid=$UID_,gid=$GID_,umask=022" ;;
     ext2|ext3|ext4|btrfs|xfs) T=$FS; O="nosuid,nodev" ;;
     *) exit 5 ;;
   esac
-  NAME=$(printf '%s' "${LABEL:-$DEV}" | tr -c 'A-Za-z0-9._ -' '_' | head -c 60)
+  NAME=$(printf '%s' "${LABEL:-$DEV}" | tr '/\\\000-\037\177' '_'); NAME=${NAME:0:60}; while [[ $NAME == .* ]]; do NAME=_${NAME#.}; done
   [ -n "${NAME// /}" ] || NAME=$DEV
   mkdir -p "$M"; chown root:"$GID_" "$M"; chmod 0750 "$M"
   P="$M/$NAME"; i=1
