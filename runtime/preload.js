@@ -180,6 +180,8 @@ contextBridge.exposeInMainWorld('hama', {
   fsHash: (p) => ipcRenderer.invoke('hama:fsHash', String(p)),
   fsOp: (op, a, b) => ipcRenderer.invoke('hama:fsOp', String(op), String(a), String(b || '')),
   fsXfer: (src, dstDir, mode) => ipcRenderer.invoke('hama:fsXfer', String(src), String(dstDir), String(mode || 'auto')),
+  xferStatus: () => ipcRenderer.invoke('hama:xferStatus'),
+  xferCancel: () => ipcRenderer.invoke('hama:xferCancel'),
   fsRead: (p, kind) => ipcRenderer.invoke('hama:fsRead', String(p), String(kind)),
   fsWrite: (p, data) => ipcRenderer.invoke('hama:fsWrite', String(p), data instanceof Uint8Array ? data : data instanceof ArrayBuffer ? new Uint8Array(data) : String(data)),
   fsAppend: (p, data) => ipcRenderer.invoke('hama:fsAppend', String(p), data instanceof Uint8Array ? data : new Uint8Array(data)),

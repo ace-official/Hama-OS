@@ -1739,6 +1739,8 @@ body:not([style*="--r:"]) .win.wbrowser{--r:8px;--r-s:6px;--r-m:8px;--r-x:8px}
 .fstat{display:flex;gap:16px;padding:6px 18px;border-top:1px solid var(--w-line);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}.fstat[hidden]{display:none}.fstat .e{margin-left:auto}
 .fphb{font-size:12px;color:var(--ink-2);text-align:left;overflow-wrap:anywhere;padding:2px 0}.fphb:hover{color:var(--ink)}
 .side .fsetb{margin-top:auto}.fdrv button.raw span{opacity:.6}
+/* Süren kopyalama */
+.fjob{display:flex;align-items:center;gap:12px;padding:8px 18px;border-top:1px solid var(--w-line);font-size:13px;font-variant-numeric:tabular-nums}.fjob[hidden]{display:none}.fjob .n{max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fjob .prog{flex:1;margin:0;min-width:60px}.fjob .p,.fjob .l{color:var(--ink-2);white-space:nowrap}.fjob .l:empty{display:none}.fjob .sbtn{padding:6px 12px;font-size:13px;flex:none}
 /* Diskler */
 .fm.fdk #fHead,.fm.fdk .fsrch,.fm.fdk #fView,.fm.fdk #fInfo{display:none}
 .dkg{max-width:720px;margin:0 auto;padding:4px 10px 18px;display:flex;flex-direction:column;gap:8px}.dkg .fdh{padding:10px 2px 0}

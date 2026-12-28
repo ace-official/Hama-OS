@@ -648,8 +648,19 @@ handle('hama:diskStart', (op, disk, a, b) => sys.diskStart(op, disk, a, b));
 handle('hama:diskStatus', () => sys.diskStatus());
 handle('hama:diskCancel', () => sys.diskCancel());
 handle('hama:fsHash', (p) => sys.fsHash(p));
-handle('hama:fsOp', (op, a, b) => sys.fsOp(op, a, b));
-handle('hama:fsXfer', (a, b, m) => sys.fsXfer(a, b, m));
+// Uzun kopyalama sürerken bilgisayar uyumasın (uyursa bellek kopar, dosya yarım kalır). 3 saniyeden kısa işlerde gerekmez.
+let copyN = 0, copyHold = null;
+const awake = async (p) => {
+  copyN++; const t = setTimeout(() => {
+    if (copyHold || !HAS_SETPRIV || !['/usr/bin/systemd-inhibit', '/bin/systemd-inhibit'].some((f) => fs.existsSync(f))) return;
+    try { const h = copyHold = spawn('setpriv', ['--pdeathsig', 'KILL', 'systemd-inhibit', '--what=sleep:handle-lid-switch', '--who=Hama OS', '--why=Dosya kopyalanıyor', '--mode=block', 'sleep', 'infinity'], { stdio: 'ignore' }); h.on('error', () => {}); h.on('exit', () => { if (copyHold === h) copyHold = null; }); } catch { copyHold = null; }
+  }, 3000);
+  try { return await p; } finally { clearTimeout(t); if (!--copyN && copyHold) { const h = copyHold; copyHold = null; try { h.kill('SIGTERM'); } catch { /* zaten bitti */ } } }
+};
+handle('hama:fsOp', (op, a, b) => awake(sys.fsOp(op, a, b)));
+handle('hama:fsXfer', (a, b, m) => awake(sys.fsXfer(a, b, m)));
+handle('hama:xferStatus', () => sys.xferStatus());
+handle('hama:xferCancel', () => sys.xferCancel());
 handle('hama:fsRead', (p, k) => sys.fsRead(p, k));
 handle('hama:fsWrite', (p, t) => sys.fsWrite(p, t));
 handle('hama:fsAppend', (p, d) => sys.fsAppend(p, d));

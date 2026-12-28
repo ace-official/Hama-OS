@@ -1071,13 +1071,13 @@ function fsOp(op, a, b) {
       const f = inHome(a); if (!f || f === fs.realpathSync(HOME) || isMediaRoot(f)) return false;
       const T = path.join(HOME, '.local/share/Trash'); fs.mkdirSync(path.join(T, 'files'), { recursive: true }); fs.mkdirSync(path.join(T, 'info'), { recursive: true });
       let n = path.basename(f), i = 1; while (fs.existsSync(path.join(T, 'files', n))) n = `${path.basename(f)}.${i++}`;
-      // USB'den çöpe: farklı disk olduğu için kopyalanıp silinir
+      const info = (m) => fs.writeFileSync(path.join(T, 'info', m + '.trashinfo'), `[Trash Info]\nPath=${encodeURI(f)}\nDeletionDate=${new Date().toISOString().slice(0, 19)}\n`);
+      // USB'den çöpe: farklı disk olduğu için kopyalanıp silinir (arka planda; büyük dosyada ekran donmasın)
       try { fs.renameSync(f, path.join(T, 'files', n)); } catch (e) {
         if (e.code !== 'EXDEV') throw e;
-        fs.cpSync(f, path.join(T, 'files', n), { recursive: true }); fs.rmSync(f, { recursive: true, force: true });
+        return xRun(f, path.join(T, 'files'), n, { move: true }).then((m) => { info(m); return true; }, () => false);
       }
-      fs.writeFileSync(path.join(T, 'info', n + '.trashinfo'), `[Trash Info]\nPath=${encodeURI(f)}\nDeletionDate=${new Date().toISOString().slice(0, 19)}\n`);
-      return true;
+      info(n); return true;
     }
     if (op === 'newfile') { const d = inHome(a); if (!d || !validName(b)) return false; const to = path.join(d, b.trim()); if (fs.existsSync(to)) return false; fs.writeFileSync(to, ''); return true; }
     if (op === 'restore' || op === 'delete') {
@@ -1090,7 +1090,10 @@ function fsOp(op, a, b) {
       let dir = orig && inHome(path.dirname(orig)); if (!dir || !fs.existsSync(dir)) dir = fs.realpathSync(HOME);
       const base = orig ? path.basename(orig) : path.basename(f), ext = fs.statSync(f).isDirectory() ? '' : path.extname(base), stem = path.basename(base, ext);
       let name = base, i = 2; while (fs.existsSync(path.join(dir, name))) name = `${stem} (${i++})${ext}`;
-      try { fs.renameSync(f, path.join(dir, name)); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.cpSync(f, path.join(dir, name), { recursive: true }); fs.rmSync(f, { recursive: true, force: true }); }
+      try { fs.renameSync(f, path.join(dir, name)); } catch (e) {
+        if (e.code !== 'EXDEV') throw e;
+        return xRun(f, dir, base, { move: true, usb: dir.startsWith(MEDIA + path.sep) }).then(() => { fs.rmSync(info, { force: true }); return true; }, () => false);
+      }
       fs.rmSync(info, { force: true });
       return true;
     }
@@ -1098,6 +1101,70 @@ function fsOp(op, a, b) {
   } catch { return false; }
   return false;
 }
+// ---------------- Kopyalama ----------------
+// Büyük dosyalar için parça parça kopyalama: ilerleme ve iptal. USB'de veri her 32 MB'ta gerçekten belleğe yazılır;
+// yoksa gigabaytlarca veri RAM'de birikir, hem bilgisayar kasılır hem de "bitti" denince iş aslında bitmemiş olur.
+// İş bitene kadar geçici adla durur, yarım dosya tam sanılmaz.
+let xJob = null, xQ = Promise.resolve(), xN = 0;
+const xErr = (code) => Object.assign(new Error(code), { code });
+const xferStatus = () => (xJob ? { name: xJob.name, done: xJob.done, total: xJob.total, ms: Date.now() - xJob.t0, move: xJob.move } : null);
+const xferCancel = () => { if (xJob) xJob.stop = true; return !!xJob; };
+const FSM = { 0x4d44: 'vfat', 0x2011bab0: 'exfat' };
+const fsType = async (d) => { try { const s = await fs.promises.statfs(d); return { t: FSM[s.type] || '', free: s.bavail * s.bsize }; } catch { return { t: '', free: Infinity }; } };
+// FAT32 ve exFAT adda şunları kabul etmez: \ : * ? " < > | ile sondaki nokta ve boşluk
+const fatName = (n) => n.replace(/[\\:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '') || '_';
+const freeName = (dir, base, isDir) => { const ext = isDir ? '' : path.extname(base), stem = path.basename(base, ext); let n = base, i = 2; while (fs.existsSync(path.join(dir, n))) n = `${stem} (${i++})${ext}`; return n; };
+async function xWalk(f, st, out) {
+  if (st.isDirectory()) { out.push({ k: 'd', f, st, n: (await fs.promises.readdir(f)) }); for (const n of out[out.length - 1].n) { const p = path.join(f, n); await xWalk(p, await fs.promises.lstat(p), out); } }
+  else if (st.isFile()) { out.size += st.size; out.max = Math.max(out.max, st.size); out.push({ k: 'f', f, st }); }
+  else if (st.isSymbolicLink()) out.push({ k: 'l', f, st }); // soket, boru gibi özel dosyalar atlanır
+  return out;
+}
+async function xFile(from, to, st, job) {
+  const tmp = path.join(path.dirname(to), `.hama-kopya-${process.pid}-${++xN}`), P = fs.promises;
+  const r = await P.open(from, 'r'); let w = null, pen = null;
+  try {
+    w = await P.open(tmp, 'wx', (st.mode & 0o777) | 0o600);
+    const buf = Buffer.allocUnsafeSlow(4 << 20); let since = 0;
+    for (;;) {
+      if (job.stop) throw xErr('CANCEL');
+      const { bytesRead: n } = await r.read(buf, 0, buf.length, null); if (!n) break;
+      let o = 0; while (o < n) { const x = await w.write(buf, o, n - o, null); if (!x.bytesWritten) throw xErr('EIO'); o += x.bytesWritten; }
+      job.done += n; since += n;
+      // Belleğe yazılırken bir sonraki parça hazırlanır; en çok iki parça bekler
+      if (job.usb && since >= 32 << 20) { since = 0; if (pen) await pen; pen = w.datasync(); pen.catch(() => {}); }
+    }
+    await w.utimes(st.atimeMs / 1000, st.mtimeMs / 1000).catch(() => {});
+    if (pen) { await pen; pen = null; } if (job.usb) await w.sync();
+    await w.close(); w = null;
+    await P.rename(tmp, to);
+  } catch (e) { if (pen) await pen.catch(() => {}); if (w) await w.close().catch(() => {}); await P.rm(tmp, { force: true }).catch(() => {}); throw e; }
+  finally { await r.close().catch(() => {}); }
+}
+// f'yi dir içine name adıyla kopyalar; move ise bitince kaynağı siler. Oluşan adı döndürür.
+async function xCopy(f, dir, base, { move, usb }) {
+  const P = fs.promises, st = await P.stat(f), T = await fsType(dir), L = await xWalk(f, st, Object.assign([], { size: 0, max: 0 }));
+  if (T.t === 'vfat' && L.max > 4294967295) throw xErr('EFBIG');
+  if (L.size > T.free) throw xErr('ENOSPC');
+  const nm = T.t ? fatName : (n) => n, name = freeName(dir, nm(base), st.isDirectory()), top = path.join(dir, name), map = new Map([[f, top]]);
+  const job = { name, done: 0, total: L.size, t0: Date.now(), move, usb, stop: false }; let atla = 0; xJob = job;
+  try {
+    for (const x of L) {
+      if (job.stop) throw xErr('CANCEL');
+      let to = map.get(x.f); if (!to) { const d = map.get(path.dirname(x.f)); to = path.join(d, freeName(d, nm(path.basename(x.f)), x.k === 'd')); map.set(x.f, to); }
+      if (x.k === 'd') await P.mkdir(to, { mode: (x.st.mode & 0o777) | 0o700 });
+      else if (x.k === 'f') await xFile(x.f, to, x.st, job);
+      else { try { await P.symlink(await P.readlink(x.f), to); } catch { atla++; } } // USB biçimleri bağlantı tutamaz
+    }
+    for (const x of L) if (x.k === 'd') await P.utimes(map.get(x.f), x.st.atimeMs / 1000, x.st.mtimeMs / 1000).catch(() => {});
+    if (usb) { try { const h = await P.open(dir, 'r'); try { await h.sync(); } finally { await h.close(); } } catch { /* klasör eşitleme desteklenmiyor */ } }
+  } catch (e) { await P.rm(top, { recursive: true, force: true }).catch(() => {}); throw e; } finally { xJob = null; }
+  if (move && !atla) await P.rm(f, { recursive: true, force: true });
+  return name;
+}
+// Aynı anda tek iş: ikinci kopyalama sırada bekler (USB'de de böylesi daha hızlı)
+const xRun = (...a) => { const p = xQ.then(() => xCopy(...a)); xQ = p.catch(() => {}); return p; };
+const xCode = (e) => ({ ENOSPC: 'space', EDQUOT: 'space', EACCES: 'perm', EPERM: 'perm', EROFS: 'perm', EFBIG: 'fat32', EIO: 'gitti', ENXIO: 'gitti', ENODEV: 'gitti', CANCEL: 'iptal' })[e && e.code] || 'fail';
 // Sürükle-bırak: dosya/klasörü başka klasöre ya da USB'ye taşır veya kopyalar.
 // mode 'auto': aynı diskteyse taşır, farklı diskteyse (ör. USB) kopyalar. Aynı adda öğe varsa "ad (2).uzantı" olur.
 async function fsXfer(src, dstDir, mode) {
@@ -1110,20 +1177,12 @@ async function fsXfer(src, dstDir, mode) {
     if (d === f || d.startsWith(f + path.sep)) return { error: 'inside' };
     const copy = mode === 'copy' || (mode === 'auto' && sf.dev !== sd.dev);
     if (!copy && (f === fs.realpathSync(HOME) || isMediaRoot(f))) return { error: 'invalid' };
-    const ext = sf.isDirectory() ? '' : path.extname(f), stem = path.basename(f, ext);
-    let name = path.basename(f), i = 2;
-    while (fs.existsSync(path.join(d, name))) name = `${stem} (${i++})${ext}`;
-    const to = path.join(d, name);
     if (!copy) {
-      try { await fs.promises.rename(f, to); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
+      const name = freeName(d, path.basename(f), sf.isDirectory());
+      try { await fs.promises.rename(f, path.join(d, name)); return { ok: true, name, copied: false }; } catch (e) { if (e.code !== 'EXDEV') throw e; }
     }
-    try { await fs.promises.cp(f, to, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true }); }
-    catch (e) { await fs.promises.rm(to, { recursive: true, force: true }).catch(() => {}); throw e; }
-    if (!copy) await fs.promises.rm(f, { recursive: true, force: true });
-    // USB'ye yazılanlar diske gitsin ki bellek hemen çıkarılabilsin
-    if (d.startsWith(MEDIA + path.sep)) await run('sync', [], 120000);
-    return { ok: true, name, copied: copy };
-  } catch (e) { return { error: e && e.code === 'ENOSPC' ? 'space' : e && (e.code === 'EACCES' || e.code === 'EPERM' || e.code === 'EROFS') ? 'perm' : 'fail' }; }
+    return { ok: true, name: await xRun(f, d, path.basename(f), { move: !copy, usb: d.startsWith(MEDIA + path.sep) }), copied: copy };
+  } catch (e) { return { error: xCode(e) }; }
 }
 // Dosya içeriği: resimler (görüntüleyici) ve metin (düzenleyici); büyük dosyalar okunmaz
 function fsRead(p, kind) {
@@ -1712,5 +1771,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { diskList, diskStart, diskStatus, diskCancel, fsHash, devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { xferStatus, xferCancel, diskList, diskStart, diskStatus, diskCancel, fsHash, devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };
