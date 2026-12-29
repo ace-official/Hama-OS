@@ -28,7 +28,7 @@
 .nt-st{flex:1;min-width:0;font-size:12.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nt-ib{width:36px;height:36px;border-radius:3px;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none;opacity:.8}
 .nt-ib:hover{background:var(--w-field);opacity:1}.nt-ib svg{width:18px;height:18px}
-.nt-ib.on{color:var(--fill);opacity:1}
+.nt-ib.on{color:var(--filt,var(--fill));opacity:1}
 .nt-ib.nt-back{display:none}
 .nt-save{height:34px;padding:0 16px;border-radius:3px;border:0;background:var(--fill);color:var(--fill-fg);font:inherit;font-size:13.5px;cursor:pointer;margin-left:4px;flex:none}
 .nt-save.done{background:var(--w-field);color:inherit}

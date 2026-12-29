@@ -27,7 +27,7 @@
 .mz-r:hover,.mz-r:focus-visible{background:var(--w-field)}.mz-r .no{text-align:center;opacity:.65;font-variant-numeric:tabular-nums}
 .mz-r .cv{width:38px;height:38px;border-radius:3px;object-fit:cover}.mz-r .x{min-width:0}.mz-r .x b,.mz-r .x span,.mz-r .y{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mz-r .x b{font-weight:400}.mz-r .x span,.mz-r .y{font-size:12.5px;opacity:.7}.mz-r .du{text-align:right;font-size:12.5px;opacity:.7;font-variant-numeric:tabular-nums}
-.mz-r.on b,.mz-r.on .no{color:var(--fill);font-weight:500;opacity:1}
+.mz-r.on b,.mz-r.on .no{color:var(--filt,var(--fill));font-weight:500;opacity:1}
 .mz-fv{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;opacity:0}.mz-r:hover .mz-fv,.mz-fv.on,.mz-fv:focus-visible{opacity:1}.mz-fv svg{width:17px;height:17px}.mz-fv.on svg{fill:currentColor}
 .mz-e{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:20px;box-sizing:border-box}.mz-e svg{width:44px;height:44px;opacity:.4}.mz-e b{font-weight:500;font-size:16px}.mz-e p{margin:0;opacity:.7;max-width:340px}.mz-e .bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 .mz-p{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1.5fr) minmax(0,1fr);align-items:center;gap:16px;padding:10px 16px;border-top:1px solid var(--w-line);background:var(--w-card)}
@@ -36,7 +36,7 @@
 .mz-b .pp{width:40px;height:40px;border-radius:50%;background:var(--fill);color:var(--fill-fg);display:grid;place-items:center}.mz-b .pp svg{width:22px;height:22px}
 .mz-sk{display:flex;align-items:center;gap:10px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}.mz-sk span{opacity:.7;min-width:34px}.mz-sk span:last-child{text-align:right}
 .mz-sk input{flex:1;min-width:0}
-.mz-x{display:flex;justify-content:flex-end;gap:4px}.mz-ib[data-a=fav].act{background:none;color:var(--fill)}.mz-ib[data-a=fav].act svg{fill:currentColor}.mz-fv.on{color:var(--fill)}.mz-one{position:relative}.mz-one[data-n]::after{content:attr(data-n);position:absolute;right:5px;bottom:3px;font-size:10px;font-weight:700}
+.mz-x{display:flex;justify-content:flex-end;gap:4px}.mz-ib[data-a=fav].act{background:none;color:var(--filt,var(--fill))}.mz-ib[data-a=fav].act svg{fill:currentColor}.mz-fv.on{color:var(--filt,var(--fill))}.mz-one{position:relative}.mz-one[data-n]::after{content:attr(data-n);position:absolute;right:5px;bottom:3px;font-size:10px;font-weight:700}
 @container (max-width:760px){.mz-m{flex-direction:column}.mz-s{width:auto;flex-direction:row;border-right:0;border-bottom:1px solid var(--w-line);padding:8px 10px;overflow:auto hidden;scrollbar-width:none}.mz-s h4{display:none}.mz-s button span{max-width:130px}.mz-p{grid-template-columns:minmax(0,1fr) auto}.mz-k{grid-column:1/-1;grid-row:2;width:100%}.mz-r{grid-template-columns:40px minmax(0,1fr) 32px 44px}.mz-r .y{display:none}.mz-g{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.mz-h .cv{width:110px;height:110px}.mz-h h3{font-size:20px}}
 `;
   const S = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
