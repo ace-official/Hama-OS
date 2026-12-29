@@ -167,7 +167,9 @@ if [ -f "$HAMA/packages-dev.txt" ] && [ -x /usr/local/sbin/hama-packages ]; then
 fi
 # 0.9.25 Hama Security: güvenlik duvarı bir kez açılır, virüs tanımları güncellenmeye başlar
 [ -x /usr/local/sbin/hama-security-setup ] && { /usr/local/sbin/hama-security-setup || echo "güvenlik duvarı açılamadı"; }
-systemctl enable --now clamav-freshclam.service >/dev/null 2>&1 || true
+# 2.15.19: bellek yöneticisi. Ayar betiği virüs tanımı güncelleyicisinin 1 GB'lık denemesini de kapatır, onun için ondan önce çalışır
+systemctl enable hama-ram.service >/dev/null 2>&1; systemctl restart hama-ram.service >/dev/null 2>&1 || echo "bellek yöneticisi başlatılamadı"
+systemctl enable clamav-freshclam.service >/dev/null 2>&1; systemctl restart --no-block clamav-freshclam.service >/dev/null 2>&1 || true
 # Tarayıcı motoru (Electron/Chromium): os/electron.txt "SÜRÜM SHA256(x64) SHA256(arm64)". Paket, depodaki SHA256 ile
 # doğrulanmadan kurulmaz. Eski motor prev/electron'a taşınır (geri dönüşte o kullanılır).
 # İndirme olmazsa güncelleme yine biter; motor bir sonraki güncellemede tekrar denenir.

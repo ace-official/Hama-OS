@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('hama', {
   relUpStart: () => ipcRenderer.invoke('hama:relUpStart'),
   secStatus: () => ipcRenderer.invoke('hama:secStatus'),
   secScan: (kind, target) => ipcRenderer.invoke('hama:secScan', kind, target),
+  ram: (l) => ipcRenderer.send('hama:ram', l),
   secStop: () => ipcRenderer.invoke('hama:secStop'),
   secRestore: (id) => ipcRenderer.invoke('hama:secRestore', id),
   secDelete: (id) => ipcRenderer.invoke('hama:secDelete', id),

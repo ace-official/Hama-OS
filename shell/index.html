@@ -1814,7 +1814,7 @@ const BGS={hama2:['Hama 2',HAMA2('acik')],gece:['Gece','#1E1830'],ufuk:['Ufuk','
   lacivert:['Lacivert','#1B2338'],deniz:['Deniz','#1F3A4A'],orman:['Orman','#22362C'],zeytin:['Zeytin','#3B3F2E'],
   bordo:['Bordo','#3E1E2A'],grafit:['Grafit','#2A2C31'],tas:['Taş','#8E949C'],sis:['Sis','#C8D1D9'],kum:['Kum','#D6CBB3'],krem:['Krem','#ECE6DA']};
 const ACC={mor:['Mor','#5A4672','#4F3869','#6B5885'],mavi:['Mavi','#2F5FA8','#234a85','#4a6a9c'],yesil:['Yeşil','#2E7D5B','#225f45','#4f7f68'],
-  turuncu:['Turuncu','#B8612A','#8f4a1f','#97704f'],pembe:['Pembe','#B03F6E','#8a2f55','#9a5f78'],grafit:['Grafit','#3F4652','#2e333c','#5d6370']};
+  turuncu:['Turuncu','#B8612A','#8f4a1f','#97704f'],pembe:['Pembe','#B03F6E','#8a2f55','#9a5f78'],grafit:['Grafit','#3F4652','#2e333c','#5d6370'],gri:['Gri','#6A6D71','#4a4c50','#707377']};
 const CLK={beyaz:['Beyaz','#F4F0FA'],lavanta:['Lavanta','#D9CCF2'],altin:['Altın','#F2C46B'],nane:['Nane','#9BE3C9'],gul:['Gül','#F4A6BF'],gok:['Gök','#9CCBF2']};
 const BARS={acik:'Temaya uy',cam:'Cam',vurgu:'Vurgu rengi'};
 const AVC=['#C8D1D9','#B79BDB','#E3A33A','#3F6AD8','#2B9A66','#D9467A'];
@@ -2250,7 +2250,15 @@ document.addEventListener('mousedown',e=>{const p=$('#clip');if(p&&!p.contains(e
 if(H&&H.onGuestDown)H.onGuestDown(()=>{if($('#clip'))closeClip(false)});
 
 /* ---------- Raf ---------- */
-function renderPins(){atRail();
+/* Bellek yöneticisine açık sayfaların sırası: 1 önde, 2 arka planda ses çalan, 3+ arka plan (en eski kullanılan en büyük).
+   Bellek biterse arka plandaki kapatılır; geri dönülünce burada kendiliğinden yeniden yüklenir */
+let ramT=0;const ramSoon=()=>{if(H&&H.ram&&!WM&&!ramT)ramT=setTimeout(ramPush,300)};
+function ramPush(){ramT=0;const bg=[],L=[];
+  for(const [id,el] of Object.entries(wins))for(const w of el.querySelectorAll('webview')){let n;try{n=w.getWebContentsId()}catch{continue}
+    const on=id===front&&(!w.closest('.bpane')||!!w.closest('.bpane.on'));let snd=false;try{snd=!w._dead&&w.isCurrentlyAudible()}catch{}
+    if(on){w._seen=Date.now();if(w._dead==='arka'){w._dead='';try{w.reload()}catch{}}L.push([n,1])}else if(snd)L.push([n,2]);else bg.push([n,id==='acetalk'?Infinity:w._seen||0])}
+  bg.sort((a,b)=>b[1]-a[1]).forEach(([n],i)=>L.push([n,3+i]));H.ram(L)}
+function renderPins(){atRail();ramSoon();
   const P=pins(),ids=[...P,...Object.keys(wins).filter(id=>!P.includes(id)&&onDesk(id)&&!wins[id]._bg)];
   const box=$('#pins');
   // Rafta sabit olmayan uygulama kapanınca ikonu küçülerek kaybolur
@@ -3690,7 +3698,13 @@ function wvError(w,host){
     o.innerHTML=`<div class="wvbox">${I.wifi}<b>${off?'İnternet bağlantısı yok':'Sayfa açılamadı'}</b><p>${off?'Bağlantını kontrol edip tekrar dene.':'Site şu an cevap vermiyor ya da adres yanlış olabilir.'}</p><small class="notr">${esc(String(url||'').slice(0,80))} · ${esc(desc||'')}</small><button class="sbtn">Tekrar dene</button></div>`;
     o.querySelector('button').onclick=()=>{kalk(o);try{w.reload()}catch{}};if(tvOn()&&document.activeElement===w)w.blur()};
   w.addEventListener('did-fail-load',e=>{if(!e.isMainFrame||e.errorCode===-3)return;show(e.errorCode,e.errorDescription,e.validatedURL)});
-  w.addEventListener('did-start-loading',()=>{const o=host.querySelector('.wverr');if(o)kalk(o)})}
+  // Sayfanın süreci gitti (bellek doldu ya da çöktü): öndeyse söylenir, arkadaysa geri dönülünce sessizce yeniden yüklenir
+  w.addEventListener('render-process-gone',e=>{const d=e.details||e,why=d.reason||'';if(why==='clean-exit')return;const W=host.closest('.win'),on=W&&wins[front]===W&&(!host.matches('.bpane')||host.matches('.on'));
+    w._dead=on?'on':'arka';ramSoon();if(!on)return;show(0,'','');const o=host.querySelector('.wverr'),mem=why==='killed'||why==='oom'||why==='memory-eviction';
+    o.querySelector('b').textContent=trUI(mem?'Bellek doldu':'Sayfa beklenmedik şekilde kapandı');o.querySelector('p').textContent=trUI(mem?'Bilgisayar donmasın diye bu sayfa kapatıldı.':'Yeniden açmayı deneyebilirsin.');
+    o.querySelector('small').remove();o.querySelector('svg').remove();o.querySelector('button').textContent=trUI('Yeniden aç')});
+  for(const k of ['media-started-playing','media-paused','dom-ready'])w.addEventListener(k,ramSoon);
+  w.addEventListener('did-start-loading',()=>{w._dead='';const o=host.querySelector('.wverr');if(o)kalk(o)})}
 /* ---------- Tarayıcı ---------- */
 let BROWSER=null,BRZ=0;
 // Kabuk yeniden yüklendiyse önceki gizli sekmelerden bellekte bir şey kalmasın

@@ -701,6 +701,7 @@ async function report() {
     await sh('Önceki açılış: hatalar', 'journalctl', ['-b', '-1', '-p', 'err', '-n', '30', '--no-pager', '-o', 'short-monotonic'], 30),
     await sh('Önceki açılış: son satırlar (düzgün kapandı mı)', 'journalctl', ['-b', '-1', '-n', '12', '--no-pager', '-o', 'short-monotonic'], 12),
     `## Bellek\n${rd('/proc/meminfo').split('\n').filter((l) => /^(MemTotal|MemAvailable|SwapTotal|SwapFree):/.test(l)).join('\n')}\n`,
+    await sh('Bellek yöneticisi', 'journalctl', ['-u', 'hama-ram', '-n', '40', '--no-pager', '-o', 'short'], 40),
     await sh('Son hatalar', 'journalctl', ['-b', '-p', 'err', '-n', '15', '--no-pager', '-o', 'short-monotonic'], 15),
     `## Performans (dakikada bir, son 45)\n${(() => { try { return fs.readFileSync(global.hamaPerfFile, 'utf8').trim().split('\n').slice(-45).join('\n'); } catch { return '(henüz yok)'; } })()}\n`,
     `## Ekran sunucusu (çizici ve kare süreleri)\n${rd(path.join(HOME, '.cache', 'hama-comp.txt'))}\n`,

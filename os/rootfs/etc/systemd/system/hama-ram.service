@@ -1,0 +1,20 @@
+[Unit]
+Description=Hama OS bellek yöneticisi
+Documentation=file:/usr/local/sbin/hama-ram-kur
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service systemd-sysctl.service
+Before=getty@tty1.service clamav-freshclam.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+ExecStartPre=-/usr/local/sbin/hama-ram-kur
+ExecStart=/usr/local/sbin/hama-ram
+Restart=always
+RestartSec=2
+OOMScoreAdjust=-1000
+LimitMEMLOCK=infinity
+MemorySwapMax=0
+
+[Install]
+WantedBy=multi-user.target

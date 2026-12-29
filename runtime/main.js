@@ -496,7 +496,28 @@ ipcMain.on('hama:perf-guest', (e, ms, n) => {
   let h = 'site'; try { h = new URL(e.sender.getURL()).hostname.replace(/^www\./, '') || 'site'; } catch { /* */ }
   const o = PERF.guest.get(h) || { ms: 0, n: 0 }; o.ms += +ms || 0; o.n += +n || 0; PERF.guest.set(h, o);
 });
+// Bellek yöneticisine (hama-ram, os/src/hama-ram.c) hangi sürecin ne olduğu yazılır: 0 korunur, 1 öndeki uygulama,
+// 2 arka planda ses çalan, 3+ arka plan (büyük sayı = daha uzun süredir kullanılmıyor, bellek biterse önce o kapanır)
+const RAM = { map: new Map(), t: null, last: '', file: path.join(process.env.XDG_RUNTIME_DIR || '/nonexistent', 'hama-ram') };
+function ramWrite() {
+  RAM.t = null; const r = new Map(), low = (pid, k, g) => { if (pid > 1 && (!r.has(pid) || r.get(pid)[0] > k)) r.set(pid, [k, g]); };
+  for (const wc of webContents.getAllWebContents()) { // kabuğun çerçeve listesinde açık sayfalar da var: onun yalnızca kendi süreci alınır
+    try {
+      if (wc.isDestroyed() || wc.isCrashed()) continue; const k = wc === (win && win.webContents) ? 0 : wc.getType() === 'webview' ? (RAM.map.get(wc.id) || 1) : 1;
+      low(wc.getOSProcessId(), k); if (k) for (const f of wc.mainFrame.framesInSubtree) low(f.osProcessId, k);
+    } catch { /* kapanıyor */ }
+  }
+  for (const m of app.getAppMetrics()) if (m.type !== 'Tab' && m.type !== 'Zygote') low(m.pid, 0, m.type === 'GPU');
+  low(process.ppid, 0, true);
+  const s = [...r].map(([p, [k, g]]) => `${p} ${k}${g ? ' c' : ''}`).sort().join('\n') + '\n'; if (s === RAM.last) return; RAM.last = s;
+  const f = require('fs'); f.writeFile(RAM.file + '.yeni', s, { mode: 0o600 }, (e) => { if (!e) f.rename(RAM.file + '.yeni', RAM.file, () => {}); });
+}
+const ramSoon = () => { if (!RAM.t) RAM.t = setTimeout(ramWrite, 700); };
+ipcMain.on('hama:ram', (e, l) => { if (!win || e.sender !== win.webContents || !Array.isArray(l)) return; RAM.map = new Map(l.filter((x) => Array.isArray(x) && x.every(Number.isInteger)).map(([id, k]) => [id, Math.max(1, Math.min(99, k))])); ramSoon(); });
+app.on('web-contents-created', (_e, c) => { ramSoon(); c.on('did-frame-navigate', ramSoon); c.once('destroyed', ramSoon); });
+app.on('child-process-gone', ramSoon);
 function perfLine() {
+  ramSoon();
   const pfs2 = require('fs'), os2 = require('os');
   const mi = (() => { try { return pfs2.readFileSync('/proc/meminfo', 'utf8'); } catch { return ''; } })();
   const kb = (k) => +((mi.match(new RegExp('^' + k + ':\\s+(\\d+)', 'm')) || [])[1] || 0);

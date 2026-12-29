@@ -79,7 +79,7 @@ body.tvos .sw,body.tvos .sw::after,body.tvos .sw::before{border-radius:99px!impo
 body.tvos .win input[type=range]::-webkit-slider-thumb{width:8px;height:24px;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.35);background:#fff}body.tvos .win input[type=range]{border-radius:4px}
 body.tvos .win .wt>svg{width:24px;height:24px;flex:none}
 body.tvgrow .win{opacity:0!important}
-#tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:4px;background:rgba(255,255,255,.2);transition:opacity .6s,transform .26s cubic-bezier(.16,1,.3,1),width .26s cubic-bezier(.16,1,.3,1),height .26s cubic-bezier(.16,1,.3,1)}#tvf.acik{background:rgba(20,24,27,.13)}
+#tvf{position:fixed;left:0;top:0;z-index:99995;pointer-events:none;display:none;border-radius:4px;background:rgba(255,255,255,.2);transition:opacity .6s,transform .26s cubic-bezier(.16,1,.3,1),width .26s cubic-bezier(.16,1,.3,1),height .26s cubic-bezier(.16,1,.3,1)}#tvf.acik{background:rgba(23,24,25,.13)}
 body.noanim #tvf,#tvf.now{transition:none}#tvf.idle{opacity:0}
 .htv-t video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 body.tvos .win .wt{height:48px;padding:0 0 0 14px;gap:10px;box-shadow:none}
@@ -132,12 +132,12 @@ body.tvserit .win.max:not(.wyt,.wplayer)>.wb:not(:has(webview)){border-bottom:10
 .htv-tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0}.htv-tv.play video{opacity:1}
 .htv-tv .ns{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.5*var(--u));text-align:center}.htv-tv.play .ns{display:none}
 .htv-tv .ns b{font-weight:400;font-size:calc(1.9*var(--u));line-height:1.25;color:rgba(255,255,255,.55)}.htv-tv .ns small{font-size:calc(1.6*var(--u));color:rgba(255,255,255,.55);max-width:80%}#tv:not(.tam) .htv-tv .ns.bos small{display:none}
-.htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.3*var(--u));background:rgba(20,26,30,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
+.htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.3*var(--u));background:rgba(24,25,26,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
 #tv.serit.tam .htv-tv{top:0;left:0;width:100%;height:100%;border-radius:0;scale:1;z-index:3}
 /* Hızlı menü: barın üstünde açılan yeni alan. Her küme bir satırdır */
 /* Uygulama öndeyken bar ve menü birlikte gelir: ikisi de aynı süre ve eğriyle, menü barın üst kenarından çıkar (kayma: edge) */
 #tv.serit.acik :is(.htv-main,.htv-end){transition-duration:.52s}
-body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);clip-path:inset(-50vh 0 0 0);transition:visibility 0s .36s}body.tvserit #tvs.on{transition:none}body.tvserit #tvs .dim{top:-50vh;background:rgba(16,24,30,.3);transition:opacity .36s cubic-bezier(.22,1,.36,1)}body.tvserit #tvs.on .dim{transition-duration:.52s}
+body.tvserit #tvs{color:var(--pi);bottom:var(--sb,0px);overflow:clip;transition:visibility 0s .36s}body.tvserit #tvs.on{transition:none}body.tvserit #tvs .dim{top:-50vh;background:rgba(20,21,22,.3);transition:opacity .36s cubic-bezier(.22,1,.36,1)}body.tvserit #tvs.on .dim{transition-duration:.52s}
 body.tvserit #tvs .pan{top:auto;left:0;width:auto;max-height:100%;background:var(--panb);border-bottom:1px solid var(--pl);padding:calc(2*var(--u)) calc(2.6*var(--u)) calc(1.6*var(--u));transform:translateY(101%);transition:transform .36s cubic-bezier(.22,1,.36,1);will-change:transform}body.tvserit #tvs.on .pan{transform:none;transition-duration:.52s}
 /* Menü açılınca arkadaki görüntü de panelle birlikte biraz yukarı itilir */
 #tv.serit :is(.htv-ph,.htv-tv){translate:0 0;transition-property:scale,width,height,top,left,translate}#tv.serit .htv-ph{transition:translate .52s cubic-bezier(.22,1,.36,1);bottom:calc(-3*var(--u))}#tv.serit .htv-tv{transition-duration:.26s,.42s,.42s,.42s,.42s,.52s;transition-timing-function:cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),cubic-bezier(.22,1,.36,1)}body.tvmen #tv.serit:not(.cek,.tam) :is(.htv-ph,.htv-tv){translate:0 calc(-3*var(--u))}
@@ -150,8 +150,8 @@ body.tvserit #toast{position:fixed;left:0;right:0;top:auto;bottom:var(--sb,0px);
 body.tvserit #toast:not(.dev){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:center}body.tvserit #toast:not(.dev) .nt{font-size:18px;font-weight:500;margin:0}body.tvserit #toast:not(.dev) .nt svg{width:28px;height:28px}body.tvserit #toast:not(.dev) .nb{margin:0;grid-column:1}body.tvserit #toast:not(.dev) #tActs{grid-column:2;grid-row:1/3;margin:0}body.tvserit #tActs .sbtn{font-size:16px;padding:10px 20px}
 body.tvmen #toast,body.tvserit #osd.open~#toast{clip-path:inset(100% 0 0 0)!important}
 /* Sorular, şifreler ve hatalar: ortada kutu açılmaz, şerit yukarı doğru genişler (uygulamadayken ekranın altından gelir) */
-body.tvserit{--pan:#1B2125;--panb:rgb(27 33 37/.9);--pi:#EDF1F3;--ps:#323B41;--pl:#30393F;--p2:#A9B4BA;--p3:#4C575E}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
-body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(16,24,30,.3);transition:opacity .2s,visibility 0s .2s,bottom .4s cubic-bezier(.16,1,.3,1)}body.tvserit #modal.show{transition:opacity .2s,bottom .4s cubic-bezier(.16,1,.3,1)}
+body.tvserit{--pan:color-mix(in srgb,var(--btn) 4%,#1E1F20);--panb:color-mix(in srgb,var(--pan) 90%,transparent);--pi:#EFF0F1;--ps:color-mix(in srgb,var(--btn) 7%,#3A3C3E);--pl:color-mix(in srgb,var(--btn) 5%,#37393B);--p2:#B0B3B6;--p3:color-mix(in srgb,var(--btn) 10%,#54575A)}body.tvserit[data-theme=acik]{--pan:#F7F9FA;--pi:#1B2226;--ps:#DCE3E7;--pl:#DDE3E6;--p2:#56626A;--p3:#B9C3C9}
+body.tvserit #modal{bottom:var(--sb,0px);padding:0;overflow:hidden;place-items:end stretch;background:rgba(20,21,22,.3);transition:opacity .2s,visibility 0s .2s,bottom .4s cubic-bezier(.16,1,.3,1)}body.tvserit #modal.show{transition:opacity .2s,bottom .4s cubic-bezier(.16,1,.3,1)}
 body.tvserit.osk #modal{bottom:max(var(--sb,0px),var(--oskh,0px))}
 body.tvserit #modal .mbox{width:100%;max-width:none;max-height:100%;overflow:auto;box-sizing:border-box;background:var(--panb);border-radius:0;box-shadow:none;border-bottom:1px solid var(--pl);padding:26px max(32px,calc(50% - 380px)) 22px;gap:12px;transform:translateY(100%);transition:transform .28s cubic-bezier(.16,1,.3,1)}body.tvserit #modal.show .mbox{transform:none;transition-duration:.42s}
 body.tvserit #modal .mbox b{font-size:20px}body.tvserit #modal .mbox p{font-size:16px}body.tvserit #modal .mbox .tin{font-size:17px;padding-top:11px;padding-bottom:11px}body.tvserit #modal .mbox .row .sbtn{font-size:16px;padding:10px 20px}
@@ -161,6 +161,10 @@ body.tvserit[data-theme=acik] #tvc{background:#F1F3F5}
 /* Açık mod: uygulamalar da ana ekranın barı gibi temiz beyaz-gri; vurgu rengi yalnızca seçili ve basılacak yerlerde. Tarayıcı kendi renklerinde kalır */
 body.tvos[data-theme=acik] :is(.win:not(.wbrowser),#modal,.hint,#osd,#toast,.pop,#ctx,#picker,#osk){--ink:#1B2226;--ink-2:#56626A;--ink-l:#1B2226;--ink2-l:#56626A;--panel:#EDF1F3;--panel-2:#DFE5E8;--panel-3:#F4F6F7;--sep:#D2DADE;--w-fg:#1B2226;--w-bg:#F1F4F5;--w-card:#fff;--w-line:#DCE2E5;--w-field:#E8EDEF;--w-bar:#F7F9FA;--w-side:#E6EBED;--w-ic:#3C474D;--soft:rgba(27,34,38,.07);--soft-h:rgba(27,34,38,.12)}
 body.tvos[data-theme=acik] :is(.win:not(.wbrowser),#modal,#toast){color:var(--ink)}
+/* Yarı saydam yüzeylerden sızan duvar kâğıdının rengi soldurulur: turkuaz bir manzarada bar yeşil görünmesin */
+#tv.serit .htv-main,#tv.serit .htv-end,body.tvserit :is(#tvn,#tvs .pan,#toast.open,#osd.open,#modal .mbox,.hint.show){backdrop-filter:saturate(.25)}
+/* Koyu mod: mor çalan eski griler yerine nötr gri, vurgu renginden çok az pay */
+body.tvos[data-theme=koyu]:not(.hc) :is(.win:not(.wbrowser):not(.gizli),#modal,.hint,#osd,#toast,.pop,#ctx,#picker,#osk){--ink:#EFF0F1;--ink-2:#B0B3B6;--panel:color-mix(in srgb,var(--btn) 4%,#232425);--panel-2:color-mix(in srgb,var(--btn) 7%,#38393B);--panel-3:color-mix(in srgb,var(--btn) 5%,#2B2C2E);--sep:#55585B;--w-fg:#EFF0F1;--w-bg:color-mix(in srgb,var(--btn) 4%,#202122);--w-side:color-mix(in srgb,var(--btn) 6%,#282A2B);--w-card:color-mix(in srgb,var(--btn) 5%,#2C2D2F);--w-line:color-mix(in srgb,var(--btn) 7%,#3E4042);--w-field:color-mix(in srgb,var(--btn) 6%,#353739);--w-bar:color-mix(in srgb,var(--btn) 5%,#272829);--w-ic:#DADCDE}
 @media (orientation:portrait){#tv.serit .htv-main{top:auto}#tv.serit .htv-tv{top:calc(8*var(--u));height:calc((100vw - 2*var(--g))*9/16)}}
 body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
 `;
@@ -203,7 +207,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     };
     const appBg = () => !lv() && !BG[st.tvBg];
     let bgNow = BG.dalga, bgK = '', bgT = 0, bgL = 0;
-    const bgOf = () => (lv() ? ['#C9DBE6', st.theme === 'koyu' ? '#1B2125' : '#F7F9FA', '#F7F9FA'] : appBg() ? bgNow : BG[st.tvBg]);
+    const bgOf = () => (lv() ? ['#C9DBE6', st.theme === 'koyu' ? '#1E1F20' : '#F7F9FA', '#F7F9FA'] : appBg() ? bgNow : BG[st.tvBg]);
     function bgVars(b) { document.body.style.setProperty('--b0', b[0]); document.body.style.setProperty('--b1', b[2]); }
     function bgDraw(first) {
       const b = bgOf(), ap = appBg(); bgVars(b); bgK = ''; if (lv()) return;
