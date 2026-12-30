@@ -386,17 +386,17 @@ function renderSettings(el){
         <div class="row crow"><span>Duvar kağıdı</span></div><div class="tvdk">${[...Array(TV.walls)].map((_,i)=>`<button class="${on(TV.wallNow()===i+1)}" data-tvph="${i+1}" aria-label="${trUI('Duvar kağıdı')} ${i+1}"><img src="assets/duvar/k${i+1}.webp" alt=""></button>`).join('')}</div>`)(TV.chans())}</div>`:''}
       ${TV&&TV.bgs&&st.tvHome==='menu'?`<div class="csec"><b>Arka plan</b><div class="tvbgs">${TV.bgs.map(([k,n])=>`<button class="${on(TV.bgNow()===k)}" data-tvbg="${k}">${TV.bgArt(k)}<span>${n}</span></button>`).join('')}</div></div>`:''}
       <div class="csec"><b>Vurgu rengi</b><div class="cgrid">${Object.entries(ACC).map(([k,[n,c]])=>`<button class="sw2 dot ${on(st.accent===k)}" data-acc="${k}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`},
-    upd:()=>{const u=st.hazir&&suAd(st.hazir.v)!==suAd(st.version)&&!['downloading','rolling'].includes((st.upd||{}).state)?{state:'ready',latest:st.hazir.v}:st.upd&&st.upd.state&&!(st.pendingVersion&&st.upd.state==='none')?st.upd:st.pendingVersion?{state:'ready',latest:st.pendingVersion}:{},v=st.version||'0.1';
+    upd:()=>{const u=st.hazir&&!ayniSr(st.hazir.v,st.version)&&!['downloading','rolling'].includes((st.upd||{}).state)?{state:'ready',latest:st.hazir.v}:st.upd&&st.upd.state&&!(st.pendingVersion&&st.upd.state==='none')?st.upd:st.pendingVersion?{state:'ready',latest:st.pendingVersion}:{},v=st.version||'0.1';
       if(!H)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Tarayıcı önizlemesinde güncelleme yok</small></span></div>`;
       if(st.live)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Canlı USB'de güncellemeler kalıcı olmaz. Önce Diske Kur ile kur.</small></span></div>`;
-      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:u.kucuk?'Küçük bir düzeltme var, arkadan kurulacak':u.geri?'Geri aldığın küçük düzeltme yeniden kurulabilir':`Yeni sürüm var: ${suAd(u.latest)}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:st.hazir?(suAd(u.latest)===suAd(v)?'Küçük düzeltme indi. Açık uygulama yokken ekran kilitlenince ya da bilgisayar yeniden açılınca kurulur.':`${suAd(u.latest)} hazır. Yeniden başlatınca kurulur.`):`${suAd(u.latest)} kuruldu. Uygulamak için arayüzü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
+      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:u.kucuk?'Küçük bir düzeltme var, arkadan kurulacak':u.geri?'Geri aldığın küçük düzeltme yeniden kurulabilir':`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:st.hazir?(ayniSr(u.latest,v)?'Küçük düzeltme indi. Açık uygulama yokken ekran kilitlenince ya da bilgisayar yeniden açılınca kurulur.':`${u.latest} hazır. Yeniden başlatınca kurulur.`):`${u.latest} kuruldu. Uygulamak için arayüzü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
       if(st.admin===false)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Güncellemeleri yönetici hesabı kurar.</small></span></div>`;
       if(DEVM)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()} Developer</span><small>Güncellemeler normal Hama OS'ta kurulur. Yeniden başlatıp açılış menüsünden Hama OS'u seç.</small></span></div>`;
-      const btn=u.kucuk||u.state==='ready'&&st.hazir&&suAd(u.latest)===suAd(v)?'':u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
+      const btn=u.kucuk||u.state==='ready'&&st.hazir&&ayniSr(u.latest,v)?'':u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
       const busy=['downloading','rolling','checking'].includes(u.state);
-      const back=['downloading','rolling','ready'].includes(u.state)?'':st.prevVersion?`<div class="set"><span>Önceki sürüm<small>${suAd(st.prevVersion)===suAd(v)?'Son küçük düzeltmeden önceki hâli':`Son güncellemeden önceki sürüm: ${esc(suAd(st.prevVersion))}`}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`
+      const back=['downloading','rolling','ready'].includes(u.state)?'':st.prevVersion?`<div class="set"><span>Önceki sürüm<small>${ayniSr(st.prevVersion,v)?'Son küçük düzeltmeden önceki hâli':`Son güncellemeden önceki sürüm: ${esc(st.prevVersion)}`}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`
         :`<div class="set"><span>Önceki sürüm<small>Yedek yok. Bir sonraki güncellemede şu anki sürüm yedeklenir, buradan ona geri dönebilirsin.</small></span><button class="sbtn ghost" disabled>Geri dön</button></div>`;
-      return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small><span class="notr">${suAd(v)}</span> · <span>${esc(line)}</span></small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Güncelleme kanalı<small>${st.channel==='test'?'Yeni özellikler kararlı sürümden önce gelir. Arada hata çıkabilir.':'Sadece denenmiş, kararlı sürümler gelir.'}</small></span><span class="seg">${[['stable','Kararlı'],['test','Test']].map(([k,n])=>`<button class="${(st.channel||'stable')===k?'on':''}" data-chan="${k}"${busy?' disabled':''}>${n}</button>`).join('')}</span></div>${back}${relUpHtml()}`},
+      return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>${esc(line)}</small></span>${btn}</div>${u.state==='downloading'?`<div class="ibar"><i style="width:${u.percent||0}%"></i></div>`:''}<div class="set"><span>Güncelleme kanalı<small>${st.channel==='test'?'Yeni özellikler kararlı sürümden önce gelir. Arada hata çıkabilir.':'Sadece denenmiş, kararlı sürümler gelir.'}</small></span><span class="seg">${[['stable','Kararlı'],['test','Test']].map(([k,n])=>`<button class="${(st.channel||'stable')===k?'on':''}" data-chan="${k}"${busy?' disabled':''}>${n}</button>`).join('')}</span></div>${back}${relUpHtml()}`},
     stor:storHtml,
     pwr:()=>`<div class="mh">Pil ve güç</div>
       ${st.bat!=null?`<div class="set"><span>Pil<small><span>${st.charging?'Şarj oluyor':'Pilde çalışıyor'}</span>${st.chargeLimit&&st.chargeLimit<100&&st.charging&&st.bat>=st.chargeLimit-1?'<span class="notr"> · </span><span>Sınıra ulaşıldı, şarj durdu</span>':''}</small></span><b class="notr" style="font-weight:500">%${Math.round(st.bat)}</b></div>`:''}
@@ -410,7 +410,7 @@ function renderSettings(el){
       <div class="sth">Hareket</div>
       <div class="set"><span>Animasyonları azalt</span><button class="sw" data-noanim aria-pressed="${st.anim===false}" aria-label="Aç/kapat"></button></div>`,
     time:()=>tmHTML(),
-    about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small><span class="notr">${osAd()} · ${suAd(st.version)}${DEVM?' · Developer':''}</span>${st.live?' (canlı USB)':''}</small></span></div><div class="set"><span>Arayüz<small><span class="notr">Orbit · </span>${H?`<span class="notr">Electron · Wayland (${esc(st.comp||'cage')})</span>`:'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small class="notr">${resText()}</small></span></div>
+    about:()=>`<div class="mh">Hakkında</div><div class="set"><span>Sistem<small><span class="notr">${osAd()}${DEVM?' · Developer':''}</span>${st.live?' (canlı USB)':''}</small></span></div><div class="set"><span>Arayüz<small><span class="notr">Orbit · </span>${H?`<span class="notr">Electron · Wayland (${esc(st.comp||'cage')})</span>`:'Tarayıcı önizlemesi · sistem bağlantısı yok'}</small></span></div><div class="set"><span>Ekran<small class="notr">${resText()}</small></span></div>
       ${H?`<div class="sth">Yedekleme</div><div class="set"><span>Ayarları yedekle</span><button class="sbtn ghost" data-bkp="save">Yedekle</button></div>
       <div class="set"><span>Yedekten geri yükle</span><button class="sbtn ghost" data-bkp="load">Geri yükle</button></div>`:''}
       <div class="set"><span>Sistem raporu<small>Bir şey çalışmıyorsa raporu oluştur; ekranın fotoğrafını ya da ~/hama-rapor.txt dosyasını gönder</small></span><button class="sbtn ghost" id="sReport">Oluştur</button></div>`};
@@ -1750,11 +1750,11 @@ sudo update-grub</pre>`}
 /* ---------- Güncellemeler ---------- */
 async function updCheck(manual){
   if(!H||DEVM||st.live||st.admin===false)return;st.upd={state:'checking'};syncSettings();
-  const r=await H.updateCheck().catch(e=>({error:String(e)}));if(r.latest)st.suSon=r.latest;
+  const r=await H.updateCheck().catch(e=>({error:String(e)}));
   st.upd=r.error?{state:'error',msg:r.error}:r.available?{state:'available',latest:r.latest,kucuk:!!r.kucuk&&r.latest!==st.skipVersion,geri:!!r.kucuk&&r.latest===st.skipVersion}:r.pending?{state:'ready',latest:r.pending}:{state:'none',latest:r.latest};
   syncSettings();if(openPop==='quick')renderQuick();
   if(st.upd.state==='available'&&st.upd.kucuk&&H.sessizBaslat)H.sessizBaslat().catch(()=>{});
-  else if(st.upd.state==='available'&&!manual&&r.latest!==st.skipVersion)notify('settings','Hama OS',`Güncelleme var: ${suAd(r.latest)}`,{acts:[['Sonra'],['Ayrıntılar',openUpdSec],['Şimdi güncelle',()=>{openUpdSec();if(st.upd&&st.upd.state==='available')updApply()}]]});
+  else if(st.upd.state==='available'&&!manual&&r.latest!==st.skipVersion)notify('settings','Hama OS',`Güncelleme var: ${r.latest}`,{acts:[['Sonra'],['Ayrıntılar',openUpdSec],['Şimdi güncelle',()=>{openUpdSec();if(st.upd&&st.upd.state==='available')updApply()}]]});
 }
 async function updApply(){
   st.upd={...st.upd,state:'downloading',percent:0,step:'Başlıyor...'};syncSettings();
@@ -1792,7 +1792,7 @@ async function relUp(){
   const [t,m]=E[r&&r.error]||['Başlatılamadı','Yükseltme başlatılamadı. Tekrar dene.'];errBox(t,m)}
 if(H&&H.relUpStatus)setTimeout(relPoll,4000);
 async function updRollback(){const p=st.prevVersion;if(!p||!H.rollback)return;
-  if(!await confirmBox('Önceki sürüme dönülsün mü?',`${suAd(p)===suAd(st.version)?'Son küçük düzeltme geri alınacak':`${suAd(p)} sürümüne dönülecek`} ve arayüz yeniden başlayacak. Dosyaların ve ayarların korunur.`,'Önceki sürüme dön'))return;
+  if(!await confirmBox('Önceki sürüme dönülsün mü?',`${ayniSr(p,st.version)?'Son küçük düzeltme geri alınacak':`${p} sürümüne dönülecek`} ve arayüz yeniden başlayacak. Dosyaların ve ayarların korunur.`,'Önceki sürüme dön'))return;
   if(!await askAuth('Önceki sürüme dönmek için şifreni yaz.',{admin:true}))return;
   st.upd={state:'rolling'};syncSettings();
   const rb=await H.rollback().catch(()=>null);
@@ -1932,11 +1932,9 @@ function applyLang(){$('#quick')._h=null;document.documentElement.lang=LANG();tr
   LANGHOOK.forEach(e=>{if(!e.isConnected)return LANGHOOK.delete(e);try{e._redraw()}catch{}});if(tvOn())TV.relang();
   tick&&tick();renderLauncher&&renderLauncher();if(openPop==='quick')renderQuick();syncSettings()}
 
-// Sürüm adı: numara ekranda görünmez. 3.N.k = Alfa, Service Update N; daha eskiler kendi numarasıyla.
-// Test kanalında (ya da kararlıya geçilmiş ama kurulu olan kararlıda henüz yoksa) "Service Update N Test"
-const suYeni=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<4;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
-const suAd=v=>{const m=/^3\.(\d+)(\.|$)/.exec(v||'');return m?`Service Update ${m[1]}${st.channel==='test'||st.suSon&&suYeni(v,st.suSon)?' Test':''}`:v||''};
-const osAd=()=>/^3\./.test(st.version||'')?'Hama OS Alfa':`Hama OS ${st.version||''}`.trim();
+// Sürüm 3.N.k: aynı 3.N içindeki küçük düzeltmeler arkadan kurulur, N artınca kullanıcı onaylar
+const ayniSr=(a,b)=>{const q=v=>(v||'').split('.').slice(0,2).join('.');return /^3\./.test(a||'')&&q(a)===q(b)};
+const osAd=()=>`Hama OS ${st.version||''}`.trim();
 const initial=()=>(st.name.trim()[0]||'H').toLocaleUpperCase('tr');
 const avStyle=()=>`background:${st.color};color:${st.color==='#C8D1D9'?'#4F3869':'#fff'}`;
 const netText=()=>st.eth&&st.eth.connected&&!st.ssid&&!st.air?(st.online?'Kablolu bağlantı':'Kablolu bağlı (internet yok)'):st.air?'Uçak modu açık':!st.cap.wifi?(st.online?'Kablolu bağlantı':'Wi-Fi kartı bulunamadı, internet yok'):!st.wifi?'Wi-Fi kapalı':st.ssid?`${esc(st.ssid)} ağına bağlı${st.online?'':' (internet yok)'}`:H?(st.online?'İnternete bağlı':'Bağlı değil, internet yok'):'Ev_5G ağına bağlı';
@@ -2614,7 +2612,7 @@ const tg=(k,ic,n)=>NA[k]?`<button class="tg na" disabled title="${k==='wifi'?'Wi
     <button class="sq" data-act="settings" aria-label="Ayarlar" title="Ayarlar">${I.settings}</button>
     <button class="sq" data-act="power" aria-label="Kapat" title="Kapat">${I.power}</button></span></div>
   <div class="qtog">${tg('wifi','wifi','Wi-Fi')}${tg('bt','bt','Bluetooth')}${tg('dnd','dnd','Rahatsız etme')}${tg('night','moon','Gece ışığı')}${tg('air','plane','Uçak modu')}${tg('tablet','tablet','Tablet modu')}<button class="tg ${fcOn()?'act':''}" data-t="focus" aria-pressed="${fcOn()}"><span class="tgi">${I.focus}</span>${fcOn()?`<span class="notr">${tmDur((tmD.focus.until-Date.now())/1000+59)}</span>`:'Odak modu'}</button>${pmTile()}</div>
-  <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'&&!st.upd.kucuk?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${suAd(st.upd.latest)}</button>`:''}
+  <div class="qnet ${st.online?'':'off'}">${netText()}</div>${st.upd&&st.upd.state==='available'&&!st.upd.kucuk?`<button class="qupd" data-act="upd">${I.update}Güncelleme var: ${st.upd.latest}</button>`:''}
   ${muCard('q')}<div class="qsl ${st.cap.audio?'':'na'}" title="${st.cap.audio?'':'Ses aygıtı bulunamadı'}"><button data-act="mute" aria-label="Sesi kapat">${I.vol(st.vol)}</button><input type="range" id="qVol" min="0" max="100" value="${st.vol}" style="--v:${st.vol}%" aria-label="Ses"></div>${micRow()}
   <div class="qsl ${st.cap.bri?'':'na'}" title="${st.cap.bri?'':'Bu ekranda parlaklık ayarlanamıyor'}"><span>${I.sun}</span><input type="range" id="qBri" min="10" max="100" value="${st.bri}" style="--v:${(st.bri-10)/.9}%" aria-label="Parlaklık"></div>${st.cap.kbd?`<div class="qsl" title="Klavye ışığı"><span>${I.kbdlight}</span><input type="range" id="qKbd" min="0" max="100" value="${st.kbd||0}" style="--v:${st.kbd||0}%" aria-label="Klavye ışığı"></div>`:''}`;
   // Değişiklik yoksa yeniden çizme: her yoklamada baştan çizmek fare üstündeyken titremeye yol açıyordu

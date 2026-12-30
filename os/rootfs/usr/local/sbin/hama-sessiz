@@ -1,7 +1,7 @@
 #!/bin/bash
 # Küçük güncellemeleri arkadan indirir (root, hama-sessiz.timer; Ayarlar > Güncellemeler > Denetle de başlatır).
-# Sürüm numarası ekranda görünmez: 3.N.k = Hama OS Alfa, Service Update N, k. küçük düzeltme.
-# Aynı Service Update içindeki düzeltmeler sessizce hazırlanır; yeni Service Update'i kullanıcı onaylar (hama-update.service).
+# Sürüm numarası 3.N.k: N yeni sürüm, k küçük düzeltme.
+# Aynı 3.N içindeki düzeltmeler sessizce hazırlanır; yeni sürümü kullanıcı onaylar (hama-update.service).
 set -uo pipefail
 export LC_ALL=C
 HAMA=${HAMA_DIR:-/opt/hama}

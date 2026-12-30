@@ -142,12 +142,12 @@ Açılış menüsü (GRUB) sistem dili ne olursa olsun İngilizcedir. Bilgisayar
 
 ## Güncellemeler
 
-Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERSION` dosyasına bakar; yeni Service Update varsa bildirim çıkar.
+Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERSION` dosyasına bakar; yeni sürüm varsa bildirim çıkar.
 
-Sürüm adı **Hama OS Alfa, Service Update N**. `VERSION` dosyasındaki `3.N.k` numarası ekranda görünmez: `N` Service Update, `k` küçük düzeltme. Test kanalında ad "Service Update N Test" olur.
+Sürüm numarası `3.N.k`: `N` yeni sürüm, `k` küçük düzeltme.
 
 - **Küçük düzeltme** (`k` artar): `hama-sessiz.timer` arkadan indirir, `/opt/hama/hazir` klasöründe hazırlar. Yalnızca arayüz değiştiyse ekran kilitli ve açık uygulama yokken yerine konur, oturum kapanmaz. Sistem dosyası ya da motor değiştiyse bir sonraki açılışta (`hama-hazir`).
-- **Service Update** (`N` artar): kullanıcı onaylar, yeniden başlatınca kurulur.
+- **Yeni sürüm** (`N` artar): kullanıcı onaylar, yeniden başlatınca kurulur.
 - Yeni arayüz açılmazsa önceki sürüm kendiliğinden geri gelir ve o düzeltme bir daha kendiliğinden kurulmaz.
 
 

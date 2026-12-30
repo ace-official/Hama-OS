@@ -1,8 +1,8 @@
 #!/bin/bash
 # Hama OS güncelleyici (root). Ayarlar > Güncellemeler > "Güncelle" başlatır.
 # HAMA_RECOVERY=1 (hama-recovery-run): kanal ne olursa olsun son kararlı sürümü kurar, kurulu sürüm daha yeni olsa da.
-# --sessiz (hama-sessiz): yalnızca aynı Service Update'in küçük düzeltmesini hazırlar, ekranda bir şey göstermez.
-# Alfa'dan (3.x) beri arayüz ve motor yerine doğrudan konmaz, /opt/hama/hazir'da bekler; hama-hazir yerine koyar.
+# --sessiz (hama-sessiz): yalnızca aynı sürümün (3.N) küçük düzeltmesini hazırlar, ekranda bir şey göstermez.
+# 3.x'ten beri arayüz ve motor yerine doğrudan konmaz, /opt/hama/hazir'da bekler; hama-hazir yerine koyar.
 # Kaynak: /etc/hama/update.conf (REPO, BRANCH, TOKEN). Durum: /run/hama-update/status.json
 set -uo pipefail
 # Türkçe dil ayarında [A-Z] büyük I harfini kapsamaz; betik dilden bağımsız çalışsın
@@ -45,12 +45,12 @@ echo "kanal: ${CHANNEL:-stable} ($BRANCH)"
 [ -z "$REC" ] && grep -qw boot=casper /proc/cmdline && fail "Canlı USB'de güncelleme yapılamaz"
 CUR=$(cat "$HAMA/VERSION" 2>/dev/null || echo 0)
 Z=$HAMA/hazir
-# Hazırlayarak kurma: Alfa'dan güncellenirken ve oturumu hama-login açıyorsa (hazır olanı o yerine koyar)
+# Hazırlayarak kurma: 3.x'ten güncellenirken ve oturumu hama-login açıyorsa (hazır olanı o yerine koyar)
 ASAMA=0
 [ -z "$REC" ] && [[ $CUR =~ ^3\.[0-9]+\.[0-9]+$ ]] && [ -x /usr/local/sbin/hama-hazir ] && grep -qs hama-login /etc/systemd/system/getty@tty1.service.d/hama-autologin.conf && ASAMA=1
 # Hazır bekleyen varsa karşılaştırma onunla yapılır
 VAR=$CUR; [ $ASAMA = 1 ] && [ -f "$Z/tamam" ] && VAR=$(tr -cd '0-9.' < "$Z/VERSION")
-# Aynı Service Update (3.N) içinde mi ve kullanıcının geri döndüğü sürüm değil mi
+# Aynı sürüm (3.N) içinde mi ve kullanıcının geri döndüğü sürüm değil mi
 kucuk() { [[ $1 =~ ^3\.[0-9]+\.[0-9]+$ ]] && [ "${1%.*}" = "${CUR%.*}" ] && [ "$1" != "$(cat "$HAMA/state/skip" 2>/dev/null)" ] && dpkg --compare-versions "$1" gt "$VAR"; }
 if [ $SESSIZ = 1 ]; then
   [ $ASAMA = 1 ] || exit 0

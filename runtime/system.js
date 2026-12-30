@@ -537,7 +537,7 @@ const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0
 async function updateCheck() {
   if (isLive()) return { available: false, live: true };
   const c = updateConf();
-  // Sürüm numarası 3.N.k: N. Service Update, k. küçük düzeltme. Aynı N içindeki düzeltmeler arkadan kurulur (hama-sessiz)
+  // Sürüm numarası 3.N.k: N yeni sürüm, k küçük düzeltme. Aynı N içindeki düzeltmeler arkadan kurulur (hama-sessiz)
   const got = (latest) => {
     const h = hazir(), cur = version(), [a, b, x, y] = [...verParts(latest), 0, 0].slice(0, 2).concat(verParts(cur).slice(0, 2));
     if (h && !newer(latest, h.v)) return { available: false, pending: h.v, latest, current: cur };

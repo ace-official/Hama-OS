@@ -93,8 +93,7 @@ def main():
         print(HELP)
     elif op in ('version', '--version'):
         v = open('/opt/hama/VERSION').read().strip()
-        p = v.split('.')
-        print('Hama OS %s Developer' % ('Alfa, Service Update %s' % p[1] if p[0] == '3' and len(p) > 1 else v))
+        print('Hama OS %s Developer' % v)
     elif op in ('install', 'remove', 'open'):
         if not arg:
             die('Usage: hama %s "app"' % op, 2)
