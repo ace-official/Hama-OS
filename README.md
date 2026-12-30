@@ -153,6 +153,7 @@ Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERS
 Sürüm numarası `3.N.k`: `N` yeni sürüm, `k` küçük düzeltme.
 
 - **Küçük düzeltme** (`k` artar): `hama-sessiz.timer` arkadan indirir, `/opt/hama/hazir` klasöründe hazırlar. Yalnızca arayüz değiştiyse ekran kilitli ve açık uygulama yokken yerine konur, oturum kapanmaz. Sistem dosyası ya da motor değiştiyse bir sonraki açılışta (`hama-hazir`).
+  Gelince "Küçük güncelleme var, arka planda kurulacak.", kurulunca "Güncelleme Kuruldu" mesajı çıkar.
 - **Yeni sürüm** (`N` artar): kullanıcı onaylar, yeniden başlatınca kurulur.
 - Yeni arayüz açılmazsa önceki sürüm kendiliğinden geri gelir ve o düzeltme bir daha kendiliğinden kurulmaz.
 

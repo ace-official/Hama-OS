@@ -389,7 +389,7 @@ function renderSettings(el){
     upd:()=>{const u=st.hazir&&!ayniSr(st.hazir.v,st.version)&&!['downloading','rolling'].includes((st.upd||{}).state)?{state:'ready',latest:st.hazir.v}:st.upd&&st.upd.state&&!(st.pendingVersion&&st.upd.state==='none')?st.upd:st.pendingVersion?{state:'ready',latest:st.pendingVersion}:{},v=st.version||'0.1';
       if(!H)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Tarayıcı önizlemesinde güncelleme yok</small></span></div>`;
       if(st.live)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Canlı USB'de güncellemeler kalıcı olmaz. Önce Diske Kur ile kur.</small></span></div>`;
-      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:u.kucuk?'Küçük bir düzeltme var, arkadan kurulacak':u.geri?'Geri aldığın küçük düzeltme yeniden kurulabilir':`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:st.hazir?(ayniSr(u.latest,v)?'Küçük düzeltme indi. Açık uygulama yokken ekran kilitlenince ya da bilgisayar yeniden açılınca kurulur.':`${u.latest} hazır. Yeniden başlatınca kurulur.`):`${u.latest} kuruldu. Uygulamak için arayüzü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
+      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:u.kucuk?'Küçük güncelleme var, arka planda kurulacak.':u.geri?'Geri aldığın küçük düzeltme yeniden kurulabilir':`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:st.hazir?(ayniSr(u.latest,v)?'Küçük güncelleme indi. Açık uygulama yokken ekran kilitlenince ya da bilgisayar yeniden açılınca kurulur.':`${u.latest} hazır. Yeniden başlatınca kurulur.`):`${u.latest} kuruldu. Uygulamak için arayüzü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
       if(st.admin===false)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Güncellemeleri yönetici hesabı kurar.</small></span></div>`;
       if(DEVM)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()} Developer</span><small>Güncellemeler normal Hama OS'ta kurulur. Yeniden başlatıp açılış menüsünden Hama OS'u seç.</small></span></div>`;
       const btn=u.kucuk||u.state==='ready'&&st.hazir&&ayniSr(u.latest,v)?'':u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
@@ -2005,7 +2005,14 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
   const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
 async function pull(){if(!H)return;pullAt=Date.now();try{const s=await H.status(openPop==='quick'||!!(wins.settings&&wins.settings.querySelector('.side [data-s=net].on')));['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','pendingVersion','comp','prevVersion','base','skipVersion','hazir','kuruldu','live','setup','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel','hwvideo'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
-  setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();tazeBak();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
+  setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();tazeBak();gunBak();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
+// Arkadan gelen küçük güncelleme iki kısa mesajla haber verilir: gelince ve kurulunca. Her sürüm için birer kez.
+// Kilit ekranındayken ya da başka bir mesaj açıkken bekler; seçenek yoktur, kendiliğinden kapanır
+function gunBak(){if(WM||DEVM||st.live||st.setup||!st.version||performance.now()<4000||locked()||['#toast.open','#modal.show','#welcome.show','#osd.open'].some(q=>$(q)))return;
+  const v=st.version,u=st.upd||{},p=st.prevVersion,no=x=>+(x||'').split('.')[2]||0;
+  const soyle=(k,s,m)=>{try{if(localStorage.getItem(k)===s)return false;localStorage.setItem(k,s)}catch{return false}notify('settings','Hama OS',trUI(m),{auto:8000,acts:[],tek:1});return true};
+  if(p&&ayniSr(p,v)&&no(v)>no(p)&&soyle('hama:gunKuruldu',v,'Güncelleme Kuruldu'))return;
+  const y=st.hazir?st.hazir.v:u.kucuk?u.latest:'';if(y&&ayniSr(y,v)&&no(y)>no(v))soyle('hama:gunVar',y,'Küçük güncelleme var, arka planda kurulacak.')}
 // Arkadan inen küçük düzeltme, kimse kullanmazken yerine konur: ekran kilitli, açık uygulama yok, son 45 saniyede tuşa basılmadı.
 // Sayfa yenilenir ve yine kilit ekranıyla açılır; oturum kapanmaz. Olmazsa main.js önceki sürümü geri getirir
 let tazeOn=false,sonTus=Date.now();for(const n of ['keydown','pointerdown','wheel'])window.addEventListener(n,()=>{sonTus=Date.now()},{capture:true,passive:true});
@@ -2708,7 +2715,8 @@ function notify(app,from,text,o={}){
   const t=$('#toast');t.classList.toggle('dev',!!o.dev);t.classList.toggle('noart',!!o.dev&&!o.art);t.querySelector('.nart').innerHTML=o.art||'';
   // Resimli kart (aygıt bağlandı): başlık aygıtın adı, altında kısa yazı
   if(o.dev){t.querySelector('.nt').textContent=from;t.querySelector('.nb').innerHTML=o.html||esc(text)}
-  else{t.querySelector('.nt').innerHTML=appIc(app)+esc(trUI(APPS[app].n));t.querySelector('.nb').textContent=`${from}: ${text}`}t.dataset.app=app;
+  // tek: yalnızca mesajın kendisi yazar, büyük
+  else{t.querySelector('.nt').innerHTML=appIc(app)+esc(o.tek?text:trUI(APPS[app].n));t.querySelector('.nb').textContent=o.tek?'':`${from}: ${text}`}t.dataset.app=app;
   toastActs=o.acts||[['Kapat'],['Aç',()=>openApp(app)]];
   $('#tActs').innerHTML=toastActs.map(([l],i)=>`<button class="sbtn${i===toastActs.length-1&&toastActs.length>1?'':' ghost'}" data-i="${i}">${esc(trUI(l))}</button>`).join('');
   clearTimeout(t._hide);if(o.auto)t._hide=setTimeout(()=>{if(t.classList.contains('open')){t.classList.remove('open');st.unread=true;syncBell()}},o.auto);

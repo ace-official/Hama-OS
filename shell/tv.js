@@ -907,7 +907,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     // Menü açıkken gelen kart, menü kapanınca seçilir
     function cardRing() { if (!onCard() || card.contains(tgt)) return; const B = [...card.querySelectorAll('#tActs button')].filter(okEl), b = B[B.length - 1]; if (!b) return cardOff(); const a = document.activeElement; if (a && a !== document.body) a.blur(); card._at = Date.now(); ringTo(b); }
     { let was = false; new MutationObserver(() => { const v = card.classList.contains('open'); if (!v) { was = false; return cardOff(); } if (was && card._grab) return; if (was) return; was = true;
-      if (!TV.on || S.locked() || pm || S.osk.on() || typing() || kind === 'fare' || kind === 'dok' || (S.front() && !hasRc())) return; card._grab = true; card._at = Date.now();
+      if (!TV.on || !document.querySelector('#tActs button') || S.locked() || pm || S.osk.on() || typing() || kind === 'fare' || kind === 'dok' || (S.front() && !hasRc())) return; card._grab = true; card._at = Date.now();
       setTimeout(cardRing, 40); }).observe(card, { attributes: true, attributeFilter: ['class'] }); }
     // Yazı alanı: klavye yoksa (ya da elde oyun kolu varsa) ekran klavyesi gelir
     function kbd(v) { if (typing() && !S.osk.on() && (v === true || kind === 'kol' || !hasKb())) { S.osk.show(document.activeElement); setTimeout(() => { if (S.osk.on()) ringTo(first(cands(), S.scope())); }, 300); } }
