@@ -42,6 +42,8 @@ açılış → tty1'de otomatik giriş → /etc/profile.d/hama-session.sh
 | Kanal numarası, son kanal | 0-9, 0 | |
 | Favori kanal | Listede Tamam'a basılı tut | A'ya basılı tut |
 
+Touchpad: yayında iki parmakla yukarı-aşağı kanal değiştirir, yana kaydırmak ya da imleci sol kenara dayamak menüyü açar. Kanal listesinde sağ tık favoriye ekler.
+
 ## Canlı ISO derlemek
 
 Ubuntu 24.04 ya da 26.04 üzerinde (ISO, Ubuntu 26.04 "resolute" tabanlı derlenir):
