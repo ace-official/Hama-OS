@@ -1,0 +1,24 @@
+#!/bin/bash
+# Küçük güncellemeleri arkadan indirir (root, hama-sessiz.timer; Ayarlar > Güncellemeler > Denetle de başlatır).
+# Sürüm numarası ekranda görünmez: 3.N.k = Hama OS Alfa, Service Update N, k. küçük düzeltme.
+# Aynı Service Update içindeki düzeltmeler sessizce hazırlanır; yeni Service Update'i kullanıcı onaylar (hama-update.service).
+set -uo pipefail
+export LC_ALL=C
+HAMA=${HAMA_DIR:-/opt/hama}
+[ ! -e /run/hama-dev-active ] || exit 0
+grep -qw boot=casper /proc/cmdline && exit 0
+# Eski bir sürüme dönülmüşse o sürümün güncelleyicisi sessiz çalışmayı bilmez
+CUR=$(tr -cd '0-9.' < "$HAMA/VERSION" 2>/dev/null || true)
+[[ $CUR =~ ^3\.[0-9]+\.[0-9]+$ ]] && grep -q -- --sessiz /usr/local/sbin/hama-update || exit 0
+# Kurulan son sürüm henüz sorunsuz açılmadıysa üstüne yenisi gelmez (yedekte hep çalışan bir sürüm kalsın)
+[ -e "$HAMA/state/ok-$CUR" ] || exit 0
+# Geri dönüş seçeneği açılış menüsünde yoksa eklenir (ilk küçük güncellemeden sonra yedek oluşur)
+if [ -d "$HAMA/prev/shell" ] && [ -f /boot/grub/grub.cfg ] && [ -x /etc/grub.d/42_hama_prev ] && ! grep -q hama-prev /boot/grub/grub.cfg; then timeout 120 update-grub >/dev/null 2>&1 || true; fi
+# Sayaçlı bağlantıda, pil azken ya da disk doluyken indirilmez
+nmcli -t -f GENERAL.METERED device show 2>/dev/null | grep -q ':yes' && exit 0
+for b in /sys/class/power_supply/*; do
+  [ "$(cat "$b/type" 2>/dev/null)" = Battery ] && [ "$(cat "$b/scope" 2>/dev/null)" != Device ] && [ "$(cat "$b/status" 2>/dev/null)" = Discharging ] \
+    && [ "$(cat "$b/capacity" 2>/dev/null || echo 100)" -lt 20 ] && exit 0
+done
+[ "$(df --output=avail -k "$HAMA" | tail -1)" -gt 1000000 ] || exit 0
+exec /usr/local/sbin/hama-update --sessiz

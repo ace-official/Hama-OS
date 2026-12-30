@@ -1,0 +1,6 @@
+[Unit]
+Description=Hama OS arkadan inen güncellemeyi yerine koyma
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-hazir canli

@@ -1,0 +1,39 @@
+#!/bin/bash
+# Arkadan indirilip /opt/hama/hazir'a konan güncellemeyi yerine koyar (root).
+#  acilis: oturum açılmadan önce (hama-login). Her türlü güncelleme.
+#  canli : masaüstü boştayken (hama-hazir.service). Yalnızca arayüz dosyaları değiştiyse; ardından sayfa yenilenir.
+# Yarıda kesilirse (elektrik gitti vb.) bir sonraki açılışta kaldığı yerden sürer: her adım tekrar çalışabilir.
+set -uo pipefail
+export LC_ALL=C
+HAMA=${HAMA_DIR:-/opt/hama}; Z=$HAMA/hazir; P=$HAMA/prev.yeni
+MODE=${1:-}
+case "$MODE" in acilis|canli) ;; *) exit 2 ;; esac
+[ -f "$Z/tamam" ] || exit 3
+[ ! -e /run/hama-dev-active ] || exit 3
+exec >>/var/log/hama-update.log 2>&1
+exec 8>/run/hama-update.kilit
+flock -w 3 8 || { echo "hazır güncelleme: güncelleyici çalışıyor, sonraya kaldı"; exit 4; }
+[ -f "$Z/tamam" ] || exit 3
+if [ "$MODE" = canli ] && { [ -e "$Z/acilis" ] || [ -d "$Z/runtime" ] || [ -d "$Z/electron" ]; }; then exit 5; fi
+NEW=$(tr -cd '0-9.' < "$Z/VERSION"); CUR=$(tr -cd '0-9.' < "$HAMA/VERSION" 2>/dev/null || true)
+[ -n "$NEW" ] || { rm -rf "$Z"; exit 1; }
+echo "==== $(date) hazır güncelleme ($MODE): $CUR -> $NEW"
+if [ ! -e "$Z/basladi" ]; then
+  [ -d "$Z/shell" ] || { echo "HATA: hazır klasörü eksik"; rm -rf "$Z"; exit 1; }
+  rm -rf "$P"; mkdir -p "$P" && cp -a "$HAMA/VERSION" "$P/VERSION" || { echo "HATA: yedek alınamadı"; rm -rf "$P"; exit 1; }
+  # Çalışma dosyaları değişmiyorsa yedeğe kopyası girer (geri dönüş ikisini de ister)
+  if [ ! -d "$Z/runtime" ]; then cp -a "$HAMA/runtime" "$P/runtime" || { echo "HATA: yedek alınamadı"; rm -rf "$P"; exit 1; }; fi
+  [ ! -f "$Z/system.tar" ] || cp "$Z/system.tar" "$P/system.tar" || { echo "HATA: yedek alınamadı"; rm -rf "$P"; exit 1; }
+  sync -f "$HAMA"; : > "$Z/basladi"; sync -f "$HAMA"
+fi
+koy() { # eski klasör yedeğe, yenisi yerine (aynı diskte, anında)
+  [ -d "$Z/$1" ] || return 0
+  if [ -d "$HAMA/$1" ]; then if [ -d "$P/$1" ]; then rm -rf "${HAMA:?}/$1"; else mv "$HAMA/$1" "$P/$1"; fi || return 1; fi
+  mv "$Z/$1" "$HAMA/$1"
+}
+koy shell && koy runtime && koy electron || { echo "HATA: yerine konamadı"; exit 1; }
+echo "$NEW" > "$HAMA/VERSION.yeni" && mv "$HAMA/VERSION.yeni" "$HAMA/VERSION"
+mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; rm -f "$HAMA/state/skip" "$HAMA/state/ok-$NEW"; chmod 1777 "$HAMA/state"
+if [ -d "$P/shell" ]; then rm -rf "$HAMA/prev"; mv "$P" "$HAMA/prev"; fi
+rm -rf "$Z"; sync -f "$HAMA"
+echo "==== $(date) yerine kondu: $NEW"

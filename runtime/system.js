@@ -212,7 +212,7 @@ function charge() {
 async function status() {
   const [vol, bri, w, rf, net, card, eth, sc] = await Promise.all([volume(), brightness(), wifi(), rfkill(), online(), hasWifiCard(), ethernet(), scale()]);
   const kbd = kbdDevice();
-  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
+  const o = { ...battery(), user: displayName(), version: version(), prevVersion: prevVersion(), base: baseRelease(), skipVersion: skippedVersion(), hazir: hazir(), kuruldu: kuruldu(), live: isLive(), comp: (() => { try { const c = fs.readFileSync(`/proc/${process.ppid}/comm`, 'utf8').trim(); return /^(hama-)?(cage|comp)$/.test(c) ? c : ''; } catch { return ''; } })(), admin: isAdmin(), guest: isGuest(), online: net,
     // Bulunamayan donanım arayüzde gri görünür
     cap: { wifi: card, bt: rf.bt !== null, audio: vol !== null, bri: bri !== null, kbd: !!kbd, charge: charge() !== null },
     eth, scale: sc, cursor: cursorPref(), kbd: kbd ? kbd.pct : null, sysLang: sysLang(), keyboard: keyboard(), keyboard2: keyboard2(), profile: profile(), tz: timezone(), oled: panel().oled, chargeLimit: charge(), channel: channel(), hwvideo: !fs.existsSync(path.join(CONF, 'hwvideo-off')) };
@@ -537,7 +537,12 @@ const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0
 async function updateCheck() {
   if (isLive()) return { available: false, live: true };
   const c = updateConf();
-  const got = (latest) => ({ available: newer(latest, version()), latest, current: version() });
+  // Sürüm numarası 3.N.k: N. Service Update, k. küçük düzeltme. Aynı N içindeki düzeltmeler arkadan kurulur (hama-sessiz)
+  const got = (latest) => {
+    const h = hazir(), cur = version(), [a, b, x, y] = [...verParts(latest), 0, 0].slice(0, 2).concat(verParts(cur).slice(0, 2));
+    if (h && !newer(latest, h.v)) return { available: false, pending: h.v, latest, current: cur };
+    return { available: newer(latest, cur), kucuk: a === 3 && a === x && b === y, latest, current: cur };
+  };
   const sane = (t) => /^\d+(\.\d+){1,3}$/.test(t);
   let netErr = false;
   if (!c.TOKEN) {
@@ -562,6 +567,23 @@ async function updateApply() {
   if (isLive()) return false;
   return (await run('systemctl', ['start', '--no-block', 'hama-update.service'])) !== null;
 }
+// Arkadan inip yerine konmayı bekleyen güncelleme (/opt/hama/hazir). canli: bilgisayar kapanmadan, boştayken de yerine konabilir
+function hazir() {
+  const z = path.join(HAMA_DIR, 'hazir'), var_ = (f) => fs.existsSync(path.join(z, f));
+  if (!var_('tamam')) return null;
+  try { return { v: fs.readFileSync(path.join(z, 'VERSION'), 'utf8').trim(), canli: !var_('acilis') && !var_('runtime') && !var_('electron') }; } catch { return null; }
+}
+async function hazirUygula() {
+  const h = hazir();
+  if (!h || !h.canli || isLive()) return false;
+  await run('systemctl', ['start', 'hama-hazir.service'], 60000);
+  return version() === h.v;
+}
+const sessizBaslat = async () => !isLive() && (await run('systemctl', ['start', '--no-block', 'hama-sessiz.service'])) !== null;
+// Kendiliğinden geri dönüş: yalnızca henüz sorunsuz açılmamış güncelleme varsa çalışır (betik denetler)
+const otoGeri = async () => (await run('systemctl', ['start', 'hama-rollback.service'], 120000)) !== null;
+// Son kurulan güncellemenin zamanı
+const kuruldu = () => { try { return fs.statSync(path.join(HAMA_DIR, 'VERSION')).mtimeMs; } catch { return 0; } };
 const updateStatus = () => readJson('/run/hama-update/status.json');
 
 // Önceki sürüm (son güncellemenin yedeği): Ayarlar > Güncellemeler > "Önceki sürüme dön"
@@ -1772,5 +1794,5 @@ async function pdfPreview(file, max = 40, width = 1000) {
   } catch { return null; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { xferStatus, xferCancel, diskList, diskStart, diskStatus, diskCancel, fsHash, devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
+module.exports = { hazirUygula, sessizBaslat, otoGeri, xferStatus, xferCancel, diskList, diskStart, diskStatus, diskCancel, fsHash, devMode, devShell, ekranKur, tabletGet, tabletSet, fsInfo, fsThumb, authCheck, authForget, authState, rootRequest, baseRelease, relUpStatus, relUpStart, fsSearch, guestSet, guestLogout, netExtra, netForget, hotspot, vpnUp, vpnImport, storage, clearUserCache, users, userAdd, userDel, userAdmin, switchUser, profileSave, fpStatus, fpVerify, fpCancel, fpEnroll, fpDelete, printers, pdfPreview, printingInstall, rivoInstall, printerDiscover, printerAdd, printerOp, printCancel, printFile, inputGet, inputSet, resources, drives, driveOp, fsAppend, inHome, changePassword, setTimezone, report, userDirs, fsList, fsOp, fsXfer, fsRead, fsWrite, btDevices, btAction, status, set, power, checkPassword, connect, disks, install, installStatus, updateCheck, updateApply, updateStatus, healthy, prevVersion, rollback, version, isLive,
   setKeyboard, setLocale, screenDevice, kbdDevice, LAYOUTS };

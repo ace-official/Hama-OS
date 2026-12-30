@@ -1763,12 +1763,16 @@ body.tvos[data-theme=koyu]:not(.hc){--fill:oklch(from var(--btn) clamp(.55,.66 -
 body.tvos[data-theme=koyu]:not(.hc) .win.wbrowser{--fill:var(--filt);--fill-fg:#17131F}
 body.tvos .split>#sm>*{max-width:900px}
 body.tvos:not(.hc) .split>#sm :is(.set,.csec,.stbox){background:none;border-radius:0!important}
-body.tvos:not(.hc) .split>#sm>.set{padding:14px 0;margin-bottom:0;min-height:36px}
-body.tvos:not(.hc) .split>#sm>.set+.set{box-shadow:inset 0 1px 0 var(--w-line)}
-body.tvos:not(.hc) .split>#sm>:is(.csec,.stbox){padding:0;margin:26px 0 22px}
-body.tvos .split>#sm>.mh{margin:2px 0 14px}body.tvos:not(.hc) .split>#sm>.mh+:is(.csec,.stbox){margin-top:4px}
-body.tvos .split>#sm>.sth{margin:26px 0 4px;padding:0}body.tvos .split>#sm>.csec:has(+.set){margin-bottom:2px}body.tvos .split>#sm .btl>.empty{padding-left:0}
-body.tvos:not(.hc) .split>#sm .csec .set{padding:12px 0;margin:0}body.tvos:not(.hc) .split>#sm .csec .set+.set{box-shadow:inset 0 1px 0 var(--w-line)}
+body.tvos .split>#sm{--ayir:color-mix(in srgb,var(--w-fg) 17%,var(--w-bg))}
+body.tvos:not(.hc) .split>#sm>.set{padding:14px 0;margin-bottom:0;min-height:36px;box-shadow:inset 0 1px 0 var(--ayir)}
+body.tvos:not(.hc) .split>#sm>:is(.csec,.stbox){padding:18px 0 20px;margin:0;box-shadow:inset 0 1px 0 var(--ayir)}
+body.tvos .split>#sm>.mh{margin:2px 0 16px}
+body.tvos .split>#sm>.sth{margin:0;padding:24px 0 10px}
+/* Bölüm başlığının altındaki satırlar da çizgiyle ayrılır */
+body.tvos:not(.hc) .split>#sm .csec>.crow{margin:0;padding:11px 0;min-height:36px}body.tvos:not(.hc) .split>#sm .csec>.crow+.crow{box-shadow:inset 0 1px 0 var(--ayir)}
+body.tvos .split>#sm>.csec:has(>.crow){padding-bottom:12px}body.tvos .split>#sm .btl>.empty{padding-left:0}
+body.tvos:not(.hc) .split>#sm .csec .set{padding:12px 0;margin:0;box-shadow:inset 0 1px 0 var(--ayir)}
+body.tvos .split:has(>#sm)>.side{box-shadow:inset -1px 0 0 color-mix(in srgb,var(--w-fg) 12%,var(--w-bg))}
 /* Uygulama çubuğu: yalnızca yazı; "Ana ekran" ile uygulamanın adı ince çizgiyle ayrılır */
 body.tvos .win:not(.wbrowser) .wt>:is(svg:first-child,.ico:first-child){display:none}
 body.tvos .win:not(.wbrowser) .wt .tvb{position:relative;color:var(--ink-2)}body.tvos .win:not(.wbrowser) .wt .tvb:hover{color:inherit}

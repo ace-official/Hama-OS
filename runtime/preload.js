@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('hama', {
   updateCheck: () => ipcRenderer.invoke('hama:updateCheck'),
   updateApply: () => ipcRenderer.invoke('hama:updateApply'),
   updateStatus: () => ipcRenderer.invoke('hama:updateStatus'),
+  hazirUygula: () => ipcRenderer.invoke('hama:hazirUygula'),
+  sessizBaslat: () => ipcRenderer.invoke('hama:sessizBaslat'),
   healthy: () => ipcRenderer.invoke('hama:healthy'),
   rollback: () => ipcRenderer.invoke('hama:rollback'),
   restartShell: () => ipcRenderer.invoke('hama:restartShell'),

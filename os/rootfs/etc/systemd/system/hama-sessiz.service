@@ -1,0 +1,14 @@
+[Unit]
+Description=Hama OS küçük güncellemeleri arkadan indirme
+After=network-online.target
+
+[Service]
+Environment=LC_ALL=C
+Type=oneshot
+ExecStart=/usr/local/sbin/hama-sessiz
+# Kullanılan bilgisayarı yavaşlatmasın
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=10
+MemoryHigh=300M
+OOMScoreAdjust=800

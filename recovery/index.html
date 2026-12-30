@@ -99,10 +99,12 @@ async function pick(n,b){if(n.on||n.sec==='eap')return;const same=open&&open[0].
   if(!n.sec){b.after(er);open=[er];join('');return}
   const f=document.createElement('form');f.className='pwf';f.innerHTML='<input type="password" placeholder="Password" autocomplete="off" aria-label="Password"><button class="b">Join</button>';b.after(f);f.after(er);open=[f,er];const i=f.querySelector('input');i.focus();
   f.onsubmit=async e=>{e.preventDefault();if(i.value.length<8){er.textContent='The password has at least 8 characters.';er.hidden=false;return}const k=f.querySelector('button');k.disabled=i.disabled=true;if(!await join(i.value)){k.disabled=i.disabled=false;i.select()}}}
-function home(){$('#hsub').textContent=info.installed?`Hama OS ${info.installed} is installed on this computer.`:info.live?'Hama OS was not found on this computer.':'';if(!ver&&N.online)R.stable().then(v=>{ver=v})}
-async function stable(){$('#vcur').textContent=info.installed||'Not found';$('#vnew').textContent='…';$('#sgo').disabled=true;const n=$('#snote');n.classList.remove('bad');n.textContent='Your files, accounts and settings stay. Keep the computer plugged in.';
+// 3.N.k: Hama OS Alfa, Service Update N
+const ad=v=>{const m=/^3\.(\d+)/.exec(v||'');return m?`Alfa (Service Update ${m[1]})`:v};
+function home(){$('#hsub').textContent=info.installed?`Hama OS ${ad(info.installed)} is installed on this computer.`:info.live?'Hama OS was not found on this computer.':'';if(!ver&&N.online)R.stable().then(v=>{ver=v})}
+async function stable(){$('#vcur').textContent=ad(info.installed)||'Not found';$('#vnew').textContent='…';$('#sgo').disabled=true;const n=$('#snote');n.classList.remove('bad');n.textContent='Your files, accounts and settings stay. Keep the computer plugged in.';
   if(info.live&&!info.installed){n.classList.add('bad');n.textContent='Hama OS was not found on this computer, so there is nothing to repair. Install it from a Hama OS USB drive.';$('#vnew').textContent='–';return}
-  ver=await R.stable().catch(()=>'');if(page!=='stable')return;if(!ver){go('net');return}$('#vnew').textContent=ver;$('#sgo').disabled=false;$('#sgo').focus()}
+  ver=await R.stable().catch(()=>'');if(page!=='stable')return;if(!ver){go('net');return}$('#vnew').textContent=ad(ver);$('#sgo').disabled=false;$('#sgo').focus()}
 const STEP={'Hazırlanıyor':'Getting ready','Disk denetleniyor':'Checking the disk','İndiriliyor':'Downloading Hama OS','Açılıyor':'Unpacking','Yedekleniyor':'Backing up the current version','Kuruluyor':'Installing Hama OS','Sistem paketleri kuruluyor':'Installing system packages','Tarayıcı motoru indiriliyor':'Downloading the browser engine','Tarayıcı motoru kuruluyor':'Installing the browser engine','Açılış imajı güncelleniyor':'Preparing startup','Açılış menüsü güncelleniyor':'Updating the boot menu','Kuruldu':'Finishing'};
 const FAIL={'İndirilemedi. İnternet bağlantını kontrol et.':'The download failed. Check the internet connection.','İndirilen paket bozuk':'The download was damaged.','Bu sürümün ARM desteği yok':'The latest Stable version does not support ARM computers yet.','Kurulu Hama OS bulunamadı':'Hama OS was not found on this computer.','Diskte onarılamayan hata var':'The disk has an error that could not be repaired.','Disk bağlanamadı':'The disk could not be opened.','Yedek alınamadı':'The current version could not be backed up. The disk may be full.','Ubuntu yükseltmesi sürüyor, bitince tekrar dene':'Another update is still running. Try again in a moment.'};
 let shownPct=0;
@@ -110,7 +112,7 @@ async function install(){scr('upd');shownPct=0;$('#utrack').hidden=false;$('#utr
   if(!await R.update().catch(()=>false))return failed('The update could not be started.');watch()}
 async function watch(){const s=await R.progress().catch(()=>({state:'running'}));
   if(s.state==='error')return failed(FAIL[s.step]||'The installation did not finish.');
-  if(s.state==='done'){$('#utrack i').style.transform='scaleX(1)';$('#ustep').textContent=`Hama OS ${s.version||ver} is installed`;let n=8;const c=()=>{$('#unote').textContent=n?`Restarting in ${n}`:'Restarting';if(!n--){R.power('reboot');return}setTimeout(c,1000)};c();return}
+  if(s.state==='done'){$('#utrack i').style.transform='scaleX(1)';$('#ustep').textContent=`Hama OS ${ad(s.version||ver)} is installed`;let n=8;const c=()=>{$('#unote').textContent=n?`Restarting in ${n}`:'Restarting';if(!n--){R.power('reboot');return}setTimeout(c,1000)};c();return}
   if(s.percent){shownPct=Math.max(shownPct,Math.min(99,s.percent));$('#utrack i').style.transform=`scaleX(${shownPct/100})`}
   if(s.step)$('#ustep').textContent=(STEP[s.step]||'Working').replace('Hama OS',`Hama OS ${ver}`.trim());setTimeout(watch,900)}
 function failed(t){$('#utrack').hidden=true;$('#ustep').textContent=t;$('#unote').textContent='Your files were not changed.';$('#ubtns').hidden=false;$('#upd').style.cursor='default';$('#uretry').focus()}

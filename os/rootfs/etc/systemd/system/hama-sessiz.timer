@@ -1,0 +1,10 @@
+[Unit]
+Description=Hama OS küçük güncellemeleri arkadan denetleme
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=6h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -142,12 +142,19 @@ Açılış menüsü (GRUB) sistem dili ne olursa olsun İngilizcedir. Bilgisayar
 
 ## Güncellemeler
 
-Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERSION` dosyasına bakar; yeni sürüm varsa bildirim çıkar.
+Diske kurulu sistemde **Ayarlar > Güncellemeler**. Hama OS günde bir kez `VERSION` dosyasına bakar; yeni Service Update varsa bildirim çıkar.
+
+Sürüm adı **Hama OS Alfa, Service Update N**. `VERSION` dosyasındaki `3.N.k` numarası ekranda görünmez: `N` Service Update, `k` küçük düzeltme. Test kanalında ad "Service Update N Test" olur.
+
+- **Küçük düzeltme** (`k` artar): `hama-sessiz.timer` arkadan indirir, `/opt/hama/hazir` klasöründe hazırlar. Yalnızca arayüz değiştiyse ekran kilitli ve açık uygulama yokken yerine konur, oturum kapanmaz. Sistem dosyası ya da motor değiştiyse bir sonraki açılışta (`hama-hazir`).
+- **Service Update** (`N` artar): kullanıcı onaylar, yeniden başlatınca kurulur.
+- Yeni arayüz açılmazsa önceki sürüm kendiliğinden geri gelir ve o düzeltme bir daha kendiliğinden kurulmaz.
+
 
 - Güncelleme: `/etc/hama/update.conf` içindeki depodan (`REPO`, `BRANCH`) kabuk, Electron kabuğu ve sistem betikleri iner.
 - Kanal: Ayarlar > Güncellemeler > Güncelleme kanalı. **Kararlı** `BRANCH` dalından (`main`), **Test** `TEST_BRANCH` dalından (`test`) güncellenir. Seçim `/var/lib/hama/channel` dosyasında durur. Test'ten Kararlı'ya dönünce sürüm geri alınmaz; kararlı sürüm kurulu sürümü geçince güncelleme gelir.
 - Depo gizliyse `TOKEN` satırına sadece okuma yetkili bir GitHub token yaz.
-- Yeni sürüm yayınlamak: değişiklikleri yap, `VERSION` dosyasındaki numarayı artır, `main` dalına gönder.
+- Yeni sürüm yayınlamak: değişiklikleri yap, `VERSION` dosyasındaki numarayı artır (küçük düzeltmede son hane, yeni özellikte ortadaki), `main` dalına gönder.
 - Güncellemeden sonra masaüstü 30 saniye içinde kapanırsa otomatik olarak önceki sürüme dönülür.
 - Alttaki Ubuntu paketleri `apt` ile ayrıca güncellenir.
 

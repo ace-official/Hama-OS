@@ -1,6 +1,8 @@
 #!/bin/bash
 # Hama OS güncelleyici (root). Ayarlar > Güncellemeler > "Güncelle" başlatır.
 # HAMA_RECOVERY=1 (hama-recovery-run): kanal ne olursa olsun son kararlı sürümü kurar, kurulu sürüm daha yeni olsa da.
+# --sessiz (hama-sessiz): yalnızca aynı Service Update'in küçük düzeltmesini hazırlar, ekranda bir şey göstermez.
+# Alfa'dan (3.x) beri arayüz ve motor yerine doğrudan konmaz, /opt/hama/hazir'da bekler; hama-hazir yerine koyar.
 # Kaynak: /etc/hama/update.conf (REPO, BRANCH, TOKEN). Durum: /run/hama-update/status.json
 set -uo pipefail
 # Türkçe dil ayarında [A-Z] büyük I harfini kapsamaz; betik dilden bağımsız çalışsın
@@ -11,9 +13,15 @@ HAMA=/opt/hama
 LOG=/var/log/hama-update.log
 mkdir -p "$S"; chmod 755 "$S"
 exec >>"$LOG" 2>&1
-echo "==== $(date) güncelleme başladı"
+SESSIZ=0; [ "${1:-}" = --sessiz ] && SESSIZ=1
+# Aynı anda tek güncelleyici (yeni güncelleyiciye geçerken kilit açık kalır)
+if [ -z "${HAMA_UPDATE_REEXEC:-}" ]; then
+  exec 8>/run/hama-update.kilit
+  if [ $SESSIZ = 1 ]; then flock -n 8 || exit 0; else flock -w 300 8 || echo "kilit alınamadı"; fi
+fi
+echo "==== $(date) güncelleme başladı$([ $SESSIZ = 0 ] || echo " (sessiz)")"
 
-status() { printf '{"state":"%s","step":"%s","percent":%s,"version":"%s"}\n' "$1" "$2" "${3:-0}" "${4:-}" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
+status() { [ $SESSIZ = 0 ] || return 0; printf '{"state":"%s","step":"%s","percent":%s,"version":"%s"}\n' "$1" "$2" "${3:-0}" "${4:-}" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
 fail() { echo "HATA: $1"; status error "$1"; exit 1; }
 
 REPO=ace-official/Hama-OS; BRANCH=main; TEST_BRANCH=test; TOKEN=""
@@ -36,6 +44,21 @@ echo "kanal: ${CHANNEL:-stable} ($BRANCH)"
 [[ $REPO =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || fail "Güncelleme ayarı geçersiz"
 [ -z "$REC" ] && grep -qw boot=casper /proc/cmdline && fail "Canlı USB'de güncelleme yapılamaz"
 CUR=$(cat "$HAMA/VERSION" 2>/dev/null || echo 0)
+Z=$HAMA/hazir
+# Hazırlayarak kurma: Alfa'dan güncellenirken ve oturumu hama-login açıyorsa (hazır olanı o yerine koyar)
+ASAMA=0
+[ -z "$REC" ] && [[ $CUR =~ ^3\.[0-9]+\.[0-9]+$ ]] && [ -x /usr/local/sbin/hama-hazir ] && grep -qs hama-login /etc/systemd/system/getty@tty1.service.d/hama-autologin.conf && ASAMA=1
+# Hazır bekleyen varsa karşılaştırma onunla yapılır
+VAR=$CUR; [ $ASAMA = 1 ] && [ -f "$Z/tamam" ] && VAR=$(tr -cd '0-9.' < "$Z/VERSION")
+# Aynı Service Update (3.N) içinde mi ve kullanıcının geri döndüğü sürüm değil mi
+kucuk() { [[ $1 =~ ^3\.[0-9]+\.[0-9]+$ ]] && [ "${1%.*}" = "${CUR%.*}" ] && [ "$1" != "$(cat "$HAMA/state/skip" 2>/dev/null)" ] && dpkg --compare-versions "$1" gt "$VAR"; }
+if [ $SESSIZ = 1 ]; then
+  [ $ASAMA = 1 ] || exit 0
+  if [ -z "$TOKEN" ] && [ -z "${HAMA_UPDATE_URL:-}" ]; then
+    L=$(curl -fsSL --max-time 30 -H "User-Agent: hama-os" -H "Cache-Control: no-cache" "https://raw.githubusercontent.com/$REPO/$BRANCH/VERSION?t=$(date +%s)" | head -c 32 | tr -d ' \n')
+    kucuk "$L" || { echo "küçük güncelleme yok (${L:-ulaşılamadı})"; exit 0; }
+  fi
+fi
 
 status running "İndiriliyor" 10
 W=$(mktemp -d /var/tmp/hama-update.XXXXXX)
@@ -64,7 +87,8 @@ done
 # ARM bilgisayar: programların ARM derlemesi os/rootfs-arm64 içinde. 2.7'den eski sürümlerde yok, onlar ARM'da açılmaz.
 ARM=0; [ "$(uname -m)" = aarch64 ] && ARM=1
 [ $ARM = 0 ] || [ -f "$W/x/os/rootfs-arm64/usr/local/bin/hama-comp" ] || fail "Bu sürümün ARM desteği yok"
-if [ -z "$REC" ] && ! dpkg --compare-versions "$NEW" gt "$CUR"; then status done "Zaten güncel" 100 "$CUR"; exit 0; fi
+if [ -z "$REC" ] && ! dpkg --compare-versions "$NEW" gt "$VAR"; then status done "Zaten güncel" 100 "$VAR"; exit 0; fi
+[ $SESSIZ = 0 ] || kucuk "$NEW" || { echo "küçük güncelleme değil: $NEW"; exit 0; }
 
 # Yeni paketteki güncelleyici farklıysa güncelleme onunla sürsün (yeni adımlar bu güncellemede çalışsın)
 NEWUPD="$W/x/os/rootfs/usr/local/sbin/hama-update"
@@ -74,19 +98,53 @@ if [ -z "${HAMA_UPDATE_REEXEC:-}" ] && [ -f "$NEWUPD" ] && ! cmp -s "$NEWUPD" "$
   install -m 700 "$NEWUPD" "$S/hama-update.next"
   export HAMA_UPDATE_REEXEC=1 HAMA_UPDATE_URL="file://$W/src.tgz" HAMA_UPDATE_KEEP="$W"
   trap - EXIT
-  exec /bin/bash "$S/hama-update.next"
+  exec /bin/bash "$S/hama-update.next" "$@"
 fi
 
 status running "Yedekleniyor" 60
-rm -rf "$HAMA/prev"; mkdir -p "$HAMA/prev"
-cp -a "$HAMA/shell" "$HAMA/runtime" "$HAMA/VERSION" "$HAMA/prev/" || fail "Yedek alınamadı"
-tar -C / -cf "$HAMA/prev/system.tar" usr/local/bin/hama-session usr/local/bin/hama-cage usr/local/bin/hama-comp usr/local/sbin etc/systemd/system/hama-*.service \
-  etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh etc/systemd/system/getty@tty1.service.d 2>/dev/null || true
+SISTEM() { tar -C / -cf "$1" usr/local/bin/hama-session usr/local/bin/hama-cage usr/local/bin/hama-comp usr/local/sbin etc/systemd/system/hama-*.service \
+  etc/polkit-1/rules.d/50-hama.rules etc/profile.d/hama-session.sh etc/systemd/system/getty@tty1.service.d 2>/dev/null || true; }
+if [ $ASAMA = 1 ]; then
+  # Yeni arayüz ve motor kenarda hazırlanır; çalışan masaüstünün dosyalarına dokunulmaz
+  Y=$HAMA/hazir.yeni
+  rm -rf "$Y"; mkdir -p "$Y" || fail "Diskte yer yok"
+  # Sistem dosyalarının yedeği: hazır bekleyen eski bir güncelleme varsa ondan önceki hâli
+  if [ -f "$Z/tamam" ] && [ -f "$Z/system.tar" ]; then cp "$Z/system.tar" "$Y/system.tar"; else SISTEM "$Y/system.tar"; fi
+  status running "Hazırlanıyor" 80
+  cp -a "$W/x/shell" "$Y/shell" && cp -a "$HAMA/runtime" "$Y/runtime" || { rm -rf "$Y"; fail "Yeni dosyalar yazılamadı"; }
+  for f in "$W"/x/runtime/*.js "$W"/x/runtime/*.json; do [ -f "$f" ] || continue; install -m 644 "$f" "$Y/runtime/$(basename "$f")" || { rm -rf "$Y"; fail "Yeni dosyalar yazılamadı"; }; done
+  chown -R root:root "$Y/shell"
+  diff -rq "$HAMA/runtime" "$Y/runtime" >/dev/null 2>&1 && rm -rf "$Y/runtime"
+  # (bekleyen güncelleme sistem dosyalarını zaten değiştirdiyse o da açılışı beklemeye devam eder)
+  [ ! -e "$Z/acilis" ] || : > "$Y/acilis"
+  # Sistem dosyalarından biri bile değişiyorsa arayüz bir sonraki açılışta değişir, boştayken değil
+  while IFS= read -r -d '' f; do f=${f#./}
+    case "$f" in etc/systemd/system/getty@tty1.service.d/*) continue ;; esac
+    K=$W/x/os/rootfs/$f; [ $ARM = 0 ] || [ ! -e "$W/x/os/rootfs-arm64/$f" ] || K=$W/x/os/rootfs-arm64/$f
+    cmp -s "$K" "/$f" || { echo "değişen sistem dosyası: $f"; : > "$Y/acilis"; break; }
+  done < <(cd "$W/x/os/rootfs" && find . -type f -print0)
+else
+  rm -rf "$HAMA/prev"; mkdir -p "$HAMA/prev"
+  cp -a "$HAMA/shell" "$HAMA/runtime" "$HAMA/VERSION" "$HAMA/prev/" || fail "Yedek alınamadı"
+  if [ -f "$Z/tamam" ] && [ -f "$Z/system.tar" ]; then cp "$Z/system.tar" "$HAMA/prev/system.tar"; else SISTEM "$HAMA/prev/system.tar"; fi
+  rm -rf "$Z"
 
-status running "Kuruluyor" 80
-rm -rf "$HAMA/shell.new"; cp -a "$W/x/shell" "$HAMA/shell.new" && rm -rf "$HAMA/shell" && mv "$HAMA/shell.new" "$HAMA/shell" || fail "Kabuk kurulamadı"
-# runtime klasöründeki tüm dosyalar (yeni modüller de; 0.9.0'da torrent.js kopyalanmadığı için masaüstü açılmadı)
-for f in "$W"/x/runtime/*.js "$W"/x/runtime/*.json; do [ -f "$f" ] && install -m 644 "$f" "$HAMA/runtime/$(basename "$f")"; done
+  status running "Kuruluyor" 80
+  rm -rf "$HAMA/shell.new"; cp -a "$W/x/shell" "$HAMA/shell.new" && rm -rf "$HAMA/shell" && mv "$HAMA/shell.new" "$HAMA/shell" || fail "Kabuk kurulamadı"
+  # runtime klasöründeki tüm dosyalar (yeni modüller de; 0.9.0'da torrent.js kopyalanmadığı için masaüstü açılmadı)
+  for f in "$W"/x/runtime/*.js "$W"/x/runtime/*.json; do [ -f "$f" ] && install -m 644 "$f" "$HAMA/runtime/$(basename "$f")"; done
+fi
+# Küçük güncelleme hazır: sistem dosyası ve motor değişmiyorsa geri kalan adımların hiçbiri gerekmez
+bitir() {
+  echo "$NEW" > "$Y/VERSION"; : > "$Y/tamam"; sync -f "$HAMA"
+  rm -rf "$Z"; mv "$Y" "$Z" || fail "Hazırlanan güncelleme yerleştirilemedi"
+  status done "Hazır" 100 "$NEW"
+  echo "==== $(date) güncelleme hazır, bekliyor: $CUR -> $NEW ($([ -e "$Z/acilis" ] || [ -d "$Z/runtime" ] || [ -d "$Z/electron" ] && echo "bir sonraki açılışta" || echo "boştayken"))"
+}
+MOTOR=$(tr -d ' \n' < "$HAMA/electron/version" 2>/dev/null || true)
+if [ $SESSIZ = 1 ] && [ ! -e "$Y/acilis" ] && [ "$(cut -d' ' -f1 "$W/x/os/electron.txt" 2>/dev/null)" = "$MOTOR" ] \
+   && cmp -s "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt" && cmp -s "$W/x/os/packages-dev.txt" "$HAMA/packages-dev.txt"; then bitir; exit 0; fi
+GRUBSUM() { cat /etc/grub.d/11_hama /etc/grub.d/42_hama_prev 2>/dev/null | md5sum; }; GRUB0=$(GRUBSUM)
 # Hama Recovery (ayrı bölümü olmayan kurulumlarda açılış menüsünden bu açılır)
 if [ -f "$W/x/recovery/main.js" ]; then rm -rf "$HAMA/recovery.new"; cp -a "$W/x/recovery" "$HAMA/recovery.new" && install -m 755 "$NEWUPD" "$HAMA/recovery.new/hama-update" && rm -rf "$HAMA/recovery" && mv "$HAMA/recovery.new" "$HAMA/recovery" || echo "Hama Recovery kopyalanamadı"; fi
 DEVSUM() { { cat /etc/initramfs-tools/hooks/hama-dev /etc/initramfs-tools/scripts/local-bottom/hama-dev; ls /usr/lib/*/plymouth/label-pango.so; } 2>/dev/null | md5sum; }
@@ -169,6 +227,7 @@ fi
 [ -x /usr/local/sbin/hama-security-setup ] && { /usr/local/sbin/hama-security-setup || echo "güvenlik duvarı açılamadı"; }
 # 2.15.19: bellek yöneticisi. Ayar betiği virüs tanımı güncelleyicisinin 1 GB'lık denemesini de kapatır, onun için ondan önce çalışır
 systemctl enable hama-ram.service >/dev/null 2>&1; systemctl restart hama-ram.service >/dev/null 2>&1 || echo "bellek yöneticisi başlatılamadı"
+systemctl enable hama-sessiz.timer >/dev/null 2>&1; systemctl start hama-sessiz.timer >/dev/null 2>&1 || true
 systemctl enable clamav-freshclam.service >/dev/null 2>&1; systemctl restart --no-block clamav-freshclam.service >/dev/null 2>&1 || true
 # Tarayıcı motoru (Electron/Chromium): os/electron.txt "SÜRÜM SHA256(x64) SHA256(arm64)". Paket, depodaki SHA256 ile
 # doğrulanmadan kurulmaz. Eski motor prev/electron'a taşınır (geri dönüşte o kullanılır).
@@ -179,6 +238,8 @@ if [ -f "$EF" ]; then
   EA=x64; [ $ARM = 0 ] || { EA=arm64; ESHA=${ESHAARM:-}; }
   CURE=$(tr -d ' \n' < "$HAMA/electron/version" 2>/dev/null || echo 0)
   [ -x "$HAMA/electron/electron" ] || CURE=0
+  # Bu motor hazır bekleyen güncellemede zaten indirilmişse yeniden indirilmez
+  if [ $ASAMA = 1 ] && [ -x "$Z/electron/electron" ] && [ "$(tr -d ' \n' < "$Z/electron/version")" = "${EV:-}" ] && cp -al "$Z/electron" "$Y/electron"; then CURE=$EV; fi
   if [[ ${EV:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [[ ${ESHA:-} =~ ^[0-9a-f]{64}$ ]] && [ "$EV" != "$CURE" ]; then
     AV=$(df --output=avail -k "$HAMA" 2>/dev/null | tail -1 | tr -d ' ')
     if [ "${AV:-0}" -lt 900000 ]; then echo "Electron $EV için diskte yer yok, atlandı"
@@ -191,10 +252,13 @@ if [ -f "$EF" ]; then
         rm -rf "$HAMA/electron.new"; mkdir -p "$HAMA/electron.new"
         if unzip -q "$EZ" -d "$HAMA/electron.new" && [ -x "$HAMA/electron.new/electron" ] && [ "$(tr -d ' \n' < "$HAMA/electron.new/version")" = "$EV" ]; then
           chown root:root "$HAMA/electron.new/chrome-sandbox"; chmod 4755 "$HAMA/electron.new/chrome-sandbox"
+          if [ $ASAMA = 1 ]; then rm -rf "$Y/electron"; mv "$HAMA/electron.new" "$Y/electron" && echo "Electron $EV hazır"
+          else
           rm -rf "$HAMA/prev/electron"
           # Çalışan kabuk eski motorla açık kalır (taşınan dosyalar silinmez); yeniden açılınca yenisi kullanılır
           if { [ ! -d "$HAMA/electron" ] || mv "$HAMA/electron" "$HAMA/prev/electron"; } && mv "$HAMA/electron.new" "$HAMA/electron"; then echo "Electron $CURE -> $EV"
           else [ -d "$HAMA/electron" ] || mv "$HAMA/prev/electron" "$HAMA/electron"; rm -rf "$HAMA/electron.new"; echo "Electron yerleştirilemedi"; fi
+          fi
         else rm -rf "$HAMA/electron.new"; echo "Electron paketi açılamadı"; fi
       else echo "Electron $EV indirilemedi ya da SHA256 tutmadı, atlandı"; fi
       rm -f "$EZ"
@@ -205,9 +269,10 @@ fi
 if [ ! -x /usr/lib/systemd/systemd-resolved ]; then
   printf '[main]\ndns=default\nrc-manager=file\n' > /etc/NetworkManager/conf.d/90-hama-dns.conf
 fi
-systemctl restart NetworkManager 2>/dev/null || true
-echo "$NEW" > "$HAMA/VERSION"
-mkdir -p "$HAMA/state"; touch "$HAMA/state/pending"; rm -f "$HAMA/state/skip"
+# (arkadan güncellerken internet kesilmesin)
+[ $SESSIZ = 1 ] || systemctl restart NetworkManager 2>/dev/null || true
+mkdir -p "$HAMA/state"
+if [ $ASAMA = 0 ]; then echo "$NEW" > "$HAMA/VERSION"; touch "$HAMA/state/pending"; rm -f "$HAMA/state/skip"; fi
 if [ -n "$REC" ]; then
   # Kurtarma: bozuk sürüme kendiliğinden dönülmesin, bundan sonra kararlı kanaldan güncellensin
   rm -f "$HAMA/state/pending"
@@ -224,9 +289,10 @@ if [ "$(DEVSUM)" != "$DEV0" ] && command -v update-initramfs >/dev/null; then
   timeout 600 update-initramfs -u -k all || echo "açılış imajı güncellenemedi"
 fi
 # Açılış menüsü: "Hama OS Developer", "Hama Recovery" (11_hama) ve "Hama OS (previous version)" (42_hama_prev). Olmazsa güncelleme yine biter.
-if [ -x /etc/grub.d/42_hama_prev ] && command -v update-grub >/dev/null; then
+if [ -x /etc/grub.d/42_hama_prev ] && command -v update-grub >/dev/null && { [ $SESSIZ = 0 ] || [ "$(GRUBSUM)" != "$GRUB0" ]; }; then
   status running "Açılış menüsü güncelleniyor" 95
   timeout 120 update-grub >/dev/null 2>&1 || echo "açılış menüsü güncellenemedi"
 fi
+[ $ASAMA = 0 ] || { bitir; exit 0; }
 status done "Kuruldu" 100 "$NEW"
 echo "==== $(date) güncelleme bitti: $CUR -> $NEW"

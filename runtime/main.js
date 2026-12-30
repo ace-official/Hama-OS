@@ -646,7 +646,26 @@ if (DEVMODE) {
     });
   }).on('error', (er) => console.error('hama-dev.sock', er.message)).listen(DSOCK, () => { try { require('fs').chmodSync(DSOCK, 0o600); } catch { /* */ } });
 }
-handle('hama:healthy', () => sys.healthy());
+handle('hama:healthy', () => { clearTimeout(tazeT); tazeT = null; return sys.healthy(); });
+// Arkadan inen küçük güncelleme: masaüstü boştayken dosyalar yerine konur ve sayfa yenilenir, oturum kapanmaz.
+// Yeni sayfa 60 saniyede "hazırım" demezse ya da çökerse önceki sürüm geri gelir ve sayfa bir daha yenilenir.
+let tazeT = null;
+async function tazeGeri(why) {
+  if (!tazeT) return; clearTimeout(tazeT); tazeT = null;
+  diag(`güncellenen arayüz açılmadı (${why}), önceki sürüme dönülüyor`);
+  await sys.otoGeri(); if (win && !win.isDestroyed()) win.webContents.reloadIgnoringCache();
+}
+handle('hama:hazirUygula', async () => {
+  if (tazeT || sys.xferStatus()) return false;
+  if (!await sys.hazirUygula()) return false;
+  diag('küçük güncelleme yerine kondu, arayüz yenileniyor'); flushStore();
+  tazeT = setTimeout(() => tazeGeri('süre doldu'), 60000);
+  win.webContents.once('render-process-gone', (_e, d) => tazeGeri(d.reason));
+  win.setBackgroundColor('#000000');
+  setTimeout(() => win.webContents.reloadIgnoringCache(), 150);
+  return true;
+});
+handle('hama:sessizBaslat', () => sys.sessizBaslat());
 handle('hama:rollback', () => sys.rollback());
 // Masaüstünü yeniden başlat: kabuk kapanır, oturum kendiliğinden yeniden açılır.
 handle('hama:setKeyboard', (id, id2) => sys.setKeyboard(id, id2));

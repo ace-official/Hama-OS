@@ -6,6 +6,8 @@
 # Misafir: yönetici açtıysa (/var/lib/hama/guest) kilit ekranından şifresiz girilir. Hesap her girişte
 # sıfırdan oluşturulur, başka biri girince (ya da açılışta) dosyalarıyla birlikte silinir.
 export LC_ALL=C
+# Arkadan indirilmiş güncelleme varsa masaüstü açılmadan yerine konur
+[ ! -f /opt/hama/hazir/tamam ] || timeout 60 /usr/local/sbin/hama-hazir acilis
 GUEST_FLAG=/var/lib/hama/guest
 GUEST_GROUPS="video audio input render netdev bluetooth plugdev"
 # Sadece Hama'nın oluşturduğu misafir hesabı silinir (aynı adda gerçek bir hesap varsa dokunulmaz)

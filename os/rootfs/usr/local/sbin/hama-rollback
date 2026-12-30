@@ -28,7 +28,7 @@ esac
 FROM=$(tr -d ' \n' < "$HAMA/VERSION" 2>/dev/null || true)
 TO=$(tr -d ' \n' < "$HAMA/prev/VERSION")
 if [ "$FROM" = "$TO" ]; then echo "zaten $TO sürümünde"; rm -f "$HAMA/state/pending"; exit 0; fi
-rm -rf "$HAMA/shell.old" "$HAMA/runtime.old"
+rm -rf "$HAMA/shell.old" "$HAMA/runtime.old" "$HAMA/hazir" "$HAMA/hazir.yeni"
 mv "$HAMA/shell" "$HAMA/shell.old" 2>/dev/null; mv "$HAMA/runtime" "$HAMA/runtime.old" 2>/dev/null
 if ! cp -a "$HAMA/prev/shell" "$HAMA/prev/runtime" "$HAMA/"; then
   # Kopyalanamadı (disk dolu vb.): olduğu gibi bırak

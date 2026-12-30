@@ -31,7 +31,7 @@ fi
 rel=$(make_system_path_relative_to_its_root /boot)
 
 # Açılış menüsü her dilde İngilizce
-title="Hama OS (previous version: $PREV)"
+title="Hama OS (previous version)"
 
 echo "Hama OS önceki sürüm seçeneği: $PREV" >&2
 echo "menuentry '$(echo "$title" | grub_quote)' --class hama --class gnu-linux --class os \$menuentry_id_option 'hama-prev' {"
