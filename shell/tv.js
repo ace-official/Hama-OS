@@ -129,7 +129,7 @@ body.tvserit .win.max:not(.wyt,.wplayer)>.wb:not(:has(webview)){border-bottom:10
 #tvd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:none;overflow:hidden;outline:none}#tvd::backdrop{background:none}#tv .htv-main{outline:none}
 #tv.serit .htv-tv{--g:calc(2.6*var(--u));display:block;position:absolute;z-index:1;top:var(--g);height:calc(100% - var(--sh)*var(--u) - 2*var(--g));left:var(--g);width:calc(100% - 2*var(--g));overflow:hidden;outline:none;background:rgba(24,31,36,.72);color:#fff;border-radius:calc(.3*var(--u));transition:scale .26s cubic-bezier(.16,1,.3,1),width .42s cubic-bezier(.16,1,.3,1),height .42s cubic-bezier(.16,1,.3,1),top .42s cubic-bezier(.16,1,.3,1),left .42s cubic-bezier(.16,1,.3,1)}
 #tv.serit .htv-tv.f{scale:1.01}#tv.serit .htv-sel{transition:opacity .1s}#tv.serit .htv-t .ic{transition:transform .26s var(--e)}
-.htv-tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0}.htv-tv.play video{opacity:1}
+.htv-tv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:0}.htv-tv.play video.on{opacity:1}
 .htv-tv .ns{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(.5*var(--u));text-align:center}.htv-tv.play .ns{display:none}
 .htv-tv .ns b{font-weight:400;font-size:calc(1.9*var(--u));line-height:1.25;color:rgba(255,255,255,.55)}.htv-tv .ns small{font-size:calc(1.6*var(--u));color:rgba(255,255,255,.55);max-width:80%}#tv:not(.tam) .htv-tv .ns.bos small{display:none}
 .htv-tv .ch{position:absolute;left:calc(2*var(--u));bottom:calc(2*var(--u));padding:calc(.8*var(--u)) calc(1.5*var(--u));border-radius:calc(.3*var(--u));background:rgba(24,25,26,.82);font-size:calc(2*var(--u));max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .25s}.htv-tv.name .ch{opacity:1}
@@ -173,7 +173,7 @@ body.tvos[data-theme=koyu]:not(.hc) :is(.win:not(.wbrowser):not(.gizli),#modal,.
 /* ---- Televizyon düzeni (açık): yayın bütün ekranı kaplar; menü soldan, uygulamalar alttan, kanal bilgisi alttan gelir ---- */
 .htv-yan,.htv-pnl,.htv-bil{display:none}
 #tv.izle{--w:24.8;--sh:16.2;--pw:50;--ek:cubic-bezier(.22,1,.36,1)}
-#tv.izle .htv-end{display:none}#tv.izle .htv-tv,#tv.izle.tam .htv-tv{top:0;left:0;width:100%;height:100%;border-radius:0;scale:1;z-index:1;background:none;transition:none;cursor:inherit}#tv.izle .htv-tv.kara{background:#000}#tv.izle .htv-tv .ch,#tv.izle .htv-tv .ns.bos small{display:none}
+#tv.izle .htv-end{display:none}#tv.izle .htv-tv,#tv.izle.tam .htv-tv{top:0;left:0;width:100%;height:100%;border-radius:0;scale:1;z-index:1;background:none;transition:none;cursor:inherit}#tv.izle .htv-tv .ch,#tv.izle .htv-tv .ns.bos small{display:none}
 #tv.izle .htv-tv .ns{left:var(--sl,0px);text-shadow:0 1px 2px rgba(0,0,0,.6),0 0 calc(.8*var(--u)) rgba(0,0,0,.5)}#tv.izle .htv-tv .ns b,#tv.izle .htv-tv .ns small{color:rgba(255,255,255,.86)}
 #tv.izle .htv-main,#tv.izle.tam .htv-main{left:calc(var(--w)*var(--u));right:0;z-index:3;transform:translateY(101%);opacity:0;visibility:hidden;transition:transform .26s var(--ek),opacity 0s .26s,visibility 0s .26s}#tv.izle.s1 .htv-main{transform:none;opacity:1;visibility:visible;transition:transform .36s var(--ek) var(--d,0s),opacity 0s var(--d,0s),visibility 0s var(--d,0s)}
 #tv.izle.cek .htv-main{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--pi) 17%,transparent)}#tv.izle .htv-rows{padding:calc(1.2*var(--u)) calc(1.4*var(--u)) 0}
@@ -239,7 +239,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     const mk = (id, h) => { const e = document.createElement('div'); e.id = id; e.innerHTML = h; S.desk.appendChild(e); return e; };
     const card = document.getElementById('toast'), onCard = () => S.scope() === card;
     const ring = document.createElement('div'); ring.id = 'tvf'; document.body.appendChild(ring);
-    const root = mk('tv', `<div class="htv-bg" aria-hidden="true"></div><div class="htv-ph" aria-hidden="true"><i></i><i></i></div><button class="htv-tv notr" tabindex="-1"><video playsinline></video><span class="ns"><b></b><small></small></span><span class="ch"></span></button><div class="htv-side"><div class="htv-clk notr"></div><nav role="tablist"></nav></div><div class="htv-main"><div class="htv-rows"></div></div><div class="htv-foot"><div class="htv-info notr" aria-live="polite"></div><div class="htv-hint"></div></div><div class="htv-end"><button class="htv-dots" tabindex="-1"><b><i></i><i></i><i></i></b><span class="htv-st notr"><i class="n"></i><span></span><i class="b"></i></span></button></div><div class="htv-bil notr" aria-live="polite"></div><div class="htv-pnl"><div class="bas"></div><div class="l"><div class="d" role="listbox"></div></div></div><div class="htv-yan"></div>`), dots = root.querySelector('.htv-dots');
+    const root = mk('tv', `<div class="htv-bg" aria-hidden="true"></div><div class="htv-ph" aria-hidden="true"><i></i><i></i></div><button class="htv-tv notr" tabindex="-1"><video playsinline></video><video playsinline></video><span class="ns"><b></b><small></small></span><span class="ch"></span></button><div class="htv-side"><div class="htv-clk notr"></div><nav role="tablist"></nav></div><div class="htv-main"><div class="htv-rows"></div></div><div class="htv-foot"><div class="htv-info notr" aria-live="polite"></div><div class="htv-hint"></div></div><div class="htv-end"><button class="htv-dots" tabindex="-1"><b><i></i><i></i><i></i></b><span class="htv-st notr"><i class="n"></i><span></span><i class="b"></i></span></button></div><div class="htv-bil notr" aria-live="polite"></div><div class="htv-pnl"><div class="bas"></div><div class="l"><div class="d" role="listbox"></div></div></div><div class="htv-yan"></div>`), dots = root.querySelector('.htv-dots');
     // Ana ekran düzeni: televizyon (varsayılan), şerit ya da menü. Televizyon düzeni şeridin kutularını, geçişlerini ve barını kullanır
     if (st.tvHome === 'serit' && !st.tvY) st.tvHome = 'tv'; st.tvY = 1;
     const lv = () => st.tvHome !== 'menu', izl = () => lv() && st.tvHome !== 'serit';
@@ -496,7 +496,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
     /* ---------- Yayın karesi ----------
        Kanallar bir M3U listesinden gelir (adresle eklenir ya da Videolar klasörüne konan .m3u dosyasından okunur).
        Yayın yalnızca ana ekran görünürken açıktır; uygulama açılınca ya da ekran kilitlenince durur. */
-    const box = $('.htv-tv'), vid = box.querySelector('video'); let full = false, cur = '', bad = 0, nameT = 0, hls = null;
+    const box = $('.htv-tv'), iki = [...box.querySelectorAll('video')]; let vid = iki[0], full = false, cur = '', bad = 0, nameT = 0, hls = null;
     const chs = (() => { try { const o = JSON.parse(localStorage.getItem('hama:kanallar')); if (o && Array.isArray(o.L)) return o; } catch { /* bozuk kayıt */ } return { L: [], i: 0, src: '' }; })();
     const chSave = () => { try { localStorage.setItem('hama:kanallar', JSON.stringify(chs)); } catch { /* yer yok */ } };
     const ch = () => chs.L[chs.i] || null, chInfo = () => (ch() ? `${ch().n} · ${chs.i + 1}/${chs.L.length}` : t('Kanal listesi eklemek için seç'));
@@ -523,37 +523,60 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       const r = await S.m3u(u).catch(() => null); if (!r) return { msg: 'Liste indirilemedi. Adresi ve interneti kontrol et.' }; const L = m3u(r, u); if (!L.length) return { msg: 'Bu adreste kanal listesi yok.' }; chSet(L, u); return { ok: true };
     });
     const label = (h, s) => { const n = box.querySelector('.ns'); n.children[0].textContent = h; n.children[1].textContent = s; n.classList.toggle('bos', !ch()); };
-    function stop() { clearTimeout(bekT); si = 0; if (!cur) return; cur = ''; S.tvHead(null); if (hls) { hls.destroy(); hls = null; } box.classList.remove('play', 'name'); oyn(); vid.removeAttribute('src'); vid.load(); }
+    // Kanal değişirken eski yayın, yenisinin ilk görüntüsü gelene kadar oynar (es). oynar: seçili kanalın kendisi oynuyor
+    let es = null, oynar = false, oyC = null, tunA = {};
+    const bosalt = (v, h) => { if (h) h.destroy(); if (h || v.getAttribute('src')) { v.removeAttribute('src'); v.load(); } }, ses = () => { const m = MU.playing(); if (es) es.v.muted = m; vid.muted = m || !!es; };
+    function stop() { clearTimeout(bekT); clearTimeout(bekN); si = 0; if (!cur && !es) return; cur = ''; oynar = false; S.tvHead(null); if (es) { bosalt(es.v, es.h); es = null; } bosalt(vid, hls); hls = null; box.classList.remove('play', 'name'); oyn(); }
+    // Seçili kanalı bırakır: oynuyorsa es olur, daha açılmamışsa kapanır
+    function birak() {
+      clearTimeout(bekT); clearTimeout(bekN); si = 0; if (oynar && !es) { es = { v: vid, h: hls, c: oyC, cur, a: tunA }; vid = iki[vid === iki[0] ? 1 : 0]; } else bosalt(vid, hls);
+      hls = null; cur = ''; oynar = false; if (!es) { box.classList.remove('play'); oyn(); }
+    }
+    // Yeni kanal açılmadı ya da vazgeçildi: eskisi zaten oynuyor, onda kalınır
+    function geri() {
+      const E = es; clearTimeout(bekT); clearTimeout(bekN); bosalt(vid, hls); es = null; vid = E.v; hls = E.h; cur = E.cur; tunA = E.a; oynar = true; oyC = E.c; si = 0; bad = 0; kotu = ara = null;
+      const i = chs.L.findIndex((x) => x === E.c || x.n === E.c.n); if (i >= 0) chs.i = i; S.tvHead({ r: tunA.r, g: tunA.g, o: tunA.o }); if (hls && E.dur) hls.startLoad(); ses(); chSave(); sync(); if (izl()) pnl(true); info();
+    }
     // kotu: açılmadığı görülen kanal; arkada yeniden denenirken de "Sinyal Yok" yazar, açılırsa silinir
-    let bekT = 0, kotu = null; const adr = (c) => c.a || [{ u: c.u }];
+    let bekT = 0, bekN = 0, kotu = null; const adr = (c) => c.a || [{ u: c.u }];
     // Açılmadı: önce kanalın öteki adresi, sonra (kanal değiştirilirken) aynı yöndeki sıradaki kanal
     const fail = () => {
-      if (!cur) return; clearTimeout(bekT); if (hls) { hls.destroy(); hls = null; } box.classList.remove('play'); const c = ch(); if (!c) return stop();
+      if (!cur) return; clearTimeout(bekT); if (hls) { hls.destroy(); hls = null; } oynar = false; if (!es) box.classList.remove('play'); const c = ch(); if (!c) return stop();
       if (S.online() && si < adr(c).length - 1) { si++; return tune(adr(c)[si]); }
-      if (S.online()) { olu.set(c, Date.now()); if (ara && ara.n-- > 0 && adim(ara.d)) return; } ara = null; bad = Date.now(); kotu = c; box.classList.remove('kara'); chSave(); sync();
+      if (S.online()) { olu.set(c, Date.now()); if (ara && ara.n-- > 0 && adim(ara.d)) return; } if (es) { const no = chs.i + 1; geri(); return acilmadi(c, no); } ara = null; bad = Date.now(); kotu = c; chSave(); sync();
     };
     // Sıradaki kanala geçer; bu oturumda açılmadığı görülenler atlanır
-    function adim(d) { const n = chs.L.length; let i = chs.i; for (let k = 1; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) { chs.i = i; stop(); bad = 0; sync(); name_(); info(); return true; } } return false; }
+    function adim(d) { const n = chs.L.length; let i = chs.i; for (let k = 1; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) { if (es && chs.L[i] === es.c) continue; chs.i = i; birak(); bad = 0; sync(); name_(); info(); return true; } } return false; }
     // .mp4 / .webm gibi düz dosyalar doğrudan, canlı yayın (HLS) hls.js ile açılır
     async function tune(a) {
-      const u = a.u, c0 = cur; if (hls) { hls.destroy(); hls = null; } clearTimeout(bekT); bekT = setTimeout(() => { if (cur === c0 && !box.classList.contains('play')) fail(); }, 15000);
-      vid.muted = MU.playing(); await S.tvHead({ r: a.r, g: a.g, o: a.o }); if (cur !== c0) return; if (/\.(mp4|webm|mkv|ogv)(\?|$)/i.test(u)) { vid.src = u; vid.play().catch(() => {}); return; }
+      const u = a.u, c0 = cur; tunA = a; if (hls) { hls.destroy(); hls = null; } clearTimeout(bekT); bekT = setTimeout(() => { if (cur === c0 && !oynar) fail(); }, 15000);
+      clearTimeout(bekN); if (es) bekN = setTimeout(() => { if (es && full && izl()) bil_(); }, 1200);
+      // İstek başlıkları tektir: yeni kanalınki farklıysa eskisi yenisini beklerken elindeki görüntüyle oynar
+      if (es && es.h && !es.dur && ['r', 'g', 'o'].some((k) => (a[k] || '') !== (es.a[k] || ''))) { es.dur = 1; es.h.stopLoad(); }
+      ses(); await S.tvHead({ r: a.r, g: a.g, o: a.o }); if (cur !== c0) return; if (/\.(mp4|webm|mkv|ogv)(\?|$)/i.test(u)) { vid.src = u; vid.play().catch(() => {}); return; }
       const H = await S.hls().catch(() => null); if (cur !== c0) return; if (!H || !H.isSupported()) return fail();
       const h = hls = new H({ maxBufferLength: 20, backBufferLength: 10, capLevelToPlayerSize: true, manifestLoadingTimeOut: 7000, manifestLoadingMaxRetry: 0, levelLoadingTimeOut: 7000, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 3 }); let fix = 0;
-      h.on(H.Events.ERROR, (_e, d) => { if (!d.fatal || h !== hls) return; if (d.type === H.ErrorTypes.MEDIA_ERROR && fix++ < 2) h.recoverMediaError(); else fail(); });
+      h.on(H.Events.ERROR, (_e, d) => { if (d.fatal && es && h === es.h) es.dur = 1; if (!d.fatal || h !== hls) return; if (d.type === H.ErrorTypes.MEDIA_ERROR && fix++ < 2) h.recoverMediaError(); else fail(); });
       h.on(H.Events.MANIFEST_PARSED, () => vid.play().catch(() => {})); h.loadSource(u); h.attachMedia(vid);
     }
     // Kanal gelene kadar "Biraz Bekle..", hiçbir adresi açılmazsa ya da kanal yoksa "Sinyal Yok"
     const ns_ = () => { const c = ch(); label(t(c && kotu !== c ? 'Biraz Bekle..' : 'Sinyal Yok'), !c ? t('Kanal listesi eklemek için seç') : kotu === c ? (en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`) : c.n); };
     function sync() {
       const c = ch(), want = lv() && TV.on && c && !S.front() && !S.locked() && !S.asleep() && !document.hidden && !busy ? adr(c)[0].u : ''; ns_();
-      if (!want) return stop(); chYen(); if (cur === want && !(bad && Date.now() - bad > 20000)) return; cur = want; bad = 0; si = 0; box.classList.remove('play'); tune(adr(c)[0]);
+      if (!want) return stop(); chYen(); if (cur === want && !(bad && Date.now() - bad > 20000)) return; birak(); cur = want; bad = 0; tune(adr(c)[0]);
     }
-    vid.addEventListener('playing', () => { if (cur) { bad = 0; kotu = null; clearTimeout(bekT); box.classList.add('play'); oyn(); izlendi(); olu.delete(ch()); if (ara) { ara = null; chSave(); } } }); vid.addEventListener('error', () => { if (cur && !hls && vid.getAttribute('src')) fail(); });
+    for (const v of iki) {
+      v.addEventListener('playing', () => {
+        if (v !== vid || !cur) return; bad = 0; kotu = null; clearTimeout(bekT); clearTimeout(bekN); oynar = true; oyC = ch(); iki.forEach((x) => x.classList.toggle('on', x === v)); box.classList.add('play');
+        if (es) { const E = es; es = null; bosalt(E.v, E.h); ses(); if (bilN) name_(); } oyn(); izlendi(); olu.delete(ch()); if (ara) { ara = null; chSave(); }
+      });
+      v.addEventListener('error', () => { if (v === vid && cur && !hls && v.getAttribute('src')) fail(); });
+    }
+    function acilmadi(c, no) { if (izl()) { if (full) bil_(no, false, 'Şu an açılmıyor'); return; } box.querySelector('.ch').textContent = en() ? `${c.n} isn't on right now` : `${c.n} şu an açılmıyor`; box.classList.add('name'); clearTimeout(nameT); nameT = setTimeout(() => box.classList.remove('name'), 4500); }
     function name_() { const c = ch(); if (!c) return; if (izl()) { if (full) bil_(); return; } box.querySelector('.ch').textContent = `${chs.i + 1}  ${c.n}`; box.classList.add('name'); clearTimeout(nameT); nameT = setTimeout(() => box.classList.remove('name'), 3000); }
     function chan(d, git) {
       const n = chs.L.length; if (n < 2) return; let i = git == null ? chs.i : git; if (git == null) for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!oldu(chs.L[i])) break; }
-      if (box.matches('.play,.kara')) box.classList.add('kara'); if (MU.playing()) MU.toggle(); chs.i = i; bad = 0; kotu = null; stop(); ara = git == null ? { d, n: 12 } : null; clearTimeout(chan.t); chan.t = setTimeout(() => { chSave(); sync(); }, 250); ns_(); if (izl()) { if (!S.front() && !dock) setFull(true); pnl(true); } name_(); info();
+      if (MU.playing()) MU.toggle(); clearTimeout(chan.t); chs.i = i; bad = 0; kotu = null; if (es && ch() === es.c) geri(); else { birak(); ara = git == null ? { d, n: 12 } : null; chan.t = setTimeout(() => { chSave(); sync(); }, 250); } ns_(); if (izl()) { if (!S.front() && !dock) setFull(true); pnl(true); } name_(); info();
     }
     // Sayı tuşları: kanal numarası yazılır, bir saniye beklenince geçilir
     let say = '', sayT = 0; const chOn = () => TV.on && !menu && !dock && !S.front() && !S.blocked() && !S.locked() && chs.L.length > 0;
@@ -663,11 +686,12 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       else if (k === 'lb' || k === 'rb') { idx[sec][row] = Math.max(0, Math.min(rows[row].items.length - 1, idx[sec][row] + (k === 'lb' ? -6 : 6))); lay(); } else if (k === 'ok') open(); else if (k === 'kill') kill(); else if (k === 'back') geriNav(); else if (k === 'up' && !rep) geriNav();
     }
     /* Kanal bilgisi: numara, ad, saat; birkaç saniye durur. yazi: numara yazılıyor */
-    function bil_(no, yazi) {
-      const i = (no || chs.i + 1) - 1, c = chs.L[i], m = MU.playing() && MU.cur(); if (!c && !yazi) return; bil.innerHTML = `<b>${i + 1}</b><span>${m ? `<small>${esc(`${t('Müzik çalıyor')} · ${m.t}`)}</small>` : ''}${c ? esc(c.n) : ''}</span><em></em>`; root._k = ''; stat(); bilA = true; yer(); clearTimeout(bilT); bilT = setTimeout(() => { bilA = false; yer(); }, 4500);
+    let bilN = false; // alttaki bilgide "Biraz Bekle.." yazıyor
+    function bil_(no, yazi, not) {
+      const i = (no || chs.i + 1) - 1, c = chs.L[i], m = MU.playing() && MU.cur(); if (!c && !yazi) return; bilN = !yazi && !not && !!es && !oynar && !!cur; const N = not ? t(not) : bilN ? t('Biraz Bekle..') : ''; bil.innerHTML = `<b>${i + 1}</b><span>${N ? `<small>${esc(N)}</small>` : m ? `<small>${esc(`${t('Müzik çalıyor')} · ${m.t}`)}</small>` : ''}${c ? esc(c.n) : ''}</span><em></em>`; root._k = ''; stat(); bilA = true; yer(); clearTimeout(bilT); bilT = setTimeout(function f() { if (es && bilN) { bilT = setTimeout(f, 1000); return; } bilA = bilN = false; yer(); }, 4500);
     }
     // Son kanal: en az birkaç saniye izlenen bir önceki kanal ("0" tuşu)
-    let izT = 0; const izlendi = () => { clearTimeout(izT); izT = setTimeout(() => { const c = ch(); if (!c || !cur || chs.b === c.n) return; chs.o = chs.b; chs.b = c.n; chSave(); }, 4000); };
+    let izT = 0; const izlendi = () => { clearTimeout(izT); izT = setTimeout(() => { const c = ch(); if (!c || !oynar || chs.b === c.n) return; chs.o = chs.b; chs.b = c.n; chSave(); }, 4000); };
     function sonK() { const c = ch(), n = c && chs.b && chs.b !== c.n ? chs.b : chs.o, i = chs.L.findIndex((x) => x.n === n); if (i >= 0 && i !== chs.i) chan(0, i); }
     const favs = () => (Array.isArray(chs.f) ? chs.f : []);
     function fav(n) { const r = kan.L[n]; if (!r || r.fav == null) return; const F = favs(); chs.f = r.fav ? F.filter((x) => x !== r.n) : [...F, r.n]; chSave(); const y = kan.y; kan.L = satir(); kan.i = Math.max(0, kan.L.findIndex((x) => x.c === r.c)); kan.y = y; pnl(true, true); }
@@ -820,7 +844,7 @@ body.noanim #tv *,body.noanim #tvs,body.noanim #tvs *{transition:none!important}
       if (TV.on) return; TV.on = true;
       mode(); idx = []; sec = nf = 0; row = 0; zone = 'grid'; sig = ''; build(); S.hideAll(); document.body.classList.add('tvos'); tabs(); stat(); draw(true); scanVid(); basla();
       if (!noanim()) for (const q of ['.htv-side', '.htv-foot']) $(q).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'backwards' });
-      sync(); edge(); tick = setInterval(() => { stat(); sync(); photo(); edge(); cen(); }, 2000); offMu = MU.on((k) => { if (!TV.on) return; if (k !== 'time') vid.muted = MU.playing(); if (k === 'time') return void (!S.front() && prog()); if (SEC[sec][0] === 'Müzik' && (MU.list().length !== libN || (k === 'lib' && izl()))) return refresh(); prog(); if (!S.front()) info(); }); padOn();
+      sync(); edge(); tick = setInterval(() => { stat(); sync(); photo(); edge(); cen(); }, 2000); offMu = MU.on((k) => { if (!TV.on) return; if (k !== 'time') ses(); if (k === 'time') return void (!S.front() && prog()); if (SEC[sec][0] === 'Müzik' && (MU.list().length !== libN || (k === 'lib' && izl()))) return refresh(); prog(); if (!S.front()) info(); }); padOn();
     };
     let tick = 0, offMu = null;
     // Ekran koruyucudan dönüş: ana ekran hafifçe yerine oturur
