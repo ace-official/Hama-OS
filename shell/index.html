@@ -771,7 +771,7 @@ function setPMode(m){if(m==='saver')return setSaver(true);st.pmode=m;save();
   hint(m==='perf'?'Performans modu':'Dengeli mod')}
 function cyclePMode(){const o=PMODES.map(x=>x[0]);setPMode(o[(o.indexOf(pmode())+1)%o.length])}
 /* Ağ ve ses değişince ana süreç haber verir (onSysChange); burası pil gibi haber gelmeyenler için. Kilitliyken seyrekleşir. */
-var pullT=null,pullAt=0;function restartPull(){if(!H)return;clearInterval(pullT);const ms=st.saver?15000:pmode()==='perf'?3000:6000;pullT=setInterval(()=>{if(locked()&&Date.now()-pullAt<20000)return;pull()},ms)}
+var pullT=null,pullAt=0;function restartPull(){if(!H)return;clearInterval(pullT);const ms=st.saver?15000:pmode()==='perf'?3000:6000;pullT=setInterval(()=>{if(locked()&&Date.now()-pullAt<(sakin()?60000:20000))return;pull()},ms)}
 function applySaver(){document.body.classList.toggle('saver',!!st.saver);document.body.classList.toggle('noanim',st.anim===false);
   if(H&&H.profile){const m=pmode();H.profile(m).then(r=>{if(!r||r.ok||r.missing||m!=='perf'||pmode()!=='perf')return;
     st.pmode='balanced';save();applySaver();if(openPop==='quick')renderQuick();errBox('Performans modu yok','Bu bilgisayarın işlemcisi performans modunu desteklemiyor. Dengeli moda dönüldü.',{info:1})}).catch(()=>{})}
@@ -4887,7 +4887,10 @@ new MutationObserver(()=>{const v=locked();if(H&&H.lockState)H.lockState(v);if(v
   if(b&&b.isConnected&&b.offsetWidth&&!b.closest('.win.min')&&(document.activeElement===document.body||document.activeElement===lock))b.focus()}).observe(lock,{attributes:true,attributeFilter:['class']});
 document.addEventListener('focusin',e=>{if(locked()&&!lock.contains(e.target)&&!$('#ckRing').contains(e.target)&&!$('#modal').contains(e.target)&&!$('#welcome').classList.contains('show'))setTimeout(lockFocus)},true);
 if(H&&H.lockState)H.lockState(locked());
-function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
+// 10 dakikadır kilitli ve dokunulmuyor: fotoğraf kıpırdamaz, 5 dakikada bir değişir, sistem dakikada bir yoklanır. Saatlerce
+// kilitli kalınca ekran kartı hiç durmadan çiziyor, bilgisayar ısınıyordu
+var lockAt=Date.now();const SAKIN=10*60e3,sakin=()=>locked()&&Date.now()-Math.max(lockAt,lastAct)>SAKIN;
+function lockNow(){lockAt=Date.now();hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
 // Uyku: kilit geçişsiz ve fotoğrafıyla tam çizilir, oynayan video durur; sonra uykuya izin verilir. Kilit açılınca video sürer
 const uykuM=new Set();let uykuS=false,uykuT=0;
 function uykuCoz(){clearTimeout(uykuT);lock.classList.remove('now','dur')}
@@ -4943,8 +4946,8 @@ const SCR=(()=>{
     while(bag.length){const e=bag.pop(),o=e.src?e:await doga(e);if(o){last=e.src||e;return o}}
     return OWN[Math.floor(Math.random()*OWN.length)]}
   async function show(o,my){const im=new Image();im.alt='';im.src=o.src||URL.createObjectURL(o.b);try{await im.decode()}catch{return false}if(my!==run){if(o.b)URL.revokeObjectURL(im.src);return false}
-    const n=A[front^=1],p=A[front^1],old=n.querySelector('img');if(old&&/^blob:/.test(old.src))URL.revokeObjectURL(old.src);n.replaceChildren(im);n.classList.remove('zoom');void n.offsetWidth;if(!st.saver)n.classList.add('zoom');n.classList.add('on');p.classList.remove('on');$('#scrC').textContent=o.by||'';return true}
-  async function cycle(my,first){const o=await sec(first);if(my!==run)return;await show(o,my);if(my===run)T=setTimeout(()=>cycle(my),first?4000:15000)}
+    const n=A[front^=1],p=A[front^1],old=n.querySelector('img');if(old&&/^blob:/.test(old.src))URL.revokeObjectURL(old.src);n.replaceChildren(im);n.classList.remove('zoom');void n.offsetWidth;if(!st.saver&&!sakin())n.classList.add('zoom');n.classList.add('on');p.classList.remove('on');$('#scrC').textContent=o.by||'';return true}
+  async function cycle(my,first){const o=await sec(first);if(my!==run)return;await show(o,my);if(my===run)T=setTimeout(()=>cycle(my),first?4000:sakin()?300000:15000)}
   function sync(){const w=locked()&&!document.body.classList.contains('aod')&&!document.hidden;if(w===on)return;on=w;run++;clearTimeout(T);if(w)cycle(run,true);else setTimeout(()=>{if(!on&&!locked())A.forEach(e=>{const m=e.querySelector('img');if(m&&/^blob:/.test(m.src))URL.revokeObjectURL(m.src);e.replaceChildren();e.classList.remove('on','zoom')})},600)}
   new MutationObserver(sync).observe(lock,{attributes:true,attributeFilter:['class']});new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',sync);
   // Fare oynayınca üstte ince bir çubuk iner: pil, ağ ve güç düğmesi

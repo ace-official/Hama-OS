@@ -537,8 +537,9 @@ function perfLine() {
   const sum = procs.reduce((a, p) => a + p.mem, 0);
   procs.sort((a, b) => b.mem - a.mem);
   const top = procs.slice(0, 8).map((p) => `${p.n} ${p.cpu.toFixed(0)}% ${M(p.mem)}`).join(' | ');
+  const T = sys.tempC(), isi = `${T ? ` ${Math.round(T)}°` : ''}${performance.now() - kilitAt < 90000 ? ' kilitli' : ''}`;
   const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  const l = `${hh} açık ${Math.round(process.uptime() / 60)}dk yük ${os2.loadavg()[0].toFixed(1)} boş ${G(kb('MemAvailable'))} swap ${G(kb('SwapTotal') - kb('SwapFree'))} hama ${M(sum)} süreç ${procs.length} takılma ${PERF.lag}ms kabuk-uzun ${Math.round(PERF.shellLong)}ms/${PERF.shellLongN} pano ${global.hamaClipMs}ms || ${top}`;
+  const l = `${hh} açık ${Math.round(process.uptime() / 60)}dk yük ${os2.loadavg()[0].toFixed(1)}${isi} boş ${G(kb('MemAvailable'))} swap ${G(kb('SwapTotal') - kb('SwapFree'))} hama ${M(sum)} süreç ${procs.length} takılma ${PERF.lag}ms kabuk-uzun ${Math.round(PERF.shellLong)}ms/${PERF.shellLongN} pano ${global.hamaClipMs}ms || ${top}`;
   const g = [...PERF.guest].sort((a, b) => b[1].ms - a[1].ms).slice(0, 5).map(([h, o]) => `${h} ${o.ms}ms/${o.n}`).join(', ');
   PERF.lag = 0; PERF.shellLong = 0; PERF.shellLongN = 0; global.hamaClipMs = 0; PERF.guest.clear();
   return g ? `${l} || site-uzun: ${g}` : l;
@@ -1256,6 +1257,23 @@ async function wakeGuard(my) {
     app.exit(0); return;
   }
 }
+/* Kilit bekçisi. Ekran saatlerce kilitli kalınca da çizim durabiliyor, o zaman uyanma olmadığı için yukarıdaki bekçi hiç
+   çalışmıyordu. Kilitliyken (ve kilit yeni açıldıysa) dakikada bir bakılır; üç bakışta da kare yoksa aynı onarım yapılır.
+   Kapak kapalıyken, ekran bağlı değilken ya da kapalıyken, bellek sıkışıkken ve başka yazı ekranındayken karışılmaz. */
+let kilitAt = -1e9, kilitIs = false;
+const KILIT_MS = 60000, KILIT_JS = "document.querySelector('#lock').classList.contains('show')";
+const ekranAcik = () => { try { return fs.readdirSync('/sys/class/drm').some((d) => { const f = (k) => rdLine(`/sys/class/drm/${d}/${k}`); return /^card\d+-/.test(d) && f('status') === 'connected' && f('enabled') === 'enabled' && f('dpms') !== 'Off'; }); } catch { return false; } };
+const bellekDar = () => { const m = /^full avg10=([\d.]+)/m.exec(rdLine('/proc/pressure/memory')); return !!m && +m[1] > 25; };
+async function kilitBak() {
+  const bos = () => !win || win.isDestroyed() || !win.isVisible() || performance.now() - wokeAt < 90000 || lidShut() || !ekranAcik() || bellekDar() || (TTY && rdLine('/sys/class/tty/tty0/active') !== TTY);
+  if (kilitIs || process.uptime() < 300 || bos()) return; kilitIs = true;
+  try {
+    const k = await Promise.race([win.webContents.executeJavaScript(KILIT_JS).catch(() => null), bekle(4000).then(() => null)]);
+    if (k) kilitAt = performance.now(); if (performance.now() - kilitAt > 600000) return;
+    for (let i = 0; i < 3; i++) { if (i) await bekle(KILIT_MS / 10); if (bos() || await drawing()) return; }
+    wakePut(`== kilitteyken ekran durdu ${new Date().toLocaleString('tr-TR')}`); await wakeGuard(++guardN);
+  } catch { /* pencere kapanıyor */ } finally { kilitIs = false; }
+}
 function wakeLog() {
   const my = ++wakeN, put = wakePut;
   put(`== uyandı ${new Date().toLocaleString('tr-TR')}`);
@@ -1389,7 +1407,7 @@ app.whenReady().then(() => {
   ipcMain.on('hama:uykuHazir', (e) => { if (win && e.sender === win.webContents) { clearTimeout(sleepT); sleepGo(); } });
   powerMonitor.on('resume', () => { clearTimeout(sleepT); setTimeout(holdSleep, 500); if (performance.now() - wokeAt < 1500) return; wokeAt = performance.now(); if (win && !win.isDestroyed()) win.webContents.send('hama:uyandi'); wakeLog(); wakeGuard(++guardN).catch(() => {}); });
   powerMonitor.on('lock-screen', () => win && win.webContents.send('hama:hwkey', 'lid'));
-  setInterval(watchInput, 10000);
+  setInterval(watchInput, 10000); setInterval(kilitBak, KILIT_MS);
   // Aygıt takılıp çıkınca (uykudan uyanınca, Bluetooth kumanda bağlanınca) hemen dinlenir. Ekran sunucusu o sırada oku
   // kendisi yeniden çizer; kabuk gizliyse bir daha gizler
   let aygT = []; const aygit = () => { aygT.forEach(clearTimeout); aygT = [300, 1200, 3500].map((ms) => setTimeout(() => { watchInput(); if (win && !win.isDestroyed()) win.webContents.send('hama:aygit'); }, ms)); };
