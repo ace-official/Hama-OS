@@ -23,6 +23,7 @@ const modem = require('./modem');
 const optional = (name, fallback) => { try { return require(name); } catch (e) { console.error(`hama: ${name} yüklenemedi`, e.message); return fallback; } };
 const torrent = optional('./torrent', { call: async () => ({ error: 'missing' }), setOnEvent: () => {} });
 const adblock = optional('./adblock', { blocks: () => false, pageExtras: () => null, get: () => ({ on: false }), set: () => null });
+const music = optional('./music', { init: () => {}, scan: async () => null, info: async () => null });
 const devices = optional('./devices', { start: () => {} });
 
 const SHELL = process.env.HAMA_SHELL || path.join(__dirname, '..', 'shell', 'index.html');
@@ -857,6 +858,9 @@ handle('hama:hone', async (op, a) => hone.call(String(op), a && typeof a === 'ob
 // Mobil modem (SIM): ModemManager (runtime/modem.js)
 modem.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:modemEvent', ev); } });
 handle('hama:modem', async (op, a) => modem.call(String(op), a && typeof a === 'object' ? a : {}));
+music.init({ onEvent: (ev) => { if (win) win.webContents.send('hama:musProg', ev); } });
+handle('hama:musScan', (dirs) => music.scan((Array.isArray(dirs) ? dirs : []).filter((d) => typeof d === 'string' && sys.inHome(d)).slice(0, 40)));
+handle('hama:musInfo', (p) => (sys.inHome(String(p)) ? music.info(String(p)) : null));
 handle('hama:tor', async (op, a) => torrent.call(String(op), a && typeof a === 'object' ? a : {}, await sys.userDirs().catch(() => null)));
 // Yapay zeka özelliği kaldırıldı (0.9.19): eski sürümün indirdiği motor ve model (~2,5 GB) silinir
 require('fs').promises.rm(path.join(require('os').homedir(), '.local', 'share', 'hama', 'ai'), { recursive: true, force: true }).catch(() => {});

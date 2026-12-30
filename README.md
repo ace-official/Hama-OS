@@ -37,6 +37,10 @@ açılış → tty1'de otomatik giriş → /etc/profile.d/hama-session.sh
 | Ana ekran | Ana ekran / Super | Hama (Xbox, PS) tuşu |
 | Hızlı menü | Menü / M, uygulamada Super+A | Menü |
 | Bölüm değiştir | Q, E | LB, RB |
+| Kanal değiştir (yayın tam ekranken) | Yukarı, Aşağı | Yön tuşları |
+| Menü (yayın tam ekranken) | Sol | Sol |
+| Kanal numarası, son kanal | 0-9, 0 | |
+| Favori kanal | Listede Tamam'a basılı tut | A'ya basılı tut |
 
 ## Canlı ISO derlemek
 
