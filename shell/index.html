@@ -24,6 +24,7 @@
 <div id="dim"></div>
 <div id="modal" role="alertdialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 <div id="welcome"></div>
+<div id="ckRing" role="alertdialog" aria-live="assertive"></div>
 <div id="desk">
   <div class="wall"></div>
   <div class="hint" id="hint"></div>
@@ -2039,7 +2040,7 @@ function gunBak(){if(WM||DEVM||st.live||st.setup||!st.version||performance.now()
 let tazeOn=false,sonTus=Date.now();for(const n of ['keydown','pointerdown','wheel'])window.addEventListener(n,()=>{sonTus=Date.now()},{capture:true,passive:true});
 function tazeBak(){const h=st.hazir;if(!h||!h.canli||tazeOn||!H.hazirUygula||DEVM||st.live||st.setup)return;
   const kl=locked();if(!kl&&(!tvOn()||openPop||famOn()||document.body.classList.contains('aod')||$('#toast').classList.contains('open')))return;
-  if(lock.classList.contains('auth')||Date.now()-lastAct<(kl?10000:60000)||Date.now()-sonTus<(kl?10000:watching()?600000:60000)||[...document.querySelectorAll('.win')].some(w=>w!==wins.settings&&w!==wins.store)||muOn()||gunIs||rec||$('#ckRing')&&$('#ckRing').classList.contains('show')||$('#welcome').classList.contains('show')||$('#modal').classList.contains('show'))return;
+  if(lock.classList.contains('auth')||Date.now()-lastAct<(kl?10000:60000)||Date.now()-sonTus<(kl?10000:watching()?600000:60000)||[...document.querySelectorAll('.win')].some(w=>w!==wins.settings&&w!==wins.store)||muOn()||gunIs||rec||$('#ckRing').classList.contains('show')||$('#welcome').classList.contains('show')||$('#modal').classList.contains('show'))return;
   if(inst.timer||st.relup&&st.relup.state==='running'||st.upd&&['downloading','rolling'].includes(st.upd.state))return;
   tazeKoy()}
 async function tazeKoy(){if(tazeOn)return false;tazeOn=true;const kl=locked();try{if(kl)sessionStorage.removeItem('hama:taze');else sessionStorage.setItem('hama:taze',Date.now())}catch{}
@@ -4599,17 +4600,17 @@ function ckRing(r){if(ckCur&&ckCur.kind==='alarm'&&r.kind==='alarm'&&ckCur.a.id=
   // Ekran AOD'de ya da kararmışsa uyan
   if(document.body.classList.contains('aod')){lastAct=Date.now();aodHide()}
   if(bo.dataset.wake)wake();
-  let el=$('#ckRing');if(!el){el=document.createElement('div');el.id='ckRing';el.setAttribute('role','alertdialog');el.setAttribute('aria-live','assertive');document.body.appendChild(el)}
+  const el=$('#ckRing');
   const isT=r.kind==='timer',a=r.a||{};
   el.innerHTML=`<div class="ckr-ic">${I.saatler}</div><div class="ckr-t notr">${isT?esc(trUI('Süre doldu')):esc(ckHM(a.h,a.m))}</div>
     <div class="ckr-l">${esc(isT?(r.label||trUI('Zamanlayıcı')):(a.label||trUI('Alarm')))}</div>
     <div class="ckr-b">${isT?`<button class="sbtn ghost" data-ck="again">+1 ${esc(trUI('dk'))}</button>`:`<button class="sbtn ghost" data-ck="snooze">${esc(trUI('Ertele'))} · ${a.snooze||5} ${esc(trUI('dk'))}</button>`}<button class="sbtn" data-ck="stop">${esc(trUI(isT?'Tamam':'Kapat'))}</button></div>`;
-  el.classList.add('show');setTimeout(()=>{const b=el.querySelector('[data-ck=stop]');b&&b.focus()},50);
+  el.classList.add('show');setTimeout(()=>{const b=el.querySelector('[data-ck=stop]');if(b){b.focus();TV&&TV.odak(b)}},50);
   // Ses çok kısıksa alarm boyunca biraz aç, sonra geri al
   if(H&&ckVol===null&&st.vol<25){ckVol=st.vol;setVol(40,true)}
   ckSoundStart(isT?'dijital':(a.sound||'marimba'),!isT);
   clearTimeout(ckRing._t);ckRing._t=setTimeout(()=>ckStop(true),10*60e3)}
-function ckStop(missed){const el=$('#ckRing');if(el)el.classList.remove('show');ckSoundStop();clearTimeout(ckRing._t);
+function ckStop(missed){{const el=$('#ckRing');el.classList.remove('show');if(el.contains(document.activeElement))document.activeElement.blur();if(locked())lockFocus()}ckSoundStop();clearTimeout(ckRing._t);
   if(ckVol!==null){setVol(ckVol,true);ckVol=null}
   const r=ckCur;ckCur=null;
   if(missed&&r)notify('saatler',trUI('Saatler'),r.kind==='timer'?trUI('Zamanlayıcının süresi doldu'):`${r.a.label||trUI('Alarm')} (${ckHM(r.a.h,r.a.m)}) ${trUI('çaldı, cevap verilmedi')}`,{force:true,acts:[['Kapat'],['Aç',()=>openApp('saatler')]]})}
@@ -4880,11 +4881,11 @@ $('#lUsers').addEventListener('click',e=>{const b=e.target.closest('[data-luser]
 // Kilitliyken tuşlar hep kilit ekranınındır. Açık bir site (webview) klavyeyi elinde tutarsa hiçbir tuş kilidi açmıyor, ekran donmuş
 // gibi duruyordu. Odak kilide alınır, arkadaki bir sayfa geri kapmaya kalkarsa yine alınır; kilit açılınca eski yerine döner.
 let lockBack=null;lock.tabIndex=-1;lock.style.outline='none';
-function lockFocus(){if(!locked())return;const a=document.activeElement;if(a&&lock.contains(a))return;if(a&&a!==document.body){lockBack=a;a.blur()}
+function lockFocus(){if(!locked())return;const a=document.activeElement;if(a&&(lock.contains(a)||$('#ckRing').contains(a)))return;if(a&&a!==document.body){lockBack=a;a.blur()}
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});(lock.classList.contains('auth')?lockNoPw()?$('#lGo'):$('#pw'):lock).focus({preventScroll:true})}
 new MutationObserver(()=>{const v=locked();if(H&&H.lockState)H.lockState(v);if(v)return lockFocus();const b=lockBack;lockBack=null;
   if(b&&b.isConnected&&b.offsetWidth&&!b.closest('.win.min')&&(document.activeElement===document.body||document.activeElement===lock))b.focus()}).observe(lock,{attributes:true,attributeFilter:['class']});
-document.addEventListener('focusin',e=>{if(locked()&&!lock.contains(e.target)&&!$('#modal').contains(e.target)&&!$('#welcome').classList.contains('show'))setTimeout(lockFocus)},true);
+document.addEventListener('focusin',e=>{if(locked()&&!lock.contains(e.target)&&!$('#ckRing').contains(e.target)&&!$('#modal').contains(e.target)&&!$('#welcome').classList.contains('show'))setTimeout(lockFocus)},true);
 if(H&&H.lockState)H.lockState(locked());
 function lockNow(){hideAll();toCurtain();fpMiss=0;lock.classList.add('show');aodNotes=st.notes.length;atLockSync();if(H&&H.authForget)H.authForget().catch(()=>{})}
 // Uyku: kilit geçişsiz ve fotoğrafıyla tam çizilir, oynayan video durur; sonra uykuya izin verilir. Kilit açılınca video sürer
@@ -4980,6 +4981,9 @@ window.addEventListener('keydown',e=>{
   if($('#welcome').classList.contains('show')||$('#modal').classList.contains('show'))return;
   if(!locked())return;
   e.stopPropagation();
+  // Alarm ya da süre çalıyorsa tuşlar önce onundur; kilit kapalı kalır
+  if($('#ckRing.show')){const B=[...$('#ckRing').querySelectorAll('button')],a=B.includes(document.activeElement)?document.activeElement:B[B.length-1],k=e.key;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+    if(k==='ArrowLeft'||k==='ArrowRight'){const b=B[k==='ArrowLeft'?0:B.length-1];b.focus();if(TV)TV.odak(b)}else if(k==='Escape')B[B.length-1].click();else if(k==='Enter'||k===' ')a.click();return}
   if(!lock.classList.contains('auth')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&(lockNoPw()||!['Shift','Control','Alt','Meta','Tab'].includes(e.key)))lockWake(e.key.length===1&&e.key!==' '?e.key:'')}
   else if(e.key==='Escape')toCurtain();
 },true);

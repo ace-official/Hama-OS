@@ -75,23 +75,13 @@
 .hv-empty button{margin-top:6px;border:0;border-radius:var(--r);height:40px;padding:0 20px;background:#fff;color:#1C2A43;font:inherit;font-weight:500;cursor:pointer}
 @container (max-width:700px){.hv-cols{grid-template-columns:minmax(0,1fr)}.hv-temp{font-size:80px}.hv-scene{width:180px;height:140px}}
 @container (max-width:460px){.hv-hero .hv-scene{display:none}}
-.hv-in{animation:hvIn .45s cubic-bezier(.2,.7,.2,1) both}
-@keyframes hvIn{from{opacity:0;transform:translateY(10px)}}
+.hv-in{animation:hvIn .24s ease-out both}
+@keyframes hvIn{from{opacity:0}}
 @keyframes hvSpin{to{transform:rotate(360deg)}}
-@keyframes hvPulse{to{transform:scale(1.06)}}
-@keyframes hvDrift{from{transform:translateX(-7px)}to{transform:translateX(9px)}}
 @keyframes hvRain{0%{transform:translate(0,-6px);opacity:0}20%{opacity:1}100%{transform:translate(-7px,36px);opacity:0}}
 @keyframes hvSnow{0%{transform:translate(0,-6px);opacity:0}15%{opacity:1}50%{transform:translate(6px,18px)}100%{transform:translate(-3px,44px);opacity:0}}
-@keyframes hvBolt{0%,78%,100%{opacity:1}81%{opacity:.15}84%{opacity:1}87%{opacity:.3}}
-@keyframes hvTw{from{opacity:.2}to{opacity:1}}
-.hv-rays{animation:hvSpin 48s linear infinite}
-.hv-core{animation:hvPulse 3.6s ease-in-out infinite alternate}
-.hv-cl{animation:hvDrift 9s ease-in-out infinite alternate}.hv-cl.b{animation-duration:13s;animation-direction:alternate-reverse}
 .hv-drop{animation:hvRain 1.05s linear infinite}
 .hv-flake{animation:hvSnow 4.2s linear infinite}
-.hv-bolt{animation:hvBolt 5.5s infinite}
-.hv-star{animation:hvTw 2.8s ease-in-out infinite alternate}
-.hv-fogl{animation:hvDrift 6s ease-in-out infinite alternate}
 body.noanim .hv *,body.noanim .hv{animation:none!important;transition:none!important}
 .win.min .hv *,.win.offd .hv *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.hv *{animation:none!important;transition:none!important}}

@@ -1248,7 +1248,7 @@ async function btDevices(scan) {
     const m = l.match(/^Device ((?:[0-9A-F]{2}:){5}[0-9A-F]{2}) (.+)$/i);
     if (!m) continue;
     const info = (await run('bluetoothctl', ['info', m[1]])) || '';
-    list.push({ mac: m[1], name: m[2], paired: /Paired: yes/.test(info), connected: /Connected: yes/.test(info) });
+    list.push({ mac: m[1], name: m[2], icon: (info.match(/^\s*Icon: (\S+)/m) || [])[1] || '', paired: /Paired: yes/.test(info), connected: /Connected: yes/.test(info) });
   }
   return list.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired));
 }

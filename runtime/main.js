@@ -191,6 +191,7 @@ app.on('web-contents-created', (_e, wc) => {
       return { action: 'deny' };
     });
     // Sayfanın içine tıklanmışken de Hama ve tarayıcı kısayolları çalışsın (tuşlar normalde siteye gider)
+    let escAt = 0;
     wc.on('before-input-event', (e, i) => {
       if (!win || (i.type !== 'keyDown' && i.type !== 'keyUp')) return;
       // Kilit ekranı açıkken klavye bir sitede kaldıysa tuş siteye gitmez, kabuğa döner ve kilidi açar
