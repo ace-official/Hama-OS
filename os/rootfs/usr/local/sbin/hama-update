@@ -22,7 +22,8 @@ fi
 echo "==== $(date) güncelleme başladı$([ $SESSIZ = 0 ] || echo " (sessiz)")"
 
 status() { [ $SESSIZ = 0 ] || return 0; printf '{"state":"%s","step":"%s","percent":%s,"version":"%s"}\n' "$1" "$2" "${3:-0}" "${4:-}" > "$S/status.tmp"; mv "$S/status.tmp" "$S/status.json"; chmod 644 "$S/status.json"; }
-fail() { echo "HATA: $1"; status error "$1"; exit 1; }
+durum() { [ $SESSIZ = 1 ] || return 0; echo "{\"durum\":\"$1\"}" > "$S/sessiz.tmp"; chmod 644 "$S/sessiz.tmp"; mv "$S/sessiz.tmp" "$S/sessiz.json"; }
+fail() { echo "HATA: $1"; durum hata; status error "$1"; exit 1; }
 
 REPO=ace-official/Hama-OS; BRANCH=main; TEST_BRANCH=test; TOKEN=""
 # Ubuntu yükseltmesi sürerken Hama güncellemesi beklesin
@@ -56,8 +57,9 @@ if [ $SESSIZ = 1 ]; then
   [ $ASAMA = 1 ] || exit 0
   if [ -z "$TOKEN" ] && [ -z "${HAMA_UPDATE_URL:-}" ]; then
     L=$(curl -fsSL --max-time 30 -H "User-Agent: hama-os" -H "Cache-Control: no-cache" "https://raw.githubusercontent.com/$REPO/$BRANCH/VERSION?t=$(date +%s)" | head -c 32 | tr -d ' \n')
-    kucuk "$L" || { echo "küçük güncelleme yok (${L:-ulaşılamadı})"; exit 0; }
+    kucuk "$L" || { echo "küçük güncelleme yok (${L:-ulaşılamadı})"; [ -n "$L" ] && durum yok || durum hata; exit 0; }
   fi
+  durum iniyor
 fi
 
 status running "İndiriliyor" 10
@@ -138,11 +140,11 @@ fi
 bitir() {
   echo "$NEW" > "$Y/VERSION"; : > "$Y/tamam"; sync -f "$HAMA"
   rm -rf "$Z"; mv "$Y" "$Z" || fail "Hazırlanan güncelleme yerleştirilemedi"
-  status done "Hazır" 100 "$NEW"
+  durum hazir; status done "Hazır" 100 "$NEW"
   echo "==== $(date) güncelleme hazır, bekliyor: $CUR -> $NEW ($([ -e "$Z/acilis" ] || [ -d "$Z/runtime" ] || [ -d "$Z/electron" ] && echo "bir sonraki açılışta" || echo "boştayken"))"
 }
 MOTOR=$(tr -d ' \n' < "$HAMA/electron/version" 2>/dev/null || true)
-if [ $SESSIZ = 1 ] && [ ! -e "$Y/acilis" ] && [ "$(cut -d' ' -f1 "$W/x/os/electron.txt" 2>/dev/null)" = "$MOTOR" ] \
+if [ $ASAMA = 1 ] && { [ $SESSIZ = 1 ] || kucuk "$NEW"; } && [ ! -e "$Y/acilis" ] && [ "$(cut -d' ' -f1 "$W/x/os/electron.txt" 2>/dev/null)" = "$MOTOR" ] \
    && cmp -s "$W/x/os/packages-extra.txt" "$HAMA/packages-extra.txt" && cmp -s "$W/x/os/packages-dev.txt" "$HAMA/packages-dev.txt"; then bitir; exit 0; fi
 GRUBSUM() { cat /etc/grub.d/11_hama /etc/grub.d/42_hama_prev 2>/dev/null | md5sum; }; GRUB0=$(GRUBSUM)
 # Hama Recovery (ayrı bölümü olmayan kurulumlarda açılış menüsünden bu açılır)

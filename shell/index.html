@@ -389,10 +389,10 @@ function renderSettings(el){
     upd:()=>{const u=st.hazir&&!ayniSr(st.hazir.v,st.version)&&!['downloading','rolling'].includes((st.upd||{}).state)?{state:'ready',latest:st.hazir.v}:st.upd&&st.upd.state&&!(st.pendingVersion&&st.upd.state==='none')?st.upd:st.pendingVersion?{state:'ready',latest:st.pendingVersion}:{},v=st.version||'0.1';
       if(!H)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Tarayıcı önizlemesinde güncelleme yok</small></span></div>`;
       if(st.live)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Canlı USB'de güncellemeler kalıcı olmaz. Önce Diske Kur ile kur.</small></span></div>`;
-      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:u.kucuk?'Küçük güncelleme var, arka planda kurulacak.':u.geri?'Geri aldığın küçük düzeltme yeniden kurulabilir':`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:st.hazir?(ayniSr(u.latest,v)?'Küçük güncelleme indi. Açık uygulama yokken ekran kilitlenince ya da bilgisayar yeniden açılınca kurulur.':`${u.latest} hazır. Yeniden başlatınca kurulur.`):`${u.latest} kuruldu. Uygulamak için arayüzü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
+      const line={idle:'Henüz denetlenmedi',checking:'Denetleniyor...',none:'Hama OS güncel',available:u.kucuk?({iniyor:'Küçük güncelleme indiriliyor...',pil:'Küçük güncelleme var. Pil çok az, şarja takınca iner.',sayac:'Küçük güncelleme var. Sayaçlı bağlantıda kendiliğinden inmez.',disk:'Küçük güncelleme var ama diskte yer yok.',hata:'Küçük güncelleme indirilemedi, birazdan yeniden denenecek.'}[st.sessiz]||'Küçük güncelleme var, arka planda kurulacak.'):u.geri?'Geri aldığın küçük düzeltme yeniden kurulabilir':`Yeni sürüm var: ${u.latest}`,downloading:`${u.step||'İndiriliyor...'} %${u.percent||0}`,ready:st.hazir?(ayniSr(u.latest,v)?st.hazir.canli?'Küçük güncelleme indi. Ekran kilitlenince ya da bilgisayar yeniden açılınca kurulur.':'Küçük güncelleme indi. Bilgisayar yeniden açılınca kurulur.':`${u.latest} hazır. Yeniden başlatınca kurulur.`):`${u.latest} kuruldu. Uygulamak için arayüzü yeniden başlat.`,rolling:'Önceki sürüme dönülüyor...',error:`Olmadı: ${u.msg||'bilinmeyen hata'}`}[u.state||'idle'];
       if(st.admin===false)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()}</span><small>Güncellemeleri yönetici hesabı kurar.</small></span></div>`;
       if(DEVM)return `<div class="mh">Güncellemeler</div><div class="set"><span><span class="notr">${osAd()} Developer</span><small>Güncellemeler normal Hama OS'ta kurulur. Yeniden başlatıp açılış menüsünden Hama OS'u seç.</small></span></div>`;
-      const btn=u.kucuk||u.state==='ready'&&st.hazir&&ayniSr(u.latest,v)?'':u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
+      const btn=u.kucuk&&u.state==='available'||u.state==='ready'&&st.hazir&&st.hazir.canli&&ayniSr(u.latest,v)?'<button class="sbtn" id="uKur">Şimdi kur</button>':u.state==='available'?'<button class="sbtn" id="uGo">Güncelle</button>':u.state==='ready'?'<button class="sbtn" id="uRestart">Yeniden başlat</button>':u.state==='downloading'||u.state==='checking'||u.state==='rolling'?'':'<button class="sbtn ghost" id="uCheck">Denetle</button>';
       const busy=['downloading','rolling','checking'].includes(u.state);
       const back=['downloading','rolling','ready'].includes(u.state)?'':st.prevVersion?`<div class="set"><span>Önceki sürüm<small>${ayniSr(st.prevVersion,v)?'Son küçük düzeltmeden önceki hâli':`Son güncellemeden önceki sürüm: ${esc(st.prevVersion)}`}. Dosyaların ve ayarların korunur.</small></span><button class="sbtn ghost" id="uBack">Geri dön</button></div>`
         :`<div class="set"><span>Önceki sürüm<small>Yedek yok. Bir sonraki güncellemede şu anki sürüm yedeklenir, buradan ona geri dönebilirsin.</small></span><button class="sbtn ghost" disabled>Geri dön</button></div>`;
@@ -1748,14 +1748,33 @@ sudo update-grub</pre>`}
 }
 
 /* ---------- Güncellemeler ---------- */
-async function updCheck(manual){
-  if(!H||DEVM||st.live||st.admin===false)return;st.upd={state:'checking'};syncSettings();
+let updAt=0,sesAt=0,gunIs=false;async function updCheck(manual){
+  if(!H||DEVM||st.live||st.admin===false||gunIs)return;updAt=sesAt=Date.now();st.upd={state:'checking'};syncSettings();
   const r=await H.updateCheck().catch(e=>({error:String(e)}));
   st.upd=r.error?{state:'error',msg:r.error}:r.available?{state:'available',latest:r.latest,kucuk:!!r.kucuk&&r.latest!==st.skipVersion,geri:!!r.kucuk&&r.latest===st.skipVersion}:r.pending?{state:'ready',latest:r.pending}:{state:'none',latest:r.latest};
   syncSettings();if(openPop==='quick')renderQuick();
   if(st.upd.state==='available'&&st.upd.kucuk&&H.sessizBaslat)H.sessizBaslat().catch(()=>{});
   else if(st.upd.state==='available'&&!manual&&r.latest!==st.skipVersion)notify('settings','Hama OS',`Güncelleme var: ${r.latest}`,{acts:[['Sonra'],['Ayrıntılar',openUpdSec],['Şimdi güncelle',()=>{openUpdSec();if(st.upd&&st.upd.state==='available')updApply()}]]});
 }
+// Ayarlar'daki "Şimdi kur": küçük güncellemeyi beklemeden indirir ve yerine koyar. Arayüz yenilenir, kilit ekranı araya girmez.
+async function gunKur(){
+  if(gunIs||!H)return;
+  if([...document.querySelectorAll('.win')].some(w=>w!==wins.settings)&&!await confirmBox('Güncelleme şimdi kurulsun mu?','Arayüz yenilenir ve açık uygulamalar kapanır.','Şimdi kur'))return;
+  const no=x=>+(x||'').split('.')[2]||0,want=(st.upd||{}).kucuk?st.upd.latest:'';gunIs=true;const hata=(t,m)=>{gunIs=false;st.upd={state:'error',msg:t};syncSettings();errBox(t,m)};
+  if(!st.hazir||no(want)>no(st.hazir.v)){
+    const once=JSON.stringify(await H.updateStatus().catch(()=>null)),t0=Date.now(),adim=(s,p)=>{st.upd={state:'downloading',latest:want,step:s,percent:p};syncSettings()};adim('Başlıyor...',0);
+    if(!await H.updateApply().catch(()=>false))return hata('Güncelleme başlatılamadı','Güncelleme servisi çalıştırılamadı. Bilgisayarı yeniden başlatıp tekrar dene.');
+    for(;;){await new Promise(r=>setTimeout(r,700));const s=await H.updateStatus().catch(()=>null);
+      if(Date.now()-t0>900000)return hata('Güncelleme yapılamadı','Çok uzun sürdü. İnternet bağlantını kontrol edip tekrar dene.');
+      if(!s||JSON.stringify(s)===once&&Date.now()-t0<15000)continue;
+      if(s.state==='running')adim(s.step,s.percent);else if(s.state==='error')return hata('Güncelleme yapılamadı',s.step||'Bilinmeyen hata');else if(s.state==='done')break}
+    await pull()}
+  if(!st.hazir)return hata('Güncelleme yapılamadı','Tekrar dene.');
+  gunIs=false;st.upd={state:'ready',latest:st.hazir.v};syncSettings();
+  if(st.hazir.canli&&!await tazeKoy())errBox('Güncelleme şimdi kurulamadı','Dosya kopyalanıyorsa bitmesini bekleyip tekrar dene.')}
+// Uyku saatleri sayılmadığı için süreye değil saate bakılır: 3 saatte bir denetim, inmeyen küçük güncelleme 10 dakikada bir yeniden denenir
+function updBak(){if(!H||!updAt||gunIs||['checking','downloading','rolling'].includes((st.upd||{}).state))return;const n=Date.now();
+  if(n-updAt>3*3600e3)updCheck(false);else if(st.upd&&st.upd.kucuk&&n-sesAt>600000&&H.sessizBaslat){sesAt=n;H.sessizBaslat().catch(()=>{})}}
 async function updApply(){
   st.upd={...st.upd,state:'downloading',percent:0,step:'Başlıyor...'};syncSettings();
   if(!await H.updateApply().catch(()=>false)){st.upd={state:'error',msg:'Güncelleme başlatılamadı'};errBox('Güncelleme başlatılamadı','Güncelleme servisi çalıştırılamadı. Bilgisayarı yeniden başlatıp tekrar dene.');return syncSettings()}
@@ -2004,7 +2023,7 @@ function customAcc(hex){const n=parseInt(hex.slice(1),16),R=(n>>16&255)/255,G=(n
     fit=(ss,ll,bg,min)=>{let L2=ll;while(L2>.05&&con(toHex(h,ss,L2),bg)<min)L2-=.01;return toHex(h,ss,L2)};
   const S=Math.min(.78,s2),L=Math.min(.5,Math.max(.2,l));
   return ['Özel',fit(S,L,'#F6F3FA',4.2),fit(S,Math.min(L,.4),'#C8D1D9',5),fit(S*.55,Math.min(.6,L+.1),'#C8D1D9',3.2)]}
-async function pull(){if(!H)return;pullAt=Date.now();try{const s=await H.status(openPop==='quick'||!!(wins.settings&&wins.settings.querySelector('.side [data-s=net].on')));['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','pendingVersion','comp','prevVersion','base','skipVersion','hazir','kuruldu','live','setup','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel','hwvideo'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
+async function pull(){if(!H)return;pullAt=Date.now();try{const s=await H.status(openPop==='quick'||!!(wins.settings&&wins.settings.querySelector('.side [data-s=net].on')));['vol','bri','wifi','bt','air','bat','ssid','nets','charging','version','pendingVersion','comp','prevVersion','base','skipVersion','hazir','sessiz','kuruldu','live','setup','admin','guest','cap','online','kbd','sysLang','keyboard','keyboard2','tz','eth','scale','cursor','oled','chargeLimit','channel','hwvideo'].forEach(k=>{if(s[k]===undefined)return;if(Date.now()-(PEND[k]||0)<4000)return;if(dragging&&['vol','bri','kbd'].includes(k))return;st[k]=s[k]});if(s.user&&!localStorage.getItem(SKEY+':named'))st.name=s.user;if(s.profile&&s.profile.color&&!localStorage.getItem(SKEY+':colored'))st.color=s.profile.color;const L0=LANG();if(L0!==curLang){curLang=L0;applyLang()}
   setVol(st.vol,true,false);applyNight();refreshStatus();batWatch();applyUser();tazeBak();gunBak();if(!dragging){if(openPop==='quick')renderQuick();syncSettings()}}catch{}}
 // Arkadan gelen küçük güncelleme iki kısa mesajla haber verilir: gelince ve kurulunca. Her sürüm için birer kez.
 // Kilit ekranındayken ya da başka bir mesaj açıkken bekler; seçenek yoktur, kendiliğinden kapanır
@@ -2013,13 +2032,18 @@ function gunBak(){if(WM||DEVM||st.live||st.setup||!st.version||performance.now()
   const soyle=(k,s,m)=>{try{if(localStorage.getItem(k)===s)return false;localStorage.setItem(k,s)}catch{return false}notify('settings','Hama OS',trUI(m),{auto:8000,acts:[],tek:1});return true};
   if(p&&ayniSr(p,v)&&no(v)>no(p)&&soyle('hama:gunKuruldu',v,'Güncelleme Kuruldu'))return;
   const y=st.hazir?st.hazir.v:u.kucuk?u.latest:'';if(y&&ayniSr(y,v)&&no(y)>no(v))soyle('hama:gunVar',y,'Küçük güncelleme var, arka planda kurulacak.')}
-// Arkadan inen küçük düzeltme, kimse kullanmazken yerine konur: ekran kilitli, açık uygulama yok, son 45 saniyede tuşa basılmadı.
-// Sayfa yenilenir ve yine kilit ekranıyla açılır; oturum kapanmaz. Olmazsa main.js önceki sürümü geri getirir
+// Arkadan inen küçük güncelleme kimse kullanmazken yerine konur: ekran kilitliyken (10 sn dokunulmadıysa) ya da ana ekranda
+// 1 dk (yayın açıksa 10 dk) dokunulmadıysa. Yayın her zaman açık olduğu için ekran kendiliğinden kilitlenmez, yalnız kilide bakmak yetmez.
+// Açık uygulama varken, müzik çalarken ve kayıt yapılırken araya girilmez.
+// Sayfa yenilenir, kilitliyse kilitli, açıksa açık gelir; oturum kapanmaz. Olmazsa main.js önceki sürümü geri getirir
 let tazeOn=false,sonTus=Date.now();for(const n of ['keydown','pointerdown','wheel'])window.addEventListener(n,()=>{sonTus=Date.now()},{capture:true,passive:true});
 function tazeBak(){const h=st.hazir;if(!h||!h.canli||tazeOn||!H.hazirUygula||DEVM||st.live||st.setup)return;
-  if(!locked()||lock.classList.contains('auth')||Date.now()-sonTus<45000||document.querySelector('.win')||rec||$('#ckRing')&&$('#ckRing').classList.contains('show')||$('#welcome').classList.contains('show')||$('#modal').classList.contains('show'))return;
+  const kl=locked();if(!kl&&(!tvOn()||openPop||famOn()||document.body.classList.contains('aod')||$('#toast').classList.contains('open')))return;
+  if(lock.classList.contains('auth')||Date.now()-lastAct<(kl?10000:60000)||Date.now()-sonTus<(kl?10000:watching()?600000:60000)||[...document.querySelectorAll('.win')].some(w=>w!==wins.settings&&w!==wins.store)||muOn()||gunIs||rec||$('#ckRing')&&$('#ckRing').classList.contains('show')||$('#welcome').classList.contains('show')||$('#modal').classList.contains('show'))return;
   if(inst.timer||st.relup&&st.relup.state==='running'||st.upd&&['downloading','rolling'].includes(st.upd.state))return;
-  tazeOn=true;H.hazirUygula().then(ok=>{if(!ok)setTimeout(()=>{tazeOn=false},600000)}).catch(()=>{tazeOn=false})}
+  tazeKoy()}
+async function tazeKoy(){if(tazeOn)return false;tazeOn=true;const kl=locked();try{if(kl)sessionStorage.removeItem('hama:taze');else sessionStorage.setItem('hama:taze',Date.now())}catch{}
+  saveNow();const ok=await H.hazirUygula().catch(()=>false);if(!ok){try{sessionStorage.removeItem('hama:taze')}catch{}setTimeout(()=>{tazeOn=false},kl?600000:5000)}return ok}
 function browserGo(q){const w=wins.browser;if(!w)return;if(rwGive('browser',toUrl(q)))return;if(H){if(BROWSER)BROWSER.open(toUrl(q),{reuseBlank:true})}else{const bi=w.querySelector('#bq');bi.value=q;bi.dispatchEvent(new Event('input'))}}
 /* Ayarları yedekle / geri yükle: cihaza özel durum (ses, parlaklık, Wi-Fi...) ve şifre yedeğe girmez */
 const BKP_SKIP=['waMig','desks','lang','kb','vol','bri','wifi','bt','air','muted','kbd','pass','hotspot','saverBri','aodBri','tablet','saver','saverAuto','icoMig','gearLast','apps','pmode'];
@@ -2091,7 +2115,7 @@ function settingsExtra(el){
     const ua=e.target.closest('[data-uadm]');if(ua)userAdminBox(ua.dataset.uadm,ua.dataset.on==='1');
     if(e.target.closest('#fpAdd'))fpEnrollBox();if(e.target.closest('#fpDel'))fpDeleteAll();
     const bta=e.target.closest('[data-bta]');if(bta)btDo(bta.dataset.bta,bta.dataset.mac);
-    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uRestart')(st.hazir?H.power('reboot'):H.restartShell());if(e.target.id==='uBack')updRollback();if(e.target.id==='uRel')relUp();if(e.target.id==='uRelBoot')H.power('reboot');const ch=e.target.closest('[data-chan]');if(ch&&!ch.disabled)chanSet(ch.dataset.chan)});
+    if(e.target.id==='uCheck')updCheck(true);if(e.target.id==='uGo')updApply();if(e.target.id==='uKur')gunKur();if(e.target.id==='uRestart')(st.hazir?H.power('reboot'):H.restartShell());if(e.target.id==='uBack')updRollback();if(e.target.id==='uRel')relUp();if(e.target.id==='uRelBoot')H.power('reboot');const ch=e.target.closest('[data-chan]');if(ch&&!ch.disabled)chanSet(ch.dataset.chan)});
   m.addEventListener('change',async e=>{if(e.target.id==='sIdle'){st.idle=+e.target.value;save()}
     if((e.target.id==='sCurT'||e.target.id==='sCurS')&&H){const v={theme:m.querySelector('#sCurT').value,size:m.querySelector('#sCurS').value};if(!await H.set('cursor',v)){errBox('İmleç değiştirilemedi','Tekrar dene.');return}st.cursor={...st.cursor,...v};
       $('#welcome').innerHTML='<div class="wl-in"><span class="logo" style="width:72px;height:72px"></span><div class="spin"></div></div>';$('#welcome').classList.add('show');setTimeout(()=>H.restartShell(),400)}
@@ -3708,7 +3732,9 @@ function hwKey(k){
 if(H&&!WM){H.onSysChange&&H.onSysChange(pull);pull().then(async()=>{
   // Kilit ekranından başka hesaba geçildi (şifre orada doğrulandı): kilit bir kez atlanır
   if(!st.live&&H.authed&&await H.authed().catch(()=>false))lock.classList.remove('show');
-  await tvEnter();$('#lock').style.visibility='';loadUsers();fpRefresh();if(st.live||st.setup){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs||st.setup)openInstaller(rs||'lang');else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.mag)applyMag(false);if(st.saver||st.pmode==='perf')applySaver();setInterval(()=>updCheck(false),24*3600e3);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
+  // Küçük güncelleme açık masaüstünde kuruldu, arayüz yenilendi: kilit araya girmez
+  try{const z=+sessionStorage.getItem('hama:taze');sessionStorage.removeItem('hama:taze');if(z&&Date.now()-z<120000)lock.classList.remove('show')}catch{}
+  await tvEnter();$('#lock').style.visibility='';loadUsers();fpRefresh();if(st.live||st.setup){$('#lock').classList.remove('show');let rs=null;try{rs=localStorage.getItem('hama:resume');localStorage.removeItem('hama:resume')}catch{}if(rs||st.setup)openInstaller(rs||'lang');else showWelcome()}else $('#welcome').classList.remove('show');renderLauncher();setTimeout(()=>updCheck(false),20000)});restartPull();if(st.mag)applyMag(false);if(st.saver||st.pmode==='perf')applySaver();setInterval(updBak,60000);H.healthy&&setTimeout(()=>H.healthy().catch(()=>{}),8000)}
 /* ---------- Web sayfası yüklenemezse ---------- */
 function wvError(w,host){
   const kalk=o=>{o.remove();const W=host.closest('.win');if(W)W.classList.remove('whata')};
